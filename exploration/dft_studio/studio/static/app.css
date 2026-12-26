@@ -1693,8 +1693,11 @@ div:has(> .chart) + p {
   display: block;
   width: 100%;
   height: 100%;
-  touch-action: none;
+  touch-action: pan-y; /* a finger that moves up or down scrolls the page */
   cursor: grab;
+}
+.viewer.full canvas {
+  touch-action: none;
 }
 /* the flat picture of a microscope */
 canvas.scan {
@@ -2553,6 +2556,52 @@ dialog.seek .keys kbd {
 .find li:hover {
   background: var(--stage);
 }
+/* ---- gallery: finished results next to each other, each with its picture */
+.topics {
+  margin-bottom: 26px;
+}
+.gallery {
+  display: flex;
+  gap: 0 40px;
+}
+.gallery > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* the line above the gallery says it once for all */
+.gallery .viewer .hint {
+  display: none;
+}
+.exhibit {
+  margin-bottom: 44px;
+  border-top: 1px solid var(--rule);
+  padding-top: 18px;
+}
+.exhibit h2 {
+  margin: 0;
+}
+.exhibit h2 a {
+  color: inherit;
+}
+.exhibit > p {
+  margin: 6px 0 0;
+}
+.exhibit > p:first-of-type {
+  color: var(--ink2);
+}
+.exhibit .picture_ {
+  margin-top: 16px;
+  min-height: 340px;
+}
+.exhibit .numbers {
+  margin: 16px 0 12px;
+}
+.exhibit .numbers .items {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+.exhibit .numbers .v {
+  font-size: 1.4rem;
+}
 .asks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2598,10 +2647,11 @@ dialog.seek .keys kbd {
 }
 :where(.mid) .open .viewer {
   min-height: 0;
-  height: 440px;
+  height: 340px;
 }
-:where(.mid) .open > .ask-side {
-  padding-bottom: 28px;
+:where(.mid) .open > .plate {
+  order: -1;
+  margin-bottom: 28px;
 }
 :where(.slim) .law {
   grid-template-columns: minmax(0, 1fr);
@@ -2734,7 +2784,6 @@ dialog.seek .keys kbd {
     padding: 24px 18px 64px;
   }
   .g2,
-  .asks,
   .report .masthead {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2766,14 +2815,8 @@ dialog.seek .keys kbd {
   .lead > .items > .it:first-child {
     grid-column: 1 / -1;
   }
-  .open {
-    margin-top: -24px;
-  }
-  .open > .ask-side {
-    padding-top: 28px;
-  }
   .open .viewer {
-    height: 380px;
+    height: 300px;
   }
   .sheet_ .num {
     width: 26%;

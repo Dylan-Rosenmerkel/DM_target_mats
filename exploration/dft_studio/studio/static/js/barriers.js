@@ -3,10 +3,10 @@
 
 /* The crystal with a slider that leads the atoms along a way. film: {view, off, movers} from the server, with one list of displacements per picture;
    at: where each picture lies on the way, 0 to 1. say(x): the line under the slider. seconds: length of the film. loop: start again at its end.
-   look: from where. each(viewer): last touches. */
+   look: from where. each(viewer): last touches. bare: without the row of buttons in the picture. running: starts by itself. */
 function wayView(
   { view: d, off, movers },
-  { at, say, height = 380, first = 0, seconds = 3, loop = false, look, each },
+  { at, say, height = 380, first = 0, seconds = 3, loop = false, look, each, bare = false, running = false },
 ) {
   const moving = new Set(movers);
   /* an atom that travels far leaves its bonds behind; in a molecule they come along */
@@ -23,6 +23,7 @@ function wayView(
       : d,
     {
       height,
+      bare,
       piece: !crystal,
     },
   );
@@ -66,6 +67,7 @@ function wayView(
     button.textContent = 'Stop';
     const step = now => {
       if (!v.el.isConnected) return stop();
+      if (!v.seen) return (timer = requestAnimationFrame(step)); // scrolled out of the window
       const t = (now - from) / (1000 * seconds);
       const x = loop ? t % 1 : Math.min(1, t);
       slide.value = x;
@@ -76,6 +78,7 @@ function wayView(
     timer = requestAnimationFrame(step);
   };
   place(first);
+  if (running) play();
   return h('div', v.el, h('div.row', { style: { marginTop: '10px' } }, button, slide), line);
 }
 

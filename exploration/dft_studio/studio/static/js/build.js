@@ -702,7 +702,7 @@ page('defects', async (box, r) => {
               { style: { marginTop: '8px' } },
               q.kind === 'vacancy'
                 ? 'The missing atom leaves an empty place.'
-                : 'The pink atom is the foreign one.',
+                : 'The orange atom is the foreign one.',
             ),
           ),
           h(

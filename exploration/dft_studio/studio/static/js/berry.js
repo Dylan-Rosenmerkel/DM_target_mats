@@ -36,7 +36,8 @@ function spread(K, most) {
   return [...seen.values()].map(q => q.a);
 }
 
-function curvedView(first, d) {
+/* alone: the picture and its key, without the choices */
+function curvedView(first, d, alone) {
   const id = encodeURIComponent(d.job.id);
   const v = stage({ radius: 1.3, look: [1, -0.75, 0.5], up: [0, 0, 1] });
   const name = pinned(v);
@@ -174,6 +175,7 @@ function curvedView(first, d) {
   start();
   draw();
   readable(v, () => parts);
+  if (alone) return h('div', v.el, key);
   return h(
     'div.grid.view',
     v.el,

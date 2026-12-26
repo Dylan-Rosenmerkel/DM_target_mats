@@ -667,7 +667,7 @@ const go = p => {
   location.hash = '#/' + p;
 };
 function route() {
-  const [p, q] = (location.hash.replace(/^#\/?/, '') || 'home').split('?');
+  const [p, q] = (location.hash.replace(/^#\/?/, '') || S.first || 'home').split('?');
   const a = p.split('/').map(part => {
     try {
       return decodeURIComponent(part);

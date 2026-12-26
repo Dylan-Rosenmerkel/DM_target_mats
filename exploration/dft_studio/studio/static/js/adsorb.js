@@ -14,7 +14,7 @@ const hostName = m => {
 };
 const evText = (x, n = 2) => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(n)} eV`;
 
-/* the guest stands out: a single atom in pink, a molecule in the colours of its elements, on a pale surface */
+/* the guest stands out: a single atom in orange, a molecule in the colours of its elements, on a pale surface */
 function stress(v, guest) {
   if (guest.length === 1) v.mark = new Set(guest);
   else v.guest = new Set(guest);

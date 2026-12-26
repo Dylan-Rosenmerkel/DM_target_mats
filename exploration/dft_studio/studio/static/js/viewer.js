@@ -1,5 +1,5 @@
 /* 3D crystal viewer. WebGL2: spheres are ray-cast (perfectly round at any zoom), bonds and cell edges are cylinders, isosurfaces are
-   meshes made by marching tetrahedra. Drag turns, wheel zooms, right-drag or shift-drag moves, clicks read an atom, a distance, an angle. */
+   meshes made by marching tetrahedra. Drag turns, wheel zooms once the picture was clicked, right-drag or shift-drag moves, clicks read an atom, a distance, an angle. */
 'use strict';
 const CPK = {
   H: '#e8e8ea',
@@ -363,8 +363,13 @@ class Viewer {
     this.look([1, 0.55, 0.32]);
     const ro = new ResizeObserver(() => this.draw());
     ro.observe(this.el);
+    /* what is scrolled out of the window stands still */
+    this.seen = true;
+    const eye = new IntersectionObserver(L => (this.seen = L[L.length - 1].isIntersecting));
+    eye.observe(this.el);
     S.cleanup.push(() => {
       ro.disconnect();
+      eye.disconnect();
       cancelAnimationFrame(this.raf);
       this.dead = true;
       const x = gl && gl.getExtension('WEBGL_lose_context');
@@ -499,7 +504,7 @@ class Viewer {
     const finger = matchMedia('(pointer: coarse)').matches;
     this.hint = h(
       'div.hint',
-      finger ? 'Drag to turn, two fingers to zoom' : 'Drag to turn, scroll to zoom, shift-drag to move',
+      finger ? 'Drag to turn, two fingers to zoom' : 'Drag to turn, then scroll to zoom, shift-drag to move',
     );
     if (this.el.classList.contains('barred')) this.bar.prepend(this.hint);
     else this.el.append(this.hint);
@@ -574,6 +579,7 @@ class Viewer {
         this.pan[0] += dx * s;
         this.pan[1] -= dy * s;
       } else this.turn(dy * 0.0085, dx * 0.0085);
+      if (this.o.bare) this.spin = false; // it turned by itself until someone took hold of it
       if (moved > 60 && this.hint) {
         keep.set('turned', true);
         this.hint.style.visibility = 'hidden'; // its line stays: the drawing must not jump under the mouse
@@ -588,9 +594,13 @@ class Viewer {
       else if (moved < 4) this.click(e);
     });
     c.addEventListener('pointercancel', e => pts.delete(e.pointerId));
+    c.addEventListener('pointerleave', () => c.matches(':focus-visible') || c.blur());
     c.addEventListener(
       'wheel',
       e => {
+        /* the wheel belongs to the page until the picture was clicked or turned */
+        const mine = document.activeElement === c || e.ctrlKey || this.el.classList.contains('full');
+        if (!mine) return;
         e.preventDefault();
         this.magnify(Math.exp(-e.deltaY * 0.0012), this.place(e));
         this.draw();
@@ -803,8 +813,10 @@ class Viewer {
     cancelAnimationFrame(this.raf);
     const f = () => {
       if (this.dead || !this.el.isConnected) return;
-      if (this.spin) this.turn(0, 0.006);
-      this.draw();
+      if (this.seen) {
+        if (this.spin) this.turn(0, 0.006);
+        this.draw();
+      }
       if (this.spin || this.swing) this.raf = requestAnimationFrame(f);
     };
     f();
@@ -922,7 +934,7 @@ class Viewer {
         rr[i] = a.r * (this.mark.has(a.i) ? 1.35 : this.faded ? 0.6 : 1);
         kk.set(
           on
-            ? rgb('#ff3fa4')
+            ? rgb('#f47230')
             : this.faded || a.plain || (this.guest && !this.guest.has(a.i))
               ? pale(elColor(a.el))
               : rgb(elColor(a.el)),

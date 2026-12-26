@@ -1594,18 +1594,23 @@ const repeat = guard(async (job, { params, goal: other } = {}) => {
 });
 
 /* ---- superconductivity: which vibrations pair the electrons */
+/* how strongly the vibrations of each energy couple to the electrons */
+function couplingCurve(x, id) {
+  const { w, a2f } = x.curve;
+  return chart({
+    series: [{ x: w, y: a2f, area: true }],
+    x: { label: 'Energy of the vibration (meV)' },
+    y: { label: 'Eliashberg function α²F', zero: true },
+    read: 'High where vibrations couple strongly to the electrons at the Fermi level. Low energies count more for the coupling, high energies more for the temperature.',
+    file: id + '-a2f',
+    height: 260,
+  });
+}
 function couplingChart(c, x, id) {
-  const { w, a2f, lam } = x.curve;
+  const { w, lam } = x.curve;
   return h(
     'div.gap',
-    chart({
-      series: [{ x: w, y: a2f, area: true }],
-      x: { label: 'Energy of the vibration (meV)' },
-      y: { label: 'Eliashberg function α²F', zero: true },
-      read: 'High where vibrations couple strongly to the electrons at the Fermi level. Low energies count more for the coupling, high energies more for the temperature.',
-      file: id + '-a2f',
-      height: 260,
-    }),
+    couplingCurve(x, id),
     h(
       'div.stack',
       more('Where the coupling comes from', 'added up from low to high energy', () =>

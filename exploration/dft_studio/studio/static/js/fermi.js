@@ -13,7 +13,8 @@ function fermiSheet(q, size) {
   };
 }
 
-function fermiView(b, d) {
+/* alone: the picture without the choices */
+function fermiView(b, d, alone) {
   const sheets = b.sheets.map((q, i) => ({
     ...q,
     ...fermiSheet(q, b.size),
@@ -76,6 +77,7 @@ function fermiView(b, d) {
     );
   };
   legend();
+  if (alone) return v.el;
   return h(
     'div.grid.view',
     v.el,

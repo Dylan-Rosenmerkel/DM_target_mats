@@ -100,6 +100,21 @@ function plasmonShapes(x, id) {
   );
 }
 
+/* the loss at every momentum along one direction, line = one of x.lines */
+function plasmonMap(x, line, id) {
+  return heat({
+    x: line.map.q.map(q => q * 1.973269804),
+    y: line.map.w,
+    z: line.map.z,
+    max: Math.max(...x.lines.map(b => (b.map ? b.map.max : 0))), // one scale for all directions
+    read: 'Momentum handed over to the right, energy upwards. A strong colour means that the crystal takes that pair readily. The strongest band is the plasmon; where it fades and widens, the plasmon falls apart into single electrons.',
+    xlabel: 'Momentum (keV)',
+    ylabel: 'Energy (eV)',
+    zlabel: x.layer ? 'Loss per layer' : 'Im(−1/ε)',
+    file: `${id}-loss-map-${line.name.replace(/\s/g, '')}`,
+  });
+}
+
 function plasmonView(d) {
   const x = d.extra.plasmon;
   const id = d.job.id;
@@ -136,18 +151,7 @@ function plasmonView(d) {
           more(
             'The whole loss function' + (x.lines.length > 1 ? ` along [${a.name}]` : ''),
             'every momentum and energy, as an energy-loss microscope sees it',
-            () =>
-              heat({
-                x: a.map.q.map(q => q * 1.973269804),
-                y: a.map.w,
-                z: a.map.z,
-                max: Math.max(...x.lines.map(b => (b.map ? b.map.max : 0))), // one scale for all directions
-                read: 'Momentum handed over to the right, energy upwards. A strong colour means that the crystal takes that pair readily. The strongest band is the plasmon; where it fades and widens, the plasmon falls apart into single electrons.',
-                xlabel: 'Momentum (keV)',
-                ylabel: 'Energy (eV)',
-                zlabel: x.layer ? 'Loss per layer' : 'Im(−1/ε)',
-                file: `${id}-loss-map-${a.name.replace(/\s/g, '')}`,
-              }),
+            () => plasmonMap(x, a, id),
           ),
         ),
       x.shapes &&

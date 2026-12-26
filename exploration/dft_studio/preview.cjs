@@ -2,6 +2,8 @@
 
      python -m studio --no-browser --port 8790 &            (with an empty DFT_STUDIO_DIR, so that only the examples show)
      node preview.cjs http://127.0.0.1:8790 OUTPUT_FOLDER
+     node preview.cjs http://127.0.0.1:8790 OUTPUT_FOLDER --add run/example-PbS-dot gallery      (to a copy that is there)
+     node preview.cjs http://127.0.0.1:8790 OUTPUT_FOLDER --file demo.html                       (one page that holds it all)
 
    Every page is opened in Chromium, the click-downs are opened, the usual choices are made, and each answer of the server is
    kept. The result can be opened by any web server or published as a set of static files. Needs node with Playwright. */
@@ -11,15 +13,32 @@ const path = require('path');
 const { chromium } = require('playwright');
 const PAGES = require('./tests/pages.json');
 
-const [base, out] = process.argv.slice(2);
-if (!out) {
-  console.error('usage: node preview.cjs http://127.0.0.1:PORT OUTPUT_FOLDER');
+const [base, out, how, ...rest] = process.argv.slice(2);
+if (!out || (how && !(['--add', '--file'].includes(how) && rest.length))) {
+  console.error(
+    'usage: node preview.cjs http://127.0.0.1:PORT OUTPUT_FOLDER [--add PAGE... | --file NAME.html]',
+  );
   process.exit(2);
 }
 const STATIC = path.join(__dirname, 'studio', 'static');
 const CHUNK = 600e3; // characters per data file
 const TARGETS = /\/(Si|Ge|GaAs|SrSn2As2)\//;
 const FORMULAS = ['SrSn2As2', 'EuCd2As2', 'BN', 'GaAs', 'CsPbI3', 'SrTiO3', 'MgB2', 'Bi2Se3'];
+/* besides those of the first page: materials that a visitor is likely to try */
+const POPULAR = [
+  'cur-GaAs-zincblende',
+  'cur-Ge-diamond',
+  'cur-GaN-wurtzite',
+  'cur-MgO-rocksalt',
+  'cur-NaCl-rocksalt',
+  'cur-PbS-rocksalt',
+  'cur-BN-hbn',
+  'cur-C-graphite',
+  'cur-Bi2Se3-tetradymite',
+  'cur-Al-fcc',
+  'cur-Cu-fcc',
+  'mol-g2-c6h6',
+];
 const answers = new Map();
 
 /* what a request is known by; the page builds the same text (see SHIM) */
@@ -106,6 +125,18 @@ async function firstPage(page) {
   }
 }
 
+/* every picture is made when it comes near the window; some have buttons */
+async function gallery(page) {
+  for (const card of await page.locator('.exhibit').all()) {
+    await card.scrollIntoViewIfNeeded();
+    await card.locator('[aria-busy]').waitFor({ state: 'detached', timeout: 60000 });
+    for (const b of await card.locator('.seg button').all()) {
+      await b.click();
+      await settle(page);
+    }
+  }
+}
+
 /* every interaction with every material that is worth comparing */
 async function rates(page, boot) {
   await openAll(page);
@@ -129,7 +160,22 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
   const load = n => (chunks[n] = chunks[n] || fetch('data/' + n).then(r => r.json()));
   const index = load('index.json');
   const key = (url, body) => url + (body === undefined ? '' : '\\n' + JSON.stringify(body));
+  S.first = 'gallery'; // what there is to see comes first
+  /* nothing can be calculated here: Start leads to a finished run of the same kind */
+  const finished = goal => {
+    const same = S.boot.examples.filter(j => j.goal === goal);
+    const now = S.mem.structure?.info.formula;
+    const j = same.find(x => x.formula === now) || same[0];
+    if (!j) throw new Error('The demo has no finished calculation of this kind. The program itself can do it.');
+    toast(
+      j.formula === now
+        ? 'The demo shows a calculation that was finished before.'
+        : 'The demo calculates nothing. This is a finished calculation of the same kind, for ' + j.formula + '.',
+    );
+    return { id: j.id };
+  };
   S.snapshot = async (url, body) => {
+    if (url === 'launch') return finished(body.goal);
     if (url === 'pictures') {
       const known = await index;
       const L = body.ids.filter(id => known['picture ' + id]);
@@ -142,7 +188,7 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
     const file = (await index)[key(url, body)];
     if (!file)
       throw new Error(
-        'This preview only holds recorded answers, and this one was not recorded. Install Studio to calculate it.',
+        'This is a demo with recorded answers, and this choice is not among them. Try silicon, gallium arsenide or SrSn2As2, or use the program itself.',
       );
     return structuredClone((await load(file))[key(url, body)]);
   };
@@ -159,16 +205,54 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
 })();
 `;
 
-(async () => {
-  const browser = await chromium.launch({
-    args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
+/* the copy as one page that needs no server and no network; every file of answers is packed inside it */
+function onePage(name) {
+  const zlib = require('zlib');
+  const read = f => fs.readFileSync(path.join(out, f));
+  const text = f => read(f).toString('utf8');
+  const packed = b => b.toString('base64');
+  const load = "fetch('data/' + n).then(r => r.json())";
+  const UNPACK = `const unpacked = async name => {
+  const b = Uint8Array.from(atob(document.getElementById(name).textContent), c => c.charCodeAt(0));
+  return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+};
+`;
+  const css = text('app.css').replace(
+    /url\((fonts\/[^)]+)\)/g,
+    (_, f) => `url(data:font/woff2;base64,${packed(read(f))})`,
+  );
+  const data = fs.readdirSync(path.join(out, 'data')).map(f => {
+    const z = zlib.gzipSync(read('data/' + f), { level: 9 });
+    return `<script type="text/plain" id="${f}">${packed(z)}</script>`;
   });
-  const context = await browser.newContext({ viewport: { width: 1360, height: 900 } });
-  const page = await context.newPage();
-  await record(page);
-  const boot = await (await fetch(base + '/api/boot')).json();
+  let first = true;
+  const html = text('index.html')
+    .replace('<link rel="stylesheet" href="app.css" />', () => `<style>\n${css}\n</style>`)
+    .replace(/<script src="([^"]+)"><\/script>/g, (_, f) => {
+      let js = text(f);
+      if (f.endsWith('snapshot.js')) {
+        if (!js.includes(load)) throw new Error('snapshot.js does not load its answers as expected');
+        js = UNPACK + js.replace(load, 'unpacked(n)');
+      }
+      const before = first ? data.join('\n') + '\n' : '';
+      first = false;
+      return `${before}<script>\n${js.replaceAll('</script', '<\\/script')}\n</script>`;
+    });
+  fs.writeFileSync(name, html);
+  console.log(`${name}: ${(html.length / 1e6).toFixed(1)} MB`);
+}
 
+/* the answers of a copy that is already there */
+function known() {
+  for (const f of fs.readdirSync(path.join(out, 'data')).filter(x => x.startsWith('part')))
+    for (const [k, d] of Object.entries(JSON.parse(fs.readFileSync(path.join(out, 'data', f), 'utf8'))))
+      answers.set(k, typeof d === 'string' ? d : JSON.stringify(d));
+}
+
+/* every page there is */
+async function everything(page, boot) {
   await visit(page, 'home', firstPage);
+  await visit(page, 'gallery', gallery);
   await visit(page, 'rates', p => rates(p, boot));
   for (const j of boot.examples) {
     await visit(page, 'run/' + j.id, run);
@@ -177,10 +261,34 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
   for (const g of new Set(boot.examples.map(j => j.group).filter(Boolean)))
     for (const view of ['sheet/', 'report/sheet/']) await visit(page, view + g);
   for (const p of PAGES) await visit(page, p);
-  for (const m of ['cur-GaAs-zincblende', 'prj-SrSn2As2']) await visit(page, 'material/' + m);
   for (const g of boot.goals) await visit(page, `new?m=cur-Si-diamond&goal=${g.id}`, calculation);
-  for (const g of ['bands', 'optics', 'phonons', 'dos', 'relax', 'eos'])
-    await visit(page, `new?m=prj-SrSn2As2&goal=${g}`, calculation);
+  const [shown, asked] = await page.evaluate(() => [SHOWPIECES, ASKED_FIRST]);
+  for (const m of [...shown, ...POPULAR]) {
+    await visit(page, 'material/' + m);
+    for (const g of asked) await visit(page, `new?m=${m}&goal=${g}`, calculation);
+  }
+}
+
+/* what a page given by hand needs */
+const WAYS = { home: firstPage, gallery, run, new: calculation };
+
+(async () => {
+  if (how === '--file') return onePage(rest[0]);
+  const browser = await chromium.launch({
+    args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
+  });
+  const context = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  const page = await context.newPage();
+  await record(page);
+  const boot = await (await fetch(base + '/api/boot')).json();
+
+  if (how === '--add') {
+    known();
+    for (const p of rest) {
+      const name = p.split(/[/?]/)[0];
+      await visit(page, p, name === 'rates' ? q => rates(q, boot) : WAYS[name]);
+    }
+  } else await everything(page, boot);
   await browser.close();
 
   /* the structure of every material, as its page and as the calculation page ask for it */

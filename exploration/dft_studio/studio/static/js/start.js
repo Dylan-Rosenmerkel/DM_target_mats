@@ -2,6 +2,7 @@
 'use strict';
 const ICON = {
   home: '<path d="M4 20V10l8-6 8 6v10h-6v-6h-4v6z"/>',
+  gallery: '<path d="M3 5h18v14H3z"/><path d="M3 16l5-5 4 4 3-3 6 5"/><circle cx="15.5" cy="9" r="1.4"/>',
   materials: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
   new: '<path d="M12 5v14M5 12h14"/>',
   runs: '<path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/>',
@@ -22,6 +23,7 @@ const ICON = {
 };
 const PAGES = [
   ['home', 'Start'],
+  ['gallery', 'Gallery'],
   ['materials', 'Materials'],
   ['new', 'New calculation'],
   ['runs', 'Runs'],
