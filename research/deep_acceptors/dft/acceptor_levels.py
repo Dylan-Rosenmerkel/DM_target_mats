@@ -136,6 +136,13 @@ def start_from_bond(s, bond):
     return s
 
 
+def max_force(txt, nat):
+    """Largest force on an atom (eV/A) in the last force block; the 'Total force =' line is not an atom."""
+    F = re.findall(r'^\s+atom\s+\d+\s+type\s+\d+\s+force =\s+(\S+)\s+(\S+)\s+(\S+)', txt, re.M)[-nat:]
+    assert len(F) == nat, len(F)
+    return float(np.linalg.norm(np.array(F, float), axis=1).max()) * RY / 0.529177
+
+
 def recut(el, np_, ecut):
     allr = json.load(open(RES)); r = allr[el]; key = 'ecut%d' % ecut
     if key in r:
@@ -147,8 +154,7 @@ def recut(el, np_, ecut):
         g[t] = relaxed(Q.run(t, text(t, Q.resume_positions(wd, t, start_from_bond(s, r[b])), el, q, 'relax'), np_, wd), s)
         out = Q.run(f'{t}_{ecut}', text(f'{t}_{ecut}', g[t], el, q, 'scf', ecut), np_, wd)
         e[t] = energy(out)
-        F = [[float(x) for x in l.split('force =')[1].split()] for l in out.splitlines() if 'force =' in l][:len(s)]
-        f[t] = float(np.linalg.norm(F, axis=1).max()) * RY / 0.529177
+        f[t] = max_force(out, len(s))
     v0 = v_far(wd, f'q0_{ecut}', g['q0'])
     allr = json.load(open(RES))
     allr[el][key] = dict(E0=e['q0'], Em=e['qm'], V_far=v0, D=e['qm'] - e['q0'] - v0, fmax0=f['q0'], fmaxm=f['qm'])

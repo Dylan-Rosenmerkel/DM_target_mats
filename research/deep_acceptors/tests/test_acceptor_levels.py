@@ -24,3 +24,11 @@ def test_start_from_bond_moves_only_the_four_neighbours():
 def test_text_cutoff():
     s = A.cell('In')
     assert 'ecutwfc=60.0' in A.text('x', s, 'In', 0, 'scf') and 'ecutwfc=90' in A.text('x', s, 'In', 0, 'scf', 90)
+
+
+def test_max_force_skips_the_total_force_line():
+    """Lines copied from a real pw.x output (the first version stopped at 'Total force')."""
+    t = ('     atom    1 type  1   force =     0.00000000    0.00000000    0.00000000\n'
+         '     atom    2 type  2   force =    -0.00018148   -0.00018148   -0.00018148\n\n'
+         '     Total force =     0.004321     Total SCF correction =     0.000012\n')
+    assert A.max_force(t, 2) == pytest.approx(0.00018148 * 3 ** .5 * A.RY / 0.529177, rel=1e-6)
