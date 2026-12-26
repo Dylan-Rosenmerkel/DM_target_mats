@@ -54,7 +54,7 @@ if has dft; then
   fi
   if [ ! -x "$QE_BIN/pwcond.x" ]; then       # PWCOND (tunnel-barrier complex bands). The patch fixes a heap overflow in
     say "PWCOND (QE 7.3.1, patched) -> $QE_BIN/pwcond.x"   # compbs_2 when inner orbitals outnumber 2*(n2d+nocros) (Al2O3)
-    (cd "$QE" && { patch -s -N -p1 < "$DMT_REPO/scripts/patches/qe731_pwcond_compbs2.patch" || true; } && make -j"$JOBS" cond > make_cond.log 2>&1)
+    (cd "$QE" && { patch -s -N -p1 < "$DMT_REPO/scripts/patches/qe731_pwcond_compbs2.patch" || true; } && make -j"$JOBS" pwcond > make_cond.log 2>&1)
   fi
   QX=$(dirname "$QE_XC_BIN")
   if [ ! -x "$QE_XC_BIN/pw.x" ]; then       # second build with libxc (r2SCAN, mBJ/TB09 meta-GGAs)
