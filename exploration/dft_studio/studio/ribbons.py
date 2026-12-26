@@ -413,8 +413,6 @@ def trust(job, r, extra, add):
         )
     if o.get('relax', True) is False:
         add('warn', 'Atoms at their old places', 'The edges were not relaxed, so their energy is too high.')
-    elif r.get('relaxed') is False:
-        add('warn', 'Relaxation not finished', 'The largest force is still above the target.')
     if x['rims'][0] != x['rims'][1]:
         add(
             'info',

@@ -18,6 +18,7 @@ const PAGES = [
   'interfaces',
   'interfaces?one=cur-Si-diamond',
   'interfaces?ribbon=cur-C-graphite',
+  'interfaces?dot=cur-PbS-rocksalt',
   'defects',
   'hops',
   'rates',

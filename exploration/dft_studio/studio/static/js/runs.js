@@ -1078,6 +1078,7 @@ const DRAW = {
   edges: (r, d) => edgeView(d, d.extra.edges.cut),
   berry: (r, d) => berryView(d),
   ribbon: (r, d) => ribbonView(d),
+  dots: (r, d) => dotView(d),
   energy: () => null,
 };
 DRAW.gap = DRAW.bands;
@@ -2327,6 +2328,7 @@ const FIRST = {
   berry: ['berry', 'gap', 'wannier'],
   hamiltonian: ['hamiltonian', 'vary', 'own', 'levels', 'gap'],
   ribbon: ['ribbon'],
+  dots: ['dots'],
 };
 const firstOf = goal => (goal.startsWith('own_') ? ['own'] : FIRST[goal] || []);
 /* the sections of a run in reading order: {list, first(section): is it the answer?, draw(id): its charts, each set only once} */

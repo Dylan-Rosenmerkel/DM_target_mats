@@ -21,6 +21,7 @@ from . import (
     cluster,
     conduct,
     config,
+    dot_levels,
     dynamics,
     edges,
     facets,
@@ -944,6 +945,9 @@ def _summary(d, j, r):
         elif g == 'ribbon' and r.get('ribbon'):
             x = s['extra'].get('ribbon')
             t = x and ribbons.headline(x)
+        elif g == 'dots' and r.get('dots'):
+            x = s['extra'].get('dots')
+            t = x and dot_levels.headline(x)
         elif g == 'tddft' and r:
             x = s['extra']
             pair = next(iter(x.get('excitons') or []), None)
@@ -1331,6 +1335,25 @@ def workload(job, at, npw, nb, nk, ne):
         moves = 12 * 0.6 if o.get('relax', True) else 0  # each step starts from the density of the last one
         line = states(int(o.get('npoints') or 61), b=nb + 10, m=8) * (2 if three else 1)
         return 1.2 * scf + moves * one + (2 * one + scf if three else one) + line
+    if g == 'dots':
+        from .engines import gpaw_dots
+
+        way, info = gpaw_dots.plan(job), job['extra']['info']
+        crystal = S.from_dict(job['extra']['crystal'])
+        kc = gpaw_dots.crystal_grid(crystal)
+        n, b, k, _ = size(crystal, dict(p, kpts=kc))
+        # atomic orbitals: the grid of the density, then the matrices of all orbitals, 13 for an atom with p electrons and 5 for hydrogen
+        orbitals = sum(5 if z == 1 else 13 for z in at.numbers)
+        cheap = cost * spin * nk * (0.016 * at.get_volume() + 2.5e-8 * orbitals**3)
+        moves = 0.6 * min(12, 3 + 0.1 * na) if way['relax'] else 0
+        levels = cheap if way['levels'] == 'orbitals' else 1.2 * scf
+        line = int(o.get('npoints') or 60) if info['film'] != 'single' else 0
+        if way['levels'] == 'orbitals':
+            line *= 5e-8 * orbitals**3 * spin
+        else:
+            line = states(line, b=nb + way['empty'], m=8)
+        move = cheap if way['relax'] == 'orbitals' else scf
+        return solve(k, n, b) + states(60, n, b + 4, m=8) + (1 + moves) * move + levels + line
     if g == 'defect':
         states = len((job.get('extra') or {}).get('charges') or [0, 1])
         return scf * 1.8 * (1 + states * (4 if o.get('relax') else 1))

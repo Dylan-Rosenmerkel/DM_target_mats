@@ -18,6 +18,7 @@ from studio import (
     analysis,
     barrier,
     config,
+    dots,
     library,
     ribbons,
     runner,
@@ -84,6 +85,9 @@ def request(at, goal, engine, **params):
         s, extra, k, _ = barrier.hop(at, {'kind': 'vacancy', 'index': 0})
         q.update(structure=S.to_dict(s), extra=extra)
         p['kpts'] = k
+    if goal == 'dots':
+        s, extra, p['kpts'] = dots.dot(at, width=9, film='square')
+        q.update(structure=S.to_dict(s), extra=extra)
     if goal == 'ribbon':
         layer = graphene(vacuum=7)
         layer.pbc = True

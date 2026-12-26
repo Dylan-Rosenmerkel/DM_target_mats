@@ -250,6 +250,7 @@ ENGINES = [
             'edges',
             'berry',
             'ribbon',
+            'dots',
             'gw',
             'topology',
             'magnetic',
@@ -500,6 +501,15 @@ GOALS = [
         'needs_energy': True,
     },
     {
+        'id': 'dots',
+        'group': 'built',
+        'name': 'Quantum dot or film of dots',
+        'icon': 'dots',
+        'q': 'How far does the size open the gap, and do dots in a film share electrons?',
+        'what': 'Cuts a dot a few nanometres wide out of a crystal, closes its surface with hydrogen or halogens and lets the atoms move. Gives the levels against the bands of the crystal, the states that sit on the surface, the light a single dot absorbs, and the bands of a film, whose width says how strongly neighbours are coupled. Made in the Interfaces page.',
+        'needs_energy': True,
+    },
+    {
         'id': 'interface',
         'group': 'built',
         'name': 'Interface: band offset',
@@ -658,8 +668,8 @@ NEEDS_LIBXC = ('SCAN', 'r2SCAN', 'TB09', 'libxc')  # functionals that pw.x only 
 # Goals that take spin-orbit coupling into account. GPAW adds it to the finished ground state, so one run shows the bands with and without it;
 # Quantum ESPRESSO and the built-in engine include it from the start, in the energy and the forces too.
 SPIN_ORBIT = {
-    'builtin': ('scf', 'relax', 'bands', 'dos', 'converge', 'eos', 'elastic', 'phonons'),
-    'gpaw': ('scf', 'bands', 'gw', 'topology', 'transport'),
+    'builtin': ('scf', 'relax', 'bands', 'dos', 'converge', 'eos', 'elastic', 'phonons', 'optics'),
+    'gpaw': ('scf', 'bands', 'dots', 'gw', 'topology', 'transport'),
     'qe': (
         'scf',
         'bands',
@@ -717,6 +727,7 @@ NEEDS_ENERGY = (
     'barrier',
     'dynamics',
     'ribbon',
+    'dots',
     'adsorb',
 )
 

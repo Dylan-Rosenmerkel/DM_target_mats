@@ -2516,5 +2516,14 @@
     "seconds": 44.5
    }
   }
+ },
+ "dots": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 4.89 eV, bands 1.5e+02 meV wide",
+    "seconds": 56.1
+   }
+  }
  }
 }

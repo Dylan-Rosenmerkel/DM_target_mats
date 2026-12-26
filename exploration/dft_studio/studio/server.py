@@ -44,6 +44,7 @@ from . import (
     config,
     datasheet,
     dm,
+    dots,
     dynamics,
     edges,
     excitons,
@@ -252,6 +253,31 @@ def tool(name, q):
         n = min(12, math.ceil(1.6 * x['info']['width'] / x['info']['period']))
         view = dict(S.view(s.repeat((n, 1, 1))), cell=s.cell[:].tolist())
         return dict(describe(s), view=view, extra=x, kpts=k, usual=usual)
+    if name == 'dots':
+        keep = (
+            'shape',
+            'width',
+            'centre',
+            'closing',
+            'cover',
+            'film',
+            'space',
+            'up',
+            'turn',
+            'cells',
+            'vacuum',
+        )
+        if q.get('layer'):
+            at = T.monolayer(at)
+        s, x, k = dots.dot(at, **{n: q[n] for n in keep if q.get(n) not in (None, '')})
+        crystal = dots.body_of(at)
+        out = dict(describe(s), extra=x, kpts=k, shapes=dots.shapes(crystal))
+        out['centres'] = [c['name'] for c in dots.centres(crystal)]
+        if x['info']['film'] != 'single':  # some of the dots side by side
+            n = 3 if len(s) < 120 else 2
+            out['view'] = dict(S.view(s.repeat((n, n, 1))), cell=s.cell[:].tolist())
+        out['view']['nocell'] = True  # the empty space around them would only make them small
+        return out
     if name == 'interface':
         B = S.from_dict(q['structureB'])
         kw = {k: float(q[k]) for k in ('tA', 'tB', 'max_area', 'max_strain') if q.get(k) not in (None, '')}

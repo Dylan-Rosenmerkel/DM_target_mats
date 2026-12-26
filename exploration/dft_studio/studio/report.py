@@ -9,9 +9,10 @@ import math
 import os
 import re
 
-from . import conduct, config, heat, library, own_functionals, runner, stability
+from . import conduct, config, dot_levels, heat, library, own_functionals, runner, stability
 from . import methods as M
 from . import structures as S
+from .engines import gpaw_dots
 from .files import read_json
 
 
@@ -975,6 +976,36 @@ def _ribbon(p, o, r, x, job):
     return out
 
 
+def _dots(p, o, r, x, job):
+    i = (job.get('extra') or {}).get('info') or {}
+    plan = gpaw_dots.plan(job)
+    ways = {
+        'orbitals': 'a double-zeta polarised basis of atomic orbitals',
+        'waves': f'plane waves up to {p["ecut"]:g} eV',
+    }
+    out = f'A {dot_levels.NAMES.get(i.get("shape"), "")} dot {i.get("width", 0):.3g} \u00c5 wide, {i.get("core")}, was cut out of the crystal'
+    if i.get('closing'):
+        out += f' and its surface closed with {i["closing"]}' + (
+            ', one atom on every cut bond.'
+            if i.get('how') == 'bonds'
+            else ', chosen so that the formal charges of all atoms add up to zero.'
+        )
+    else:
+        out += '. Its surface was left open.'
+    if i.get('film') == 'single':
+        out += ' It stands alone in a periodic cell with empty space on all sides.'
+    else:
+        out += f' The dots form a {"simple cubic" if i["film"] == "solid" else i["film"]} lattice with {i["period"]:.2f} \u00c5 between their centres.'
+    if plan['relax']:
+        out += f' All atoms were relaxed until the largest force was below {p["fmax"]:g} eV/\u00c5, with {ways[plan["relax"]]}.'
+    out += f' Levels and the gap of the crystal were calculated with {ways[plan["levels"]]}. The two were lined up through the electrostatic potential at the atoms without cut bonds.'
+    if i.get('film') == 'single':
+        out += (
+            ' Absorption is that of independent electrons, from the dipoles between filled and empty levels.'
+        )
+    return out
+
+
 def _gw(p, o, r, x, job):
     g = r.get('gw') or {}
     out = (
@@ -1156,6 +1187,7 @@ SAY = {
     'edges': _edges,
     'berry': _berry,
     'ribbon': _ribbon,
+    'dots': _dots,
     'gw': _gw,
     'topology': _topology,
     'transport': _transport,

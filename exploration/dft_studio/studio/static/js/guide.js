@@ -733,6 +733,58 @@ The bands are turned into a model of atomic orbitals with Wannier functions. Hal
 `,
   },
   {
+    id: 'dots',
+    group: 'Properties',
+    title: 'Quantum dots and films of them',
+    text: `
+A quantum dot is a crystal so small that an electron feels its ends. It is squeezed in all three directions and answers with a wider gap: the smaller the dot, the bluer the light it takes up and gives off. The same crystal covers a range of colours, chosen by size alone.
+
+You build one on the page Interfaces, **Quantum dots**: choose the crystal, set the width, and place the dot alone or in a film. Everything else has a suggestion.
+
+## What you see
+
+- **How far the size opens the gap**: the gap of the dot against that of the crystal it was cut from, both with the same settings. The errors of a functional are much alike in the two, so the difference is worth more than either number.
+- **How it is shared**: electrons are pushed up, holes down. The two calculations are lined up through the electrostatic potential at the atoms inside.
+- **Which states sit on the surface**: every level, with the part of it that lives on the outer atoms. A level inside the dot moves with its size. A level on the surface is a **trap**: it depends on what the surface is closed with.
+- **Light**: what a single dot absorbs. A dot can be dark at its gap, when the step across it does not couple to light.
+- **Bands of a film**: electrons that stay on their dot have flat bands. Where dots touch, electrons hop to the neighbour and the band gets a width.
+
+$ width = 8 t  (square film),  9 t  (hexagonal film)
+
+Here t is the energy with which an electron hops from one dot to the next, if a single level of each dot makes the band. The film conducts like a crystal of artificial atoms when this width is larger than the disorder between dots and the cost of putting a second electron on a dot (tenths of an eV for the smallest). Otherwise electrons move by single hops.
+
+## Closing the surface
+
+Every atom at the surface has lost neighbours. Left alone, the cut bonds make levels in the middle of the gap.
+
+| Crystal | What Studio puts there | Why |
+|---|---|---|
+| Si, Ge, C | hydrogen on every cut bond | each bond holds two electrons, one from each side |
+| CdSe, InP | hydrogen on the anions, chlorine on the metal atoms | as many as it takes to make the charges add up |
+| PbS, PbSe | chlorine or hydrogen only where lead and sulfur are not in balance | atoms of rock salt hold whole charges, so an even dot closes itself |
+
+You can choose another element, or nothing. The page warns when the electrons do not add up: the levels in the gap are then an effect of the counting. In the laboratory long molecules cover the surface. Hydrogen or a halogen stands for the atom with which they hold on.
+
+An odd number of electrons leaves one without a partner, and flakes of graphene can have several although their number is even: then the dot is magnetic, and Studio treats both spin directions.
+
+## Which size
+
+| Atoms | On four cores | Levels with |
+|---|---|---|
+| 26 (Si₁₀H₁₆, 0.7 nm) | a few minutes | plane waves |
+| 65 (Si₂₉H₃₆, 1.1 nm) | about a quarter of an hour | plane waves |
+| 130 to 400 (1.5 to 2.6 nm) | hours | atomic orbitals |
+
+**Atomic orbitals** need a fraction of the time. In silicon dots of about 30 atoms they put the gap 0.2 eV too high, in smaller ones more: high levels reach far into the empty space, where no orbital is. The atoms are moved with orbitals in every case; the levels then come from plane waves for up to 130 atoms.
+
+## What is left out
+
+- **The attraction between an electron and the hole it leaves.** It pulls the first line of absorption below the gap, the more so the smaller the dot: by tenths of an eV in dots of a few nanometres, and by more in the smallest.
+- **The gap itself is too small with PBE.** HSE06 is better and takes many times longer.
+- **Long molecules on the surface, a mixture of sizes, solvents.** One dot, repeated without disorder.
+`,
+  },
+  {
     id: 'berry',
     group: 'Properties',
     title: 'Curvature, spin and Hall effects',

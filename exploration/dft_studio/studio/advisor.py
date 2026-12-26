@@ -50,6 +50,7 @@ HARD = {
 }  # at 350 eV their energy still falls by more than 1 eV per atom when the cutoff grows by a factor e
 # Least cutoff (eV) with HARD elements. Gaps with PBE at 350, 450 and 800 eV: ZnO 0.38, 0.75, 0.79; BN 4.25, 4.59, 4.72; MgO 4.44, 4.70, 4.77
 FIRM = 450
+DOT_CUTOFF = 400  # enough for the levels of dots, whose empty space makes every further wave expensive
 # The same where the place of single atoms decides. NH3 at 350, 450, 550, 700 eV: bond 1.055, 1.031, 1.023, 1.022 A; barrier to turn inside out
 # 0.427, 0.282, 0.238, 0.226 eV
 FIRM_FORCES = 550
@@ -296,8 +297,10 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     mag = [e for e in els if e in MAGNETIC]
     if goal == 'magnetic':
         mag = [e for e in els if e in magnetism.MOMENT]
-    unpaired = unpaired_electrons(at, kind, unpaired)
     given = at.get_initial_magnetic_moments().any()
+    if goal == 'dots' and given:
+        unpaired = round(abs(at.get_initial_magnetic_moments().sum()))
+    unpaired = unpaired_electrons(at, kind, unpaired)
     holders = {e: partners(e, els) for e in mag if e in M.HUBBARD_U and not metal or e in M.LANTHANIDES}
     localized = [e for e, near in holders.items() if near or e in M.LANTHANIDES]
     held = set().union(*(holders[e] for e in localized))
@@ -446,6 +449,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'functional',
             'PBE, as in most published work on ribbons, so the numbers compare. Its gaps are too small, those of magnetic edges by a factor of about two: use HSE06 for the gap once the ribbon is relaxed.',
         )
+    elif goal == 'dots':
+        f = 'PBE'
+        say(
+            'functional',
+            'PBE, as in most published work on dots. It gets the gap itself too small, by about as much in the dot as in the crystal, so how far the size opens the gap comes out much better. HSE06 gives better gaps and takes many times longer.',
+        )
     elif goal == 'stm':
         f = 'PBE'
         say(
@@ -555,6 +564,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'Even numbers, so that the grid holds the eight momenta with k = -k, where the parities are read.',
         )
     e = q['paw']
+    if goal == 'dots' and quality == 'standard':
+        e = DOT_CUTOFF
+        say(
+            'ecut',
+            f'{e} eV: levels settle earlier than total energies. In Si29H36 the gap is the same within 1 meV at 340 and at 500 eV, and those of PbS, InP, CdSe and AgCl change by less than 7 meV from 400 to 500 eV.',
+        )
     hard = sorted(HARD & set(els))
     sharp = f'{" and ".join(hard)}: these atoms hold their electrons in sharp orbitals'
     if hard and e < FIRM and goal not in ('eos', 'heat', 'elastic', 'relax', 'stability', 'barrier'):
@@ -594,7 +609,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     spin = bool(unpaired or given or mag and goal not in M.SPINLESS)
     soc = (
         Z >= 49
-        and goal in ('scf', 'bands', 'gw')
+        and goal in ('scf', 'bands', 'dots', 'gw')
         and not spin
         or goal in ('topology', 'berry')
         or goal == 'transport'
@@ -663,6 +678,11 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         say(
             'spin',
             f'{unpaired} unpaired electron{"s" * (unpaired > 1)}: the two spin directions need their own orbitals. The number is kept during the run.',
+        )
+    elif goal == 'dots' and given:
+        say(
+            'spin',
+            'Every dot has electrons that cannot pair up. They start parallel on all dots, and their number is free to change.',
         )
     elif mag and not spin:
         say(
@@ -1149,6 +1169,10 @@ def validate(at, p, goal):
         W(
             'A ribbon needs only one k-point across it and one across the empty space (the second and third number).'
         )
+    if goal == 'dots' and f.get('hybrid') and 'orbitals' in (o.get('levels'), o.get('relax_in')):
+        E(
+            'Exact exchange needs plane waves here: choose them, or "Suggested", for the relaxation and the levels.'
+        )
     if goal in M.SLABS and len(k) == 3 and int(k[2]) != 1:
         W('A slab needs only one k-point along the vacuum direction (the third number).')
     if not 100 <= float(p.get('ecut', 0)) <= 3000:
@@ -1168,7 +1192,7 @@ def validate(at, p, goal):
     if len(at) > 150:
         W(f'{len(at)} atoms: expect days on a workstation. Consider a cluster: "Export", then "Whole run".')
     prim = S.primitive(at)
-    if len(prim) < len(at) and goal not in (*M.SLABS, 'interface', 'defect', 'barrier', 'ribbon'):
+    if len(prim) < len(at) and goal not in (*M.SLABS, 'interface', 'defect', 'barrier', 'ribbon', 'dots'):
         W(
             f'This cell is {len(at) // len(prim)} times larger than the primitive cell. The primitive cell gives the same physics much faster.'
         )

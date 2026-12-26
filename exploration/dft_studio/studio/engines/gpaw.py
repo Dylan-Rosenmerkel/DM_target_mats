@@ -13,6 +13,7 @@ from . import (
     gpaw_barrier,
     gpaw_charges,
     gpaw_conduct,
+    gpaw_dots,
     gpaw_dynamics,
     gpaw_excited,
     gpaw_facets,
@@ -265,7 +266,7 @@ def script(job):
     f = M.functional_of(p)
     hyb, noE = bool(f.get('hybrid')), bool(f.get('no_energy'))
     els = sorted({a[0] for a in s['atoms']})
-    soc = bool(p.get('soc')) and g in ('scf', 'bands')
+    soc = bool(p.get('soc')) and g in ('scf', 'bands', 'dots')
     spin = bool(p.get('spin'))
     xc = '+'.join(M.custom_check(p.get('xc'))) if p['functional'] == 'libxc' else f['gpaw']
     swap = EXCHANGES.get(xc)
@@ -315,7 +316,7 @@ def script(job):
             del extra['nbands'], response['bands']
     conv = {'density': 1e-5 if p['conv'] >= 1e-6 and g != 'magnetic' else 1e-6}
     # The error of the forces (eV/A) stays below 100 times this residual of the density: seen at every electron step of twelve solids, from Al to NiO + U
-    if g in ('relax', 'eos', 'defect', 'barrier'):
+    if g in ('relax', 'eos', 'defect', 'barrier', 'dots'):
         conv = {'density': min(1e-5, 1e-3 * float(p['fmax']))}
     if g in ('phonons', 'heat', 'conduct', 'elastic'):
         conv = {'density': 1e-6 if g == 'elastic' else 3e-7}
@@ -398,6 +399,8 @@ def script(job):
             'from ase.filters import FrechetCellFilter',
             'from ase.stress import full_3x3_to_voigt_6_stress, voigt_6_to_full_3x3_stress',
         ]
+    if g == 'dots':
+        gpaw_dots.imports(imp, job)
     if g == 'heat':
         gpaw_heat.imports(imp, job)
     if g == 'conduct':
@@ -1213,19 +1216,7 @@ save(energy_eV=float(energy), forces=atoms.get_forces().tolist(), profile={{'z':
     )
 
 
-def _defect(p, s, o, f, c):
-    x = c['job']['extra']
-    q = [int(v) for v in x.get('charges') or [0]]
-    q = sorted(set(q) | {0}, key=lambda v: (abs(v), v))
-    ref = x.get('references') or {}
-    n = 1 + len(q) + len(ref)
-    return (
-        (DOWNHILL if o.get('relax') else '')
-        + f'''
-CHARGES = {q}                             # charge states of the defect, units of +e
-SITE = np.array({[round(float(v), 6) for v in x['site']]})      # where the defect is (fractions of the cell)
-
-
+SITE_POTENTIALS = '''
 def site_potentials(calc, at, width=0.45):
     """Electrostatic energy of an electron near each atom: Gaussian average of the potential (eV). Used to line up two calculations.
     (GPAW's own get_atomic_electrostatic_potentials samples a much smaller sphere and is noisier at ordinary cutoffs.)"""
@@ -1237,7 +1228,22 @@ def site_potentials(calc, at, width=0.45):
         w = np.exp(-(((d - np.round(d)) @ at.cell[:]) ** 2).sum(axis=-1) / (2 * width ** 2))
         out.append((w * v).sum() / w.sum())
     return np.array(out)
+'''
 
+
+def _defect(p, s, o, f, c):
+    x = c['job']['extra']
+    q = [int(v) for v in x.get('charges') or [0]]
+    q = sorted(set(q) | {0}, key=lambda v: (abs(v), v))
+    ref = x.get('references') or {}
+    n = 1 + len(q) + len(ref)
+    return (
+        (DOWNHILL if o.get('relax') else '')
+        + f"""
+CHARGES = {q}                             # charge states of the defect, units of +e
+SITE = np.array({[round(float(v), 6) for v in x['site']]})      # where the defect is (fractions of the cell)
+
+{SITE_POTENTIALS}
 
 # ---- the perfect crystal in the same supercell
 progress(0, {n}, 'Perfect crystal')
@@ -1262,7 +1268,7 @@ charges = {{}}
 for i, q in enumerate(CHARGES):
     progress(1 + i, {n}, f'Defect with charge {{q:+d}}')
     calc = attach(atoms, charge=q, txt=f'defect_{{q:+d}}.txt')
-'''.replace('\n#\n', '\n\n')
+""".replace('\n#\n', '\n\n')
         + (
             f"""    save(relaxed=downhill(atoms, {float(p['fmax']):g}, 60, f'relax_{{q:+d}}.log', at=(1 + i, {n}, f'Defect with charge {{q:+d}}')) and RESULTS.get('relaxed', True))
 """
@@ -1360,6 +1366,7 @@ BODY = {
     'transport': gpaw_transport.transport,
     'plasmon': gpaw_plasmon.plasmon,
     'ribbon': gpaw_ribbon.ribbon,
+    'dots': gpaw_dots.dots,
     'heat': gpaw_heat.heat,
     'conduct': gpaw_conduct.conduct,
 }

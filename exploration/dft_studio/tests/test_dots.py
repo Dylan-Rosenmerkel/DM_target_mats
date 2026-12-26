@@ -50,6 +50,14 @@ def test_silicon_dots_of_the_literature(width, formula):
     assert (bonds[: count['Si']] == 4).all() and (bonds[count['Si'] :] == 1).all()
 
 
+def test_small_dots_choose_a_centre_that_holds():
+    """Around an atom of silicon nothing 7 A wide holds together, around a hole ten atoms do: adamantane made of silicon."""
+    dot = dots.build(SI, width=7.0)
+    assert (dot.get_chemical_formula(), dot.info['centre']) == ('H16Si10', 'on a hole')
+    with pytest.raises(S.StructureError, match='wider'):
+        dots.build(SI, width=7.0, centre=named(SI, 'on Si'))
+
+
 def test_flakes_of_graphene_are_known_molecules():
     """Hexagons around a ring: circumcoronene with zigzag edges, hexabenzocoronene with armchair edges."""
     sheet = layer(graphene())

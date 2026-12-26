@@ -835,13 +835,14 @@ def view_molecules(at, units, repeat=True):
     A molecule counts as inside when its centre is; centres on a face are repeated, as for atoms."""
     atoms, bonds = [], []
     inv = np.linalg.inv(at.cell[:])
+    ions, long = bonded(at)[3], long_bonds(at)
     for u in units:
         X = np.array(u['positions'])
         f = X.mean(axis=0) @ inv
         home = -np.floor(f + 1e-3)
         axes = [[0, 1] if repeat and abs(x) < 2e-3 else [0] for x in f + home]
         num = at.numbers[u['indices']]
-        near = _bonds(X, num)
+        near = _bonds(X, num, ions[u['indices']], long)
         for s in np.stack(np.meshgrid(*axes, indexing='ij'), -1).reshape(-1, 3):
             n0 = len(atoms)
             Y = X + (home + s) @ at.cell[:]

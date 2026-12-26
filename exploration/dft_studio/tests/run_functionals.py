@@ -21,7 +21,7 @@ from ase.build import bulk, graphene, molecule, mx2
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from studio import adsorption, barrier, config, ribbons, runner, support, workflow
+from studio import adsorption, barrier, config, dots, ribbons, runner, support, workflow
 from studio import methods as M
 from studio import structures as S
 from studio.files import data, read_json, write_json
@@ -69,6 +69,7 @@ SPECIAL = {
     'interface': {'kpts': [2, 2, 1]},
     'barrier': {'options': {'pictures': 1, 'swing': False}},
     'ribbon': {'options': {'edge_moments': True, 'npoints': 7}},
+    'dots': {'options': {'max_steps': 2, 'npoints': 5}},
     'dynamics': {'options': {'supercell': [1, 1, 1], 'picoseconds': 0.06, 'settle': 0.02}},
 }
 
@@ -107,6 +108,14 @@ def subject(goal, functional):
         at.pbc = True
         at, extra, kpts = ribbons.ribbon(at, (1, 0, 0), 2, vacuum=7, cap=not functional.get('needs_U'))
         return at, {'extra': extra, 'kpts': [min(k, 4) for k in kpts]}
+    if goal == 'dots':
+        if functional.get('needs_U'):  # four copper atoms and four of chlorine
+            at, extra, kpts = dots.dot(bulk('CuCl', 'zincblende', a=5.42), width=7)
+        else:  # benzene, side by side
+            sheet = graphene(vacuum=5)
+            sheet.pbc = True
+            at, extra, kpts = dots.dot(sheet, width=5, film='square', vacuum=4)
+        return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts]}
     if goal == 'stm':
         at = mx2('MoS2', a=3.18, vacuum=5) if functional.get('needs_U') else graphene(vacuum=5)
         at.pbc = True

@@ -13,6 +13,7 @@ const BUILT = {
   defect: 'Crystal with a defect',
   barrier: 'Start of the hop',
   ribbon: 'Ribbon of a layer',
+  dots: 'Quantum dots',
 };
 
 /* Options that only some goals have: [key, label, default, hint, kind]. An empty field means "use the default". */
@@ -139,6 +140,42 @@ const GOAL_OPTIONS = {
   ],
   elastic: [['strain', 'Strain amplitude', 0.006, 'Small enough to stay in the linear range.']],
   slab: [['relax', 'Relax the atoms first', false, 'Surfaces with cut bonds rebuild. Slower.', 'check']],
+  dots: [
+    [
+      'relax',
+      'Relax the atoms',
+      true,
+      'The atoms at the surface start from a guess, so leave this on unless they come from a finished run.',
+      'check',
+    ],
+    [
+      'levels',
+      'Levels calculated with',
+      'auto',
+      'Plane waves are accurate. Atomic orbitals take a fraction of the time and put the gap of silicon dots 0.2 eV too high.',
+      'menu',
+      [
+        ['auto', 'Suggested: by the number of atoms'],
+        ['waves', 'Plane waves'],
+        ['orbitals', 'Atomic orbitals'],
+      ],
+    ],
+    [
+      'relax_in',
+      'Relaxation with',
+      'auto',
+      'Atomic orbitals are several times faster. In Si₁₀H₁₆ the gap comes out 0.02 eV off with them.',
+      'menu',
+      [
+        ['auto', 'Suggested: orbitals, waves for hybrids'],
+        ['orbitals', 'Atomic orbitals'],
+        ['waves', 'Plane waves'],
+      ],
+    ],
+    ['empty', 'Empty levels', '', 'How many are calculated. Empty: a third of the atoms of the dot.'],
+    ['max_steps', 'Most relaxation steps', 60, 'A run that needs more stops and says so.'],
+    ['npoints', 'Points along the path', 60, 'For the bands of a film.'],
+  ],
   ribbon: [
     [
       'relax',
@@ -741,6 +778,7 @@ const FINE = {
   edges: ['skip', 'froz_max'],
   berry: ['skip', 'froz_max'],
   ribbon: ['max_steps', 'npoints'],
+  dots: ['relax_in', 'empty', 'max_steps', 'npoints'],
   gw: ['frequencies', 'ecut_gw', 'extrapolate', 'nv', 'nc', 'npoints', 'path'],
   topology: ['spacing'],
   migdal: ['nbands', 'k_screen', 'eta'],
@@ -879,7 +917,7 @@ class Draft {
   }
 
   defaults() {
-    if (this.goal === 'defect') return { relax: true };
+    if (this.goal === 'defect' || this.goal === 'dots') return { relax: true };
     /* a zigzag edge has a flat band, which splits up into moments */
     if (this.goal === 'ribbon' && this.build)
       return { relax: true, edge_moments: this.build.extra.info.name === 'zigzag' };
@@ -984,6 +1022,7 @@ const BUILDER = {
   defect: 'defects?m=',
   barrier: 'hops?m=',
   ribbon: 'interfaces?ribbon=',
+  dots: 'interfaces?dot=',
 };
 
 /* the questions next to the page of a new calculation */
@@ -1410,6 +1449,11 @@ class CalcPage {
           builder('interface', 'Interface', 'Join it to another crystal and find the band offset.'),
           d.material.character === 'layered' &&
             builder('ribbon', 'Ribbon', 'Cut a strip out of one layer and look at its edges.'),
+          builder(
+            'dots',
+            'Quantum dots',
+            'Cut a dot a few nanometres wide, alone or in a film, and see what the size does.',
+          ),
           builder('defect', 'Defect or dopant', 'Exchange, remove or add an atom.'),
           builder('barrier', 'Hop', 'Lead an atom to its next place and find the barrier.'),
         ].filter(Boolean),

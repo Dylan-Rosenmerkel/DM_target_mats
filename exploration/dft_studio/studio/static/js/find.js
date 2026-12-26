@@ -28,6 +28,7 @@ const ALSO = {
   plasmon:
     'plasmon, plasmons, eels, electron energy loss, collective, surface plasmon, mie, nanoparticle, localized plasmon, plasma oscillation',
   wannier: 'wannier, wannier functions, tight binding',
+  dots: 'quantum dot, dots, nanocrystal, cluster, quantum confinement, size effect, dot film, superlattice, passivation, ligands, PbS, CdSe, flake',
   ribbon: 'ribbon, nanoribbon, zigzag, armchair, edge energy, edge magnetism, hydrogen edge, graphene ribbon',
   edges:
     'edge, edges, edge states, edgetronics, surface states, surface bands, ribbon, nanoribbon, zigzag, armchair, topological edge, helical, dirac cone, conductance, landauer, arpes',

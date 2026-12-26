@@ -431,3 +431,15 @@ def test_long_bonds_leave_others_alone():
     """The longer reach is for the pair of elements that needs it: nothing changes for crystals and molecules whose atoms all have a neighbour."""
     for at in (bulk('Si'), bulk('NaCl', 'rocksalt', a=5.64), molecule('CH3CH2OH')):
         assert S.long_bonds(at) == {}
+
+
+def test_a_molecule_is_drawn_with_the_bonds_that_make_it_one():
+    """The two atoms of H2 and of F2 lay side by side without a stick, and a dot of PbS was a cloud of loose atoms."""
+    for name in ('H2', 'F2', 'CH4'):
+        at = molecule(name, vacuum=4, pbc=True)
+        assert len(S.view_molecules(at, T.molecules(at))['bonds']) == len(at) - 1
+    cube = bulk('PbS', 'rocksalt', a=5.936, cubic=True)
+    cube.center(vacuum=5)
+    edges = S.view_molecules(cube, T.molecules(cube))['bonds']
+    assert len(edges) == 12  # those of a cube, and none between two atoms of lead
+    assert all(cube.symbols[a] != cube.symbols[b] for a, b in edges)

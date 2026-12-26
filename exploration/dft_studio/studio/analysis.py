@@ -17,6 +17,7 @@ from . import (
     barrier,
     berry,
     conduct,
+    dot_levels,
     dynamics,
     edges,
     facets,
@@ -987,6 +988,7 @@ def sections(job, r, folder):
         squeeze,
         own_calculations,
         ribbons,
+        dot_levels,
     ):
         out += part(extra, topic.sections, job, r, extra)
     out += part(extra, valleys.sections, job, r, extra)
@@ -1347,7 +1349,7 @@ def trust(job, r, st, extra):
         flat = advisor.flat_axes(at, g)
         dk = max(x for i, x in enumerate(dk) if i not in flat)
         metal = is_metal(job, r)
-        kind = advisor.character(at, g in (*M.SLABS, 'ribbon'))[0]
+        kind = advisor.character(at, g in (*M.SLABS, 'ribbon', 'dots'))[0]
         lim = round(1.1 * advisor.spacing('standard', kind, metal, g), 2)
         fine = dk <= 1.05 * lim
         k = [max(x) for x in zip(p['kpts'], advisor.kgrid(at, lim, flat))]
@@ -1504,7 +1506,7 @@ def trust(job, r, st, extra):
             if r['relaxed']
             else 'The relaxation stopped before the forces reached the target. Relax the crystal first, or repeat the run with a higher cutoff.'
             if g == 'elastic'
-            else 'The relaxation stopped after 60 steps, before the forces reached the target. Relax the result once more.',
+            else 'The relaxation ran out of steps before the forces reached the target. Relax the result once more.',
         )
     if r.get('converged') is not None:
         x = r.get('relax') or {}
@@ -1672,6 +1674,7 @@ def trust(job, r, st, extra):
         edges,
         berry,
         ribbons,
+        dot_levels,
         heat,
         conduct,
     ):
@@ -1831,6 +1834,7 @@ def tables(job, r, extra):
     edges.tables(row, T, extra)
     berry.tables(row, T, extra)
     ribbons.tables(row, T, extra)
+    dot_levels.tables(row, T, extra)
     heat.tables(row, T, extra)
     conduct.tables(row, T, extra)
     own_calculations.tables(r, row, T)

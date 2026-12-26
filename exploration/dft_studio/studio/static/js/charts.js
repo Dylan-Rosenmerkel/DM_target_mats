@@ -247,7 +247,12 @@ function chart(o) {
     for (const b of o.bands || []) {
       const a =
         b.x0 != null
-          ? { x: sx(b.x0), width: Math.max(0, sx(b.x1) - sx(b.x0)), y: m.t, height: hh }
+          ? {
+              x: sx(b.x0),
+              width: Math.max(0, sx(b.x1) - sx(b.x0)),
+              y: b.y1 == null ? m.t : sy(b.y1),
+              height: b.y1 == null ? hh : Math.max(0, sy(b.y0) - sy(b.y1)),
+            }
           : { x: m.l, width: w, y: sy(b.y1), height: Math.max(0, sy(b.y0) - sy(b.y1)) };
       g.append(
         h(

@@ -17,6 +17,7 @@ from ase import Atoms
 from ase.data import atomic_numbers, covalent_radii
 from scipy.spatial import cKDTree
 
+from . import advisor
 from . import structures as S
 from . import tools as T
 
@@ -487,26 +488,31 @@ def build(
     up=(0, 0, 1),
     turn=0.0,
     cells=0,
-    vacuum=12.0,
+    vacuum=6.0,
 ):
     """A quantum dot, alone or repeated.
 
     width: diameter of the sphere that takes as much space. centre: a number from centres(). film: 'single', 'square', 'hexagonal' or 'solid' (square layers
-    on top of each other). space: between the atoms of neighbouring dots beyond the point where they touch. up, turn: see _turned(). cells: the dots share
+    on top of each other). space: between the atoms of neighbouring dots beyond the point where they touch. vacuum: empty space around a dot or above a film, beyond the same point;
+    in silicon the gap has settled within 1 meV when the atoms are 7 A apart. up, turn: see _turned(). cells: the dots share
     one crystal and repeat after this many of its cells, so that wide ones grow into each other (0: every dot is for itself).
 
-    info of the result: shape, width, core (its formula), diameter (of a sphere with the volume of the crystal's atoms in it), closing (formula), charge,
+    info of the result: zones (of every atom: 0 inside, 1 with a cut bond, 2 closing one), shape, width, core (its formula), diameter (of a sphere with the volume of the crystal's atoms in it), closing (formula), charge,
     left and how (see close()), film, period (distance between neighbouring dots), extent (along x, y, z), inner (number of atoms that are the dot; those
-    after them close it)."""
+    after them close it), unpaired (electrons, see there; they are shared among the atoms as starting moments)."""
     if film not in FILMS:
         raise S.StructureError(f'"{film}" is not an arrangement of dots.')
     crystal = body_of(at)
     ways = centres(crystal)
-    way = ways[start(at) if centre is None else int(centre)]
+    first = start(at) if centre is None else int(centre)
     cells = int(cells) if film != 'single' else 0
     period = (cells, cells, cells if film == 'solid' else 0)
-    core = Core(crystal, shape, float(width), way['at'], period)
-    if len(core.places) < 2:
+    # around some places nothing small holds together: without a wish for one of them take the next
+    for way in [ways[first]] + [w for w in ways if centre is None and w is not ways[first]]:
+        core = Core(crystal, shape, float(width), way['at'], period)
+        if len(core.places) > 1:
+            break
+    else:
         raise S.StructureError(
             'Nothing is left of a dot this small: every atom in it would hang on by one bond. Make it wider.'
         )
@@ -544,6 +550,13 @@ def build(
     volume = (
         S.primitive(crystal).get_volume() / len(S.primitive(crystal)) if S.vacuum_axis(at) is None else None
     )
+    whole = set(core.places)
+    single = unpaired(out, core) if symbols else 0
+    if single:
+        share = np.zeros(len(out))
+        share[: len(names)] = round(single / len(names), 3)
+        share[0] += round(single - share.sum(), 3)  # structures keep four digits, and the run keeps the sum
+        out.set_initial_magnetic_moments(share)
     out.info.update(
         shape=shape if isinstance(shape, str) else 'faces',
         width=float(width),
@@ -557,9 +570,31 @@ def build(
         space=float(space),
         extent=np.ptp(X, axis=0).tolist(),
         inner=len(names),
+        unpaired=single,
+        zones=[int(any(q not in whole for q in core.bonds(k))) for k in core.places] + [2] * len(symbols),
         **notes,
     )
     return out
+
+
+def unpaired(out, core):
+    """How many electrons of a dot cannot pair up. An odd number of electrons leaves one. In a flake of graphene every atom gives one electron to the bonds
+    that reach across the flake, and as many stay single as one of its two sublattices has more atoms than the other (Lieb 1989): two in a small triangle,
+    though the number of electrons is even."""
+    odd = int(sum(out.numbers)) % 2
+    if set(core.crystal.symbols) != {'C'} or any(len(core.bonds(k)) != 3 for k in core.places):
+        return odd
+    side, whole = {}, set(core.places)
+    for first in core.places:  # neighbours are on opposite sides
+        todo = [first] if first not in side else []
+        side.setdefault(first, 1)
+        while todo:
+            k = todo.pop()
+            for q in core.bonds(k):
+                if q in whole and q not in side:
+                    side[q] = -side[k]
+                    todo.append(q)
+    return abs(sum(side.values()))
 
 
 def _apart(X, radii, film, space, vacuum):
@@ -583,3 +618,14 @@ def _apart(X, radii, film, space, vacuum):
             tall, top = (tall, mid) if _room(X, radii, np.array([0, 0, mid])) >= space else (mid, top)
         tall = top
     return high, _shifts(film, high, tall)[0]
+
+
+def dot(at, dk=0.2, **kw):
+    """-> (dot or film, extra of the job, k-points): everything a run of the goal 'dots' needs. kw: see build(). dk: distance between k-points, 1/A."""
+    out = build(at, **kw)
+    flat = {'single': (0, 1, 2), 'solid': ()}.get(out.info['film'], (2,))
+    return (
+        out,
+        {'crystal': S.to_dict(S.primitive(at)), 'info': dict(out.info)},
+        advisor.kgrid(out.cell[:], dk, flat),
+    )

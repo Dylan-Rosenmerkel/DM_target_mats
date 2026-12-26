@@ -15,6 +15,7 @@
   "report/sheet/example-silicon",
   "interfaces",
   "interfaces?one=cur-Si-diamond",
+  "interfaces?dot=cur-Si-diamond",
   "defects",
   "hops",
   "hops?m=mol-g2-nh3",

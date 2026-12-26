@@ -1151,6 +1151,8 @@ page('material', async (box, r) => {
           h('button.sm', { onclick: G({ op: 'monolayer', vacuum: 15 }) }, 'Peel off one layer'),
           h('button.sm', { onclick: () => go('interfaces?ribbon=' + rec.id) }, 'Cut a ribbon'),
         ),
+      !['molecule', 'molecular'].includes(cur.character) &&
+        line('Quantum dot', h('button.sm', { onclick: () => go('interfaces?dot=' + rec.id) }, 'Cut a dot')),
       line(
         'Strain along a, b, c (%)',
         [0, 1, 2].map(i =>
