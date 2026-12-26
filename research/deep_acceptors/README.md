@@ -201,12 +201,14 @@ Coulomb table is cut off in momentum, so do not use that corner).
    **Second blind test: Cu 0.399 eV, measured 0.430 eV.** Zn and Cu both come out 0.031 eV too low (indium marker), so the best estimate for Cd is 0.445 + 0.031 = **~0.48 eV** at the time (two test points). **Third blind test: Au 0.560 eV, measured 0.62 eV (0.060 too low).** The miss grows with depth, so Cd is most likely at **0.48-0.50 eV** (a line through Zn, Cu and Au gives 0.49 eV). The straight-line fit to the five shallow acceptors makes the deep ones worse (Cu 0.384 eV): use the marker value for deep levels, not the `calibrated` column.
    **Fourth test: Ag 0.546 eV.** DLTS puts the silver acceptor at Ec - 0.54 to 0.55 eV, that is ~Ev + 0.62 to 0.63 eV with a gap of 1.17 eV: 0.08 eV too low. A line through the four tests puts Cd at 0.49 eV (0.48-0.50 unchanged).
    **Hg 0.464 eV (In marker, 90 Ry; 0.477 from Ga): second candidate next to Cd.** With the correction from the four tests ~0.50-0.52 eV. Heat and light thresholds differ by 0.037 eV (Cd 0.040). No measured value found yet.
+   **Fifth test: Be 0.148 eV, measured 0.191 eV (0.043 too low).** All five tests are low by 0.03-0.08 eV; a line through them gives Cd 0.50 and Hg 0.52 eV.
    Queue 95 then calculates how much of each acceptor silicon can hold (`dft/solubility.py`): a level at the right depth needs a high concentration too.
    A ~0.46 eV acceptor is no longer required; mid-depth levels would allow warmer, simpler cryogenics.
 3. 2D device model: pixel wells during warm-up, charge sharing, bias sequence through freeze-out.
 4. Proper novelty search (INSPIRE, patents) before any claim.
 
 ## Sources
+- Beryllium acceptor in Si, 191 meV (and 145 meV from a complex): Crouch et al., Phys. Rev. B 5, 3111 (1972), https://scilit.net/publications/69c0b85974901af80cf6c96a7cfa0f19
 - Silver acceptor in Si, Ec - 0.55 eV: https://www.fkf.mpg.de/51404/kk208.pdf ; Ec - 0.54 eV: https://scilit.com/publications/5940c648974da52fb8c337e6bbbf0fc5 (values read from search extracts).
 
 - Du et al.: [arXiv:2212.04504](https://arxiv.org/abs/2212.04504). SENSEI at SNOLAB single-electron rate:
