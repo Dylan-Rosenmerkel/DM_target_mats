@@ -1,0 +1,224 @@
+"""Does chalcopyrite CuFeS2 (gap 0.5-0.6 eV, 2.6 % smaller than Si) line up with Si? Valence-band offset to GaP, PBE+U, antiferromagnetic.
+
+Why GaP: related Cu sulfides grow in registry on GaP/Si(001), GaP keeps Cu and Fe away from the silicon, and Ev(GaP) - Ev(Si) of the Ga-P contact is
+already calculated (qe_mixed001.py), so  Ev(CuFeS2) - Ev(Si) = [CuFeS2 - GaP, here] + [GaP - Si].
+Zincblende frame, a = a_Si (PBE). Cations of CuFeS2 at fcc sites, c axis = z, c = 2a in the superlattice; Fe spins antiparallel between neighbours.
+The (110) planes hold as many cations as anions, so the CuFeS2/GaP(110) interface carries no sheet charge.
+  own : 8 atoms, own lattice (measured cell in the PBE silicon frame), U(Fe 3d) = 2, 3, 4 eV -> gap; U is chosen from the measured 0.5-0.6 eV
+  str : 8 atoms strained to a_Si in the (110) plane; three spacings along [110], S and metal positions relaxed -> spacing and band references
+  sl  : 4 + 4 planes, 32 atoms, relaxed at 60 Ry, energies and potentials at 90 Ry
+        Ev(CuFeS2) - Ev(GaP) from the site potentials of the middle planes, for the strained film and for its own lattice
+Limits: PBE+U places Ev(CuFeS2) to perhaps +-0.3 eV; no spin-orbit; GaP needs its own PBE -> HSE06 shift.
+
+    python cufes2.py --stage own --np 4 ; --stage str ; --stage sl         -> ../results/dft_cufes2.json
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import qe_offset as Q                                          # noqa: E402
+
+RES = os.path.join(HERE, '..', 'results', 'dft_cufes2.json')
+WORK = os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'cufes2')
+A_SI, SCALE = 5.469, 5.469 / 5.431
+A_OWN, C_OWN, X_S = 5.289 * SCALE, 10.423 * SCALE, 0.2574       # measured cell in the PBE silicon frame
+ZVAL = {'Cu': 19, 'Fe1': 16, 'Fe2': 16, 'S': 6, 'Ga': 13, 'P': 5}
+MASS = {'Cu': 63.546, 'Fe1': 55.845, 'Fe2': 55.845, 'S': 32.06, 'Ga': 69.723, 'P': 30.974}
+HA = 27.211386
+T1, T2 = np.array([.5, -.5, 1.]), np.array([.5, -.5, -1.])      # in-plane vectors of the (110) cell, units of a (c = 2a)
+
+
+def cation(r):
+    """Metal at the fcc site r (units of a, z axis = c = 2a) of antiferromagnetic CuFeS2."""
+    x, y, z = np.round(2 * np.asarray(r)).astype(int)           # half-integer coordinates -> integers
+    k = (x % 2, y % 2, z % 4)
+    return {(0, 0, 0): 'Cu', (1, 1, 2): 'Cu', (0, 1, 1): 'Cu', (1, 0, 3): 'Cu', (0, 0, 2): 'Fe1', (1, 1, 0): 'Fe1',
+            (0, 1, 3): 'Fe2', (1, 0, 1): 'Fe2'}[k]
+
+
+def zincblende(t3, film):
+    """Cations and anions of the zincblende lattice in the cell (T1, T2, t3); film(plane) -> True: CuFeS2, False: GaP. Plane index = 2(x + y)."""
+    C = np.array([T1, T2, t3]); inv = np.linalg.inv(C)
+    sym, frac, plane = [], [], []
+    R = range(-6, 7)
+    for x in R:
+        for y in R:
+            for z in R:
+                if (x + y + z) % 2:
+                    continue
+                r = np.array([x, y, z]) / 2
+                f = r @ inv
+                if (f > -1e-6).all() and (f < 1 - 1e-6).all():
+                    p = int(round(2 * (r[0] + r[1])))
+                    sym.append(cation(r) if film(p) else 'Ga'); frac.append(f); plane.append(p)
+    for s, f, p in list(zip(sym, frac, plane)):                 # anion at +(1/4, 1/4, 1/4): next plane
+        r = f @ C + .25
+        n = int(round(2 * (t3[0] + t3[1])))
+        sym.append('S' if film((p + 1) % n) else 'P'); frac.append(r @ inv % 1); plane.append((p + 1) % n)
+    return sym, np.array(frac), np.array(plane)
+
+
+def squeeze(v, s):
+    """Scale the [110] component of a vector by s."""
+    n = np.array([1, 1, 0]) / 2 ** .5
+    return v + (s - 1) * (v @ n) * n
+
+
+def own_cell():
+    from ase.spacegroup import crystal
+    c = crystal(['Cu', 'Fe', 'S'], [(0, 0, 0), (0, 0, .5), (X_S, .25, .125)], spacegroup=122, cellpar=[A_OWN, A_OWN, C_OWN, 90, 90, 90], primitive_cell=True)
+    sym, n = c.get_chemical_symbols(), 0
+    for i, s in enumerate(sym):
+        if s == 'Fe':
+            n += 1; sym[i] = 'Fe%d' % n
+    return c.cell.array, sym, c.get_scaled_positions()
+
+
+def text(tag, cell, sym, frac, k, ecut, U, calc='scf', nstep=30):
+    els = sorted(set(sym), key=sym.index)
+    nel = sum(ZVAL[s] for s in sym)
+    fe = [e for e in els if e.startswith('Fe')]
+    mag = ''.join(f' starting_magnetization({els.index(e) + 1})={v},' for e, v in (('Fe1', .5), ('Fe2', -.5)) if e in els)
+    spin = f' nspin=2,{mag}' if fe else ''
+    hub = 'HUBBARD {ortho-atomic}\n' + ''.join(f' U {e}-3d {U}\n' for e in fe) if fe and U else ''
+    return (f"&control\n calculation='{calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{Q.env()[2]}', tprnfor=.true., disk_io='low',\n"
+            f" forc_conv_thr=2d-3, etot_conv_thr=1d-4, nstep={nstep}\n/\n&system\n ibrav=0, nat={len(sym)}, ntyp={len(els)}, ecutwfc={ecut},{spin}\n"
+            f" nbnd={nel // 2 + 12}, occupations='smearing', smearing='gauss', degauss=0.002\n/\n"
+            f"&electrons\n conv_thr=1d-8, mixing_beta=0.3, mixing_mode='local-TF', electron_maxstep=200\n/\n&ions\n/\n"
+            'ATOMIC_SPECIES\n' + ''.join(f" {e} {MASS[e]} {e.rstrip('12')}.upf\n" for e in els) +
+            'CELL_PARAMETERS angstrom\n' + ''.join(' %.9f %.9f %.9f\n' % tuple(v) for v in cell) +
+            'ATOMIC_POSITIONS crystal\n' + ''.join(' %s %.9f %.9f %.9f\n' % (s, *p) for s, p in zip(sym, frac)) +
+            'K_POINTS automatic\n %d %d %d 0 0 0\n' % tuple(k) + hub)
+
+
+def edges(tag, wd):
+    """Valence top and conduction bottom (eV) over both spins and all k points: band N/2 of each spin (no net moment)."""
+    root = ET.parse(os.path.join(wd, f'tmp_{tag}', f'{tag}.save', 'data-file-schema.xml')).getroot()
+    bs = root.find('.//band_structure')
+    n = int(round(float(bs.find('nelec').text) / 2)); lsda = bs.find('lsda').text.strip() == 'true'
+    up, lo = [], []
+    for ks in bs.findall('ks_energies'):
+        e = np.array(ks.find('eigenvalues').text.split(), float) * HA
+        for b in (np.split(e, 2) if lsda else [e]):
+            up.append(b[n - 1]); lo.append(b[n])
+    return max(up), min(lo)
+
+
+def site_potentials(pot, atoms, r=0.5):
+    """As qe_offset.site_potentials (average over a sphere of 0.5 A, exact in Fourier space), for any cell shape."""
+    n = pot.shape; F = np.fft.fftn(pot) / pot.size
+    m = np.stack(np.meshgrid(*[np.fft.fftfreq(k, 1 / k) for k in n], indexing='ij'), -1)
+    x = np.maximum(r * np.linalg.norm(m @ (2 * np.pi * atoms.cell.reciprocal()), axis=-1), 1e-8)
+    FK = F * np.where(x > 1e-6, 3 * (np.sin(x) - x * np.cos(x)) / x ** 3, 1.0)
+    sp = atoms.get_scaled_positions()
+    e = [np.exp(2j * np.pi * np.outer(sp[:, j], np.fft.fftfreq(k, 1 / k))) for j, k in enumerate(n)]
+    return np.array([float(np.real(np.einsum('abc,a,b,c', FK, e[0][i], e[1][i], e[2][i], optimize=True))) for i in range(len(atoms))])
+
+
+def moment(out):
+    m = re.findall(r'absolute magnetization\s+=\s+([\d.]+)', open(out).read())
+    return float(m[-1]) if m else 0.0
+
+
+def load():
+    return json.load(open(RES)) if os.path.exists(RES) else {}
+
+
+def save(r):
+    json.dump(r, open(RES, 'w'), indent=1)
+
+
+def reference(tag, cell, sym, frac, k, U, np_, wd):
+    """SCF at 90 Ry: band edges and mean site potential of cations and anions."""
+    Q.run_pw(tag, text(tag, cell, sym, frac, k, 90, U), np_, wd)
+    Ev, Ec = edges(tag, wd)
+    pot, at = Q.potential_and_atoms(tag, wd)
+    v = site_potentials(pot, at); an = np.array([s in ('S', 'P') for s in sym])
+    return dict(Ev=Ev, gap=Ec - Ev, Vcat=float(v[~an].mean()), Van=float(v[an].mean()), mag=moment(os.path.join(wd, tag + '.out')))
+
+
+def stage_own(np_, wd):
+    r = load(); cell, sym, frac = own_cell()
+    for U in (3.0, 2.0, 4.0):
+        key = 'own_U%.0f' % U
+        if key not in r:
+            r[key] = reference(key, cell, sym, frac, (4, 4, 4), U, np_, wd); save(r); print(key, r[key], flush=True)
+    if 'U' not in r:
+        r['U'] = min((2.0, 3.0, 4.0), key=lambda u: abs(r['own_U%.0f' % u]['gap'] - .55)); save(r); print('U', r['U'], flush=True)
+
+
+def stage_str(np_, wd):
+    r = load(); U = r['U']; t3 = np.array([.5, .5, 1.])
+    sym, frac, _ = zincblende(t3, lambda p: True)
+    E = r.setdefault('str_E', {})
+    for s in (0.94, 0.965, 0.99):
+        if str(s) not in E:
+            t = 'str_%g' % s
+            out = Q.run_pw(t, text(t, A_SI * np.array([T1, T2, squeeze(t3, s)]), sym, frac, (4, 4, 4), 90, U, 'relax'), np_, wd)
+            E[str(s)] = [Q.energy(out), np.array(Q.last_positions(out, len(sym))).tolist()]; save(r); print(t, E[str(s)][0], flush=True)
+    s = sorted(E, key=float); c = np.polyfit([float(x) for x in s], [E[x][0] for x in s], 2)
+    r['squeeze'] = float(np.clip(-c[1] / 2 / c[0], .92, 1.01))
+    near = min(s, key=lambda x: abs(float(x) - r['squeeze']))
+    if 'str' not in r:
+        r['str'] = reference('str_ref', A_SI * np.array([T1, T2, squeeze(t3, r['squeeze'])]), sym, E[near][1], (4, 4, 4), U, np_, wd)
+        r['str']['frac'] = E[near][1]
+    if 'GaP' not in r:
+        sg, fg, _ = zincblende(t3, lambda p: False)
+        r['GaP'] = reference('gap_ref', A_SI * np.array([T1, T2, t3]), sg, fg, (4, 4, 4), 0, np_, wd)
+    save(r); print('squeeze', r['squeeze'], r['str'], r['GaP'], flush=True)
+
+
+def superlattice(s, nf=4, ng=4):
+    """nf planes of CuFeS2 (spacing scaled by s) and ng planes of GaP along [110]; the interface spacings are the mean of the two."""
+    N = nf + ng; t3 = np.array([N / 4, N / 4, 0.])
+    sym, frac, plane = zincblende(t3, lambda p: p % N < nf)
+    h = [s if p < nf - 1 else (1 + s) / 2 if p in (nf - 1, N - 1) else 1. for p in range(N)]         # spacing above plane p
+    z = np.concatenate([[0], np.cumsum(h)]); L = z[-1]
+    cart = frac @ np.array([T1, T2, t3]); n = np.array([1, 1, 0]) / 2 ** .5
+    for i, p in enumerate(plane):
+        inpl = cart[i] - (cart[i] @ n) * n
+        cart[i] = inpl + z[p] / (2 * 2 ** .5) * n               # plane spacing a / (2 sqrt 2)
+    cell = np.array([T1, T2, L / (2 * 2 ** .5) * n])
+    return A_SI * cell, sym, cart @ np.linalg.inv(cell) % 1, plane
+
+
+def stage_sl(np_, wd):
+    r = load(); U = r['U']; nf, ng = 4, 4
+    cell, sym, frac, plane = superlattice(r['squeeze'], nf, ng)
+    if 'sl' not in r:
+        prev = os.path.join(wd, 'sl_rlx.out')                   # restart: continue from the last positions
+        start = Q.last_positions(open(prev).read(), len(sym)) if os.path.exists(prev) and not os.path.exists(prev.replace('.out', '.done')) else None
+        out = Q.run_pw('sl_rlx', text('sl_rlx', cell, sym, start if start else frac, (3, 3, 2), 60, U, 'relax'), np_, wd)
+        pos = np.array(Q.last_positions(out, len(sym)))
+        Q.run_pw('sl_ref', text('sl_ref', cell, sym, pos, (3, 3, 2), 90, U), np_, wd)
+        Ev, Ec = edges('sl_ref', wd)
+        pot, at = Q.potential_and_atoms('sl_ref', wd)
+        v = site_potentials(pot, at)
+        r['sl'] = dict(plane=plane.tolist(), sym=sym, V=[float(x) for x in v], frac=pos.tolist(), gap=Ec - Ev, mag=moment(os.path.join(wd, 'sl_ref.out')))
+        save(r)
+    r['offset'] = offset(r, nf, ng); save(r); print(r['offset'], flush=True)
+
+
+def offset(r, nf, ng):
+    """Ev(CuFeS2) - Ev(GaP): bulk valence tops placed on the site potentials of the middle planes. Metals and anions separately (their spread = error)."""
+    p, V, an = np.array(r['sl']['plane']), np.array(r['sl']['V']), np.array([s in ('S', 'P') for s in r['sl']['sym']])
+    f, g = np.isin(p, range(1, nf - 1)), np.isin(p, range(nf + 1, nf + ng - 1))
+    d = [(r['str']['Ev'] + V[f & m].mean() - r['str'][k]) - (r['GaP']['Ev'] + V[g & m].mean() - r['GaP'][k]) for m, k in ((~an, 'Vcat'), (an, 'Van'))]
+    o = r['own_U%.0f' % r['U']]
+    strain = np.mean([(o['Ev'] - o[k]) - (r['str']['Ev'] - r['str'][k]) for k in ('Vcat', 'Van')])
+    return dict(strained=float(np.mean(d)), by_site=[float(x) for x in d], own_lattice=float(np.mean(d) + strain))
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--stage', choices=['own', 'str', 'sl'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
+    a = ap.parse_args()
+    Q.NK = a.nk; os.makedirs(WORK, exist_ok=True)
+    dict(own=stage_own, str=stage_str, sl=stage_sl)[a.stage](a.np, WORK)

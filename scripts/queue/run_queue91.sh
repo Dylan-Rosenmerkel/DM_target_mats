@@ -1,12 +1,12 @@
 #!/bin/bash
-# Queue 91 (2026-12-22), after queue 95: FeSi2/Si stack II and the superlattice absorption (stages 3-4 of queue 89). Low priority: a single
+# Queue 91 (2026-12-22), after queue 96: FeSi2/Si stack II and the superlattice absorption (stages 3-4 of queue 89). Low priority: a single
 # interface absorbs ~2000x less than an indium-doped wafer (research/deep_acceptors/results/reach.md, section 4); kept so the cores
 # never idle and the FeSi2 verdict (model I: +0.155 eV, fails) is settled for both interface models.
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue91.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO || exit 1
-until tail -n1 $DMT_WORK/queue95.log 2>/dev/null | grep -q "queue 95 finished"; do sleep 120; done
+until tail -n1 $DMT_WORK/queue96.log 2>/dev/null | grep -q "queue 96 finished"; do sleep 120; done
 while m=$(df -m --output=avail $DMT_WORK | tail -n1); [ $m -lt 700 ]; do log "waiting: $m MB free"; sleep 120; done
 D=research/interfaces/dft; R=research/interfaces/results; W=$DMT_WORK/interfaces/fesi2_si
 # 2026-12-26: the bulk files of the FeSi2 stages were lost with the old container (~15 h to redo) and are not redone: the gap of FeSi2 is too
