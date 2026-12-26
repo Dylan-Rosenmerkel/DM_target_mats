@@ -19,6 +19,7 @@ JOBS=${DMT_JOBS:-$( (nproc || sysctl -n hw.ncpu) 2>/dev/null || echo 2)}
 comps=("$@"); [ ${#comps[@]} -eq 0 ] && comps=(dft setups); [ "${comps[0]}" = all ] && comps=(dft setups gw latex)
 has(){ for c in "${comps[@]}"; do [ "$c" = "$1" ] && return 0; done; return 1; }
 say(){ echo "[setup_env] $*"; }
+for c in "${comps[@]}"; do case $c in dft|setups|gw|latex) ;; *) say "unknown part '$c' (use dft, setups, gw, latex or all; the install directory is DMT_OPT, not an argument)"; exit 2;; esac; done
 PY=${PYTHON:-python3}
 
 # ---- system packages + where their libraries live

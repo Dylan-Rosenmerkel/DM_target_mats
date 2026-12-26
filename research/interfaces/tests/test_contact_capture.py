@@ -28,3 +28,8 @@ def test_level_as_stepping_stone():
     assert min(a) == a[2] and C.t_max(0.25, 0.24) == C.t_max(None, 0.24) >= max(a)
     r = np.log(C.dark_steps(0.15, 0.24, 41.) / C.dark_steps(0.15, 0.24, 40.)) / (1 / (8.617e-5 * 40) - 1 / (8.617e-5 * 41))
     assert abs(r - 0.15) < 0.01                                                              # activation energy = the larger step
+
+
+def test_defects_cannot_be_worse_than_a_perfect_trap_at_half_height():
+    T, e = C.t_defects(0.31); assert abs(e - 0.155) < 0.03 and T < C.t_max(0.20, 0.31) < C.t_max(None, 0.31)
+    assert all(T <= C.t_max(x, 0.31, P=p) + 1e-6 for x in (0.05, 0.12, 0.17, 0.25) for p in (0.01, 1.0))
