@@ -6,6 +6,7 @@ Two things make it fast, and neither changes the answer:
 - Most of the work is done in single precision. Only the states themselves are multiplied in double precision; the corrections to them are small, so
   that their rounding errors do not count."""
 
+import functools
 import math
 
 import numpy as np
@@ -100,19 +101,33 @@ class Momentum:
         self.dimension = self.parts * len(m)
         whole = np.abs(2 * self.k - np.rint(2 * self.k)).max() < 1e-9
         self.twins = Twins(m, self.k) if twins and whole and not (c.real_matrix or c.spinor) else None
-        self.P = c.shells.projectors(m, (m + self.k) @ c.reciprocal) if c.shells else None
-        self.projectors = Projectors(c, m, self.k, self.twins, self.P, kept, self.team)
-        if self.twins and c.shells:
-            self.P = self.twins.shares(self.P).real
+        self.kept = kept
         real = c.real_matrix or self.twins
         self.kind = np.dtype(float if real else complex)
         self.thin_kind = np.dtype(np.float32 if real else np.complex64)
-        if c.shells:
-            self.projectors.set(c.shells.nothing())
+        self.found = None  # its states, see solved()
         self.thin_kinetic = self.kinetic.astype(np.float32)[:, None]
         self.transforms = {}
         self.local = self.exact = None
         self.fock = self.thin_fock = None
+
+    @functools.cached_property
+    def orbitals(self):
+        """Those of the shells with a Hubbard U, plane waves, or None."""
+        shells = self.crystal.shells
+        return shells and shells.projectors(self.m, (self.m + self.k) @ self.crystal.reciprocal)
+
+    @functools.cached_property
+    def P(self):
+        """The same as this momentum has its states."""
+        return self.twins.shares(self.orbitals).real if self.twins else self.orbitals
+
+    @functools.cached_property
+    def projectors(self):
+        out = Projectors(self.crystal, self.m, self.k, self.twins, self.orbitals, self.kept, self.team)
+        if self.crystal.shells:
+            out.set(self.crystal.shells.nothing())
+        return out
 
     def set(self, V, W=None, fock=None, shells=None):
         """Takes over the potential V(G), and W(G), the derivative of the energy by the kinetic energy of the electrons, if the functional has one:
@@ -267,6 +282,27 @@ class Momentum:
         return H
 
 
+class Points(list):
+    """The Momentum at each of the momenta k of a crystal. helpers.Shared is the same in several processes. Therefore all work goes through every() and
+    parts(), with functions that stand on their own in a module."""
+
+    def __init__(self, crystal, k, each=ALONE, twins=True, room=None):
+        """each: the Team that shares the work. twins: see Momentum. room: for the projectors, see kept()."""
+        super().__init__(
+            Momentum(crystal, x, twins=twins, team=each, kept=kept(crystal, len(k)) if room is None else room)
+            for x in k
+        )
+        self.crystal, self.each = crystal, each
+
+    def every(self, f, *lists, **same):
+        """[f(point, x, ..., **same)] with the entries x of the lists that belong to each point."""
+        return list(self.each.momenta(functools.partial(f, **same), self, *lists))
+
+    def parts(self, f, *lists, **same):
+        """[f(points, *lists, **same)] for groups of momenta, which together are all of them, with their entries of the lists. Here it is one group."""
+        return [f(self, *lists, **same)]
+
+
 def orthonormal(x, team=ALONE):
     """The same space from vectors of length 1 at right angles, by a Cholesky factorisation: many times faster than the usual QR."""
     try:
@@ -334,6 +370,17 @@ def above(point, held, start, n, tol):
             return e[:n].astype(float), x
     e, x = lowest_eigenpairs(point.matrix(), filled + n)
     return e[filled:], x[:, filled:].astype(point.thin_kind)
+
+
+def lowest_empty(point, states, fock, V, W, U, filled, n, tol):
+    """(energy of the lowest one, plane waves of the lowest) of the n states above the filled ones, which are the first of `states`. Nothing for states
+    None: not every momentum has to be looked at."""
+    if states is None:
+        return None
+    point.set(V, W, fock, U)
+    e, x = above(point, states[:, :filled], states[:, filled:], n, tol)
+    point.forget()
+    return e[0], point.waves(x)
 
 
 class Space:
@@ -583,6 +630,42 @@ def density_of(point, states, weights):
     return sum(team(of_some, parts)).transpose(1, 2, 0) / point.crystal.volume
 
 
+def solved(point, start, fock, V, W, U, bands, limit, look):
+    """Finds the `bands` lowest states in new potentials and keeps them, with some spare ones, as point.found: (energies, number of products with H).
+    start: states that may be close, if not the last ones. fock: see Momentum.feel(). look: also for states whose symmetry is missing at the start."""
+    point.set(V, W, fock, U)
+    start = point.found if start is None else start
+    if look and start is not None and point.dimension > FULL:
+        start = np.hstack([start, guess(point, bands)])
+    e, point.found, products = lowest(point, bands, start, limit)
+    point.forget()
+    return e, products
+
+
+def waves_of(point):
+    """The plane waves of the states of the last search."""
+    return point.waves(point.found)
+
+
+def densities(points, weights, kinetic):
+    """[1 or 2, plane wave]: the density of the states of the last search, and that of their kinetic energy, not symmetrised. weights: of all states."""
+    c, out = points.crystal, []
+    states = [p.found[:, : len(w)] for p, w in zip(points, weights)]
+    for count in (density_of, kinetic_of) if kinetic else (density_of,):
+        boxes = {}  # one for each size of grid
+        for p, box in zip(points, points.each.momenta(count, points, states, weights)):
+            boxes[p.size] = boxes.get(p.size, 0.0) + box.astype(float)
+        out.append(sum(c.waves(box) for box in boxes.values()))
+    return np.array(out)
+
+
+def in_shells(points, weights):
+    """The occupations of the shells with a Hubbard U by the states of the last search, not symmetrised."""
+    shells = points.crystal.shells
+    parts = [shells.of_state(p.P, p.found[:, : len(w)], w) for p, w in zip(points, weights)]
+    return [sum(x) for x in zip(*parts)]
+
+
 def kinetic_of(point, states, weights):
     """The density of the kinetic energy, sum w |grad psi|^2 / 2, on the grid of the momentum."""
     q = np.tile((point.m + point.k) @ point.crystal.reciprocal, (point.parts, 1)).T
@@ -693,6 +776,7 @@ def ground_state(
     log=None,
     before=None,
     each=ALONE,
+    share=Points,
     kinetic=False,
     pull=(0.0, 0.0),
     fock=None,
@@ -705,18 +789,19 @@ def ground_state(
     tol: electrostatic energy of the last change of the density (Hartree). log(step, energy, change of the density, products with H): called after
     every step. before: the result for a similar crystal to start from (see carried), or the History of several; without it the free atoms. look: the
     states to start from may lack one whose symmetry none of them has, so look for it. each: the Team that shares the
-    work. kinetic: also return the density of the kinetic energy, which functionals that need it use anyway. pull: energy of the attraction between
+    work. share: makes the Points, here or in other processes. kinetic: also return the density of the kinetic energy, which functionals that need it use anyway. pull: energy of the attraction between
     the atoms that comes on top, and its forces. fock: for every momentum the vectors of a fixed exact exchange, add: a constant energy that goes with
     them. twins: compute with real numbers wherever that is possible. Returns a dictionary with the total energy and its parts, the bands [k, band],
     the momenta, the density, and the potentials V(G) and W(G) (see Momentum.set)."""
     c = crystal
     k, w = c.kpoints(size, shift)
     shells = c.shells  # those with a Hubbard U; held: their occupations
-    points = [Momentum(c, x, twins=twins, team=each, kept=kept(c, len(k))) for x in k]
+    points = share(c, k, each=each, twins=twins, room=kept(c, len(k)))
     filled = int(math.ceil(c.electrons / c.holds - 1e-9))
     bands = bands or (max(filled + 8 // c.holds, int(1.2 * filled)) if width else filled)
     energy = Energy(c, functional, each)
-    starts, error = [None] * len(k), 1e-2
+    starts = nothing = [None] * len(k)
+    error = 1e-2
     if before is None:
         rho, tau, held = c.from_atoms('density'), None, shells.free() if shells else np.zeros(0)
     else:
@@ -732,18 +817,6 @@ def ground_state(
     rho *= c.electrons / (rho[0].real * c.volume)
     kinetic = kinetic or energy.functional.tau
     rho = np.array([rho, even_gas(c, rho) if tau is None else c.symmetrise(tau)] if kinetic else [rho])
-
-    def on_grid(count, f):
-        """Sum over all states, [plane wave]. count: density_of or kinetic_of."""
-        boxes = {}  # one for each size of grid
-        for p, box in zip(points, each.momenta(count, points, states, w[:, None] * f)):
-            boxes[p.size] = boxes.get(p.size, 0.0) + box.astype(float)
-        return c.symmetrise(sum(c.waves(box) for box in boxes.values()))
-
-    def in_shells(f):
-        """The occupations of the shells with a Hubbard U."""
-        found = list(each(shells.of_state, [p.P for p in points], states, w[:, None] * f))
-        return shells.symmetrised([sum(x) for x in zip(*found)])
 
     def inside(V, W, U, rho, held):
         """The energy of the electrons in the potentials."""
@@ -778,27 +851,33 @@ def ground_state(
     for step in range(rounds):
         limit = max(1e-8, min(TOP, care * math.sqrt(error)))
 
-        def states_at(p, start, F, V=V, W=W, U=U, limit=limit, first=step == 0):
-            p.set(V, W, F, U)
-            if first and look and start is not None and p.dimension > FULL:
-                # a search does not find a state whose symmetry is missing at the start, and the order of the levels may have changed
-                start = np.hstack([start, guess(p, bands)])
-            found = lowest(p, bands, start, limit)
-            p.forget()
-            return found
-
-        e, starts, products = zip(*each.momenta(states_at, points, starts, fock or [None] * len(k)))
-        states = [x[:, :bands] for x in starts]
+        # a search does not find a state whose symmetry is missing at the start, and the order of the levels may have changed
+        e, products = zip(
+            *points.every(
+                solved,
+                starts,
+                fock or nothing,
+                V=V,
+                W=W,
+                U=U,
+                bands=bands,
+                limit=limit,
+                look=look and not step,
+            )
+        )
+        starts = nothing
         e, bound = np.array(e), 2 * limit + reach(V, W, U)
         if levels is not None and np.abs(e - levels).max() > bound:
             mix.restart()  # a state was found that had been missing until now
         levels, drawn = e, (V, W, U)
         f, level, extra = fill(e, w, c.electrons, width, smearing, c.holds)
-        new = np.array(
-            [on_grid(count, f) for count in ((density_of, kinetic_of) if kinetic else (density_of,))]
-        )
+        shares = w[:, None] * f
+        new = np.array([c.symmetrise(x) for x in sum(points.parts(densities, shares, kinetic=kinetic))])
         new[0] *= c.electrons / (new[0][0].real * c.volume)  # the rounding of single precision
-        new_held = in_shells(f) if shells else held
+        if shells:
+            new_held = shells.symmetrised([sum(x) for x in zip(*points.parts(in_shells, shares))])
+        else:
+            new_held = held
         change = mix.packed(new - rho, new_held - held)
         error = mix.error(change) * 2 * np.pi * c.volume
         single = float((w[:, None] * f * e).sum())
@@ -818,7 +897,7 @@ def ground_state(
     single -= inside(V, W, U, new, new_held)
     parts, V_new, W_new, U_new = of_density(new, new_held)
     total = single + sum(parts.values()) + c.ewald + extra + pull[0] + add
-    starts = [p.waves(x) for p, x in zip(points, starts)]
+    starts = points.every(waves_of)
     return {
         'energy': total,
         'parts': {'single': single, **parts, 'ions': c.ewald, 'smearing': extra, 'dispersion': pull[0]},

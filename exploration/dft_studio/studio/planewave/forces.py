@@ -11,13 +11,12 @@ from .team import ALONE
 def forces(crystal, result, each=ALONE):
     """[atom, direction]. result: of scf.ground_state. each: the Team that shares the work."""
     c = crystal
-    out = _ions(c) + result['pull'] + _local(c, result, each) + _projectors(c, result, each)
+    weights = result['weights'][:, None] * result['occupations']
+    out = _ions(c) + result['pull'] + _local(c, result, each)
+    out += sum(result['points'].every(_projectors, result['states'], weights))
     if c.shells:
         D = assembled(result['U'], c.spinor)
-        weights = result['weights'][:, None] * result['occupations']
-        for p, x, w in zip(result['points'], result['states'], weights):
-            use = w > 1e-12
-            out -= c.shells.slopes(p, x[:, use], w[use], D)
+        out -= sum(result['points'].every(_shells, result['states'], weights, D=D))
     if len(c.rotations) > 1:
         out = _symmetrise(c, out)
     return out - out.mean(axis=0)
@@ -30,48 +29,49 @@ def _local(c, result, each):
     # the density is not perfectly self-consistent: the free atoms carry the change of the potential with them
     late = result['V'] - result['V_used']
     pulls = {}  # for each element: the sum over its parts, but for the place of the atom
-    for key, p in c.species.items():
+    for p in c.species:
         parts = [(rho, p.local_at), (late, p.density_at)]
         if p.core is not None:
             parts.append((potential_xc, p.core_at))
             if result['W'] is not None:
                 parts.append((result['W'], p.core_kinetic_at))
-        pulls[key] = sum(np.conj(f) * shape(c.lengths)[c.shell] for f, shape in parts)
+        pulls[p] = sum(np.conj(f) * shape(c.lengths)[c.shell] for f, shape in parts)
 
     def on(atom):
-        y = pulls[id(c.kinds[atom])] * c.phases(c.places[atom])
+        y = pulls[c.kinds[atom]] * c.phases(c.places[atom])
         return -(y.imag @ c.G)  # the real part of -i y G is y.imag G
 
     return np.array(list(each(on, range(len(c.kinds)))))
 
 
-def _projectors(c, result, each):
-    """dE/dx of sum_n f_n <psi_n|B> D <B|psi_n>, with d<B|psi>/dx = <B| i(k+G) |psi>."""
+def _projectors(p, states, weights):
+    """[atom, direction] at one momentum: dE/dx = sum_n f_n <psi_n|B> D <B|psi_n>, with d<B|psi>/dx = <B| i(k+G) |psi>."""
+    c, use = p.crystal, weights > 1e-12
+    out = np.zeros((len(c.kinds), 3))
+    psi = p.own(states[:, use] * np.sqrt(weights[use]))
+    q = np.tile((p.m + p.k) @ c.reciprocal, (p.parts, 1)).T
+    slope = p.twins.slope if p.twins else lambda x, y: y[:, None] * x
+    slopes = [slope(psi, y) for y in q]
+    for atoms, piece in p.projectors.of_atoms:
+        B = piece.vectors(False)  # once for all: it may have to be made
+        felt = piece.D @ p.projectors.shares(B, psi)
+        owner = np.repeat(atoms, [p.projectors.counts[a] for a in atoms])
+        for axis, x in enumerate(slopes):
+            climb = p.projectors.shares(B, x)
+            if c.real_matrix:
+                # <B|i q psi> for the two halves of the projectors, B = real part + i imaginary part
+                climb = np.concatenate([climb[len(owner) :], -climb[: len(owner)]])
+            elif not p.twins:
+                climb = 1j * climb
+            each_one = (felt.conj() * climb).sum(axis=1).real.reshape(-1, len(owner)).sum(axis=0)
+            np.add.at(out[:, axis], owner, -2 * each_one)
+    return out
 
-    def of(p, states, weights):
-        """[atom, direction]"""
-        use, out = weights > 1e-12, np.zeros((len(c.kinds), 3))
-        psi = p.own(states[:, use] * np.sqrt(weights[use]))
-        q = np.tile((p.m + p.k) @ c.reciprocal, (p.parts, 1)).T
-        slope = p.twins.slope if p.twins else lambda x, y: y[:, None] * x
-        slopes = [slope(psi, y) for y in q]
-        for atoms, piece in p.projectors.of_atoms:
-            B = piece.vectors(False)  # once for all: it may have to be made
-            felt = piece.D @ p.projectors.shares(B, psi)
-            owner = np.repeat(atoms, [p.projectors.counts[a] for a in atoms])
-            for axis, x in enumerate(slopes):
-                climb = p.projectors.shares(B, x)
-                if c.real_matrix:
-                    # <B|i q psi> for the two halves of the projectors, B = real part + i imaginary part
-                    climb = np.concatenate([climb[len(owner) :], -climb[: len(owner)]])
-                elif not p.twins:
-                    climb = 1j * climb
-                each_one = (felt.conj() * climb).sum(axis=1).real.reshape(-1, len(owner)).sum(axis=0)
-                np.add.at(out[:, axis], owner, -2 * each_one)
-        return out
 
-    weights = result['weights'][:, None] * result['occupations']
-    return sum(each.momenta(of, result['points'], result['states'], weights))
+def _shells(p, states, weights, D):
+    """The same for the shells with a Hubbard U, whose strengths are D."""
+    use = weights > 1e-12
+    return p.crystal.shells.slopes(p, states[:, use], weights[use], D)
 
 
 def _symmetrise(c, F):

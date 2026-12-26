@@ -14,6 +14,7 @@ import numpy as np
 
 from .crystal import BOHR, HARTREE
 from .scf import FULL, START, carried, states_from, taken_over
+from .team import ALONE
 
 ROOM = 8  # arrangements that are remembered
 MEMORY = 1.5e9  # bytes: the most that their states may take
@@ -138,7 +139,7 @@ class History:
 
         return [(fitted(a), fitted(b)) for a, b in self.pairs]
 
-    def start(self, crystal, points, each=map):
+    def start(self, crystal, points, each=ALONE):
         """(density, density of the kinetic energy or None, occupations of the shells, states at every momentum, the error to expect of that density
         in Hartree or None) for a new arrangement."""
         c, n = crystal, len(self.past)
@@ -171,6 +172,7 @@ class History:
                     out[:, filled:] += y @ (x * (y.conj().T @ one[:, filled:]))
             return out
 
+        each = each.worth(max(x.size for x in near['starts']))
         return rho, kinetic, held, list(each(states, range(len(points)), points)), miss
 
 

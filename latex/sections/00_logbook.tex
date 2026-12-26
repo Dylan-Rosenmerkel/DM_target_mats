@@ -18,7 +18,15 @@ Si$_{128}$ & 408 & 4 & -- & 100 & 102 & 0.001\\\hline
 \end{tabular}\end{center}
 $\Delta E$ is the difference of the total energies of the two programs. ``Before'' with four processors is the time with one, since more had no effect. Repeated runs differ by about 5\,\%. Largest memory: vibrations of silicon with 16 atoms 5.5 $\to$ 2.7~GB, AlAs with 16 atoms at 600~eV 3.2 $\to$ 2.0~GB.\\
 \textbf{Checks.} The projectors against $\sum B D B^+$ written out from its definition, for real, complex and spinor states and with a Hubbard $U$; one against four threads; every function that goes into a real transform is the transform of a real one (23\,791 calls in the test suite, difference below $10^{-10}$).\\
-\textbf{Still open.} Small crystals gain nothing from more processors: the energy--volume curve of MgO takes 18~s on one and on four. Each step of the program then lasts microseconds, and the threads wait for the lock of Python 50\,000 times per second. Separate processes for the momenta would avoid that.\\
+\textbf{Small crystals.} They gained nothing from more processors at first: the energy--volume curve of MgO took 18~s on one and on four. Each step
+of the program then lasts microseconds, and the threads waited for the lock of Python 50\,000 times per second. Now the momenta are divided among
+processes of their own (\texttt{helpers.py}). Each keeps the Hamiltonians and states of its momenta for the whole cycle, and only potentials,
+energies and densities travel. Two parts of the main process became much cheaper as well: symmetrising a density needs one plane wave of each star instead
+of all of them for every symmetry (95 $\to$ 1.0~ms for 16 atoms of GaAs, and 1.1~GB less memory). The curve of MgO now takes 7.0~s on four processors, that of Al
+7.2 instead of 19.4~s, a relaxation of GaN 11 instead of 35~s, the 16 atoms of AlAs 72 instead of 245~s. Ground state and forces on four
+processors, ours against \texttt{pw.x} with one pool per process (seconds): Si 1.8/3.9, GaAs 7.2/9.6, Al 2.3/2.8, MgO 1.8/4.3, GaN 11.1/12.7,
+AlAs with 16 atoms 71/139. The energies agree to 0.001~meV per atom.\\
+\textbf{Still open.} The reduced basis for bands and spectra still works with threads; on four processors it is 1.5 to 3 times faster than on one.\\
 
 \subsection*{2026-12-26 -- Exploration: our plane-wave program learns from earlier geometries}
 \textbf{Question.} In motion, relaxation or an energy--volume curve the atoms of one geometry stand close to those of the last. How little work is then enough for the same accuracy? The program is the built-in engine of DFT Studio (\texttt{studio/planewave/history.py}).\\

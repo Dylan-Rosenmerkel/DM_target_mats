@@ -47,6 +47,7 @@ from . import structures as S
 from . import tools as T
 from .engines import ENGINES, gpaw_dots, qe, supercells, wannier
 from .files import data, one_line, read_json, read_text, write_json
+from .planewave.team import together
 
 
 # ---------------------------------------------------------------- builders that need more than one structure
@@ -1623,8 +1624,9 @@ def memory(job, at, npw, nb, ne, cores):
         projectors, states, work = projectors / 2, states / 2, work / 2
     elif parts == 1 and all(a <= 2 * b for a, b in zip(p['kpts'], by)):
         projectors, work = projectors / 2, work / 2
+    processes = 0 if together(nk, cores, parts * npw * filled) else cores
     # the factor is from runs of Si, MgO, GaAs, Al, Al2O3 and benzene, with up to 128 atoms
-    return 0.3 + 1.5 * (projectors + states + work + 4e-6 * npw)
+    return 0.3 + 0.08 * processes + 1.5 * (projectors + states + work + 4e-6 * npw)
 
 
 def estimate(job, cores=None):
@@ -1644,11 +1646,9 @@ def estimate(job, cores=None):
         t *= {'qe': COST.get('qe', {}).get('spinor', [8])[0], 'builtin': 1.0}.get(p['engine'], 1.3)
     eff, lost = min(c, max(nk, 2)) if p['engine'] == 'gpaw' else c, 0.08
     if p['engine'] == 'builtin':
-        momenta = largest_cell(job, at)[1]
-        if (
-            momenta / (c * math.ceil(momenta / c)) < 0.75
-        ):  # as in planewave.team: they share the work on one momentum
-            lost = 0.3
+        by, momenta = largest_cell(job, at)
+        # threads that share the work on one momentum after the other, or processes for all of them
+        lost = 0.3 if together(momenta, c, math.prod(by) ** 2 * npw * ne / 2) else 0.14
     sec = START.get(p['engine'], 4.0) + t / (eff / (1 + lost * (eff - 1)))
     mem = memory(job, at, npw, nb, ne, c)
     if job['goal'] == 'relax' and p.get('relax_cell') and p['engine'] == 'gpaw':

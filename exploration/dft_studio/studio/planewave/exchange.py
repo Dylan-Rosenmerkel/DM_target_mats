@@ -452,7 +452,7 @@ def ground_state_with_exchange(
     r = None
     if before:  # its states, on the plane waves of this crystal
         k, weights = crystal.kpoints(size)
-        points = [scf.Momentum(crystal, x) for x in k]
+        points = scf.Points(crystal, k, twins=False)
         states = scf.carried(crystal, points, before)[3]
         if all(x is not None for x in states):
             f = before['occupations']

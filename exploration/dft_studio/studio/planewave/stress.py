@@ -27,8 +27,8 @@ STEP = 3e-4  # strain of the two cells between which the energies are compared
 SHELL = 0.15  # width of the shell beyond the cutoff that missing() looks at, as a part of the cutoff
 
 
-def strained(crystal, strain):
-    """The crystal in a strained cell, with the same plane waves (the same integers m)."""
+def strained(crystal, strain, ions=True):
+    """The crystal in a strained cell, with the same plane waves (the same integers m). ions: with their energy."""
     c = copy.copy(crystal)
     c.cell = crystal.cell @ (np.eye(3) + strain)
     c.volume = abs(np.linalg.det(c.cell))
@@ -36,7 +36,7 @@ def strained(crystal, strain):
     c.G = c.m @ c.reciprocal
     c.g2 = (c.G**2).sum(axis=1)
     c.lengths, c.shell = np.sqrt(c.g2), np.arange(len(c.g2))
-    c.ewald = c._ewald()
+    c.ewald = c._ewald() if ions else None
     if c.shells:
         c.shells = copy.copy(c.shells)
         c.shells.crystal = c
@@ -69,19 +69,22 @@ def stress(crystal, result, more=(), each=ALONE):
         parts, _, _ = Energy(s, energy.functional, each)(density * (c.volume / s.volume))
         return sum(parts.values()) + s.ewald + sum(f(s) for f in more)
 
-    def of_states(point, states, weights):
-        use = weights > 1e-12
-        states = states[:, use] * np.sqrt(weights[use])
-        bound = [
-            (_bound(a, point, states, result['U']) - _bound(b, point, states, result['U'])) / (2 * STEP)
-            for a, b in cells
-        ]
-        return np.array(bound) + np.tensordot(ways, _moving(point, states, result['W']), 2)
-
     out = np.array([(of_density(a) - of_density(b)) / (2 * STEP) for a, b in cells])
     weights = result['weights'][:, None] * result['occupations']
-    out += sum(each.momenta(of_states, result['points'], result['states'], weights))
+    points, states = result['points'], result['states']
+    out += sum(points.every(_of_states, states, weights, ways=ways, W=result['W'], U=result['U']))
     return np.tensordot(out, ways, 1) / c.volume
+
+
+def _of_states(point, states, weights, ways, W, U):
+    """The derivative of the energy of the states of one momentum by each of the strains, [strain]."""
+    use = weights > 1e-12
+    states = states[:, use] * np.sqrt(weights[use])
+    out = np.tensordot(ways, _moving(point, states, W), 2)
+    for i, e in enumerate(ways):
+        up, down = (_bound(strained(point.crystal, s * e, False), point, states, U) for s in (STEP, -STEP))
+        out[i] += (up - down) / (2 * STEP)
+    return out
 
 
 def _bound(c, point, states, U):
@@ -107,31 +110,29 @@ def _moving(point, states, W):
     return out
 
 
-def missing(crystal, result, each=ALONE):
+def missing(crystal, result):
     """What the stress lacks because it counts a fixed set of plane waves, [3, 3]. A larger cell has more of them below the same cutoff, and each one
     lowers the energy. How much, follows in second order from the waves just beyond the cutoff."""
-    c, top = crystal, crystal.cutoff * (1 + SHELL)
+    weights, ways = result['weights'][:, None] * result['occupations'], allowed(crystal)
+    lists = result['states'], weights, result['bands']
+    out = sum(result['points'].every(_beyond, *lists, V=result['V'], W=result['W'], U=result['U']))
+    return np.tensordot(np.tensordot(ways, out, 2), ways, 1) / crystal.volume
 
-    def one(point, states, weights, energies):
-        use = weights > 1e-12
-        q2 = (((c.m + point.k) @ c.reciprocal) ** 2).sum(axis=1)
-        wide = Momentum(c, point.k, c.m[q2 <= 2 * top])
-        old = 2 * wide.kinetic <= 2 * c.cutoff  # both lists have the same order
-        x = np.zeros((wide.dimension, use.sum()), wide.kind)
-        x[np.tile(old, wide.parts)] = states[:, use]
-        wide.set(result['V'], result['W'], shells=result['U'])
-        y = np.abs(wide.double(x)) ** 2 / (wide.diagonal[:, None] - energies[use]) @ weights[use]
-        y = y.reshape(wide.parts, -1).sum(axis=0)[~old]
-        beyond = (wide.kinetic[~old] - c.cutoff) / (top - c.cutoff)
-        y *= (4 - 6 * beyond) / (
-            top - c.cutoff
-        )  # the value at the cutoff itself, from the straight line through the shell
-        q = ((wide.m + wide.k) @ c.reciprocal)[~old]
-        return -(q.T * y) @ q
 
-    weights = result['weights'][:, None] * result['occupations']
-    out, ways = (
-        sum(each.momenta(one, result['points'], result['states'], weights, result['bands'])),
-        allowed(c),
-    )
-    return np.tensordot(np.tensordot(ways, out, 2), ways, 1) / c.volume
+def _beyond(point, states, weights, energies, V, W, U):
+    """The same from the states of one momentum, not symmetrised and not divided by the volume."""
+    c = point.crystal
+    use, top = weights > 1e-12, c.cutoff * (1 + SHELL)
+    q2 = (((c.m + point.k) @ c.reciprocal) ** 2).sum(axis=1)
+    wide = Momentum(c, point.k, c.m[q2 <= 2 * top])
+    old = 2 * wide.kinetic <= 2 * c.cutoff  # both lists have the same order
+    x = np.zeros((wide.dimension, use.sum()), wide.kind)
+    x[np.tile(old, wide.parts)] = states[:, use]
+    wide.set(V, W, shells=U)
+    y = np.abs(wide.double(x)) ** 2 / (wide.diagonal[:, None] - energies[use]) @ weights[use]
+    y = y.reshape(wide.parts, -1).sum(axis=0)[~old]
+    beyond = (wide.kinetic[~old] - c.cutoff) / (top - c.cutoff)
+    # the value at the cutoff itself, from the straight line through the shell
+    y *= (4 - 6 * beyond) / (top - c.cutoff)
+    q = ((wide.m + wide.k) @ c.reciprocal)[~old]
+    return -(q.T * y) @ q

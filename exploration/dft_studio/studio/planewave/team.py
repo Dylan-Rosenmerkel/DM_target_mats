@@ -14,6 +14,13 @@ SMALL = 2**17  # numbers: less than that is not worth dividing
 LOSS = 0.75  # part of the processors that work on one momentum together achieve
 
 
+def together(n, cores, size=math.inf):
+    """Whether n momenta are done sooner one after the other, each by all processors, than side by side. size: of the states of one of them, in numbers:
+    small ones cannot be divided."""
+    speed = n / math.ceil(n / cores) if n else 0  # side by side, over that of one processor
+    return speed <= 1 or (size >= SMALL and speed < LOSS * cores)
+
+
 class Team:
     """each = Team(4) works like map(), with up to four tasks at the same time. A task that divides its own work in turn does it alone, since all
     others are busy."""
@@ -42,10 +49,11 @@ class Team:
 
     def momenta(self, f, *lists):
         """For tasks that divide their own work: a few of them one after the other, many of them at the same time, whichever keeps more processors busy."""
-        n = len(lists[0])
-        if n and n / (self.cores * math.ceil(n / self.cores)) < LOSS:
-            return map(f, *lists)
-        return self(f, *lists)
+        return map(f, *lists) if together(len(lists[0]), self.cores) else self(f, *lists)
+
+    def worth(self, size):
+        """This team, or a single one for tasks with so few numbers that threads would mostly wait for each other."""
+        return self if size >= SMALL else ALONE
 
     def ranges(self, n, step=1):
         """[(first, last)] of nearly equal parts of n things, one for each processor. step: things that stay together."""

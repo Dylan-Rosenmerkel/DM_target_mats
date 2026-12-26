@@ -276,12 +276,12 @@ class Reduced:
         """The projectors of the atoms without the factor exp(-ikx), which cancels."""
         c = self.crystal
         self.sets = []
-        for key, p in c.species.items():
+        for p in c.species:
             for l in sorted(set(p.l)):
                 mine = [i for i, l_ in enumerate(p.l) if l_ == l]
-                self.sets.append((key, l, mine, p.strengths(l, c.spinor)))
+                self.sets.append((p, l, mine, p.strengths(l, c.spinor)))
         self.phase = {
-            k: np.exp(-2j * np.pi * self.m @ c.places[[id(p) == k for p in c.kinds]].T) for k in c.species
+            p: np.exp(-2j * np.pi * self.m @ c.places[[kind is p for kind in c.kinds]].T) for p in c.species
         }
 
     def projectors(self, k, shells=True):
@@ -290,12 +290,11 @@ class Reduced:
         q = self.G + np.asarray(k) @ c.reciprocal
         size = np.linalg.norm(q, axis=1)
         columns, blocks = [], []
-        for key, l, mine, D in self.sets:
-            p = c.species[key]
+        for p, l, mine, D in self.sets:
             f = np.array([p.projector(i, size) for i in mine]) * (4 * np.pi / np.sqrt(c.volume))
             Y = harmonics(l, q)
-            for atom in range(self.phase[key].shape[1]):
-                shape = (-1j) ** l * self.phase[key][:, atom]
+            for atom in range(self.phase[p].shape[1]):
+                shape = (-1j) ** l * self.phase[p][:, atom]
                 for y in Y:
                     columns.append((f * y * shape).T)
                 blocks.append(D)

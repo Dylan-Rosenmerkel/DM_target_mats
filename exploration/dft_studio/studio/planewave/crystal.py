@@ -1,5 +1,7 @@
 """The crystal, its plane waves, its symmetry and the energy of its bare ions. Hartree atomic units."""
 
+import functools
+
 import numpy as np
 import scipy.fft
 import spglib
@@ -52,9 +54,8 @@ class Crystal:
         self.volume = abs(np.linalg.det(self.cell))
         self.reciprocal = 2 * np.pi * np.linalg.inv(self.cell).T
         self.electrons = sum(p.z for p in self.kinds)
-        self.species = {id(p): p for p in self.kinds}
-        number = {k: n + 1 for n, k in enumerate(self.species)}
-        numbers = [number[id(p)] for p in self.kinds]
+        self.species = list(dict.fromkeys(self.kinds))
+        numbers = [self.species.index(p) + 1 for p in self.kinds]
         self.rotations, self.shifts = np.eye(3, dtype=int)[None], np.zeros((1, 3))
         self.moved = np.zeros(3)
         if isinstance(symmetry, Crystal):
@@ -89,26 +90,22 @@ class Crystal:
         self.number[tuple((self.m + reach).T)] = np.arange(len(self.m))
         self._shells()
         self.structure = {
-            k: sum(self.phases(x) for x, p in zip(self.places, self.kinds) if id(p) == k)
-            for k in self.species
+            p: sum(self.phases(x) for x, kind in zip(self.places, self.kinds) if kind is p)
+            for p in self.species
         }
         # with an inversion centre at the origin V(G) and the whole Hamiltonian are real, but for the spin-orbit coupling
         self.real_matrix = not spinor and any(
             (-np.eye(3) == R).all() and np.abs(t - np.rint(t)).max() < 1e-6
             for R, t in zip(self.rotations, self.shifts)
         )
-        self.star = [
-            (self.number[tuple((self.m @ R + reach).T)], np.exp(2j * np.pi * self.m @ t))
-            for R, t in zip(self.rotations, self.shifts)
-        ]
         self.ewald = self._ewald()
         self.U = U
         self.shells = Shells(self, U) if U else None
 
-    def phases(self, x):
-        """exp(-iGx) for all plane waves of the density and a place x (fractions of the cell)."""
+    def phases(self, x, some=slice(None)):
+        """exp(-iGx) for the plane waves of the density, or some of them, and a place x (fractions of the cell)."""
         out = 1.0
-        for m, top, part in zip(self.m.T, self.reach, x):
+        for m, top, part in zip(self.m[some].T, self.reach, x):
             out = out * np.exp(-2j * np.pi * part * np.arange(-top, top + 1))[m + top]
         return out
 
@@ -127,7 +124,7 @@ class Crystal:
     def from_atoms(self, name):
         """A sum over the atoms: 'local' potential, 'density', 'core' charge or its 'kinetic' energy [plane wave], per volume."""
         out = np.zeros(len(self.m), complex)
-        for k, p in self.species.items():
+        for p in self.species:
             if name in ('core', 'kinetic') and p.core is None:
                 continue
             shapes = {
@@ -136,17 +133,54 @@ class Crystal:
                 'core': p.core_at,
                 'kinetic': p.core_kinetic_at,
             }
-            out += shapes[name](self.lengths)[self.shell] * self.structure[k]
+            out += shapes[name](self.lengths)[self.shell] * self.structure[p]
         return out / self.volume
+
+    def turned(self, i):
+        """What symmetry number i does to a function f(G): (where the value of every plane wave goes, the factor it gets)."""
+        to = self.number[tuple((self.m @ self.rotations[i] + self.reach).T)]
+        return to, self.phases(-self.shifts[i])
+
+    @functools.cached_property
+    def stars(self):
+        """The plane waves that the symmetries turn into each other. A function with the symmetry of the crystal has f(G) = f(G') a* if symmetry number i
+        takes G to G' with the factor a, see turned(). So it is known from one wave of each star.
+        (Where the others of the star are for each of the first waves [wave, rotation], the mean of a* over all symmetries with this rotation, the star
+        of every plane wave, its factor a*)."""
+        ways = {}  # a cell of several smaller ones has many symmetries with the same rotation, one for each of the small cells
+        for i, R in enumerate(self.rotations):
+            ways.setdefault(R.tobytes(), []).append(i)
+        step = np.array([(2 * self.reach[1] + 1) * (2 * self.reach[2] + 1), 2 * self.reach[2] + 1, 1])
+        first, by = self.m @ step, np.full(len(self.m), -1)  # -1: it is the first one itself
+        own = first.copy()
+        for some in ways.values():
+            to = self.m @ (self.rotations[some[0]] @ step)
+            by[to < first] = some[0]
+            first = np.minimum(first, to)
+        heads = np.flatnonzero(first == own)
+        order = np.argsort(own[heads])
+        star = order[np.searchsorted(own[heads], first, sorter=order)]
+        factor = np.ones(len(self.m), complex)
+        for i in np.unique(by[by >= 0]):
+            mine = by == i
+            factor[mine] = self.phases(-self.shifts[i], mine).conj()
+        where, mean = [], []
+        for some in ways.values():
+            where.append(self.index(self.m[heads] @ self.rotations[some[0]]))
+            mean.append(sum(self.phases(self.shifts[i], heads) for i in some) / len(some) / len(ways))
+        return np.array(where).T, np.array(mean).T, star, factor
 
     def symmetrise(self, f):
         """The part of f(G) that every symmetry of the crystal leaves alone."""
-        if len(self.star) == 1:
+        if len(self.rotations) == 1:
             return f
-        out = np.zeros_like(f)
-        for to, phase in self.star:
-            out[to] += f * phase
-        return out / len(self.star)
+        where, mean, star, factor = self.stars
+        return (f[where] * mean).sum(axis=1)[star] * factor
+
+    def __getstate__(self):
+        """What another process needs to know of the crystal. The stars take much memory, and only the first process
+        asks for them."""
+        return {**{k: v for k, v in vars(self).items() if k != 'stars'}, 'at': {}}
 
     def finer(self, factor):
         """A grid with more points along each direction that all symmetries leave alone."""

@@ -11,8 +11,9 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
   `studio/planewave/team.py` (threads that divide the work on one momentum), `studio/planewave/projectors.py` (projectors kept in both precisions, in
   single, or made when needed; limit `scf.ROOM`), LDA/PBE family with written-out real derivatives (8 times faster), transforms of real functions, forces
   of the local part once per element. Level with pw.x on one core and up to 1.4 times slower on four (Si64, MgO54, benzene, Si128). Time and memory
-  estimates refitted from 21 runs. KNOWN WEAKNESS: small crystals gain nothing from more cores, because threads wait for Python's lock; next step:
-  one process for each share of the momenta. After that: new app files, then motion, barriers and heat with the engine (ASE calculator).
+  estimates refitted from 21 runs. Small crystals: `studio/planewave/helpers.py` divides the momenta among processes (`scf.Points` is the
+  same in one process); 2.5 to 3.4 times faster on four cores, and 1.1 to 2.4 times faster than pw.x for six small crystals with the same energies.
+  Next: new app files, then motion, barriers and heat with the engine (ASE calculator); the reduced basis (bands, spectra) still uses threads.
 - 2026-12-26 17:20 UTC: DFT STUDIO, BUILT-IN ENGINE: FASTER WHEN ATOMS MOVE (own analysis, UNREVIEWED; logbook entry of the same day). In the repo:
   real states at momenta with 2k whole (`scf.Twins`, half the time there); `studio/planewave/history.py` predicts density and states of the next
   arrangement from the last eight and hands on what the mixing has learned; forces from projectors already in memory; the gap is searched again only

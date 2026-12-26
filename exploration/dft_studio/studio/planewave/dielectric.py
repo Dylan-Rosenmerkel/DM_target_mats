@@ -330,7 +330,7 @@ class Transitions:
 
         def turned(S, i):
             """The strengths of the crystal that symmetry number i has turned."""
-            to, phase = c.star[i]
+            to, phase = c.turned(i)
             source, f = np.arange(n), np.ones(n, S.dtype)
             source[place[to[mine]]] = np.arange(3, n)  # f(G) goes to to[G], see Crystal.symmetrise
             f[3:] = phase[mine]

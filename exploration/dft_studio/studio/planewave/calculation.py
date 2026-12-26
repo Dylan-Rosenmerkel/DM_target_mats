@@ -14,6 +14,7 @@ from .dielectric import Sea, Transitions, local_kernel, symmetric, turns
 from .dispersion import attraction
 from .exchange import ground_state_with_exchange, states_at
 from .forces import forces
+from .helpers import Helpers
 from .history import ROOM, History, Rooms
 from .lapack import lowest_eigenpairs
 from .momenta import Momenta
@@ -24,14 +25,15 @@ from .scf import (
     FULL,
     INSULATOR,
     Momentum,
-    above,
+    Points,
     ground_state,
     guess,
     localisation,
     lowest,
+    lowest_empty,
 )
 from .stress import VOIGT, missing, stress
-from .team import Team
+from .team import Team, together
 
 BIN = 0.01  # eV: steps of the density of states
 PARTS = 6  # each cell of the mesh is divided this often along every direction for the density of states
@@ -93,6 +95,7 @@ class Calculation:
         self.metal = self.odd  # what the last cycle found; a gap is what is tried first
         self.cores = cores
         self.each = Team(cores)
+        self.helpers = None  # processes that share the momenta, see _share()
         self.started, self.results, self.cycles = time.time(), {}, 0
         self.past = History(1 if self.hybrid else ROOM)
         self.rooms, self.tops = (
@@ -157,7 +160,7 @@ class Calculation:
             if self.hybrid:
                 more['tell'] = self.say
             else:
-                more['look'] = look
+                more |= {'look': look, 'share': self._share(crystal, kpts or self.kpts)}
             r = (ground_state_with_exchange if self.hybrid else ground_state)(
                 crystal,
                 kpts or self.kpts,
@@ -213,6 +216,15 @@ class Calculation:
         self.metal = self.odd or r['bands'][:, n].min() - r['bands'][:, n - 1].max() < least
         return r
 
+    def _share(self, crystal, kpts):
+        """What makes the Points of a cycle: helpers that divide the momenta among each other, unless a few large ones are better divided themselves."""
+        waves = len(crystal.m) / 8 * (2 if crystal.spinor else 1)
+        filled = math.ceil(self.electrons / crystal.holds)
+        if together(len(crystal.kpoints(kpts)[0]), self.cores, waves * filled):
+            return Points
+        self.helpers = self.helpers or Helpers(self.cores)
+        return self.helpers.points
+
     def attraction(self, crystal):
         """Energy and forces of the attraction between distant atoms."""
         return attraction(*self.dispersion, crystal, self.symbols)
@@ -237,15 +249,12 @@ class Calculation:
 
         fock = r['fock'] or [None] * len(momenta)
 
-        def empty(i):
-            p, x = r['points'][i], r['starts'][i]
-            p.set(r['V'], r['W'], fock[i], r['U'])
-            e, more = above(p, x[:, :filled], x[:, filled:], count - filled, tol)
-            p.forget()
-            r['starts'][i] = np.hstack([x[:, :filled], p.waves(more)])  # good for the next search, too
-            return e[0]
-
-        level = np.array(list(self.each.momenta(empty, look)))
+        some = [r['starts'][i] if i in look else None for i in momenta]
+        settings = {'V': r['V'], 'W': r['W'], 'U': r['U'], 'filled': filled, 'n': count - filled, 'tol': tol}
+        found = r['points'].every(lowest_empty, some, fock, **settings)
+        level = np.array([found[i][0] for i in look])
+        for i in look:  # good for the next search, too
+            r['starts'][i] = np.hstack([r['starts'][i][:, :filled], found[i][1]])
         if self.hybrid:
             # That was in the exchange between the filled states alone. The rest of it lowers the empty ones, by about as much at every momentum
             best, shift = np.inf, None
@@ -302,7 +311,7 @@ class Calculation:
     def stress(self, c, r):
         """(stress, the part of it that the finite cutoff would hide), eV/Angstrom^3, positive when the cell wants to shrink. With that part the cell is
         at rest where its energy at this cutoff is lowest."""
-        more = missing(c, r, self.each)
+        more = missing(c, r)
         more_energies = [lambda x: self.attraction(x)[0]] if self.dispersion else []
         if self.hybrid:
             weights = r['weights'][:, None] * r['occupations']

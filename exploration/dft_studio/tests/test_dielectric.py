@@ -119,7 +119,7 @@ def test_symmetries_in_steps(silicon):
     for step in steps:
         out = np.zeros_like(x)
         for i in step:
-            to, phase = c.star[i]
+            to, phase = c.turned(i)
             out[to] += x * phase
         x = out / len(step)
     assert np.allclose(x, c.symmetrise(f), rtol=0, atol=1e-12)

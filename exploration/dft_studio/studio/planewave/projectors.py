@@ -88,14 +88,14 @@ class Projectors:
         q = (m + self.k) @ c.reciprocal
         size, front = np.linalg.norm(q, axis=1), 4 * np.pi / math.sqrt(c.volume)
         self.shapes = {}  # for each element and angular momentum: ((-i)^l, the real functions [wave, projector] of an atom at the origin)
-        for key, p in c.species.items():
-            self.shapes[key] = []
+        for p in c.species:
+            self.shapes[p] = []
             for l in sorted(set(p.l)):
                 radial = [front * p.projector(i, size) for i, x in enumerate(p.l) if x == l]
                 f = np.array([r * y for y in harmonics(l, q) for r in radial]).T
-                self.shapes[key].append(((-1j) ** l, {False: f, True: f.astype(np.float32)}))
+                self.shapes[p].append(((-1j) ** l, {False: f, True: f.astype(np.float32)}))
         self.low = m.min(axis=0)
-        self.counts = [sum(f[False].shape[1] for _, f in self.shapes[id(p)]) for p in c.kinds]
+        self.counts = [sum(f[False].shape[1] for _, f in self.shapes[p]) for p in c.kinds]
         groups, room = [[]], math.inf if len(kept) == 2 else BLOCK / len(m)
         for atom, n in enumerate(self.counts):
             if groups[-1] and n + sum(self.counts[a] for a in groups[-1]) > room:
@@ -160,7 +160,7 @@ class Projectors:
                 phase = 1.0
                 for i, x in enumerate(c.places[a]):
                     phase = phase * np.exp(-2j * np.pi * x * steps[i])[at[some, i]]
-                for factor, shapes in self.shapes[id(c.kinds[a])]:
+                for factor, shapes in self.shapes[c.kinds[a]]:
                     y = factor * phase
                     f = shapes[single][some] if rows is None else shapes[single][rows[some]]
                     to = out[some, column : column + f.shape[1]]
@@ -188,9 +188,9 @@ class Projectors:
         For cosines and sines this is the mean of both."""
         if self.steady is None:
             spinor, self.steady = self.crystal.spinor, np.zeros((self.parts, len(self.m)))
-            for key, p in self.crystal.species.items():
+            for p in self.crystal.species:
                 atoms = sum(q is p for q in self.crystal.kinds)
-                for l, (_, f) in zip(sorted(set(p.l)), self.shapes[key]):
+                for l, (_, f) in zip(sorted(set(p.l)), self.shapes[p]):
                     D = assembled([p.strengths(l, spinor)], spinor)
                     self.steady += atoms * self._diagonal(f[False], D)
         out = self.steady

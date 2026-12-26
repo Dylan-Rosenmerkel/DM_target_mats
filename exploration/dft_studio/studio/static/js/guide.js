@@ -386,18 +386,29 @@ Ground state, bands along a path and a mesh through the whole zone, on one core:
 
 | Crystal | Momenta | Built-in engine | Quantum ESPRESSO |
 |---|---|---|---|
-| Si | 1,160 | 14 s | 510 s |
-| GaAs | 1,070 | 39 s | 640 s |
-| MgO | 2,270 | 13 s | 255 s |
-| Al | 2,400 | 12 s | 215 s |
+| Si | 1,060 | 17 s | 620 s |
+| GaAs | 970 | 65 s | 810 s |
+| MgO | 2,170 | 20 s | 390 s |
+| Al | 2,300 | 15 s | 300 s |
 
-The times of Quantum ESPRESSO follow from its ground state and 100 of these momenta. The ground state alone takes the two programs about equally long for most crystals; for GaAs the built-in engine needs twice as long.
+The times of Quantum ESPRESSO follow from its ground state and 100 of these momenta. The ground state alone, with forces, takes the two programs about equally long on one core. On several cores the engine divides the momenta among processes of their own. On four cores, with the same files, cutoffs, momenta and accuracy, and including the start of the programs:
+
+| Crystal | Atoms in the cell | Built-in engine | Quantum ESPRESSO |
+|---|---|---|---|
+| Si | 2 | 1.8 s | 3.9 s |
+| MgO | 2 | 1.8 s | 4.3 s |
+| Al | 1 | 2.3 s | 2.8 s |
+| GaAs | 2 | 7.2 s | 9.6 s |
+| GaN | 4 | 11 s | 13 s |
+| AlAs, one atom moved | 16 | 71 s | 139 s |
+
+The total energies agree to 0.001 meV per atom.
 
 The states of a crystal with an inversion centre are real functions, which halves the arithmetic. Without a centre that still holds at some momenta, such as zero, where a state and its mirror image in time are the same. The engine then computes with cosines and sines instead of plane waves. This matters most in large cells with few momenta: one displacement in a vibration run of AlAs took 50 instead of 111 seconds, with the same energy to a millionth of an eV.
 
 When atoms move or a cell changes in small steps, the engine learns from the last eight arrangements. It predicts the electron density and the states of the next one, and it knows from the earlier cycles how the electrons answer to a change. In motion at 600 K, one solution of the electrons per step is then enough where five or six were needed. At equal accuracy a step takes 1.3 instead of 3.2 seconds for 8 atoms of silicon, and 1.5 instead of 4.4 seconds for 8 atoms of MgO. Relaxations, elastic constants and energies against the volume gain a quarter to a half. Vibrations gain little, because each displacement starts afresh from the crystal at rest.
 
-A large cell or a molecule has only one or two momenta. The engine then divides the work on each of them among the cores. One ground state with forces, with the same files and cutoffs in both programs:
+A very large cell or a molecule has only one or two momenta. The engine then divides the work on each of them among the cores. One ground state with forces:
 
 | Cell | Cores | Built-in engine | Quantum ESPRESSO |
 |---|---|---|---|
