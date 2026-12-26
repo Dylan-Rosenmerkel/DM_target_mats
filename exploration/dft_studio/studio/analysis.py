@@ -1281,6 +1281,16 @@ def is_metal(job, r):
     return bool(r.get('coupling')) or job.get('gap_exp') == 0
 
 
+def through_corner(at, kpts):
+    """The grid of a hexagonal crystal that holds the corner K of the zone, where the bands of graphite touch: its first two numbers can be divided
+    by 3. None for other crystals, and if the grid holds K already."""
+    a, b, _, _, _, angle = at.cell.cellpar()
+    if abs(a - b) > 1e-3 * a or min(abs(angle - 60), abs(angle - 120)) > 0.1 or kpts[0] != kpts[1]:
+        return None
+    n = 3 * math.ceil(kpts[0] / 3)
+    return None if n == kpts[0] else [n, n, kpts[2]]
+
+
 def trust(job, r, st, extra):
     """Checks that a careful referee would make: [{level: ok|warn|bad|info, title, text, fix}].
 
@@ -1428,8 +1438,13 @@ def trust(job, r, st, extra):
         else:  # norm-conserving pseudopotentials need more
             els = {a[0] for a in job['structure']['atoms']}
             stress = g in advisor.STRESS and (g != 'relax' or p.get('relax_cell'))
-            lo = max(800, advisor.cutoff_nc(els, 'quick', stress)[0])
-            usual = advisor.cutoff_nc(els, 'standard', stress)[0]
+            files = ((job.get('meta') or {}).get('pseudos') or {}).values()
+            soft = files and g not in advisor.RESPONSE and not advisor.rough(p['functional'])
+            quick, usual = (
+                advisor.cutoff_nc(els, q, stress, soft and advisor.from_dojo(files))[0]
+                for q in ('quick', 'standard')
+            )
+            lo = max(quick, min(800, 0.85 * usual))
         add(
             'ok' if p['ecut'] >= lo else 'warn',
             'Plane-wave cutoff',
@@ -1440,6 +1455,17 @@ def trust(job, r, st, extra):
                 else 'Low: fine for a first look, not for final numbers.'
             ),
             None if p['ecut'] >= lo else {'label': f'Repeat with {usual} eV', 'params': {'ecut': usual}},
+        )
+    gap = (r.get('gap') or {}).get('gap') or 0
+    if job.get('gap_exp') == 0 and gap > 0.05:
+        k = through_corner(at, p['kpts'])
+        add(
+            'warn',
+            'Measured: no gap',
+            f'This run found {gap:.2f} eV. Either the bands touch between the points of the grid'
+            + (', as those of graphite do at the corner K' if k else '')
+            + ', or the functional or the atoms of this run open a gap that the real crystal does not have. The bands along lines show which.',
+            {'label': f'Repeat with {" × ".join(map(str, k))}', 'params': {'kpts': k}} if k else None,
         )
     if (
         g in ('scf', 'bands', 'optics', 'dos', 'interface')

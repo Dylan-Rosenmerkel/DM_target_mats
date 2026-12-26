@@ -215,7 +215,7 @@ def test_steps_keep_screw_axes():
     quartz.calc = with_symmetries(EMT(), found)
     quartz.calc.get_potential_energy = lambda at: 0.0
     space = {'even': even}
-    exec(gpaw.QUESTIONS, space)
+    exec(gpaw.TIDY, space)
     push = np.random.default_rng(1).normal(size=(len(quartz), 3))
     to_cell = np.linalg.inv(quartz.cell[:])
     with pytest.raises(symmetry.SymmetryBrokenError):

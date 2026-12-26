@@ -53,7 +53,7 @@ for n, (at, name) in enumerate([(atoms, 'start'), (final, 'end')]):
     at.calc = SinglePointCalculator(at, energy=E, forces=F)
 """
 
-BETWEEN = '''if MOLECULE:                                                  # turned and shifted onto the start: that is no part of the way
+BETWEEN = """if MOLECULE:                                                  # turned and shifted onto the start: that is no part of the way
     E, F = final.get_potential_energy(), final.get_forces()
     minimize_rotation_and_translation(atoms, final)
     final.calc = SinglePointCalculator(final, energy=E, forces=F)
@@ -69,14 +69,16 @@ if ASIDE:                                                     # a small step to 
     side = np.cross(line, [0.36, 0.48, 0.8])
     for n, at in enumerate(images[1:-1], 1):
         at.positions[mover] += 0.15 * side / np.linalg.norm(side) * np.sin(np.pi * n / (PICTURES + 1))
-    common = {'point_group': False}
+"""
+SHARED = """    common = {'point_group': False}
 else:                                                         # the symmetries that all pictures share
     found = [create_symmetries_object(at, magmoms=at.get_initial_magnetic_moments()) for at in images]
     sets = [{tuple(np.ravel(u)): m for u, m, t in zip(x.rotation_scc, x.atommap_sa, x.translation_sc)} for x in found]
     shared = [u for u in sets[0] if all(u in x and np.array_equal(x[u], sets[0][u]) for x in sets)]
     common = {'rotations': [np.reshape(u, (3, 3)).tolist() for u in shared], 'translations': np.zeros((len(shared), 3)).tolist(),
               'atommaps': [np.asarray(sets[0][u]).tolist() for u in shared]}
-
+"""
+RECORD = '''
 
 def record(residual, climbed=None, **more):
     """The chain as it is now: length along it (Angstrom), energies, and the slope of the energy along it."""
@@ -264,8 +266,13 @@ def defaults(job):
     )
 
 
+def learned(job):
+    """Whether the forces are learned on the way."""
+    return defaults(job)[3]
+
+
 def imports(job):
-    learn = defaults(job)[3]
+    learn = learned(job)
     return [
         'from ase.build import minimize_rotation_and_translation',
         'from ase.calculators.singlepoint import SinglePointCalculator',
@@ -288,15 +295,36 @@ def dense_grid(job):
 
 
 def barrier(p, s, o, f, c):
-    from .gpaw import DOWNHILL, QUESTIONS
+    from .gpaw import DOWNHILL, QUESTIONS, TIDY
 
-    x = c['job'].get('extra') or {}
+    return compose(
+        p,
+        s,
+        o,
+        c['job'],
+        QUESTIONS + TIDY if learned(c['job']) else DOWNHILL,
+        SHARED,
+        RISE_AGAIN if c['hyb'] else RISE,
+    )
+
+
+def search(learn, swing, symmetry):
+    """The part of the script that finds the ends and the way between them. learn: a model does most of the steps; swing: also the vibrations at the start
+    and on the pass; symmetry: see compose()."""
+    ends, way, shake = (LEARNED_ENDS, LEARNED_WAY, LEARNED_SHAKE) if learn else (ENDS, WAY, SHAKE)
+    return START + ends + BETWEEN + symmetry + RECORD + way + (shake if swing else '')
+
+
+def compose(p, s, o, job, tools, symmetry, rise):
+    """The script from its parts. tools: how the forces are asked for; symmetry: what the pictures have in common; rise: the look at the heights on a
+    denser grid. These three depend on the program."""
+    x = job.get('extra') or {}
     if not x.get('moves'):
         raise ValueError('a barrier needs a start and an end (use the page for hops of atoms)')
-    pictures, aside, swing, learn = defaults(c['job'])
+    pictures, aside, swing, learn = defaults(job)
     keep = {k: x.get(k) for k in ('kind', 'element', 'equal', 'vectors', 'charge', 'molecule')}
     text = (
-        (QUESTIONS if learn else DOWNHILL)
+        tools
         + f"""
 
 MOVES = {{{', '.join(f'{int(i)}: {[round(float(v), 6) for v in d]}' for i, d in x['moves'].items())}}}          # atom: its way from the start to the end, Angstrom
@@ -307,15 +335,12 @@ FMAX = {float(p['fmax']):g}                                                   # 
 SPIN = {bool(p.get('spin'))}
 MOLECULE = {bool(x.get('molecule'))}                                              # turning or shifting all of it costs nothing
 SHAKE = {swing}
-DENSE = {tuple(dense_grid(c['job']))}                                             # k-points for the last look at the heights
+DENSE = {tuple(dense_grid(job))}                                             # k-points for the last look at the heights
 METALS_ONLY = {o.get('dense') != 'always'}
 SETTINGS = {keep!r}
 """
     )
-    if learn:
-        text += START + LEARNED_ENDS + BETWEEN + LEARNED_WAY + (LEARNED_SHAKE if swing else '')
-    else:
-        text += START + ENDS + BETWEEN + WAY + (SHAKE if swing else '')
+    text += search(learn, swing, symmetry)
     if o.get('dense') == 'never':
         return text
-    return text + (RISE_AGAIN if c['hyb'] else RISE) + DENSER
+    return text + rise + DENSER

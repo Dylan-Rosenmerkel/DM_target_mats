@@ -271,6 +271,45 @@ def test_hard_atoms_raise_the_cutoff():
     assert advisor.cutoff_nc(['Si'], 'quick') == (680, None) and advisor.cutoff_nc(['Cu', 'Si'])[1] == 'Cu'
 
 
+@pytest.mark.parametrize('name, soft', [('{}_dojo_SR.upf', True), ('{}_ONCV_PBE-1.0.upf', False)])
+def test_soft_atoms_lower_the_cutoff(monkeypatch, name, soft):
+    """Silicon is within 0.01 eV of its converged energy at 20 Ry, sulphur at 36 and lead at 48. This was measured for the files of PseudoDojo, so
+    others get the usual cutoff."""
+    monkeypatch.setattr(
+        qe,
+        'choose_pseudos',
+        lambda els, soc, chosen=None: ({e: {'path': '/files/' + name.format(e)} for e in els}, []),
+    )
+
+    def suggested(at, goal, quality='standard'):
+        a = advisor.advise(at, goal, quality, 1.0)
+        assert a['cutoffs']['qe'] == a['cutoffs']['builtin'] == a['cutoffs']['abinit']
+        assert any(x['key'] == 'ecut_nc' for x in a['reasons']) == (
+            a['cutoffs']['qe'] != advisor.QUALITY[quality]['nc']
+        )
+        return a['cutoffs']['qe']
+
+    si, pbs, mgo = bulk('Si'), bulk('PbS', 'rocksalt', a=5.94), bulk('MgO', 'rocksalt', a=4.21)
+    assert [suggested(si, 'bands', q) for q in advisor.QUALITY] == (
+        [410, 550, 690] if soft else [680, 1088, 1224]
+    )
+    assert suggested(pbs, 'bands') == (920 if soft else 1088) and suggested(pbs, 'elastic') == (
+        1030 if soft else 1088
+    )
+    assert suggested(si, 'optics') == suggested(mgo, 'bands') == 1088
+    # SCAN is harder to integrate than PBE, r2SCAN is not
+    advice, p = advisor.advise(si, 'bands', gap=1.0), {'engine': 'builtin', 'functional': 'SCAN'}
+    assert (
+        advisor.suited(advice, p)['ecut']
+        == advisor.suited(advice, {**p, 'functional': 'libxc', 'xc': []})['ecut']
+        == 1088
+    )
+    assert advisor.suited(advice, {**p, 'functional': 'r2SCAN'})['ecut'] == advice['cutoffs']['builtin']
+    p = {**advisor.advise(si, 'bands', 'quick', 1.0)['params'], 'engine': 'builtin', 'ecut': 380}
+    low = [x['text'] for x in advisor.validate(si, p, 'bands') if 'too low' in x['text']]
+    assert not low if soft else 'Si needs 680 eV' in low[0]
+
+
 def test_no_step_gets_more_pools_than_it_has_k_points(si):
     """Displaced supercells use a coarser grid than the job, here a single k-point: with more pools, processes would idle."""
     from studio import runner
@@ -1132,3 +1171,16 @@ def test_electrons_that_a_program_computes():
     assert [workflow.electrons(gaas, e) for e in ('gpaw', 'qe', 'builtin')] == [18, 28, 28]
     si = bulk('Si')
     assert {workflow.electrons(si, e) for e in ('gpaw', 'qe', 'builtin')} == {8}
+
+
+@pytest.mark.parametrize('goal', ['scf', 'elastic', 'phonons', 'heat'])
+def test_programs_smooth_metals_about_equally(goal):
+    """The Fermi function smooths more than cold smearing of the same number, so the programs get different numbers. Where a gap has to stay, they are equal."""
+    al, si = bulk('Al', 'fcc', a=4.05), bulk('Si', 'diamond', a=5.43)
+    a = advisor.advise(al, goal, 'standard', 0.0)
+    assert a['widths'] == {'gpaw': 0.1, 'vasp': 0.1, 'abinit': 0.1, 'qe': 0.27, 'builtin': 0.27}
+    for engine, width in a['widths'].items():
+        p = advisor.suited(a, {**a['params'], 'engine': engine})
+        assert p['smearing'] == width
+        assert advisor.suited(a, {**p, 'smearing': 0.05}, ('smearing',))['smearing'] == 0.05
+    assert len(set(advisor.advise(si, goal, 'standard', 1.17)['widths'].values())) == 1

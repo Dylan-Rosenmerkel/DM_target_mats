@@ -55,6 +55,14 @@ def smallest(at, supercell, far):
     return [int(min(n, m)) for n, m in zip(supercell, np.maximum(need, 1), strict=True)]
 
 
+def silent(at, supercell):
+    """Whether an inversion takes every atom of the larger crystal to itself or a copy of itself. Pushing atoms one way and the opposite way is then the
+    same, and no force shows how vibrations collide. So it is with one atom in a cell that is repeated twice along each direction."""
+    x = at.repeat([int(n) for n in supercell]).get_scaled_positions()
+    twice = 2 * (x - x[0])
+    return bool(np.abs(twice - np.rint(twice)).max() < 1e-4)
+
+
 def unknowns(at, supercell, far):
     """How many numbers fix the forces between two and three atoms when all symmetries are used; None without the package symfc."""
     key = (at.cell[:].round(6).tolist(), at.get_scaled_positions().round(6).tolist(), at.numbers.tolist())
@@ -74,9 +82,10 @@ def _unknowns(crystal, supercell, far):
         SymfcAtoms(cell=big.cell[:], scaled_positions=big.get_scaled_positions(), numbers=big.numbers),
         cutoff={3: far},
     )
-    x.compute_basis_set(2)
-    x.compute_basis_set(3)
-    return int(sum(x.basis_set[n].basis_set.shape[1] for n in (2, 3)))
+    orders = (2,) if silent(big, (1, 1, 1)) else (2, 3)  # symfc stops where there is nothing of an order
+    for n in orders:
+        x.compute_basis_set(n)
+    return int(sum(x.basis_set[n].basis_set.shape[1] for n in orders))
 
 
 def snapshots(at, supercell, far):

@@ -6,6 +6,7 @@ with all states takes. So they are kept only as long as there is room (see scf.R
 needed. Those in single precision stay longest, because most products are made with them."""
 
 import math
+import weakref
 
 import numpy as np
 import scipy.linalg
@@ -101,10 +102,13 @@ class Projectors:
             if groups[-1] and n + sum(self.counts[a] for a in groups[-1]) > room:
                 groups.append([])
             groups[-1].append(atom)
+        # With an ordinary reference back to this object the two would hold on to each other. Their memory, the largest part of a small crystal's, would
+        # then stay until Python looks for such knots, which it seldom does
+        whole = weakref.ref(self)
         self.of_atoms = [
             (
                 atoms,
-                Piece(lambda single, atoms=atoms: self._made(atoms, single), self._strengths(atoms), kept),
+                Piece(lambda single, atoms=atoms: whole()._made(atoms, single), self._strengths(atoms), kept),
             )
             for atoms in groups
             if any(self.counts[a] for a in atoms)

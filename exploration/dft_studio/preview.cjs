@@ -238,8 +238,10 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
     if (k === 'boot') {
       delete d.token;
       d.work = '';
+      d.own.folder = '~/DFT-Studio/own';
       for (const e of Object.values(d.status)) if (e && e.where) e.where = '';
     }
+    if (k.startsWith('job?')) delete d.folder; // where the run lies on this computer
     const clean = JSON.stringify(d).replaceAll(process.env.HOME + '/', '~/');
     if (size + clean.length > CHUNK) flush();
     chunk[k] = JSON.parse(clean);

@@ -1163,9 +1163,9 @@ def strained(at):
     return out
 
 
-def builtin_time(at, p, goal, npw, nk, ne):
+def builtin_time(at, p, goal, npw, nk, ne, extra=None):
     """Seconds of the built-in engine on one core. The constants of the ground state come from 21 crystals and molecules with 1 to 128 atoms, two of
-    them with spin-orbit coupling; those of the bands from Si, GaAs, NaCl, MgO, Al, Cu, GaN and PbTe."""
+    them with spin-orbit coupling; those of the bands from Si, GaAs, NaCl, MgO, Al, Cu, GaN and PbTe. extra: of the job."""
     o, soc = p.get('options') or {}, bool(p.get('soc'))
     if soc and goal == 'bands':  # one run gives the bands without the coupling as well
         plain = builtin_time(at, {**p, 'soc': False, 'options': {**o, 'film': None}}, goal, npw, nk, ne)
@@ -1175,16 +1175,19 @@ def builtin_time(at, p, goal, npw, nk, ne):
         npw = 2 * npw
     hybrid = bool(M.functional_of(p).get('hybrid'))
 
-    def wave(size, filled, centre=False):
+    def wave(size, filled, centre=False, zero=True):
         """Seconds for one plane wave of one state in one step. Without an inversion centre the states are real as well where 2k is a whole number."""
-        alone = max(size) <= 2 and not soc and not hybrid
+        alone = zero and max(size) <= 2 and not soc and not hybrid
         return 1.0e-6 + 3.5e-9 * filled if centre or alone else 1.5e-6 + 8e-9 * filled
 
-    steps, density = (
-        (6 if soc else 8),
-        1.5e-5 * npw,
-    )  # density: seconds of a step for the potential and the mixing
-    scf = steps * (nk * (filled + 2) * npw * wave(p['kpts'], filled, real) + density)
+    metal = ne % 2 or float(p.get('smearing') or 0) > 0.05
+
+    def bands(filled):  # that a cycle computes
+        return max(filled + 2, 1.2 * filled) if metal else filled + 2
+
+    steps = 6 if soc else 8
+    density = 1.5e-5 * npw  # seconds of a step for the potential and the mixing
+    scf = steps * (nk * bands(filled) * npw * wave(p['kpts'], filled, real) + density)
     if M.kinetic(p):
         scf *= 2  # the product with the potential of the kinetic energy takes six more transforms
     if hybrid:
@@ -1200,20 +1203,64 @@ def builtin_time(at, p, goal, npw, nk, ne):
     if goal == 'elastic':  # every strain up and down, and some steps of the atoms in each; from Si and MgO
         moves = 0.7 * (1 + 2 * prepared) if len(at) > 1 else 0.7
         return sum(2 * moves * scf / nk * T.ibz(x, p['kpts']) for x in strained(at))
-    if (
-        goal == 'phonons'
-    ):  # a moved atom leaves no symmetry but that of k and -k, and states grow with the cell
-        cell = [int(v) for v in o.get('supercell') or [2, 2, 2]]
-        size = [math.ceil(a / b) for a, b in zip(p['kpts'], cell)]
-        n, k = math.prod(cell), math.prod(size)
-        alone = math.prod(
-            1 if v % 2 else 2 for v in size
-        )  # momenta that are their own partner; of the others k and -k count once
-        one = steps * ((k + alone) // 2 * (n * filled) * (n * npw) * wave(size, n * filled) + n * density)
+
+    def without_symmetry(cell, count=1, zero=True):
+        """A larger crystal, repeated so often, in which atoms have moved: `count` such arrangements. No symmetry is left but that of k and -k, and the
+        states grow with the cell. zero: whether the momenta include zero."""
+        size = [math.ceil(a / b - 1e-9) for a, b in zip(p['kpts'], cell)]
+        n, k, points = math.prod(cell), math.prod(size), S.distinct(size, zero)
+        one = steps * (
+            points * (bands(n * filled) - 2) * (n * npw) * wave(size, n * filled, zero=zero) + n * density
+        )
         one *= 2 if M.kinetic(p) else 1
         if hybrid:
             one = 5 * one + 5 * n * product * (k**2 + 3) / 4 * (n * filled) ** 2
-        return one * (1 + near * (displaced(at, cell) - 1))
+        return one * (1 + near * (count - 1))
+
+    if goal == 'phonons':
+        cell = [int(v) for v in o.get('supercell') or [2, 2, 2]]
+        return without_symmetry(cell, displaced(at, cell))
+    if goal == 'heat':
+        from .engines import gpaw_heat
+
+        x = gpaw_heat.plan(p, S.to_dict(at), o)
+        rest = 1 + prepared * (8 if x['shape'] else 4 if x['inner'] else 0)
+        pushed = without_symmetry(x['supercell'], displaced(at, x['supercell']))
+        return near * rest * scf * (len(heat.SIZES) + len(x['shaken'])) + len(x['shaken']) * pushed
+    if goal == 'conduct':
+        from .engines import gpaw_conduct
+
+        x = gpaw_conduct.plan(p, S.to_dict(at), o)
+        rest = scf * (1 + prepared * 6) if x['inner'] else 0
+        pushed = without_symmetry(x['supercell'], displaced(at, x['supercell']))
+        return rest + pushed + without_symmetry(x['shaken'], x['snapshots'], x['zero'])
+    if goal == 'barrier':
+        from .engines import gpaw_barrier
+
+        job = {'params': p, 'structure': S.to_dict(at), 'extra': extra}
+        pictures, aside, swing, learn = gpaw_barrier.defaults(job)
+        alone = (
+            S.distinct(p['kpts'], True) / nk
+        )  # momenta without symmetry; on the way there may be a mirror plane or an axis
+        # on the way and with a pushed atom there is no inversion centre
+        slower = wave(p['kpts'], filled) / wave(p['kpts'], filled, real)
+        grid, last = gpaw_barrier.dense_grid(job), 0
+        if o.get('dense') != 'never' and grid != list(p['kpts']) and p.get('smearing', 0) >= 0.05:  # a metal
+            last = scf / nk * (T.ibz(at, grid) + slower * math.prod(grid) / (2 if aside else 6))
+        # the ends, the way between them, and the pushes that show how the atom swings
+        ends, way, pushes = (2 * 3, 12, 1.6 * 2) if learn else (2 * 9, 25 * pictures, 14)
+        way *= alone if aside else alone**0.5
+        return scf * (2 + prepared * (ends + slower * (way + (pushes * alone if swing else 0)))) + last
+    if goal == 'dynamics':
+        from .engines import gpaw_dynamics
+
+        x = gpaw_dynamics.settings(p, S.to_dict(at))
+        many = 1000 * (x['picoseconds'] + x['settle']) / x['step']
+        zero = S.zero_needed(at, x['repeat'], gpaw_dynamics.grid(p, x['repeat']))
+        one = without_symmetry(x['repeat'], zero=zero)
+        model = 0.0004 * len(at) * math.prod(x['repeat']) * many if x['learn'] else 0
+        # the forces are learned after 20 to 60 calls
+        return one * (1 + prepared * (40 if x['learn'] else many)) + model
     if goal in ('eos', 'converge'):
         return scf * (0.8 * int(o.get('npoints') or 7) if goal == 'eos' else 11)
     if goal == 'optics':  # every empty band up to the highest energy
@@ -1227,7 +1274,6 @@ def builtin_time(at, p, goal, npw, nk, ne):
     if hybrid:  # the exchange in that basis: first the products of all states from a few points, then the sums over the filled ones
         exact += 3 + points * (3e-5 * (filled + spare) + 2.5e-6 * sums) * (1.5 if soc else 1)
     if goal == 'optics':  # from Si, GaAs with and without the coupling, GaN, MgO, BN, MoS2, Al and Cu
-        metal = ne % 2 or float(p.get('smearing') or 0) > 0.05
         each = 0.009 + (6e-10 if real else 1.35e-9) * (6.7 * (filled + spare)) ** 3
 
         def mesh(spacing):
@@ -1323,7 +1369,7 @@ def workload(job, at, npw, nb, nk, ne):
     p, g, o = job['params'], job['goal'], job['params'].get('options') or {}
     en, na = p['engine'], len(at)
     if en == 'builtin':
-        return builtin_time(at, p, g, npw, nk, ne)
+        return builtin_time(at, p, g, npw, nk, ne, job.get('extra'))
     steps = {**STEP, **COST.get(en if en in COST else 'gpaw', {})}['steps']
     spin, cost = 2 if p.get('spin') else 1, functional_cost(p)
 
@@ -1605,28 +1651,46 @@ def memory(job, at, npw, nb, ne, cores):
         return (nk * (2 if p.get('spin') else 1) * nb * npw * 16 * 2.5 / 1e9 + 0.35 * cores) * (
             3 if hybrid else 1
         )
-    # The projectors of all momenta while there is room (see planewave.scf.kept), 8 for an atom and 18 where there are d electrons; the states of
-    # the last arrangement and, in single precision, those of up to eight arrangements; the vectors of every search that runs, or the matrix of a
-    # small crystal; the density and all that belongs to it. In GB. Real numbers take half: in a crystal with an inversion centre, and where all
-    # momenta are zero or at a face, there for all but the states
-    single = 8e-9 * npw * nk
-    projectors = single * n * sum(18 if z > 20 else 8 for z in at.numbers)
-    projectors *= 3 if 3 * projectors < 1 else 1 if projectors < 1 else 0
     parts, filled = (2, ne) if p.get('soc') else (1, ne / 2)
-    states = single * parts * 1.25 * filled
-    count = 1 if job['goal'] in ('scf', 'bands', 'dos', 'optics') else 8
+    cycles = 1 if job['goal'] in ('scf', 'bands', 'dos', 'optics') else 8
     if job['goal'] == 'phonons':
-        count = min(count, displaced(at, by))
-    states = 2 * states + min(1.5, count * states)
-    work = parts * npw * (24 * parts * npw if parts * npw < 1500 else 100 * parts * filled) * 1e-9
-    work *= 1 if nk < cores else cores
-    if parts == 1 and n == 1 and S.inversion_centre(at) is not None:
-        projectors, states, work = projectors / 2, states / 2, work / 2
-    elif parts == 1 and all(a <= 2 * b for a, b in zip(p['kpts'], by)):
-        projectors, work = projectors / 2, work / 2
-    processes = 0 if together(nk, cores, parts * npw * filled) else cores
-    # the factor is from runs of Si, MgO, GaAs, Al, Al2O3 and benzene, with up to 128 atoms
-    return 0.3 + 0.08 * processes + 1.5 * (projectors + states + work + 4e-6 * npw)
+        cycles = min(cycles, displaced(at, by))
+
+    def need(nk, grid, centre):
+        """The projectors of all momenta while there is room (see planewave.scf.kept), 8 for an atom and 18 where there are d electrons; the states of
+        the last arrangement and, in single precision, those of up to eight arrangements; the vectors of every search that runs, or the matrix of a
+        small crystal; the density and all that belongs to it. In GB. Real numbers take half: in a crystal with an inversion centre, and where all
+        momenta are zero or at a face, there for all but the states."""
+        single = 8e-9 * npw * nk
+        projectors = single * n * sum(18 if z > 20 else 8 for z in at.numbers)
+        projectors *= 3 if 3 * projectors < 1 else 1 if projectors < 1 else 0
+        states = single * parts * 1.25 * filled
+        states = 2 * states + min(1.5, cycles * states)
+        processes = 0 if together(nk, cores, parts * npw * filled) else min(nk, cores)
+        work = (
+            max(1, processes)
+            * parts
+            * npw
+            * (24 * parts * npw if parts * npw < 1500 else 100 * parts * filled)
+            * 1e-9
+        )
+        if parts == 1 and centre:
+            projectors, states, work = projectors / 2, states / 2, work / 2
+        elif parts == 1 and all(a <= 2 for a in grid):
+            projectors, work = projectors / 2, work / 2
+        # the factor is from runs of Si, MgO, GaAs, Al, Al2O3 and benzene, with up to 128 atoms
+        return 0.3 + 0.08 * processes + 1.5 * (projectors + states + work + 4e-6 * npw)
+
+    if (
+        job['goal'] == 'barrier'
+    ):  # nothing is left of the symmetry when an atom is pushed on the way, and little on the denser grid
+        from .engines import gpaw_barrier
+
+        most, dense = need(S.distinct(p['kpts'], True), p['kpts'], False), gpaw_barrier.dense_grid(job)
+        if (p.get('options') or {}).get('dense') == 'never' or p.get('smearing', 0) < 0.05:
+            return most
+        return max(most, need(math.prod(dense) / 6, dense, False))
+    return need(nk, [a / b for a, b in zip(p['kpts'], by)], n == 1 and S.inversion_centre(at) is not None)
 
 
 def estimate(job, cores=None):

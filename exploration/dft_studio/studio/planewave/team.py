@@ -11,14 +11,17 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 SMALL = 2**17  # numbers: less than that is not worth dividing
+LARGE = (
+    2**23
+)  # numbers: a search among states of this size works with nearly 1 GB, so that only one runs at a time
 LOSS = 0.75  # part of the processors that work on one momentum together achieve
 
 
-def together(n, cores, size=math.inf):
-    """Whether n momenta are done sooner one after the other, each by all processors, than side by side. size: of the states of one of them, in numbers:
-    small ones cannot be divided."""
+def together(n, cores, size=SMALL):
+    """Whether n momenta are better done one after the other, each by all processors, than side by side. size: of the states of one of them, in numbers:
+    small ones cannot be divided, and of large ones several at a time need too much memory."""
     speed = n / math.ceil(n / cores) if n else 0  # side by side, over that of one processor
-    return speed <= 1 or (size >= SMALL and speed < LOSS * cores)
+    return speed <= 1 or size >= LARGE or (size >= SMALL and speed < LOSS * cores)
 
 
 class Team:
@@ -47,9 +50,9 @@ class Team:
 
         return self.pool.map(task, *lists)
 
-    def momenta(self, f, *lists):
-        """For tasks that divide their own work: a few of them one after the other, many of them at the same time, whichever keeps more processors busy."""
-        return map(f, *lists) if together(len(lists[0]), self.cores) else self(f, *lists)
+    def momenta(self, f, *lists, size=SMALL):
+        """For tasks that divide their own work: a few or large ones one after the other, many at the same time. size: see together()."""
+        return map(f, *lists) if together(len(lists[0]), self.cores, size) else self(f, *lists)
 
     def worth(self, size):
         """This team, or a single one for tasks with so few numbers that threads would mostly wait for each other."""

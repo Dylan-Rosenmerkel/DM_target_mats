@@ -1,11 +1,12 @@
 """Recommends settings for a structure and a goal, each with its reason, and warns about combinations that give wrong physics."""
 
 import math
+import os
 
 import numpy as np
 from ase.data import atomic_numbers
 
-from . import config, facets, magnetism, stability, stm, support
+from . import conduct, config, facets, magnetism, stability, stm, support
 from . import methods as M
 from . import structures as S
 from .files import data
@@ -59,22 +60,54 @@ FIRM_BARRIER = 600
 STIFF = 700
 RYDBERG = 13.605693
 STRESS = ('relax', 'eos', 'elastic', 'heat')  # goals that depend on the forces on the cell
+RESPONSE = ('optics', 'dfpt', 'tc')  # goals for which the lower cutoffs of soft elements have not been tried
+SMOOTH = ('r2SCAN', 'r2SCAN+rVV10', 'TPSS')  # meta-GGAs for which they are enough
 NEEDS = data(
     'cutoffs'
 )  # element: [Ry for 0.1 eV per atom, Ry for 0.01 eV], of the PseudoDojo files (data/make_cutoffs.py)
+# Elements that need less than the usual cutoff: so many times the value for 0.01 eV per atom, and no less than so many Ry. 'standard' leaves these errors
+# (against 140 Ry): lattice constants 0.0003 A, bulk moduli 0.1 GPa, gaps 0.2 meV, forces 0.1 meV/A in Si, Al, AlP, PbS and BaS
+SOFT = {'quick': (1.2, 30), 'standard': (1.4, 40), 'tight': (1.8, 50)}
 VALENCE = data('valence')  # element: electrons in its GPAW dataset; the others have none
 
 
-def cutoff_nc(elements, quality='standard', stress=False):
+def from_dojo(files):
+    """Whether these pseudopotentials are of the PseudoDojo set, for which NEEDS was measured."""
+    return all('_dojo_' in os.path.basename(x) for x in files)
+
+
+def rough(functional):
+    """Whether a functional (its id) changes quickly from point to point, or may do so. With SCAN the forces in silicon are off by 1.5 meV/Angstrom at 50 Ry
+    and by 0.3 at 80, with PBE, r2SCAN and TPSS by 0.05 at 40."""
+    return functional == 'libxc' or M.kinetic({'functional': functional}) and functional not in SMOOTH
+
+
+def is_soft(elements, soc, goal, chosen=None):
+    """Whether the cutoffs SOFT hold for the files that a run would take. chosen: {element: file} if the user has picked some."""
+    from .engines import qe
+
+    return goal not in RESPONSE and from_dojo(
+        x['path'] for x in qe.choose_pseudos(elements, soc, chosen)[0].values()
+    )
+
+
+def cutoff_nc(elements, quality='standard', stress=False, soft=False):
     """(cutoff in eV for norm-conserving pseudopotentials, the element that decides or None when the usual value is enough).
 
+    soft: go below the usual value where all elements need less, see SOFT.
     stress: the forces on the cell matter. They converge last. Cu misses 17 GPa where its energy is within 0.1 eV, 1.8 GPa at 0.01 eV and
     less than 0.1 GPa at 13 % more; hexagonal BN misses 0.04 GPa at 14 % more."""
     usual = QUALITY[quality]['nc']
     level = 0 if quality == 'quick' and not stress else 1
     top = max(elements, key=lambda e: NEEDS.get(e, [0, 0])[level])
     need = NEEDS.get(top, [0, 0])[level] * (1.12 if stress else 1) * RYDBERG
-    return (int(np.ceil(need / 10)) * 10, top) if need > usual else (usual, None)
+    if need > usual:
+        return int(np.ceil(need / 10)) * 10, top
+    if soft and all(e in NEEDS for e in elements):
+        margin, least = SOFT[quality]
+        need = max(least, margin * max(NEEDS[e][1] for e in elements) * (1.12 if stress else 1)) * RYDBERG
+        return min(usual, int(np.ceil(need / 10)) * 10), None
+    return usual, None
 
 
 def reciprocal_lengths(cell):
@@ -186,7 +219,11 @@ def spacing_factor(kind, metal, goal):
 DENSER = {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75, 'plasmon': 0.75, 'ribbon': 0.75}
 WIDE = 1.7  # how much wider the spacing may be for exact exchange in Studio's own engine
 TC_SPACING = {'quick': 0.7, 'standard': 0.5, 'tight': 0.35}  # between the momenta of a coupling run, 1/A
-TC_WIDTH = 0.27  # eV: a wide smearing keeps the vibrations of a metal smooth on a coarse grid
+# eV. Programs smear the levels of a metal in two ways: by the Fermi function, or by "cold" smearing, which hardly changes the energy. At the same number
+# the Fermi function smooths 2.6 times as much (compare the second moments of the two bells: pi^2/3 for one, 1/2 for the other, whose core is a Gaussian).
+# So the second gets the larger number: vibrations of Al, 27 atoms, 12 x 12 x 12: 0.1 eV cold gives an imaginary one, 0.25 eV those of GPAW
+WARM, COLD, COLD_ONES = 0.1, 0.27, ('qe', 'builtin')
+TC_WIDTH = COLD  # keeps the vibrations of a metal smooth on a coarse grid
 EVEN = (
     'optics',
     'tddft',
@@ -281,7 +318,8 @@ def partners(e, els):
 
 
 def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=False, unpaired=None):
-    """-> {params, cutoffs: {engine: eV}, reasons: [{key, text}], functionals: {id: {fit, why}}, ...}."""
+    """-> {params, cutoffs and widths (of the smearing): {engine: eV}, reasons: [{key, text}], functionals: {id: {fit, why}}, ...}. The reason
+    'ecut' is for the programs with the PAW method, 'ecut_nc' for the others. firm: the cutoffs for the functionals `rough`."""
     els = sorted(set(at.get_chemical_symbols()))
     Z = max(atomic_numbers[e] for e in els)
     q = QUALITY[quality]
@@ -706,7 +744,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         if goal == 'tc'
         else 0.2
         if metal and goal in ('optics', 'tddft', 'plasmon')
-        else 0.1
+        else WARM
         if metal
         else 0.01
         if (gap or 0) > NARROW or kind in ('molecule', 'molecular')
@@ -716,7 +754,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         'smearing',
         M.SMEARING_HELP
         + (
-            f' Metal: {w:g} eV.'
+            (
+                f' Metal: {WARM:g} eV with the Fermi function, as in GPAW. Quantum ESPRESSO and the built-in engine use cold smearing, which changes the energy '
+                f'less but also smooths less: they get {COLD:g} eV, which smooths about equally.'
+                if w == WARM
+                else f' Metal: {w:g} eV.'
+            )
             + (
                 ' The free electrons enter through an integral over the Fermi surface, which needs more of it.'
                 if w == 0.2
@@ -769,21 +812,26 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 'No van der Waals attraction: the distance between layers or molecules will be wrong, or right by accident.',
             )
         ratio[r['id']] = {'fit': fit, 'why': why, **({'engines': no} if no else {})}
-    nc, top = cutoff_nc(els, quality, goal in STRESS and kind != 'molecule')
-    if top and engine not in PAW:
+    nc, top = cutoff_nc(els, quality, goal in STRESS and kind != 'molecule', is_soft(els, soc, goal))
+    if top:
         say(
-            'ecut',
+            'ecut_nc',
             f'{top} needs {nc} eV with these pseudopotentials'
             + (', because the stress on the cell converges last.' if goal in STRESS else '.'),
         )
-    cutoffs = {x: e if x in PAW else nc for x in ('gpaw', 'vasp', 'qe', 'builtin', 'abinit')}
+    elif nc < q['nc']:
+        say('ecut_nc', f'{" and ".join(els)}: soft pseudopotentials, for which {nc} eV is enough.')
+    programs = ('gpaw', 'vasp', 'qe', 'builtin', 'abinit')
+    cutoffs = {x: e if x in PAW else nc for x in programs}
+    firm = {x: e if x in PAW else max(nc, q['nc']) for x in programs}
+    widths = {x: COLD if w == WARM and x in COLD_ONES else w for x in programs}
     p = {
         'functional': f,
         'engine': engine,
         'quality': quality,
         'ecut': cutoffs[engine],
         'kpts': k,
-        'smearing': w,
+        'smearing': widths[engine],
         'conv': q['conv'],
         'fmax': q['fmax'],
         'soc': bool(soc),
@@ -805,7 +853,10 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     return {
         'params': p,
         'cutoffs': cutoffs,
+        'widths': widths,
         'own_grids': own_grids(at, k, dk, flat, metal, goal),
+        'firm': firm,
+        'rough': ['libxc', *(r['id'] for r in M.functionals() if rough(r['id']))],
         'reasons': R,
         'functionals': ratio,
         'grid': {  # what the page needs to make the k-point grid coarser or finer
@@ -841,11 +892,13 @@ def own_grids(at, k, dk, flat, metal, goal):
 
 
 def suited(advice, p, fixed=()):
-    """The parameters p with what goes with their program and functional: the cutoff, and the grid of Studio's own engine.
+    """The parameters p with what goes with their program and functional: the cutoff, the smearing, and the grid of Studio's own engine.
     fixed: names of the parameters that stay as they are."""
     p = dict(p)
     if 'ecut' not in fixed:
-        p['ecut'] = advice['cutoffs'][p['engine']]
+        p['ecut'] = advice['firm' if p['functional'] in advice['rough'] else 'cutoffs'][p['engine']]
+    if 'smearing' not in fixed:
+        p['smearing'] = advice['widths'][p['engine']]
     if 'kpts' not in fixed and p['engine'] == 'builtin':
         own = advice['own_grids']['exact' if M.functional_of(p).get('hybrid') else 'plain']
         if own:
@@ -1061,6 +1114,10 @@ def validate(at, p, goal):
             E(
                 'Made for crystals that repeat in all three directions. In a single layer or a chain collisions stop heat so rarely that the answer depends on its size.'
             )
+        elif conduct.silent(at, size):
+            E(
+                'In this supercell every atom is its own mirror image, and symmetry hides all collisions of the vibrations. Repeat the cell at least three times along one direction.'
+            )
         if en['id'] == 'gpaw' and not config.engines()['gpaw'].get('phono3py', True):
             E(
                 'Needs the package phono3py next to GPAW. Install it with: conda install -c conda-forge phono3py, or pip install phono3py. Then start Studio again.'
@@ -1189,10 +1246,15 @@ def validate(at, p, goal):
         W('A slab needs only one k-point along the vacuum direction (the third number).')
     if not 100 <= float(p.get('ecut', 0)) <= 3000:
         E('The cutoff must be between 100 and 3000 eV.')
-    elif en['id'] in ('qe', 'builtin', 'abinit') and p['ecut'] < 540:
-        W(
-            f'A cutoff of {p["ecut"]:g} eV ({p["ecut"] / 13.6057:.0f} Ry) is too low for most norm-conserving pseudopotentials. 60-90 Ry is typical.'
-        )
+    elif en['id'] in ('qe', 'builtin', 'abinit'):
+        els = sorted(set(at.get_chemical_symbols()))
+        soft = not rough(p['functional']) and is_soft(els, bool(p.get('soc')), goal, p.get('pseudos'))
+        low, top = cutoff_nc(els, 'quick', soft=soft)
+        if p['ecut'] < 0.8 * low:
+            W(
+                f'A cutoff of {p["ecut"]:g} eV ({p["ecut"] / RYDBERG:.0f} Ry) is too low: with these pseudopotentials even a quick look at '
+                f'{top or " and ".join(els)} needs {low} eV.'
+            )
     if not 0 < float(p.get('smearing', 0)) <= 1:
         E('The smearing width must be between 0 and 1 eV.')
     if goal == 'dynamics':

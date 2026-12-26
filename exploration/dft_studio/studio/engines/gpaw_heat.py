@@ -164,10 +164,17 @@ def imports(lines, job):
 
 
 def heat(p, s, o, f, c):
-    from .gpaw import CELL, DOWNHILL
+    from .gpaw import CELL
+
+    return compose(p, s, o, CELL, SHAPE)
+
+
+def compose(p, s, o, cell, shape):
+    """The script from its parts. cell, shape: what a relaxation of the shape needs, and the relaxation itself, which depend on the program."""
+    from .gpaw import DOWNHILL
 
     x = plan(p, s, o)
-    way = SHAPE if x['shape'] else INNER if x['inner'] else STILL
+    way = shape if x['shape'] else INNER if x['inner'] else STILL
     what = (
         ', with the best shape and the best places of the atoms'
         if x['shape']
@@ -185,7 +192,7 @@ def heat(p, s, o, f, c):
             **{k: x[k] for k in ('along', 'supercell')},
             shaken=list(x['shaken']),
         ).lstrip('\n')
-        + (CELL.strip('\n') + '\n\n' if x['shape'] else '')
+        + (cell.strip('\n') + '\n\n' if x['shape'] else '')
         + ENERGIES.format(what=what, settle=way)
         + VIBRATIONS
     )

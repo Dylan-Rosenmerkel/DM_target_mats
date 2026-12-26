@@ -15,7 +15,21 @@ import pytest
 from ase import units
 from ase.build import bulk
 
-from studio import HERE, REPO, analysis, config, edges, heat, response, runner, server, states, workflow
+from studio import (
+    HERE,
+    REPO,
+    advisor,
+    analysis,
+    config,
+    edges,
+    heat,
+    library,
+    response,
+    runner,
+    server,
+    states,
+    workflow,
+)
 from studio import structures as S
 from studio.engines import qe
 from studio.files import fingerprint, read_json, stored, write_json
@@ -487,3 +501,25 @@ def test_evaluations_take_turns():
     long.join()
     work(0, 5)  # the place is free again
     assert not workflow._TURN.locked()
+
+
+def test_a_gap_where_the_crystal_has_none():
+    """Graphite on a grid that misses the corner K shows a gap. The page says so, and offers a grid that holds K."""
+    graphite = S.from_dict(library.get('cur-C-graphite'))
+    assert analysis.through_corner(graphite, [13, 13, 4]) == [15, 15, 4]
+    assert analysis.through_corner(graphite, [12, 12, 4]) is None
+    assert analysis.through_corner(S.from_dict(library.get('cur-Si-diamond')), [13, 13, 13]) is None
+    p = {**advisor.advise(graphite, 'scf', 'quick', 0.0)['params'], 'kpts': [13, 13, 4]}
+    job = {'goal': 'scf', 'engine': 'gpaw', 'params': p, 'structure': S.to_dict(graphite), 'gap_exp': 0.0}
+
+    def said(gap, **more):
+        r = {'gap': {'gap': gap, 'metal': gap == 0}}
+        return [
+            x
+            for x in analysis.trust({**job, **more}, r, {'status': 'done'}, {})
+            if x['title'] == 'Measured: no gap'
+        ]
+
+    (x,) = said(0.78)
+    assert x['level'] == 'warn' and '0.78 eV' in x['text'] and x['fix']['params'] == {'kpts': [15, 15, 4]}
+    assert not said(0.0) and not said(0.78, gap_exp=None) and not said(0.78, gap_exp=0.8)

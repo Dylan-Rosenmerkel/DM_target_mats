@@ -64,7 +64,8 @@ def _atoms(name, s, moments=None):
     return out
 
 
-COMMON = '''
+# The header has three parts. The built-in engine takes the first and the last from here (builtin_moves.py)
+KEEP = '''
 T0 = time.time()
 RESULTS = {}
 
@@ -84,7 +85,8 @@ def progress(done, total, label):
             json.dump({'done': done, 'total': total, 'label': label, 'time': time.time()}, f)
         os.replace('progress.tmp', 'progress.json')
         print(f'[{time.time() - T0:7.0f} s] {done}/{total} {label}', flush=True)
-
+'''
+CALCULATOR = '''
 
 LOGS = []
 
@@ -105,7 +107,8 @@ def attach(at, **kw):
     calc = calculator(**kw)
     at.calc = DISPERSION(calc)
     return calc
-
+'''
+LEVELS = '''
 
 def eigenvalues(calc):
     """Band energies e[spin, k, band] (eV) and the k-points (fractions of the reciprocal vectors)."""
@@ -147,6 +150,7 @@ def is_metal(calc):
     """Whether a finished calculation found a metal. Metals need more k-points, and the results page checks that."""
     return edges(*eigenvalues(calc), calc.get_number_of_electrons(), fermi_level(calc), 3 - calc.get_number_of_spins())['metal']
 '''
+COMMON = KEEP + CALCULATOR + LEVELS
 SOC = '''
 
 def spin_orbit_states(calc):
@@ -614,7 +618,8 @@ def from_dft(real):
         return float(real.get_potential_energy()), real.get_forces()
 
     return ask
-
+'''
+TIDY = '''
 
 def tidy(at, calc):
     """Averages forces over the symmetries that GPAW works with, screw axes included, so that no step breaks them."""
@@ -626,7 +631,7 @@ def tidy(at, calc):
 '''
 
 
-CELL = '''
+BASIS_STRESS = '''
 
 class BasisStress(Calculator):
     """The part of the stress that is lost with a finite cutoff. A larger cell holds more plane waves, which lowers the energy, but the
@@ -643,7 +648,8 @@ class BasisStress(Calculator):
     def calculate(self, atoms=None, properties=('energy',), system_changes=all_changes):
         super().calculate(atoms, properties, system_changes)
         self.results = {'energy': 0.0, 'forces': np.zeros((len(atoms), 3)), 'stress': self.whole / atoms.get_volume()}
-
+'''
+SAME_SYMMETRY = '''
 
 def keep_symmetry(at):
     """Hold the symmetry of `at` while it moves: rounding errors must not lower it. Atoms with different moments count as different atoms,
@@ -655,7 +661,8 @@ def keep_symmetry(at):
     at.set_cell(marked.cell)
     at.positions = marked.positions
     at.set_constraint(rule)
-
+'''
+MISSING_STRESS = """
 
 # ---- the stress that this cutoff misses, from one calculation with a much higher one
 MOST = max(1.5 * ECUT, min(2.2 * ECUT, 1000))
@@ -667,7 +674,8 @@ progress(0, STEPS, f'Stress at {ECUT:.0f} eV')
 attach(atoms)
 MISSING = fine - atoms.get_stress()
 save(basis_stress_GPa=(MISSING * 160.21766).tolist())
-'''
+"""
+CELL = BASIS_STRESS + SAME_SYMMETRY + MISSING_STRESS
 
 CORRECTED = """atoms.calc = SumCalculator([atoms.calc, BasisStress(MISSING, atoms.get_volume())])
 keep_symmetry(atoms)
@@ -734,7 +742,7 @@ def _relax(p, s, o, f, c):
     else:
         start, way, end = ATTACH, "downhill(atoms, FMAX, STEPS, 'relax.log', record)", ''
     return (
-        (QUESTIONS if start is LEARNER else DOWNHILL)
+        (QUESTIONS + TIDY if start is LEARNER else DOWNHILL)
         + f"""
 
 STEPS = {int(o.get('max_steps', 60))}                      # give up after this many

@@ -349,3 +349,16 @@ def test_a_vibration_without_a_partner_does_not_conduct_forever():
     )
     assert heat_flow.simple_solution(k, False)[0] == pytest.approx([1, 1, 1, 0, 0, 0])
     assert heat_flow.lifetimes(k, 0).ravel() == pytest.approx([1 / (4 * math.pi * 0.011), 0])
+
+
+def test_a_supercell_in_which_symmetry_hides_the_collisions():
+    """One atom in a cell that is repeated twice along each direction: every atom is its own mirror image. Pushes one way and the other are the same, and
+    no force can depend on the square of a push. The page says so instead of stopping."""
+    al = bulk('Al', 'fcc', a=4.05)
+    assert conduct.silent(al, [2, 2, 2]) and not conduct.silent(al, [3, 2, 2])
+    assert not conduct.silent(bulk('Si', 'diamond', a=5.43), [2, 2, 2])
+    assert 0 < conduct.unknowns(al, [2, 2, 2], 4.0) < conduct.unknowns(al, [3, 3, 3], 4.0)
+    p = advisor.advise(al, 'conduct', 'quick')['params']
+    for size, wrong in (([2, 2, 2], True), ([3, 3, 3], False)):
+        said = advisor.validate(al, {**p, 'options': {'supercell': size}}, 'conduct')
+        assert any('mirror image' in x['text'] and x['level'] == 'error' for x in said) == wrong

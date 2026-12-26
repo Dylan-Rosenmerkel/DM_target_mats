@@ -165,6 +165,29 @@ def test_a_search_starts_from_every_symmetry(silicon, solved):
     assert share[:8].min() > 0.9 and share[8:30].min() > 1e-4
 
 
+def test_a_search_that_runs_out_of_rounds(silicon, solved, monkeypatch):
+    """The whole matrix gives the states then, unless it is too large."""
+    c, r = solved['diamond']
+    p = Momentum(c, [0.13, 0.2, -0.31])
+    p.set(r['V'])
+    e, x, products = lowest(p, 9, tol=1e-9, rounds=2)
+    assert not products and np.allclose(e, np.linalg.eigvalsh(p.matrix())[:9], rtol=0, atol=1e-10)
+    assert np.linalg.norm(p.double(x) - x * e, axis=0).max() < 1e-9
+    monkeypatch.setattr(scf, 'WHOLE', p.dimension - 1)
+    with pytest.raises(RuntimeError, match='did not come to an end'):
+        lowest(p, 9, tol=1e-9, rounds=2)
+
+
+def test_states_that_need_not_be_exact(silicon, solved):
+    c, r = solved['diamond']
+    p = Momentum(c, [0.13, 0.2, -0.31])
+    p.set(r['V'])
+    e, x, products = lowest(p, 9, tol=1e-8, need=5)
+    size = np.linalg.norm(p.double(x[:, :9]) - x[:, :9] * e, axis=0)
+    assert size[:5].max() <= 1.1e-8 and 1e-8 < size[5:].max() <= 1.1 * scf.ROUGH
+    assert products < lowest(p, 9, tol=1e-8)[2]
+
+
 @pytest.mark.parametrize('name', ['diamond', 'without symmetry'])
 def test_the_states_above_the_filled_ones(silicon, solved, name):
     """The gap is looked for at right angles to the filled states. A filled state that the cycle has missed shows as one below them."""
@@ -186,11 +209,11 @@ def test_a_level_that_was_missing_for_some_steps(silicon, monkeypatch):
     """When the search finds a level that it had missed, what the mixing has learned from the steps before is no longer true."""
     q, search, steps, restarts = REFERENCE['diamond'], scf.lowest, [], []
 
-    def blind(p, n, start=None, *more):
+    def blind(p, n, start=None, *more, **others):
         """Skips the highest filled level at zero momentum in the first four steps."""
         if np.abs(p.k).max() > 0 or len(steps) >= 4:
-            return search(p, n, start, *more)
-        e, x, products = search(p, n + 1, None, *more)
+            return search(p, n, start, *more, **others)
+        e, x, products = search(p, n + 1, None, *more, **others)
         rest = [i for i in range(x.shape[1]) if i != n - 1]
         return np.delete(e, n - 1), x[:, rest], products
 
@@ -469,3 +492,50 @@ def test_only_norm_conserving_files(tmp_path):
     (tmp_path / 'x.upf').write_text(text)
     with pytest.raises(ValueError, match='norm-conserving'):
         Pseudo(str(tmp_path / 'x.upf'))
+
+
+def test_a_metal_gets_the_bands_that_hold_electrons(silicon):
+    """Asked for three bands, where at some momenta a fourth holds electrons too. Without it the energy was wrong by 18 meV."""
+    c = Crystal(4.78 * np.eye(3), [[0, 0, 0]], [silicon], 8.0)
+    given = {'tol': 1e-10, 'width': 0.1, 'smearing': 'cold'}
+    few, many = (ground_state(c, (4, 4, 4), bands=n, **given) for n in (3, 12))
+    assert 3 < few['bands'].shape[1] < 12 and few['converged']
+    assert few['energy'] == pytest.approx(many['energy'], abs=1e-9)
+    assert np.allclose(few['density'], many['density'], rtol=0, atol=1e-6)
+    r = ground_state(c, (4, 4, 4), bands=3, width=0.0, tol=1e-6)
+    assert r['bands'].shape[1] == 3  # no smearing: as many as asked for
+
+
+def test_empty_levels_of_a_metal_are_found_with_less_care(silicon, monkeypatch):
+    monkeypatch.setattr(scf, 'FULL', 60)  # so that this small crystal needs a search
+    c = Crystal(4.78 * np.eye(3), [[0, 0, 0]], [silicon], 8.0)
+    given = {'bands': 8, 'tol': 1e-10, 'width': 0.01, 'smearing': 'cold'}
+    work, search = ([], []), scf.lowest
+    fast = ground_state(c, (4, 4, 4), log=lambda *a: work[0].append(a[3]), **given)
+    monkeypatch.setattr(scf, 'lowest', lambda *a, need=None: search(*a))
+    full = ground_state(c, (4, 4, 4), log=lambda *a: work[1].append(a[3]), **given)
+    assert sum(work[0]) < 0.9 * sum(work[1])
+    assert fast['energy'] == pytest.approx(full['energy'], abs=1e-10)
+    assert full['occupations'].max(axis=0)[[2, 3]] == pytest.approx([2, 0], abs=1e-6)
+    assert np.allclose(fast['bands'][:, :3], full['bands'][:, :3], rtol=0, atol=1e-6)
+    assert np.allclose(fast['bands'], full['bands'], rtol=0, atol=scf.ROUGH)
+
+
+def test_errors_of_the_states_do_not_stop_the_cycle(silicon, monkeypatch):
+    """In a crystal with 128 atoms the errors of all states together came to be as large as the change of the density, which then stayed the same for
+    good. In this small one the errors are made larger."""
+    c, search, rng = (
+        build(silicon, REFERENCE['without symmetry'], symmetry=False),
+        scf.lowest,
+        np.random.default_rng(1),
+    )
+
+    def careless(p, n, start, tol, need):
+        e, x, products = search(p, n, start, tol, need=need)
+        wrong = rng.normal(size=x.shape)
+        return e, scf.orthonormal(x + 100 * tol * wrong / np.linalg.norm(wrong, axis=0)), products
+
+    monkeypatch.setattr(scf, 'lowest', careless)
+    r = ground_state(c, (2, 2, 2), tol=1e-10)
+    monkeypatch.setattr(scf, 'PATIENCE', 1000)
+    assert r['converged'] and r['steps'] < 0.8 * ground_state(c, (2, 2, 2), tol=1e-10)['steps']

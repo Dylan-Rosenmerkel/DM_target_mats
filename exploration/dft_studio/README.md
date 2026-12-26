@@ -190,6 +190,9 @@ What was checked, and against what:
 - Atoms that move (`planewave/history.py`): the next cycle starts from a prediction out of the last eight arrangements. Along the same path at 600 K,
   against forces converged to 1e-10 eV per atom, 8 atoms of silicon take 1.30 s per step instead of 3.22 s (error of the forces 0.038 instead of
   0.041 meV/Å), and 8 atoms of MgO 1.52 s instead of 4.43 s (0.20 instead of 0.74 meV/Å), on one core.
+- Barriers, motion, thermal expansion and heat conduction with the built-in engine (`planewave/atoms.py`, a calculator of ASE; `engines/builtin_moves.py`) follow the
+  recipes of the GPAW runs. Aluminium, built-in engine / GPAW: hop into a vacancy 0.573 / 0.583 eV, lattice constant at 300 K 4.054 / 4.050 Å, expansion
+  21.8 / 21.5 ppm/K, bulk modulus 74.7 / 75.2 GPa, heat capacity 24.10 / 24.09 J/(K mol), longitudinal sound along an edge 5383 / 5732 m/s.
 - Large cells and molecules (`planewave/team.py`, `planewave/projectors.py`): a cell with one or two momenta divides the work on each of them among the
   processors, and projectors that find no room in memory are made when they are needed. Ground state and forces at zero momentum against pw.x with
   the same files and cutoffs, in seconds: 64 atoms of silicon 37 / 41 on one core and 16 / 13 on four, 54 atoms of MgO 71 / 71 and 30 / 26, benzene

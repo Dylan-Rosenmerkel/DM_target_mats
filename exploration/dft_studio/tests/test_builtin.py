@@ -15,7 +15,7 @@ from ase.build import bulk
 from studio import advisor, analysis, config, dm, report, response, runner, squeeze, support, track, workflow
 from studio import methods as M
 from studio import structures as S
-from studio.engines import builtin, supercells
+from studio.engines import builtin, builtin_moves, supercells
 from studio.files import one_line, read_json, read_text, write_json
 from studio.planewave import functionals
 from studio.planewave.calculation import Calculation
@@ -151,9 +151,10 @@ def files(monkeypatch):
     monkeypatch.setattr(config, 'pseudo_dirs', lambda: [FOLDER])
 
 
-@pytest.mark.parametrize('goal', builtin.GOALS)
+@pytest.mark.parametrize('goal', [g for g in builtin.GOALS if g not in builtin_moves.GOALS])
 def test_scripts(files, goal):
-    """Every script is valid, names the file of each element and ends with what it computes."""
+    """Every script is valid, names the file of each element and ends with what it computes. Those that move atoms through ASE are run from their first
+    to their last line in test_moves.py."""
     b = builtin.build(job(goal, **({'film': 'shape'} if goal == 'bands' else {})))
     text = b['files']['calc.py']
     compile(text, 'calc.py', 'exec')

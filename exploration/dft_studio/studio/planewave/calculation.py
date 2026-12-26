@@ -56,7 +56,8 @@ class Calculation:
     functional: a name in functionals.FUNCTIONALS or parts of libxc, 'GGA_X_WC+GGA_C_PBE'. accuracy: electrostatic energy of the last change of the
     density, eV per cell. cores: processors to use. spin_orbit: with spin-orbit coupling; the files of the heavy atoms must then be fully
     relativistic. dispersion: ('d3bj' or 'd3zero', functional that it corrects) adds the attraction between distant atoms. hubbard: {element: (shell
-    such as '3d', U in eV)}, see hubbard.py."""
+    such as '3d', U in eV)}, see hubbard.py. charge: of the cell, in units of the elementary charge. shift: 1 along a direction puts the grid of momenta
+    half a step away from zero (not with exact exchange)."""
 
     def __init__(
         self,
@@ -72,6 +73,8 @@ class Calculation:
         spin_orbit=False,
         dispersion=None,
         hubbard=None,
+        charge=0,
+        shift=(0, 0, 0),
     ):
         self.cell, self.symbols = np.array(cell, float), [a[0] for a in atoms]
         self.places = np.array([a[1:4] for a in atoms], float)
@@ -83,16 +86,20 @@ class Calculation:
             )
         self.kinds = [files[e] for e in self.symbols]
         self.functional, self.cutoff = functionals.functional(functional), cutoff / HARTREE
-        self.kpts = tuple(kpts)
+        self.kpts, self.shift = tuple(kpts), tuple(shift)
         self.hybrid = self.functional.share is not None  # with exact exchange
+        if self.hybrid and any(shift):
+            raise ValueError('With exact exchange the momenta must include zero.')
         self.smearing, self.accuracy, self.dispersion = smearing / HARTREE, accuracy / HARTREE, dispersion
         self.hubbard = {e: (shell, U / HARTREE) for e, (shell, U) in (hubbard or {}).items() if U}
-        self.electrons = sum(p.z for p in self.kinds)
+        self.charge = charge
+        self.electrons = sum(p.z for p in self.kinds) - charge
         self.holds = 1 if spin_orbit else 2  # electrons in a state
         self.filled = math.ceil(self.electrons / self.holds - 1e-9)
         # without a magnetic moment states come in pairs, so that an odd number of electrons always leaves one half full
         self.odd = abs(self.electrons / 2 - round(self.electrons / 2)) > 1e-9
         self.metal = self.odd  # what the last cycle found; a gap is what is tried first
+        self.room = 0  # electrons for which the last cycle of a metal had bands
         self.cores = cores
         self.each = Team(cores)
         self.helpers = None  # processes that share the momenta, see _share()
@@ -132,6 +139,7 @@ class Calculation:
             symmetry=like,
             spinor=self.spin_orbit if spinor is None else spinor,
             U=self.hubbard,
+            charge=self.charge,
         )
 
     def solve(self, crystal, kpts=None):
@@ -141,7 +149,9 @@ class Calculation:
         a small part of the time and leaves little to do."""
         if crystal.spinor and not self.past.last:
             c = crystal
-            plain = Crystal(c.cell, c.places - c.moved, c.kinds, c.cutoff, symmetry=c, U=c.U)
+            plain = Crystal(
+                c.cell, c.places - c.moved, c.kinds, c.cutoff, symmetry=c, U=c.U, charge=self.charge
+            )
             self.say('first without spin-orbit coupling')
             self._solve(plain, kpts, max(self.accuracy, HEAD_START))
         return self._solve(crystal, kpts, self.accuracy)
@@ -160,7 +170,7 @@ class Calculation:
             if self.hybrid:
                 more['tell'] = self.say
             else:
-                more |= {'look': look, 'share': self._share(crystal, kpts or self.kpts)}
+                more |= {'look': look, 'share': self._share(crystal, kpts or self.kpts), 'shift': self.shift}
             r = (ground_state_with_exchange if self.hybrid else ground_state)(
                 crystal,
                 kpts or self.kpts,
@@ -201,14 +211,17 @@ class Calculation:
                     return r
             if not self.smearing:
                 raise ValueError('This material has no gap. It needs a smearing.')
-        more = {'smearing': 'cold', 'bands': max(n + spare, int(1.2 * n))}
-        sure = min(self.tops.left(crystal, k) for k in crystal.kpoints(kpts or self.kpts)[0]) > 0
+        more = {'smearing': 'cold', 'bands': max(n + spare, int(1.2 * n), self.room // crystal.holds)}
+        sure = min(self.tops.left(crystal, k) for k in crystal.kpoints(kpts or self.kpts, self.shift)[0]) > 0
         r = cycle(before, last=False, look=not sure, width=self.smearing, **more)
         if not r['converged']:
             # a level that flips between full and empty. A wide smearing holds it still; from there it is a small step back
             self.say(f'once more by way of a smearing of {10 * self.smearing * HARTREE:g} eV')
             r = cycle(None, last=True, width=10 * self.smearing, **more)
             r = cycle(r, last=True, width=self.smearing, **more)
+        if (count := r['bands'].shape[1]) > more['bands']:
+            self.say(f'the highest band held electrons: {count} bands instead of {more["bands"]}')
+        self.room = count * crystal.holds
         self.past.keep(r)
         if not sure:
             for k, e in zip(r['k'], r['bands']):  # what is higher than these may be missing
@@ -218,9 +231,7 @@ class Calculation:
 
     def _share(self, crystal, kpts):
         """What makes the Points of a cycle: helpers that divide the momenta among each other, unless a few large ones are better divided themselves."""
-        waves = len(crystal.m) / 8 * (2 if crystal.spinor else 1)
-        filled = math.ceil(self.electrons / crystal.holds)
-        if together(len(crystal.kpoints(kpts)[0]), self.cores, waves * filled):
+        if together(len(crystal.kpoints(kpts, self.shift)[0]), self.cores, crystal.size):
             return Points
         self.helpers = self.helpers or Helpers(self.cores)
         return self.helpers.points

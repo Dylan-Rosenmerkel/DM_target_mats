@@ -186,12 +186,8 @@ def search(at, moves, model, learn=False, **settings):
     }
     space |= functions('')
     g = gpaw_barrier
-    parts = (
-        [gpaw.QUESTIONS, g.START, g.LEARNED_ENDS, g.BETWEEN, g.LEARNED_WAY, g.LEARNED_SHAKE]
-        if learn
-        else [g.START, g.ENDS, g.BETWEEN, g.WAY, g.SHAKE]
-    )
-    exec(''.join(parts if space['SHAKE'] else parts[:-1]) + g.RISE + g.DENSER, space)
+    tools = gpaw.QUESTIONS + gpaw.TIDY if learn else ''
+    exec(tools + g.search(learn, space['SHAKE'], g.SHARED) + g.RISE + g.DENSER, space)
     return out
 
 

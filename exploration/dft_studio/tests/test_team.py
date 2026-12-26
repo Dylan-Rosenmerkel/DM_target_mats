@@ -1,5 +1,7 @@
 """The threads that divide the work on one momentum, and the projectors that are made when they are needed. Neither may change a number."""
 
+import gc
+
 import numpy as np
 import pseudo_files
 import pytest
@@ -82,6 +84,18 @@ def test_few_momenta_are_solved_one_after_the_other():
     t = Team(4)
     for n, alone in ((1, False), (2, False), (3, True), (4, True), (5, False), (8, True), (40, True)):
         assert list(t.momenta(lambda _: t.alone, range(n))) == [alone] * n
+    assert (
+        list(t.momenta(lambda _: t.alone, range(8), size=1e7)) == [False] * 8
+    )  # so large that memory counts
+    assert team.together(8, 4, 1e7) and not team.together(8, 4, 1e6) and not team.together(2, 4, 1000)
+
+
+def test_the_size_of_the_states_is_known_in_advance(files):
+    """It decides how the work is shared, before anything is computed."""
+    for spinor, bands in ((False, 6), (True, 12)):
+        c = Crystal(DIAMOND, CROOKED, [files[spinor]] * 3, 12.0, spinor=spinor)
+        point = scf.Momentum(c, [0.1, 0.2, 0.3])
+        assert c.size == pytest.approx(bands * point.dimension, rel=0.1)
 
 
 def test_an_error_in_a_thread_is_not_lost():
@@ -175,3 +189,24 @@ def test_projectors_are_kept_while_there_is_room(files, monkeypatch):
     size = 24 * waves * 2 * 8  # bytes: 8 projectors for each atom, a complex number in both precisions
     monkeypatch.setattr(scf, 'ROOM', 10.5 * size)
     assert [scf.kept(c, n) for n in (10, 12, 30, 34)] == [(True, False), (True,), (True,), ()]
+
+
+def test_nothing_of_a_crystal_stays_behind(files):
+    """The projectors are most of what a crystal needs. Held by a knot of references they stayed after the crystal was gone, and each process of
+    a run with many arrangements of 31 aluminium atoms grew to three times the memory it needs."""
+    c = Crystal(DIAMOND, CROOKED, [files[0]] * 3, 6.0)
+
+    def left():
+        return sum(type(x).__module__ in (projectors.__name__, scf.__name__) for x in gc.get_objects())
+
+    gc.collect()
+    gc.disable()
+    try:
+        before = left()
+        r = scf.ground_state(c, (2, 1, 1), tol=1e-4)
+        forces(c, r)
+        assert left() > before and len(r['points']) == 2
+        del r
+        assert left() == before
+    finally:
+        gc.enable()

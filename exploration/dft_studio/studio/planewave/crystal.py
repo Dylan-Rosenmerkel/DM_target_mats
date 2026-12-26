@@ -1,6 +1,8 @@
 """The crystal, its plane waves, its symmetry and the energy of its bare ions. Hartree atomic units."""
 
 import functools
+import math
+from typing import NamedTuple
 
 import numpy as np
 import scipy.fft
@@ -37,13 +39,40 @@ def usual_origin(cell, places, numbers):
     return -np.linalg.solve(d['transformation_matrix'], d['origin_shift'])
 
 
+class Symmetry(NamedTuple):
+    """The operations x -> R x + t that leave a crystal as it is, in fractions of its cell. They count from an origin where the shifts t are simple
+    fractions; `moved` takes the atoms there."""
+
+    rotations: np.ndarray
+    shifts: np.ndarray
+    moved: np.ndarray
+
+
+NONE = Symmetry(np.eye(3, dtype=int)[None], np.zeros((1, 3)), np.zeros(3))
+
+
+def symmetry_of(cell, places, numbers):
+    """The Symmetry of a crystal. With an inversion centre, the origin is there."""
+    found = spglib.get_symmetry((cell, places, numbers), symprec=1e-5)
+    rotations, shifts = found['rotations'], found['translations']
+    for R, t in zip(rotations, shifts):
+        if (-np.eye(3) == R).all():  # x -> t - x: the centre t/2 becomes the origin
+            moved = -t / 2
+            break
+    else:
+        moved = -usual_origin(cell, places, numbers)
+    shifts = shifts + moved - rotations @ moved
+    return Symmetry(rotations, shifts - np.rint(shifts), moved)
+
+
 class Crystal:
     """cell: rows in bohr; places: fractions of them; kinds: a Pseudo for every atom; cutoff: of the wave functions, Hartree.
-    symmetry: whether to look for symmetry operations. A Crystal here lends its own, and its origin.
+    symmetry: whether to look for symmetry operations. A Symmetry, or another Crystal, lends its own, and its origin.
     spinor: with spin-orbit coupling. Every state then has a part with spin up and one with spin down and holds one electron, not two.
-    U: {element: (shell such as '3D', Hubbard U in Hartree)}, see hubbard.py."""
+    U: {element: (shell such as '3D', Hubbard U in Hartree)}, see hubbard.py.
+    charge: of the cell, in units of the elementary charge. It sits in a uniform background that makes the whole neutral."""
 
-    def __init__(self, cell, places, kinds, cutoff, symmetry=True, spinor=False, U=None):
+    def __init__(self, cell, places, kinds, cutoff, symmetry=True, spinor=False, U=None, charge=0):
         self.spinor, self.holds = spinor, 1 if spinor else 2
         self.cell, self.places, self.kinds, self.cutoff = (
             np.array(cell, float),
@@ -53,26 +82,13 @@ class Crystal:
         )
         self.volume = abs(np.linalg.det(self.cell))
         self.reciprocal = 2 * np.pi * np.linalg.inv(self.cell).T
-        self.electrons = sum(p.z for p in self.kinds)
+        self.electrons = sum(p.z for p in self.kinds) - charge
         self.species = list(dict.fromkeys(self.kinds))
         numbers = [self.species.index(p) + 1 for p in self.kinds]
-        self.rotations, self.shifts = np.eye(3, dtype=int)[None], np.zeros((1, 3))
-        self.moved = np.zeros(3)
-        if isinstance(symmetry, Crystal):
-            self.rotations, self.shifts, self.moved = symmetry.rotations, symmetry.shifts, symmetry.moved
-            self.places = self.places + self.moved
-        elif symmetry:
-            found = spglib.get_symmetry((self.cell, self.places, numbers), symprec=1e-5)
-            self.rotations, self.shifts = found['rotations'], found['translations']
-            for R, t in zip(self.rotations, self.shifts):
-                if (-np.eye(3) == R).all():  # x -> t - x: the centre t/2 becomes the origin
-                    self.moved = -t / 2
-                    break
-            else:
-                self.moved = -usual_origin(self.cell, self.places, numbers)
-            self.places = self.places + self.moved
-            self.shifts = self.shifts + self.moved - self.rotations @ self.moved
-            self.shifts -= np.rint(self.shifts)
+        if isinstance(symmetry, bool):
+            symmetry = symmetry_of(self.cell, self.places, numbers) if symmetry else NONE
+        self.rotations, self.shifts, self.moved = symmetry.rotations, symmetry.shifts, symmetry.moved
+        self.places = self.places + self.moved
         # plane waves of the density: |G|^2 / 2 < 4 cutoff
         top = np.sqrt(8 * cutoff)
         reach = (top * np.linalg.norm(self.cell, axis=1) / (2 * np.pi)).astype(int) + 1
@@ -82,6 +98,10 @@ class Crystal:
         keep = keep[np.argsort(g2[keep], kind='stable')]
         self.m, self.g2 = m[keep], g2[keep]
         self.G = self.m @ self.reciprocal
+        waves = len(self.m) / 8 * (2 if spinor else 1)
+        self.size = waves * math.ceil(
+            self.electrons / self.holds
+        )  # about so many numbers are the filled states of one momentum
         self.reach = reach = np.abs(self.m).max(axis=0)
         self.grid = tuple(good_size(2 * int(n) + 1, self.shifts[:, x]) for x, n in enumerate(reach))
         self.right = np.flatnonzero(self.m[:, 2] >= 0)  # half of them tell all about a real function
@@ -205,8 +225,9 @@ class Crystal:
         out = scipy.fft.rfftn(f, norm='forward').ravel()[self._sits(f.shape)]
         return np.where(self.m[:, 2] < 0, out.conj(), out)
 
-    def kpoints(self, size, shift=(0, 0, 0)):
-        """Momenta (fractions) that symmetry leaves of a regular grid, and their weights (sum 1)."""
+    def grid_of(self, size, shift=(0, 0, 0)):
+        """(all momenta of a regular grid in fractions, the numbers of those that symmetry leaves, for each momentum the place of its partner among
+        those). shift: 1 along a direction puts the grid half a step away from zero."""
         size, shift = np.array(size), np.array(shift)
         k = np.stack(np.meshgrid(*[np.arange(n) for n in size], indexing='ij'), -1).reshape(-1, 3)
         twice, label = 2 * k + shift, np.arange(len(k))
@@ -217,9 +238,14 @@ class Crystal:
             if np.abs(step - whole).max() < 1e-6 and not ((shift @ whole - shift) % 2).any():
                 image = (twice @ whole - shift) // 2 % size
                 label = np.minimum(label, np.ravel_multi_index(tuple(image.T), size))
-        chosen, count = np.unique(label, return_counts=True)
-        x = twice[chosen] / (2 * size)
-        return x - np.floor(x + 0.5 - 1e-9), count / len(k)
+        chosen, partner = np.unique(label, return_inverse=True)
+        x = twice / (2 * size)
+        return x - np.floor(x + 0.5 - 1e-9), chosen, partner
+
+    def kpoints(self, size, shift=(0, 0, 0)):
+        """Momenta (fractions) that symmetry leaves of a regular grid, and their weights (sum 1)."""
+        k, chosen, partner = self.grid_of(size, shift)
+        return k[chosen], np.bincount(partner) / len(k)
 
     def _ewald(self):
         """Energy of the ions in a uniform background of electrons."""

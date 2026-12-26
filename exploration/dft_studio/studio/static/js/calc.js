@@ -930,11 +930,26 @@ class Draft {
     return { ...this.defaults(), ...this.advice.params.options, ...Object.fromEntries(own) };
   }
 
-  /* what goes with the program: its atomic data decide how fine the waves must be. Studio's own engine takes a coarser grid for spectra and for exact exchange */
+  /* what goes with the program: its atomic data decide how fine the waves must be, together with the functional, and programs smear in two ways. Studio's own engine takes a coarser grid for spectra and for exact exchange */
   suitProgram() {
-    if (!('ecut' in this.touched)) this.params.ecut = this.advice.cutoffs[this.params.engine];
+    const { engine: program } = this.params;
+    if (!('ecut' in this.touched)) this.params.ecut = this.cutoff().value;
+    if (!('smearing' in this.touched)) this.params.smearing = this.advice.widths[program];
     if ('kpts' in this.fixed()) return;
     this.params.kpts = (this.ownGrid() || this.advice.params).kpts;
+  }
+
+  /* the suggested plane-wave cutoff {value, text} */
+  cutoff() {
+    const { engine: program, functional } = this.params;
+    const { cutoffs, firm, rough, reasons } = this.advice;
+    if (rough.includes(functional) && firm[program] !== cutoffs[program])
+      return {
+        value: firm[program],
+        text: 'This functional changes quickly from point to point, or may do so. It gets a higher cutoff than PBE would here.',
+      };
+    const key = ['gpaw', 'vasp'].includes(program) ? 'ecut' : 'ecut_nc';
+    return { value: cutoffs[program], text: (reasons.find(x => x.key === key) || {}).text };
   }
 
   /* the grid of Studio's own engine {kpts, text}, where it differs from the usual one */
@@ -1794,7 +1809,7 @@ class CalcPage {
           v => changed('ecut', v),
           { min: 100, step: 50 },
           ang(
-            why.ecut ||
+            d.cutoff().text ||
               (p.engine === 'gpaw'
                 ? 'A higher cutoff also makes the grid in space finer.'
                 : `${fmt(p.ecut / 13.6057, 3)} Ry. Norm-conserving pseudopotentials need more than PAW.`),

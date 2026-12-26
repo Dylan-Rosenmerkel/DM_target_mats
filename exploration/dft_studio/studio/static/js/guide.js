@@ -192,7 +192,7 @@ Studio gives the grid the symmetry of the crystal wherever that costs nothing. A
 
 ## Smearing
 
-Blurs the step between filled and empty states. For metals 0.05 to 0.2 eV; for insulators keep it at 0.01 eV. If the smearing is as large as the gap, the crystal looks like a metal.
+Blurs the step between filled and empty states. For insulators keep it at 0.01 eV. For metals the number depends on the program, because there are two ways to blur. GPAW fills states with the Fermi function, and 0.1 eV is usual. Quantum ESPRESSO and the built-in engine use *cold smearing*, a bell whose shape hardly changes the energy. At the same number it blurs 2.6 times less, so Studio gives these programs 0.27 eV. If the smearing is as large as the gap, the crystal looks like a metal.
 
 ## How to be sure
 
@@ -312,6 +312,21 @@ The stress is the slope of the energy when the cell is strained. The engine comp
 With the same cutoff for the density, too, the stress of AlP agrees within 0.0004 GPa.
 
 A cell with a low cutoff gains plane waves when it grows. The engine adds the pressure that comes from these waves, and the result page shows how much it was.
+
+## Atoms that move
+
+The engine also drives the calculations in which atoms travel: [thermal expansion](#/guide/heat), [heat conduction](#/guide/conduct), [barriers](#/guide/hops) and [motion](#/guide/motion). They follow the same steps as with GPAW, so the numbers can be compared directly. Aluminium with PBE for the hop and PBEsol for the heat:
+
+| Result | Built-in engine | GPAW |
+|---|---|---|
+| Hop of an atom into a vacancy (eV) | 0.573 | 0.583 |
+| Lattice constant at 300 K (Å) | 4.054 | 4.050 |
+| Thermal expansion at 300 K (ppm/K) | 21.8 | 21.5 |
+| Bulk modulus at 300 K (GPa) | 74.7 | 75.2 |
+| Heat capacity at 300 K (J/(K mol)) | 24.10 | 24.09 |
+| Speed of sound along an edge, compression (m/s) | 5,380 | 5,730 |
+
+The hop took 18 minutes on four cores, with GPAW 100 minutes on two. The heat took 8 minutes on four cores, with GPAW 5 on three. The engine gains most where one arrangement follows from the last, as in barriers and motion.
 
 ## Light
 

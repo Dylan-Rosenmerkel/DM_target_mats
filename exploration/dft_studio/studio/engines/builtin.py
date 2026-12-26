@@ -13,12 +13,30 @@ from .. import methods as M
 from .. import structures as S
 from ..files import read_json
 from ..planewave import functionals, library
-from . import supercells
+from . import builtin_moves, gpaw, supercells
 from .gpaw import _axes_cubic, _cubic, _lit, patterns
 from .qe import WIDTH, bandpath, choose_pseudos, edges, hubbard, smooth
 
 REACH = 8.0  # 1/Angstrom: largest momentum of the loss function, unless told otherwise
-GOALS = ('scf', 'relax', 'bands', 'dos', 'eos', 'converge', 'elastic', 'phonons', 'optics')
+GOALS = (
+    'scf',
+    'relax',
+    'bands',
+    'dos',
+    'eos',
+    'converge',
+    'elastic',
+    'phonons',
+    'optics',
+    *builtin_moves.GOALS,
+)
+STEP = {
+    'name': 'run',
+    'label': 'Built-in engine',
+    'cmd': ['@builtin', 'calc.py'],
+    'out': 'calc.out',
+    'threads': True,
+}
 FILM = {  # how the cell changes its shape: the change of its x, y and z axes
     'volume': ((1, 1, 1), 0.04),
     'c': ((0, 0, 1), 0.04),
@@ -101,11 +119,26 @@ def build(job):
     atoms = ',\n        '.join(
         f"('{a[0]}', " + ', '.join(f'{float(v) + 0.0:.12g}' for v in a[1:4]) + ')' for a in s['atoms']
     )
-    more = '\n    spin_orbit=True,' if soc else ''
+    more = [('spin_orbit', True, '')] if soc else []
     if dispersion(p):
-        more += f'\n    dispersion={dispersion(p)},  # the attraction between distant atoms, and the functional that it corrects'
+        note = '  # the attraction between distant atoms, and the functional that it corrects'
+        more.append(('dispersion', dispersion(p), note))
     if held := hubbard(p, els, pp):
-        more += f'\n    hubbard={held},  # the shell of an element, and its Hubbard U in eV'
+        more.append(('hubbard', held, '  # the shell of an element, and its Hubbard U in eV'))
+    if g in builtin_moves.GOALS:
+        lines = [
+            f"    'pseudos': {{\n        {files},\n    }},",
+            f"    'functional': '{functional_name(p)}',",
+        ]
+        lines += [f"    '{name}': {value},{note}" for name, value, note in more]
+        f = M.functional_of(p)
+        text = builtin_moves.script(
+            job, M.goal(g)['name'], f['name'], '\n'.join(lines), bool(f.get('hybrid'))
+        )
+        further, steps = builtin_moves.second(job)
+        files = {'calc.py': text, **gpaw.modules(text), **further}
+        return {'files': files, 'steps': [STEP, *steps], 'meta': meta, 'missing': missing}
+    more = ''.join(f'\n    {name}={value},{note}' for name, value, note in more)
     return {
         'files': {
             'calc.py': f'''"""{job['name']}. Written by DFT Studio.
@@ -138,15 +171,7 @@ run = Calculation(
 {_task(g, p, o, K, meta, s)}
 '''
         },
-        'steps': [
-            {
-                'name': 'run',
-                'label': 'Built-in engine',
-                'cmd': ['@builtin', 'calc.py'],
-                'out': 'calc.out',
-                'threads': True,
-            }
-        ],
+        'steps': [STEP],
         'meta': meta,
         'missing': missing,
     }
@@ -226,6 +251,8 @@ def _optics(p, o, meta, s):
 
 
 def collect(folder, job):
+    if job['goal'] in builtin_moves.GOALS:
+        return gpaw.collect(folder, job)
     q, m = read_json(os.path.join(folder, 'planewave.json'), {}), job.get('meta', {})
     g, o, R = job['goal'], job['params'].get('options') or {}, {}
     holds = 1 if job['params'].get('soc') else 2  # electrons in a state

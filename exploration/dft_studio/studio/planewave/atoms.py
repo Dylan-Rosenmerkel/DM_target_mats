@@ -1,0 +1,149 @@
+"""The program as a calculator of ASE: energy, forces and stress for scripts that move atoms (motion, barriers, heat).
+
+    atoms.calc = Engine({'Si': 'pseudo/Si.upf'}, 'PBE', cutoff=500, kpts=(4, 4, 4), smearing=0.05)
+    atoms.get_forces()
+
+It also answers the questions about the bands that GPAW answers under the same names, so that one script serves both programs."""
+
+import numpy as np
+from ase.calculators.calculator import Calculator, all_changes
+
+from .calculation import Calculation
+from .crystal import BOHR, HARTREE, symmetry_of
+from .forces import forces
+
+
+class Program:
+    """One Calculation that several calculators use in turn. It keeps the states of the arrangement it has solved last, and what all have taught it."""
+
+    def __init__(self, settings):
+        self.settings, self.turn = settings, 0
+        self.rest()
+
+    def rest(self):
+        """Frees the memory and ends the processes that help. The next question starts afresh."""
+        self.run = self.last = None
+
+    def solve(self, symbols, cell, places, symmetry):
+        if self.run is None or self.run.symbols != symbols:
+            self.rest()
+            self.run = Calculation(cell, [(e, *x) for e, x in zip(symbols, places)], **self.settings)
+        crystal = self.run.crystal(cell, places, like=symmetry)
+        self.last = crystal, self.run.solve(crystal)
+        self.turn += 1
+
+
+class Engine(Calculator):
+    """settings: those of Calculation, apart from the crystal. The same calculator may serve many arrangements of the same atoms, one after the other.
+    Each starts from what the ones before have taught. symmetry: True to look for it in every arrangement, False to do without, or a Symmetry that all
+    of them have (see shared())."""
+
+    implemented_properties = ('energy', 'free_energy', 'forces', 'stress')
+
+    def __init__(self, pseudos, functional, cutoff, kpts, symmetry=True, **settings):
+        super().__init__()
+        settings.update(pseudos=pseudos, functional=functional, cutoff=cutoff, kpts=kpts)
+        self.program, self.symmetry = Program(settings), symmetry
+        self.turn, self.found = None, {}
+
+    def twin(self):
+        """Another calculator with the same settings, for other atoms. It uses the same program, so that each arrangement helps with the others and only
+        the states of the last one take up memory; the numbers of its own atoms it keeps."""
+        other = Engine(**self.program.settings, symmetry=self.symmetry)
+        other.program = self.program
+        return other
+
+    def rest(self):
+        """Frees the memory of this calculator and all its twins. Numbers that are known stay."""
+        self.program.rest()
+
+    def calculate(self, atoms=None, properties=('energy',), system_changes=all_changes):
+        super().calculate(atoms, properties, system_changes)
+        program = self.program
+        if system_changes or self.turn != program.turn or program.last is None:
+            cell, places = self.atoms.cell[:], self.atoms.get_scaled_positions(wrap=False)
+            program.solve(self.atoms.get_chemical_symbols(), cell, places, self.symmetry)
+            self.turn = program.turn
+            c, r = program.last
+            grid, _, partner = c.grid_of(program.run.kpts, program.run.shift)
+            self.found = {name: r[name] for name in ('k', 'weights', 'bands', 'occupations', 'fermi')}
+            self.found.update(
+                metal=bool(program.run.metal), electrons=program.run.electrons, grid=grid, partner=partner
+            )
+            energy = r['energy'] * HARTREE
+            self.results = {'energy': energy, 'free_energy': energy}
+        c, r = program.last
+        if 'forces' in properties:
+            self.results['forces'] = forces(c, r, program.run.each) * HARTREE / BOHR
+        if 'stress' in properties:  # with the part that a finite cutoff would hide
+            s = program.run.stress(c, r)[0]
+            self.results['stress'] = s[[0, 1, 2, 1, 0, 0], [0, 1, 2, 2, 2, 1]]
+
+    # ---- the electrons
+    @property
+    def metal(self):
+        """Whether there was no gap on the grid. Without one, the states above the filled ones are known as well."""
+        return self.found['metal']
+
+    def get_ibz_k_points(self):
+        """The momenta that were computed, in fractions of the reciprocal vectors."""
+        return self.found['k']
+
+    def get_bz_k_points(self):
+        """All momenta of the grid."""
+        return self.found['grid']
+
+    def get_bz_to_ibz_map(self):
+        """For each of them, the number of the one that was computed in its place."""
+        return self.found['partner']
+
+    def get_k_point_weights(self):
+        return self.found['weights']
+
+    def get_eigenvalues(self, kpt=0, spin=0):
+        """Energies of the states (eV)."""
+        return self.found['bands'][kpt] * HARTREE
+
+    def get_occupation_numbers(self, kpt=0, spin=0):
+        """Electrons in each state, times the weight of the momentum."""
+        return self.found['weights'][kpt] * self.found['occupations'][kpt]
+
+    def get_number_of_spins(self):
+        return 1
+
+    def get_number_of_electrons(self):
+        return self.found['electrons']
+
+    def get_fermi_level(self):
+        return self.found['fermi'] * HARTREE
+
+
+def found(atoms):
+    """The Symmetry of an arrangement."""
+    return symmetry_of(atoms.cell[:], atoms.get_scaled_positions(wrap=False), atoms.numbers)
+
+
+def shared(pictures):
+    """The symmetry that several arrangements of the same atoms have in common, atom by atom: a Symmetry for an Engine."""
+    first, *others = pictures
+    s = found(first)
+    known = maps(first, s)
+    keep = [
+        i
+        for i in range(len(s.rotations))
+        if all(np.array_equal(m := maps(at, s, [i])[0], known[i]) and (m >= 0).all() for at in others)
+    ]
+    return s._replace(rotations=s.rotations[keep], shifts=s.shifts[keep])
+
+
+def maps(atoms, symmetry, some=None, tolerance=1e-4):
+    """For each operation (or some of them) the atom to which it takes every atom, or -1 where there is none within the tolerance (Angstrom)."""
+    x = atoms.get_scaled_positions(wrap=False) + symmetry.moved
+    out = []
+    for i in range(len(symmetry.rotations)) if some is None else some:
+        way = (x @ symmetry.rotations[i].T + symmetry.shifts[i])[:, None] - x
+        far = np.linalg.norm((way - np.rint(way)) @ atoms.cell[:], axis=2)
+        far[atoms.numbers[:, None] != atoms.numbers] = np.inf
+        to = far.argmin(axis=1)
+        out.append(np.where(far[np.arange(len(x)), to] < tolerance, to, -1))
+    return np.array(out)
