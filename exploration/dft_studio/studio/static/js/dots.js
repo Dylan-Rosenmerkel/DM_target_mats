@@ -485,15 +485,15 @@ function widerPicture(x, id) {
 function filmBands(x, id) {
   const b = x.bands;
   const reach = x.metal ? 1 : 0.8;
-  const split = x.metal ? null : x.plain_gap / 2;
+  const gap = b.soc ? x.gap : x.plain_gap;
   return bandChart({
     x: b.x,
     e: b.e,
     ticks: b.ticks,
-    split,
-    gap: x.metal ? 0 : x.plain_gap,
-    shade: x.metal ? [] : [{ y0: 0, y1: x.plain_gap }],
-    lim: [-reach, (x.metal ? 0 : x.plain_gap) + reach],
+    split: x.metal ? null : gap / 2,
+    gap: x.metal ? 0 : gap,
+    shade: x.metal ? [] : [{ y0: 0, y1: gap }],
+    lim: [-reach, (x.metal ? 0 : gap) + reach],
     unit: FROM_FILLED,
     file: id + '-film',
     read: 'Bands of electrons that can move from dot to dot. Flat lines: every dot keeps its electrons to itself. The more a line bends, the faster an electron hops to the next dot.',

@@ -74,7 +74,7 @@ def source(job, r, estimate, electrons, eps=None):
     crystal = r['dots']['crystal'].get('gap_soc') or r['dots']['crystal']['gap']
     wide = info.get('gap_exp') or crystal.get('gap') or 0.05
     eps = eps or max(1.5, math.sqrt(95.0 / max(wide, 0.05)))
-    gap = r['gap'].get('gap') or 0.0
+    gap = r['gap_soc' if x.get('soc') else 'gap'].get('gap') or 0.0
     q, w, W0 = bare(job, x)
     # the first step lies at the gap itself, where the integrals over the energy begin: it moves up by a slice or two, so that they take in all of it
     start = max(0, math.ceil(gap / x['step'] - 1e-6) + 1 - x['first'])

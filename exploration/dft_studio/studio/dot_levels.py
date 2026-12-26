@@ -75,8 +75,10 @@ def view(job, r):
     out['shift'] = _shift(x, crystal, gap)
     if r.get('positions'):
         out['bond'] = _bonds(job, r, info)
-    if x.get('dipoles'):
-        out['light'] = _light(spins, x['dipoles'])
+    if x.get('dipoles_soc'):
+        out['light'] = _light([x['levels_soc']], x['dipoles_soc'], 1)
+    elif x.get('dipoles'):
+        out['light'] = _light(spins, x['dipoles'], 3 - len(spins))
     if x.get('momentum'):
         out['momentum'] = dot_response.picture(job, x['momentum'])
     if x.get('bands'):
@@ -86,10 +88,17 @@ def view(job, r):
 
 def _gaps(r):
     """The gap of a run without spin-orbit coupling, and the one that counts: with it where it was computed."""
-    # in a film the edges of the bands may lie between the momenta of the grid
-    plain = min(
-        (g for g in (r['gap'], r.get('gap_path')) if g), key=lambda g: 0.0 if g['metal'] else g['gap']
-    )
+
+    def smaller(*names):
+        # in a film the edges of the bands may lie between the momenta of the grid
+        return min(
+            (r[n] for n in names if r.get(n)), key=lambda g: 0.0 if g['metal'] else g['gap'], default=None
+        )
+
+    # where a film was computed with the coupling, gap_path is with it
+    if r.get('gap_path_scalar'):
+        return smaller('gap', 'gap_path_scalar'), smaller('gap_soc', 'gap_path')
+    plain = smaller('gap', 'gap_path')
     return plain, r.get('gap_soc') or plain
 
 
@@ -142,14 +151,14 @@ def _bonds(job, r, info):
     return float(after.mean() / before.mean() - 1)
 
 
-def _light(spins, dipoles):
+def _light(spins, dipoles, holds):
     """Absorption by independent electrons, averaged over the directions of the light: cross-section of one dot (A^2) against energy, the first step that
-    is possible at all and the first that light drives."""
+    is possible at all and the first that light drives. holds: electrons in each level."""
     steps = []
     for s, d in zip(spins, dipoles):
         n, e = s['filled'] - s['first'], np.array(s['e'])
         jump = e[n:][None, :] - e[:n][:, None]
-        f = STRENGTH * jump * np.array(d['square']).reshape(jump.shape) * (2 if len(spins) == 1 else 1)
+        f = STRENGTH * jump * np.array(d['square']).reshape(jump.shape) * holds
         steps.append(np.c_[jump.ravel(), f.ravel()])
     steps = np.concatenate(steps)
     steps = steps[np.argsort(steps[:, 0])]
@@ -249,6 +258,7 @@ def _bands(b, info):
         'ticks': b['ticks'],
         'e': np.round(e - top, 5).tolist(),
         'filled': n,
+        'soc': b.get('soc', False),
         'width': width,
         'coupling': {k: v / sides for k, v in width.items()},
     }

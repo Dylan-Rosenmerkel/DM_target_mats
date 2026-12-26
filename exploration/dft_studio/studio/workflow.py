@@ -1400,7 +1400,10 @@ def workload(job, at, npw, nb, nk, ne):
             'far'
         ]:  # at 468 momenta: the waves on a grid for 11/Angstrom, every filled level times every empty one
             points = at.get_volume() * (11 / math.pi) ** 3
-            steps = 468 * 8 * points * min(ne / 2, 2 * na) * way['far'] * spin / 3e10
+            low, high = min(ne / 2, 2 * na), way['far']
+            # with spin-orbit coupling every level is a mixture of all of them
+            pairs = (low + high) ** 2 if p.get('soc') else spin * low * high
+            steps = 468 * 8 * points * pairs / 3e10
         return (
             solve(k, n, b) + states(ends + around, n, b + 4, m=8) + (1 + moves) * move + levels + line + steps
         )

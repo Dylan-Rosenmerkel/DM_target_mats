@@ -2601,6 +2601,13 @@
     "result": "gap 4.59 eV, bands 3.4e+02 meV wide",
     "seconds": 89.0
    }
+  },
+  "BLYP": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 4.82 eV, bands 1.5e+02 meV wide",
+    "seconds": 53.0
+   }
   }
  }
 }

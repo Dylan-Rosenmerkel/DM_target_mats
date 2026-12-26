@@ -149,11 +149,16 @@ def is_metal(calc):
 '''
 SOC = '''
 
+def spin_orbit_states(calc):
+    """GPAW's own object with the levels and how they are mixed."""
+    kw = {'zora': True} if 'zora' in inspect.signature(soc_eigenstates).parameters else {}
+    return soc_eigenstates(calc, **kw)
+
+
 def spin_orbit(calc):
     """Bands with spin-orbit coupling, added after the self-consistent run (second variation). zora=True keeps the operator finite near heavy
     nuclei: without it GPAW's PbTe gap is wrong by 0.3 eV or more (exploration/physics/soc_zora.py). Older GPAW versions have no such option."""
-    kw = {'zora': True} if 'zora' in inspect.signature(soc_eigenstates).parameters else {}
-    return np.asarray(soc_eigenstates(calc, **kw).eigenvalues())[None]
+    return np.asarray(spin_orbit_states(calc).eigenvalues())[None]
 '''
 
 # meta-GGAs and spin-orbit coupling. PbTe, InSb and Ge: LDA in place of PBE there moves the bands near the gap by 0.2 meV or less

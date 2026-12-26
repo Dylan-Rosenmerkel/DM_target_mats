@@ -767,6 +767,8 @@ You can choose another element, or nothing. The page warns when the electrons do
 
 An odd number of electrons leaves one without a partner, and flakes of graphene can have several although their number is even: then the dot is magnetic, and Studio treats both spin directions.
 
+**Heavy elements such as lead:** keep **Spin-orbit coupling** switched on. It lowers the gap of an 0.8 nm PbS dot by 0.7 eV. Levels, light, steps at finite momentum and the bands of a film are then all computed with it.
+
 ## Which size
 
 | Atoms | On four cores | Levels with |

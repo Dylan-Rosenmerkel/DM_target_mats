@@ -95,6 +95,25 @@ def test_strength_of_a_step():
     assert area == pytest.approx(2 * each, rel=1e-3)
 
 
+def test_levels_with_spin_orbit_coupling_absorb_the_same_light():
+    """Where the coupling is switched on but has no effect, every level stands there twice with one electron in each: the same cross-section."""
+    job, square = request(), [[0.1, 0.2], [0.3, 0.4]]
+    r = result(job, dipoles=[{'square': square}])
+    plain, level = dot_levels.view(job, r)['light'], r['dots']['levels'][0]
+    r['dots']['levels_soc'] = {
+        'first': 2 * level['first'],
+        'filled': 2 * level['filled'],
+        'e': np.repeat(level['e'], 2).tolist(),
+    }
+    r['dots']['dipoles_soc'] = [{'square': np.kron(square, np.eye(2)).tolist()}]
+    r['gap_soc'] = r['gap']
+    del r['dots']['dipoles']
+    found = dot_levels.view(job, r)['light']
+    assert set(found) == set(plain)
+    for name, value in plain.items():
+        assert found[name] == pytest.approx(value, abs=2e-6), name
+
+
 def test_a_dark_gap_is_said():
     job = request()
     r = result(job, dipoles=[{'square': [[0.5, 0.5], [0, 0.5]]}])
@@ -192,6 +211,36 @@ def test_the_script_of_a_dot():
     assert 'class Steps' in text and 'Bands of the film' not in text and 'finite momentum' not in text
     film = gpaw.build(request(film='hexagonal', options={'relax': False}))['files']['calc.py']
     assert 'Bands of the film' in film and 'class Steps' not in film and 'downhill' not in film
+
+
+def test_light_and_steps_with_spin_orbit_coupling():
+    """Both use the levels with the coupling where the run has them."""
+    for soc in (False, True):
+        text = gpaw.build(request(params={'soc': soc}, options={'scatter': True}))['files']['calc.py']
+        compile(text, 'calc.py', 'exec')
+        assert ('class Mixtures' in text) == soc
+        assert ("windows, ladders, tops = [found['levels_soc']]" in text) == soc
+        assert ('windows, ladders, tops = states' in text) != soc
+
+
+def test_bands_of_a_film_with_spin_orbit_coupling():
+    film = gpaw.build(request(film='square', params={'soc': True}))['files']['calc.py']
+    compile(film, 'calc.py', 'exec')
+    assert 'spin_orbit(film)' in film
+    assert 'spin_orbit(film)' not in gpaw.build(request(film='square'))['files']['calc.py']
+
+
+def test_the_gap_that_counts():
+    """With spin-orbit coupling where there is any; and in a film the smaller one of the grid and of the path."""
+    a, b, c, d = ({'metal': False, 'gap': g} for g in (1.0, 0.9, 0.7, 0.6))
+    assert dot_levels._gaps({'gap': a}) == (a, a)
+    assert dot_levels._gaps({'gap': a, 'gap_path': b}) == (b, b)
+    assert dot_levels._gaps({'gap': a, 'gap_path': b, 'gap_soc': c}) == (
+        b,
+        c,
+    )  # runs from before the bands had the coupling
+    assert dot_levels._gaps({'gap': a, 'gap_path_scalar': b, 'gap_soc': c, 'gap_path': d}) == (b, d)
+    assert dot_levels._gaps({'gap': a, 'gap_path': {'metal': True, 'gap': -0.1}})[1]['metal']
 
 
 def test_exact_exchange_at_the_ends_of_the_bands_only():

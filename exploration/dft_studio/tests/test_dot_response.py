@@ -23,12 +23,13 @@ WORLD = types.SimpleNamespace(rank=0, size=1, sum=lambda x: None)
 def parts(**more):
     """The names that the script of a dot defines for its steps, ready to be used without a run."""
     pytest.importorskip('gpaw')
-    text = gpaw.build(request(options={'scatter': True}))['files']['calc.py']
+    text = gpaw.build(request(options={'scatter': True}, params={'soc': True}))['files']['calc.py']
     tree = ast.parse(text)
     tree.body = [
         x
         for x in tree.body
-        if isinstance(x, (ast.FunctionDef, ast.ClassDef)) and x.name in ('missing', 'thinned', 'Steps')
+        if isinstance(x, (ast.FunctionDef, ast.ClassDef))
+        and x.name in ('missing', 'thinned', 'Steps', 'Mixtures')
     ]
     space = {'np': np, 'itertools': itertools, 'world': WORLD, 'Bohr': units.Bohr, **more}
     exec('\n'.join(['from scipy.special import spherical_jn', *gpaw_dots.ANGLES]), space)
@@ -77,8 +78,9 @@ def test_the_part_around_the_nuclei():
     assert np.allclose(found[:, 1:, 1:], both, atol=1e-6)
 
 
-def test_steps_of_a_harmonic_dot():
-    """The three lowest states along x of electrons on springs, in a dot that lies across the border of its cell."""
+def springs(spins=1):
+    """The three lowest states along x of electrons on springs, in a dot that lies across the border of its cell: (calculator, atoms, a). With two spin
+    directions the second one has the states in the opposite order."""
     a, cell = 1.3, np.diag([14.0, 12.0, 13.0])
     n = (56, 48, 52)
     at = Atoms('He2', positions=[(-0.5, 0.3, 6), (0.7, 0.3, 6)], cell=cell, pbc=True)
@@ -90,16 +92,45 @@ def test_steps_of_a_harmonic_dot():
     waves = [ground, math.sqrt(2) * u * ground, (2 * u**2 - 1) / math.sqrt(2) * ground]
     empty = kind([0], [0 * Radial.r_g], [0 * Radial.r_g])
     calc = types.SimpleNamespace(
-        get_pseudo_wave_function=lambda band, **kw: waves[band],
+        get_pseudo_wave_function=lambda band, spin, **kw: waves[band if spin == 0 else 2 - band],
+        get_number_of_spins=lambda: spins,
         wfs=types.SimpleNamespace(setups=[empty, empty], kpt_u=[]),
     )
-    q = np.array([[0.001, 0, 0], [0.9, 0, 0], [-0.9, 0.4, 0], [2.0, -0.6, 1.1]])
+    return calc, at, a
+
+
+Q = np.array([[0.001, 0, 0], [0.9, 0, 0], [-0.9, 0.4, 0], [2.0, -0.6, 1.1]])
+
+
+def test_steps_of_a_harmonic_dot():
+    calc, at, a = springs()
+    q = Q
     step = parts()['Steps'](calc, at, 0, 0, np.array([0]), np.array([1, 2]), 3.0)
     fall = np.exp(-((q**2).sum(axis=1)) * a**2 / 4)
     k = q[:, 0] * a
     for j, m in step(q):
         assert m[0, 0] == pytest.approx(1j * k[j] / math.sqrt(2) * fall[j], abs=1e-5)
         assert m[0, 1] == pytest.approx(-(k[j] ** 2) / (2 * math.sqrt(2)) * fall[j], abs=1e-5)
+
+
+@pytest.mark.parametrize('spins', [1, 2])
+def test_steps_between_mixed_levels(spins):
+    """Levels with spin-orbit coupling are mixtures of the three states with both spin directions; the result is the same mixture of the exact numbers."""
+    calc, at, a = springs(spins)
+    random = np.random.default_rng(3)
+    mix = np.linalg.qr(random.normal(size=(6, 6)) + 1j * random.normal(size=(6, 6)))[0]
+    step = parts()['Mixtures'](calc, at, 0, mix, np.arange(2), np.arange(2, 6), 3.0)
+    low, high = mix[:2].reshape(2, 3, 2).conj(), mix[2:].reshape(4, 3, 2)
+    for j, m in step(Q):
+        t, fall = Q[j, 0] * a, math.exp(-(Q[j] @ Q[j]) * a**2 / 4)
+        up = np.diag([1, 1 - t**2 / 2, 1 - t**2 + t**4 / 8]).astype(complex)
+        up[0, 1] = up[1, 0] = 1j * t / math.sqrt(2)
+        up[0, 2] = up[2, 0] = -(t**2) / (2 * math.sqrt(2))
+        up[1, 2] = up[2, 1] = 0.5j * t * (2 - t**2 / 2)
+        up = up * fall - np.eye(3)
+        down = up if spins == 1 else up[::-1, ::-1]
+        both = low[:, :, 0] @ up @ high[:, :, 0].T + low[:, :, 1] @ down @ high[:, :, 1].T
+        assert np.allclose(m, both, atol=1e-5)
 
 
 # ---------------------------------------------------------------- the response and the rate
