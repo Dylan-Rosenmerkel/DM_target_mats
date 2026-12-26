@@ -646,7 +646,7 @@ add(
     ],
     'usually within 0.1-0.3 eV',
     'not available',
-    ['Tran, Blaha, Phys. Rev. Lett. 102, 226406 (2009)', '10.1103/PhysRevLett.102.226406'],
+    ['Tran, Blaha, Phys. Rev. Lett. 102, 226401 (2009)', '10.1103/PhysRevLett.102.226401'],
     cost=4,
     name='TB09 / mBJ',
     gpaw='TB09',

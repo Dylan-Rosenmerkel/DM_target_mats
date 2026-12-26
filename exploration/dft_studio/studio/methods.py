@@ -326,6 +326,7 @@ ENGINES = [
             'Meant for cells up to about ten atoms',
         ],
         'goals': ['scf', 'relax', 'bands', 'dos', 'converge', 'eos', 'elastic', 'phonons', 'optics'],
+        'spinless': True,
     },
     {
         'id': 'abinit',

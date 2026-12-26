@@ -1867,12 +1867,18 @@ class CalcPage {
                 : ' With it, one run shows the bands both ways.'),
           ),
         ),
+      /* a program that cannot do it shows the switch only to turn it off again */
       !goal(d.goal).spinless &&
+        (p.spin || !engine(p.engine).spinless) &&
         check(
           'Magnetic (spin-polarised)',
           p.spin,
           v => changed('spin', v),
-          ang(why.spin || 'For open shells: Cr, Mn, Fe, Co, Ni, rare earths, radicals. Doubles the time.'),
+          engine(p.engine).spinless
+            ? 'This program treats both spin directions alike. Switch this off, or choose another one.'
+            : ang(
+                why.spin || 'For open shells: Cr, Mn, Fe, Co, Ni, rare earths, radicals. Doubles the time.',
+              ),
         ),
       d.goal === 'relax' &&
         check(
