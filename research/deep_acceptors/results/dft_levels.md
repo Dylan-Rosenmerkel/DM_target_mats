@@ -12,5 +12,6 @@ level = 0.039 + 0.864 x marker value, fitted to B, Al, Ga, In, Tl (rms 0.024 eV)
 | Zn | 0.288 | 0.289 | 0.319 | 0.031 | 2.400 / 2.370 | 2.04 | 90 |
 | Cu | 0.399 | 0.384 | 0.43 | 0.021 | 2.320 / 2.299 | 1.02 | 90 |
 | Cd | 0.445 | 0.424 | - | 0.040 | 2.538 / 2.504 | 2.05 | 90 |
+| Au | 0.560 | 0.523 | 0.62 | 0.026 | 2.425 / 2.406 | 1.02 | 90 |
 
-Change of D = E(X-) - E(X0) - V from 60 to 90 Ry (meV): In -37, Ga -38, Zn -38, Cd -35, Cu -37. Only differences between elements change a level. Largest force at 90 Ry in the 60 Ry geometry (eV/A): In 0.01, Ga 0.01, Zn 0.01, Cd 0.01, Cu 0.02.
+Change of D = E(X-) - E(X0) - V from 60 to 90 Ry (meV): In -37, Ga -38, Zn -38, Cd -35, Cu -37, Au -38. Only differences between elements change a level. Largest force at 90 Ry in the 60 Ry geometry (eV/A): In 0.01, Ga 0.01, Zn 0.01, Cd 0.01, Cu 0.02, Au 0.01.
