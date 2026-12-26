@@ -6,6 +6,7 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 **2026-12-05 11:22 UTC: q0016 (low symmetry) was OOM-killed 2x at RSS 13.9 GB: GPAW's inverse holds chi0 three times (stored chi0, get_chi0_wGG copy, separate vchi_wGG output). New gpaw_elf._diag_epsinv does the same algebra in place, one frequency at a time, keeping only the diagonals (~one chi0 + GS). Verified against GPAW's get_inverse_dielectric_function on Si: RPA and ALDA, q = Gamma and two finite q, max difference 1e-14. Chain relaunched fresh (retry counter reset) 11:22 UTC; 16 q-passes kept.**
 
+- 2026-12-26 15:06 UTC: Ag 0.546 eV (DLTS Ec - 0.54/0.55, about 0.62 eV: 0.08 too low). Cd estimate 0.48-0.50 eV unchanged. Hg running, then Be Mg Tl Al B, then queue 95 (solubility).
 - 2026-12-26 13:14 UTC: Au 0.560 eV (measured 0.62, 0.06 too low). All three blind tests come out low: Zn -0.031, Cu -0.031, Au -0.060; Cd most likely 0.48-0.50 eV. Ag running, then Hg Be Mg Tl Al B, then queue 95 (solubility).
 - 2026-12-26 11:27 UTC: **Cu 0.399 eV (measured 0.430): second blind test passed, 0.031 eV too low, exactly like Zn. Best estimate for Cd therefore ~0.48 eV.** Au running (~2 h), then Ag Hg Be Mg Tl Al B, then queue 95 (solubility).
 - 2026-12-26 09:35 UTC: In at 90 Ry done (-37 meV, same as the others). Final at 90 Ry: Zn 0.288 / 0.301, **Cd 0.445 / 0.458 eV** (In / Ga marker). Cu running, then Au Ag Hg Be Mg Tl Al B.
