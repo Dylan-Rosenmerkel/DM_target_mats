@@ -6,6 +6,7 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 **2026-12-05 11:22 UTC: q0016 (low symmetry) was OOM-killed 2x at RSS 13.9 GB: GPAW's inverse holds chi0 three times (stored chi0, get_chi0_wGG copy, separate vchi_wGG output). New gpaw_elf._diag_epsinv does the same algebra in place, one frequency at a time, keeping only the diagonals (~one chi0 + GS). Verified against GPAW's get_inverse_dielectric_function on Si: RPA and ALDA, q = Gamma and two finite q, max difference 1e-14. Chain relaunched fresh (retry counter reset) 11:22 UTC; 16 q-passes kept.**
 
+- 2026-12-26 21:07 UTC: Mg 0.430 eV (corrected ~0.48) done; new dopants finished. **Candidates near 0.46 eV: Mg, Cd, Hg.** Solubility (queue 95) moved forward and starts now; the 90 Ry repeats of Tl Al B moved to the end of queue 91 (every element shifts by -35 to -41 meV, so low value). Next: choose an interface step to follow queue 91.
 - 2026-12-26 19:12 UTC: Be 0.148 eV (measured 0.191, too shallow for us). Line through the five tests: Cd 0.50, Hg 0.52 eV. Mg running, then Tl Al B, then queue 95 (solubility).
 - 2026-12-26 17:18 UTC: **Hg 0.464 eV done: second candidate next to Cd (corrected ~0.50-0.52 eV).** Be running, then Mg Tl Al B, then queue 95 (solubility decides between Cd and Hg).
 - 2026-12-26 15:06 UTC: Ag 0.546 eV (DLTS Ec - 0.54/0.55, about 0.62 eV: 0.08 too low). Cd estimate 0.48-0.50 eV unchanged. Hg running, then Be Mg Tl Al B, then queue 95 (solubility).

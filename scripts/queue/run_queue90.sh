@@ -11,7 +11,7 @@ until tail -n1 $DMT_WORK/queue94.log 2>/dev/null | grep -q "queue 94 finished"; 
 # (--recut 90); Ga, Zn, Cd first (files on disk: shows whether the error cancels), then In (the reference) and the rest.
 D=research/deep_acceptors/dft; W=$DMT_WORK/deep_acceptors; mkdir -p $W
 has(){ python -c "import json,sys;sys.exit(0 if 'D' in json.load(open('research/deep_acceptors/results/dft_levels.json')).get('$1',{}) and 'ecut90' in json.load(open('research/deep_acceptors/results/dft_levels.json'))['$1'] else 1)" 2>/dev/null; }
-for X in Ga Zn Cd In Cu Au Ag Hg Be Mg Tl Al B; do
+for X in Ga Zn Cd In Cu Au Ag Hg Be Mg; do                      # Tl Al B at 90 Ry: moved to the end of queue 91 (all others moved by -37 +- 1 meV)
   has $X && continue
   while m=$(df -m --output=avail $DMT_WORK | tail -n1); [ $m -lt 700 ]; do log "waiting: $m MB free"; sleep 120; done
   log "acceptor $X: relax X0, vertical X-, relax X- (unless done), final energies at 90 Ry"
