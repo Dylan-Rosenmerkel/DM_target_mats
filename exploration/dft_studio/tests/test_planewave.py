@@ -7,19 +7,21 @@ import numpy as np
 import pytest
 
 from studio.planewave import functionals as F
-from studio.planewave import scf
+from studio.planewave import library, scf
 from studio.planewave.crystal import HARTREE, Crystal
 from studio.planewave.forces import forces
 from studio.planewave.pseudo import Pseudo, harmonics, simpson
 from studio.planewave.reduced import Reduced, Wedge, powers
 from studio.planewave.scf import FULL, Momentum, fill, ground_state, lowest
-from studio.planewave.transform import Transform, pairs
+from studio.planewave.transform import Transform, Twins, pairs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILE = os.path.join(HERE, '..', '..', '..', 'dft', 'Si_epw', 'pseudo', 'Si_ONCV_PBE-1.0.upf')
 with open(os.path.join(HERE, 'planewave_reference.json')) as f:
     REFERENCE = json.load(f)
 MEV = 1e-3 / HARTREE
+R2SCAN = 'MGGA_X_R2SCAN+MGGA_C_R2SCAN'
+libxc = pytest.mark.skipif(library.path('xc') is None, reason='needs libxc')
 
 
 @pytest.fixture(scope='module')
@@ -202,6 +204,51 @@ def test_products_on_the_grid(silicon, solved):
         assert np.allclose(p.single(x.astype(p.thin_kind)), both, rtol=0, atol=2e-3)
 
 
+@pytest.mark.parametrize('k', [[0, 0, 0], [0.5, 0, -0.5]])
+def test_cosines_and_sines(k):
+    """A real function times exp(ikr) in both ways of writing it: there and back, its length, its values in space and its slope."""
+    rng, k = np.random.default_rng(3), np.array(k)
+    m = np.stack(np.meshgrid(*[np.arange(-4, 5)] * 3, indexing='ij'), axis=-1).reshape(-1, 3)
+    m = m[((m + k) ** 2).sum(axis=1) < 9]
+    twins = Twins(m, k)
+    x = rng.normal(size=(len(m), 3))
+    y = twins.waves(x)
+    assert np.allclose(twins.shares(y), x, rtol=0, atol=1e-13)
+    assert np.allclose(np.linalg.norm(y, axis=0), np.linalg.norm(x, axis=0))
+    at = rng.random((20, 3))
+    wave = np.exp(2j * np.pi * at @ (m + k).T)
+    assert np.abs((wave @ y).imag).max() < 1e-12 < 0.1 < np.abs((wave @ y).real).max()
+    q = (m + k) @ [0.3, -1.1, 0.7]
+    assert np.allclose(twins.waves(twins.slope(x, q)), 1j * q[:, None] * y, rtol=0, atol=1e-12)
+    # two real states in one complex column
+    assert np.allclose(twins.waves(x[:, :1] + 1j * x[:, 1:2]), y[:, :1] + 1j * y[:, 1:2], rtol=0, atol=1e-12)
+    with pytest.raises(ValueError, match='pairs'):
+        Twins(m, k + [0.5, 0, 0])
+
+
+@pytest.mark.parametrize('functional', ['PBE', pytest.param(R2SCAN, marks=libxc)])
+def test_real_numbers_only_save_time(silicon, functional):
+    """A crystal without an inversion centre, at momenta that time reversal leaves where they are and at others."""
+    q, found = REFERENCE['without symmetry'], []
+    places = [*q['at'], [0.61, 0.52, 0.83]]
+    for twins in (True, False):
+        c = Crystal(q['cell'], places, [silicon] * 3, 8.0)
+        assert not c.real_matrix
+        r = ground_state(c, (2, 1, 3), tol=1e-11, functional=functional, twins=twins, width=0.01)
+        kinds = {p.kind.kind for p in r['points'] if np.allclose(2 * p.k, np.rint(2 * p.k))}
+        assert kinds == ({'f'} if twins else {'c'}) and len({p.kind.kind for p in r['points']}) == 1 + twins
+        assert all(np.iscomplexobj(x) for x in r['states'])  # plane waves, for all that comes after
+        found.append((c, r))
+    (c, a), (_, b) = found
+    assert a['energy'] == pytest.approx(b['energy'], abs=1e-4 * MEV)
+    assert np.allclose(a['bands'], b['bands'], rtol=0, atol=1e-3 * MEV)
+    assert np.allclose(forces(c, a), forces(c, b), rtol=0, atol=2e-6)
+    # each can start from the other
+    for before in (a, b):
+        r = ground_state(c, (2, 1, 3), tol=1e-9, functional=functional, before=before, width=0.01)
+        assert r['steps'] <= 2 and r['energy'] == pytest.approx(b['energy'], abs=1e-3 * MEV)
+
+
 def test_transform():
     rng = np.random.default_rng(4)
     m = np.unique(rng.integers((-3, -2, 0), (4, 6, 5), (60, 3)), axis=0)
@@ -221,12 +268,12 @@ def test_start_from_a_similar_crystal(silicon, name):
     """Another cell, other places, another cutoff: fewer steps to the same answer."""
     q = REFERENCE[name]
     cell, at = np.array(q['cell']), np.array(q['at'])
-    old = ground_state(build(silicon, q, symmetry=name == 'diamond'), (2, 2, 2), tol=1e-10)
+    old = ground_state(build(silicon, q, symmetry=name == 'diamond'), (2, 2, 2), tol=1e-11)
     lender = old['crystal']
     at[1] += [0.004, 0, 0] if name != 'diamond' else 0
     c = Crystal(1.02 * cell, at, [silicon] * 2, 12.5, symmetry=lender)
-    fresh = ground_state(c, (2, 2, 2), tol=1e-10)
-    r = ground_state(c, (2, 2, 2), tol=1e-10, before=old)
+    fresh = ground_state(c, (2, 2, 2), tol=1e-11)
+    r = ground_state(c, (2, 2, 2), tol=1e-11, before=old)
     assert r['converged'] and r['steps'] < fresh['steps']
     assert r['energy'] == pytest.approx(fresh['energy'], abs=1e-8)
     assert np.allclose(r['bands'], fresh['bands'], rtol=0, atol=1e-6)

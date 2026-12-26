@@ -436,7 +436,16 @@ def ground_state_with_exchange(
 
     def cycle(functional, tol, before, **fixed):
         return scf.ground_state(
-            crystal, size, functional=functional, tol=tol, log=log, before=before, each=each, **fixed, **more
+            crystal,
+            size,
+            functional=functional,
+            tol=tol,
+            log=log,
+            before=before,
+            each=each,
+            twins=False,  # the exchange wants plane waves
+            **fixed,
+            **more,
         )
 
     r = None

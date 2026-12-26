@@ -39,9 +39,9 @@ def held(monkeypatch):
     waves, new = {}, scf.Momentum
 
     class Held(new):
-        def __init__(self, crystal, k, m=None):
+        def __init__(self, crystal, k, m=None, **more):
             key = tuple(np.round(k, 6))
-            super().__init__(crystal, k, waves.get(key, m))
+            super().__init__(crystal, k, waves.get(key, m), **more)
             waves.setdefault(key, self.m)
 
     monkeypatch.setattr(scf, 'Momentum', Held)

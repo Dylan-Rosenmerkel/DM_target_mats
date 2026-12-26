@@ -57,6 +57,21 @@ def test_against_quantum_espresso(files, name, shell, coupled):
     assert np.abs(forces(c, r) - q['forces']).max() < 1e-5
 
 
+def test_real_numbers_only_save_time(files):
+    """Without an inversion centre, at a momentum where cosines and sines take the place of the plane waves."""
+    found = []
+    for twins in (True, False):
+        c = shape(files[0], at=[*SHAPE['at'], [0.61, 0.52, 0.83]], cutoff=8.0)
+        assert not c.real_matrix
+        r = ground_state(c, (1, 1, 1), tol=1e-11, twins=twins, width=0.01)
+        assert r['points'][0].kind.kind == ('f' if twins else 'c')
+        found.append((r['energy'], r['bands'], forces(c, r), stress(c, r)))
+    a, b = found
+    assert a[0] == pytest.approx(b[0], abs=1e-4 * MEV)
+    assert np.allclose(a[1], b[1], rtol=0, atol=1e-3 * MEV)
+    assert np.allclose(a[2], b[2], rtol=0, atol=2e-6) and np.allclose(a[3], b[3], rtol=1e-6, atol=1e-9)
+
+
 @pytest.mark.parametrize('shell, coupled', [('3D', False), ('3P', True)])
 def test_forces_of_the_shells(files, shell, coupled):
     """What the energy of made-up states in the orbitals of the shells does when an atom moves, against differences."""

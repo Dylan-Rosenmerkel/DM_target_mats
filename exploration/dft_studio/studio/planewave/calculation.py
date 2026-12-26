@@ -212,7 +212,7 @@ class Calculation:
         count = filled + 2 // r['crystal'].holds  # with spin-orbit coupling two states often have one energy
 
         def starts(p, x):
-            return np.hstack([x, guess(p, count)]) if p.dimension > FULL else None
+            return np.hstack([p.own(x), guess(p, count)]) if p.dimension > FULL else None
 
         def empty(p, x, F):
             p.set(r['V'], r['W'], F, r['U'])

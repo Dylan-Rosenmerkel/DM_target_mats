@@ -352,8 +352,8 @@ def test_forces_and_stress_are_slopes_of_the_energy(silicon):
     e = 1e-3 * np.diag([1.0, -0.5, 0.2])
 
     class Same(Momentum):
-        def __init__(self, crystal, k, m=None):
-            super().__init__(crystal, k, r['waves'][0])
+        def __init__(self, crystal, k, m=None, **more):
+            super().__init__(crystal, k, r['waves'][0], **more)
 
     from unittest import mock
 

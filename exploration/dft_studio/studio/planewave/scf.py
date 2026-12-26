@@ -15,7 +15,7 @@ from scipy.special import erfc
 from . import functionals
 from .lapack import divide_right, lowest_eigenpairs
 from .pseudo import harmonics
-from .transform import Transform, pairs, turned
+from .transform import Transform, Twins, pairs, turned
 
 FULL = 400  # plane waves: smaller matrices are diagonalised outright
 INSULATOR = 5  # a gap of this many smearing widths: the bands are filled or empty
@@ -99,10 +99,11 @@ class Momentum:
     A state is a column of coefficients of the plane waves; with spin-orbit coupling those for spin up come first and then those for spin down.
 
     single() multiplies states by it in single precision, which is enough to find them; double() gives the last digits. With an inversion centre at
-    the origin all of it is real."""
+    the origin all of it is real. Without one it is real at some momenta, such as zero, in terms of cosines and sines (see Twins)."""
 
-    def __init__(self, crystal, k, m=None):
-        """m: the plane waves. If they are not given, all below the cutoff at this momentum."""
+    def __init__(self, crystal, k, m=None, twins=False):
+        """m: the plane waves. If they are not given, all below the cutoff at this momentum. twins: use cosines and sines where that makes all of it real.
+        States of real numbers then hold their shares; those of complex numbers always hold plane waves, and own() goes from one to the other."""
         c = crystal
         self.crystal, self.k = c, np.array(k, float)
         if m is None:
@@ -119,8 +120,14 @@ class Momentum:
             self.B = np.hstack([self.B, self.P])
         if c.real_matrix:
             self.B = np.hstack([self.B.real, self.B.imag])
-        self.kind = np.dtype(float if c.real_matrix else complex)
-        self.thin_kind = np.dtype(np.float32 if c.real_matrix else np.complex64)
+        whole = np.abs(2 * self.k - np.rint(2 * self.k)).max() < 1e-9
+        self.twins = Twins(m, self.k) if twins and whole and not (c.real_matrix or c.spinor) else None
+        if self.twins:
+            self.B = self.twins.shares(self.B).real
+            self.P = self.twins.shares(self.P).real if c.shells else None
+        real = c.real_matrix or self.twins
+        self.kind = np.dtype(float if real else complex)
+        self.thin_kind = np.dtype(np.float32 if real else np.complex64)
         self.thin_B = np.asfortranarray(self.B.astype(self.thin_kind))
         self._strengths(c.shells.nothing() if c.shells else None)
         self.thin_kinetic = self.kinetic.astype(np.float32)[:, None]
@@ -159,6 +166,18 @@ class Momentum:
         """States as the numbers in which this momentum has them: real ones in a crystal with an inversion centre."""
         return (x.real if self.kind.kind == 'f' else x).astype(self.kind)
 
+    def own(self, x):
+        """States of plane waves as this momentum has them."""
+        if not self.twins or not np.iscomplexobj(x):
+            return x
+        x = self.twins.shares(x)
+        square = (x * x).sum(axis=0)  # real after a turn of the phase, which has no meaning
+        return (x * np.exp(-0.5j * np.angle(square)).astype(x.dtype)).real
+
+    def waves(self, x):
+        """The plane waves of states."""
+        return self.twins.waves(x) if self.twins and not np.iscomplexobj(x) else x
+
     def feel(self, fock):
         """From now on H contains the exact exchange - F F^+ with these vectors F (see exchange.py), or none."""
         if self.fock is not None:
@@ -173,7 +192,22 @@ class Momentum:
         self.local = self.exact = self.grid = self.thin_grid = self.flow = self.thin_flow = None
 
     def between(self, some):
-        """The kinetic energy and the local potential as a matrix between some of the plane waves, <G|V|G'> = V(G - G')."""
+        """The kinetic energy and the local potential as a matrix between some of the plane waves, or of the cosines and sines."""
+        if not self.twins:
+            return self._between(some)
+        t = self.twins
+        with_twins = np.zeros(len(self.m), bool)
+        with_twins[some] = True
+        with_twins[t.a] |= with_twins[t.b]
+        with_twins[t.b] |= with_twins[t.a]
+        rows = np.flatnonzero(with_twins)
+        t = Twins(self.m[rows], self.k)
+        half = t.shares(self._between(rows))
+        use = np.searchsorted(rows, some)
+        return t.shares(half.conj().T).real[use][:, use]
+
+    def _between(self, some):
+        """The same for plane waves, <G|V|G'> = V(G - G')."""
         c, m = self.crystal, self.m[some]
         # V(G) on a box that holds every difference of two waves; it is 0 beyond the cutoff. label(G) - label(G') + zero = label(G - G')
         reach = np.maximum(c.reach, m.max(axis=0) - m.min(axis=0))
@@ -182,7 +216,7 @@ class Momentum:
         difference = np.subtract.outer(label, label) + zero
 
         def between(f):
-            table = np.zeros(np.prod(2 * reach + 1), self.kind)
+            table = np.zeros(np.prod(2 * reach + 1), float if c.real_matrix else complex)
             table[c.m @ step + zero] = f.real if c.real_matrix else f
             return table[difference]
 
@@ -206,10 +240,12 @@ class Momentum:
     def _on_grid(self, x, grid, single):
         """V x, state by state on the grid."""
         out, change = np.empty(x.shape, x.dtype, order='F'), self.transform(single)
+        twins = None if np.iscomplexobj(x) else self.twins
         for i, j, one in pairs(x):
-            y = change.grid(one)
+            y = change.grid(twins.waves(one) if twins else one)
             y *= grid
             y = change.waves(y)
+            y = twins.shares(y) if twins else y
             if np.iscomplexobj(x):
                 out[:, i] = y
             else:
@@ -219,9 +255,12 @@ class Momentum:
     def slopes(self, x, single=False):
         """-div W grad x / 2 for functions x [wave, function]."""
         out, kind = 0, np.float32 if single else float
+        flow = self.thin_flow if single else self.flow
         for q in ((self.m + self.k) @ self.crystal.reciprocal).T.astype(kind):
-            y = self._on_grid(q[:, None] * x, self.thin_flow if single else self.flow, single)
-            out = out + (q / 2)[:, None] * y
+            if self.twins and not np.iscomplexobj(x):
+                out = out - self.twins.slope(self._on_grid(self.twins.slope(x, q), flow, single), q) / 2
+            else:
+                out = out + (q / 2)[:, None] * self._on_grid(q[:, None] * x, flow, single)
         return out
 
     def single(self, x):
@@ -334,6 +373,7 @@ def lowest(point, n, start=None, tol=1e-6, rounds=40):
     From there on the states are multiplied in double precision, and the corrections, whose share of a state is then below a thousandth, still in
     single precision. A search that is not finished after this many rounds gives way to the diagonalisation of the whole matrix."""
     size = point.dimension
+    start = start if start is None else point.own(start)
     if size > FULL and n <= size // 4:
         if start is None or start.shape[1] < n:
             start = guess(point, n + spare(n))
@@ -511,9 +551,9 @@ def density_of(point, states, weights):
     out = np.zeros([point.size[i] for i in (2, 0, 1)], np.float32)
     use = weights > 1e-12
     change = point.transform(True)
-    states = (states[:, use] * np.sqrt(weights[use])).astype(point.thin_kind)
+    states = (point.own(states[:, use]) * np.sqrt(weights[use])).astype(point.thin_kind)
     for _, _, x in pairs(halves(states, len(point.m))):
-        y = change.grid(x)
+        y = change.grid(point.twins.waves(x) if point.twins else x)
         out += y.real**2 + y.imag**2
     return out.transpose(1, 2, 0) / point.crystal.volume
 
@@ -521,6 +561,9 @@ def density_of(point, states, weights):
 def kinetic_of(point, states, weights):
     """The density of the kinetic energy, sum w |grad psi|^2 / 2, on the grid of the momentum."""
     q = np.tile((point.m + point.k) @ point.crystal.reciprocal, (point.parts, 1)).T
+    if point.twins:
+        x = point.own(states)
+        return sum(density_of(point, point.twins.slope(x, a), weights) for a in q) / 2
     return sum(density_of(point, states * x[:, None], weights) for x in q) / 2
 
 
@@ -567,21 +610,21 @@ def carried(crystal, points, before):
     if len(points) == len(before['k']) and np.allclose([p.k for p in points], before['k'], rtol=0, atol=1e-9):
         where = np.full(len(c.m), -1)
         for i, (p, m, x) in enumerate(zip(points, before['waves'], before['starts'])):
-            if p.kind.kind == 'f' and (np.iscomplexobj(x) or np.abs(shift).max() > 1e-9):
+            if c.real_matrix and (np.iscomplexobj(x) or np.abs(shift).max() > 1e-9):
                 continue
             where[:] = -1
             where[c.index(p.m)] = np.arange(len(p.m))
             to = c.index(m)
             to = np.where(to >= 0, where[to], -1)
             count, x = x.shape[1], halves(x, len(m))
-            y = np.zeros((len(p.m), x.shape[1]), p.thin_kind, order='F')
-            phase = np.exp(-2j * np.pi * m @ shift)[:, None] if p.kind.kind == 'c' else 1.0
+            y = np.zeros((len(p.m), x.shape[1]), np.float32 if c.real_matrix else np.complex64, order='F')
+            phase = 1.0 if c.real_matrix else np.exp(-2j * np.pi * (m + p.k) @ shift)[:, None]
             y[to[to >= 0]] = (x * phase)[to >= 0]
             if c.spinor and not b.spinor:  # every state once with spin up and once with spin down
                 both = np.zeros((2 * len(y), 2 * y.shape[1]), y.dtype, order='F')
                 both[: len(y), ::2] = both[len(y) :, 1::2] = y
                 y, count = both, 2 * count
-            states[i] = joined(y, count)
+            states[i] = p.own(joined(y, count))
     return rho, kinetic, states
 
 
@@ -610,6 +653,7 @@ def ground_state(
     pull=(0.0, 0.0),
     fock=None,
     add=0.0,
+    twins=True,
 ):
     """The self-consistent ground state on a grid of momenta.
 
@@ -617,11 +661,11 @@ def ground_state(
     every step. before: the result for a similar crystal to start from (see carried); without it the free atoms. each: works like map; one that runs
     in several threads makes use of several processors. kinetic: also return the density of the kinetic energy, which functionals that need it use
     anyway. pull: energy of the attraction between the atoms that comes on top, and its forces. fock: for every momentum the vectors of a fixed exact
-    exchange, add: a constant energy that goes with them. Returns a dictionary with the total energy and its
+    exchange, add: a constant energy that goes with them. twins: compute with real numbers wherever that is possible. Returns a dictionary with the total energy and its
     parts, the bands [k, band], the momenta, the density, and the potentials V(G) and W(G) (see Momentum.set)."""
     c = crystal
     k, w = c.kpoints(size, shift)
-    points = [Momentum(c, x) for x in k]
+    points = [Momentum(c, x, twins=twins) for x in k]
     filled = int(math.ceil(c.electrons / c.holds - 1e-9))
     bands = bands or (max(filled + 8 // c.holds, int(1.2 * filled)) if width else filled)
     energy = Energy(c, functional)
@@ -741,8 +785,8 @@ def ground_state(
         'energy_of': energy,
         'steps': step + 1,
         'converged': error < tol,
-        'states': states,
-        'starts': starts,
+        'states': [p.waves(x) for p, x in zip(points, states)],
+        'starts': [p.waves(x) for p, x in zip(points, starts)],
         'points': points,
         'waves': [p.m for p in points],
         'crystal': c,

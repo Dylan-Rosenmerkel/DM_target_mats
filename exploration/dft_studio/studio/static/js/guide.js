@@ -393,6 +393,8 @@ Ground state, bands along a path and a mesh through the whole zone, on one core:
 
 The times of Quantum ESPRESSO follow from its ground state and 100 of these momenta. The ground state alone takes the two programs about equally long for most crystals; for GaAs the built-in engine needs twice as long.
 
+The states of a crystal with an inversion centre are real functions, which halves the arithmetic. Without a centre that still holds at some momenta, such as zero, where a state and its mirror image in time are the same. The engine then computes with cosines and sines instead of plane waves. This matters most in large cells with few momenta: one displacement in a vibration run of AlAs took 50 instead of 111 seconds, with the same energy to a millionth of an eV.
+
 ## What it cannot do
 
 - No magnetism. Use GPAW or Quantum ESPRESSO for magnets.

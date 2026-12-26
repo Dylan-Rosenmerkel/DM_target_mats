@@ -1172,11 +1172,16 @@ def builtin_time(at, p, goal, npw, nk, ne):
     filled, spare = (ne, 16) if soc else (math.ceil(ne / 2), 8)
     if soc:  # states of two components
         npw = 2 * npw
-    wave = (1.3e-6 if real else 2.1e-6) + 1.3e-8 * filled  # one plane wave of one state in one step
-    scf = (6 if soc else 8) * nk * (filled + 2) * npw * wave
+    hybrid = bool(M.functional_of(p).get('hybrid'))
+
+    def wave(size, filled, centre=False):
+        """Seconds for one plane wave of one state in one step. Without an inversion centre the states are real as well where 2k is a whole number."""
+        alone = max(size) <= 2 and not soc and not hybrid
+        return (1.3e-6 if centre or alone else 2.1e-6) + 1.3e-8 * filled
+
+    scf = (6 if soc else 8) * nk * (filled + 2) * npw * wave(p['kpts'], filled, real)
     if M.kinetic(p):
         scf *= 2  # the product with the potential of the kinetic energy takes six more transforms
-    hybrid = bool(M.functional_of(p).get('hybrid'))
     if hybrid:
         points = 19 * npw / (2 if soc else 1)  # of the grid for the products of two states
         product = (90e-9 if soc else 55e-9) * points  # one product of two states, there and back
@@ -1193,9 +1198,13 @@ def builtin_time(at, p, goal, npw, nk, ne):
         goal == 'phonons'
     ):  # a moved atom leaves no symmetry but that of k and -k, and states grow with the cell
         cell = [int(v) for v in o.get('supercell') or [2, 2, 2]]
-        n, k = math.prod(cell), math.prod(math.ceil(a / b) for a, b in zip(p['kpts'], cell))
-        wave = 2.1e-6 + 1.3e-8 * n * filled
-        one = (6 if soc else 8) * (k + 1) // 2 * n * filled * n * npw * wave * (2 if M.kinetic(p) else 1)
+        size = [math.ceil(a / b) for a, b in zip(p['kpts'], cell)]
+        n, k = math.prod(cell), math.prod(size)
+        alone = math.prod(
+            1 if v % 2 else 2 for v in size
+        )  # momenta that are their own partner; of the others k and -k count once
+        one = (6 if soc else 8) * (k + alone) // 2 * (n * filled) * (n * npw) * wave(size, n * filled)
+        one *= 2 if M.kinetic(p) else 1
         if hybrid:
             one = 5 * one + 5 * n * product * (k**2 + 3) / 4 * (n * filled) ** 2
         return one * (1 + near * (displaced(at, cell) - 1))
