@@ -318,6 +318,7 @@ ENGINES = [
             'Spin-orbit coupling from the start, and bands with and without it from one run',
             'Relaxes atoms and cell, and gives elastic constants and vibrations',
             'Optical properties and the loss function on a very fine mesh of momenta, in a minute for small crystals',
+            'The loss function at every momentum, for scattering rates of dark matter with direction: one to a few minutes for two atoms',
             'Hybrid functionals such as HSE06, and a Hubbard U, for all of these, also with spin-orbit coupling',
             'Same energies as Quantum ESPRESSO with the same files: within 0.002 meV per atom for eleven test crystals',
         ],
@@ -420,7 +421,7 @@ GOALS = [
         'name': 'Optical properties',
         'icon': 'optics',
         'q': 'How does it absorb, bend and reflect light?',
-        'what': 'The response to light (RPA): dielectric function, absorption, refractive index, reflectivity and energy-loss function. Dark-matter absorption and scattering rates are built from the same quantity.',
+        'what': 'The response to light (RPA): dielectric function, absorption, refractive index, reflectivity and energy-loss function. Dark-matter absorption and scattering rates are built from the same quantity. With the built-in engine also for particles that hand over momentum.',
     },
     {
         'id': 'phonons',

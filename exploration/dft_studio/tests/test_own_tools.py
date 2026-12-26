@@ -4,6 +4,7 @@ against physics that is known."""
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -22,6 +23,7 @@ from studio import (
     own_calculations,
     own_tools,
     report,
+    response,
     runner,
     server,
     workflow,
@@ -89,6 +91,25 @@ def test_the_loss_function_belongs_to_the_dielectric_function():
     assert w[r.loss()[1].argmax()] == pytest.approx(16.7, abs=0.6)  # the measured plasmon of silicon
     with pytest.raises(ValueError, match='has the directions'):
         r.loss('q')
+
+
+def test_the_most_complete_kernel_stands_for_the_material(tmp_path):
+    source = os.path.join(config.EXAMPLES, 'example-Si-optics')
+    shutil.copy(os.path.join(source, 'job.json'), tmp_path)
+    kernels = {
+        'RPA': {'x': {'eps1': [12.0, 11.0, 5.0], 'eps2': [0.0, 0.1, 9.0]}},
+        'ALDA': {'x': {'eps1': [12.6, 11.6, 5.2], 'eps2': [0.0, 0.1, 9.5]}},
+        'BSE': {'w': [0.0, 1.0], 'x': {'eps1': [4.0, 4.1], 'eps2': [0.0, 0.3]}},
+    }
+    results = {'tddft': {'w': [0.0, 2.0, 4.0], 'kernels': kernels}}
+    (tmp_path / 'results.json').write_text(json.dumps(results), encoding='utf-8')
+    w, eps = own_tools.Run(tmp_path).epsilon()
+    assert w.tolist() == [0, 2, 4] and eps[0] == 12.6
+    assert sorted(response.RANK, key=response.RANK.get) == list(own_tools.KERNELS)
+    del kernels['RPA'], kernels['ALDA']
+    (tmp_path / 'results.json').write_text(json.dumps(results), encoding='utf-8')
+    w, eps = own_tools.Run(tmp_path).epsilon()
+    assert w.tolist() == [0, 1] and eps[1] == 4.1 + 0.3j
 
 
 def test_what_a_run_must_have_is_checked_before_it_starts():

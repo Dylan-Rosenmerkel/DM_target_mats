@@ -2300,7 +2300,7 @@ const FIRST = {
   dos: ['dos'],
   relax: ['relax'],
   eos: ['eos'],
-  optics: ['optics-x'],
+  optics: ['optics-x', 'momentum'],
   phonons: ['phonons'],
   heat: ['heat', 'phonons'],
   conduct: ['conduct', 'widths', 'phonons'],

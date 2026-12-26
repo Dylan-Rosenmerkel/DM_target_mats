@@ -183,6 +183,10 @@ What was checked, and against what:
   all 837 squared matrix elements of the light operator at a momentum without symmetry agree with those of bands.x to 3e-7 atomic units, and in AlP a sum over
   all plane-wave states gives the same constant as the reduced basis, so the rest arises in ph.x's iterative solution; we do not know why. ph.x's
   constants without local fields are not converged in version 7.6 with `lnoloc` and were not used. Aluminium: plasma energy 12.5 eV and loss peak 15.3 eV (GPAW: 12.5 and 15.1).
+- Its loss function at finite momentum (`planewave/momenta.py`) against GPAW on the same momenta: the integral of the loss function over the energy,
+  divided by the energy, agrees in silicon within 0.1 % up to 4 per Å in the RPA and within 3 % in the ALDA, in zinc sulphide, whose 3d shell takes part,
+  within 1.6 %, and in aluminium within 1 % up to 3.5 per Å, with the plasmon at 0.3 per Å at 15.9 eV (GPAW 15.8). Beyond 4 per Å the smooth waves of the
+  pseudopotentials make it too large: in silicon by 3 % at 4 to 5 per Å, 11 % at 5 to 6 and 30 % at 6 to 7.
 - rVV10 has its own implementation (`planewave/distant.py`), with the kernel in closed form instead of a table. It differs from pw.x by 0.25 meV per atom
   in silicon and 0.17 in GaAs, bands by 0.2 meV. In silicon 0.17 meV of that come from the 20 values of q between which pw.x interpolates and 0.09 from its
   table, which ends at 100 bohr: with the same choices the two agree within 0.02 meV. The partners PBE+rVV10L, SCAN+rVV10 and r2SCAN+rVV10 use the constants

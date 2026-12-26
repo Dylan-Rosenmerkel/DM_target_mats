@@ -875,6 +875,7 @@ def listing(examples=False, seconds=None, group=None):
             functional=j['params']['functional'],
             xc=j['params'].get('xc'),
             cores=j.get('cores'),
+            momenta=bool((j['params'].get('options') or {}).get('momenta')),
         )
         if j.get('imported'):
             o['imported'] = {'program': j['imported'].get('program')}
@@ -1202,7 +1203,8 @@ def builtin_time(at, p, goal, npw, nk, ne):
         return scf * (0.8 * int(o.get('npoints') or 7) if goal == 'eos' else 11)
     if goal == 'optics':  # every empty band up to the highest energy
         volume, top = at.get_volume(), float(o.get('omegamax') or 60)
-        spare = max(4, (2 if soc else 1) * volume * (top / 3.80998212) ** 1.5 / (6 * math.pi**2))
+        spare = ((12 + top) / 3.80998212) ** 1.5 - (12 / 3.80998212) ** 1.5
+        spare = max(4, (2 if soc else 1) * volume * spare / (6 * math.pi**2))
         if o.get('nbands'):
             spare = max(4, (2 if soc else 1) * int(o['nbands']) - filled)
     # the states that make the reduced basis
@@ -1212,8 +1214,21 @@ def builtin_time(at, p, goal, npw, nk, ne):
     if goal == 'optics':  # from Si, GaAs with and without the coupling, GaN, MgO, BN, MoS2, Al and Cu
         metal = ne % 2 or float(p.get('smearing') or 0) > 0.05
         each = 0.009 + (6e-10 if real else 1.35e-9) * (6.7 * (filled + spare)) ** 3
-        size = np.ceil(np.linalg.norm(at.cell.reciprocal(), axis=1) * 2 * np.pi / (0.05 if metal else 0.07))
-        return scf + 20 + 1.4 * exact + (2 if metal else 1) * each * T.ibz(at, size.astype(int).tolist())
+
+        def mesh(spacing):
+            return (
+                np.ceil(np.linalg.norm(at.cell.reciprocal(), axis=1) * 2 * np.pi / spacing)
+                .astype(int)
+                .tolist()
+            )
+
+        t = scf + 20 + 1.4 * exact + (2 if metal else 1) * each * T.ibz(at, mesh(0.05 if metal else 0.07))
+        if o.get('momenta'):  # from every momentum to every other; from Si, AlAs, GaAs, BN, Al and Cu
+            pairs = 2 * T.ibz_pairs(at, mesh(float(o.get('between') or (0.18 if metal else 0.26))))
+            waves = volume * float(o.get('reach') or 8) ** 3 / (6 * math.pi**2)
+            each = 9.2e-11 * (filled + 1.5 * metal) * (spare + metal) * npw * waves
+            t += (2.8e-3 + each) * pairs
+        return t
     # one momentum in this basis, which has about nine functions for each band, or eleven
     small = 0.001 + 1e-9 * ((11.5 if soc else 9.3) * (filled + spare)) ** 3 * (2 if hybrid and not soc else 1)
     mesh = np.ceil(2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]).T, axis=1) / 0.06).astype(int)

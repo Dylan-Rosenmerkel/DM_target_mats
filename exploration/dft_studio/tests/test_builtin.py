@@ -11,11 +11,11 @@ import pseudo_files
 import pytest
 from ase.build import bulk
 
-from studio import advisor, analysis, config, report, runner, squeeze, support, track, workflow
+from studio import advisor, analysis, config, dm, report, response, runner, squeeze, support, track, workflow
 from studio import methods as M
 from studio import structures as S
 from studio.engines import builtin
-from studio.files import one_line, read_json, read_text
+from studio.files import one_line, read_json, read_text, write_json
 from studio.planewave import functionals
 from studio.planewave.calculation import Calculation
 from studio.planewave.crystal import HARTREE
@@ -259,6 +259,42 @@ def test_a_run_from_start_to_page(files, tmp_path, monkeypatch):
     text = report.methods(j, r, page['extra'], d)
     assert 'part of DFT Studio, which' in text and 'bounds the error' in text and 'smearing' not in text
     assert workflow.estimate(j)['seconds'] > 0
+
+
+def test_the_loss_function_at_every_momentum(files, tmp_path, monkeypatch):
+    """From the options to the page, the methods paragraph and the rates of dark matter."""
+    monkeypatch.setattr(config, 'JOBS', str(tmp_path))
+    j = job('optics', momenta=True, reach=3, between=0.8, omegamax=50)
+    b = builtin.build(j)
+    assert "optics(directions='x', highest=50, broadening=0.1, reach=3, between=0.8)" in b['files']['calc.py']
+    d = runner.folder(runner.create(j, b, start=False))
+    # the spectrum of light on few momenta, to save time
+    script = read_text(os.path.join(d, 'calc.py')).replace('reach=3', 'spacing=0.3, reach=3')
+    with open(os.path.join(d, 'calc.py'), 'w', encoding='utf-8') as f:
+        f.write(script)
+    j = read_json(os.path.join(d, 'job.json'))
+    with open(os.path.join(d, 'calc.out'), 'w') as f:
+        subprocess.run([sys.executable, 'calc.py', '2'], cwd=d, stdout=f, check=True)
+    r = runner.collected(d, j)
+    assert response.tabled(r)['mesh'] == [3, 3, 3]
+    page = analysis.sections(j, r, d)
+    by = {s['id']: s for s in page['sections']}
+    assert {'optics-x', 'momentum', 'plasmon', 'dm'} <= set(by)
+    shown = page['extra']['momentum']
+    assert (
+        np.shape(shown['W']) == (len(shown['q']), len(shown['w']))
+        and shown['q'][0] == 0
+        and shown['kernel'] == 'ALDA'
+    )
+    lines = page['extra']['plasmon']['lines']
+    assert lines and all(len(x['map']['z']) == len(x['map']['q']) for x in lines)
+    assert 'at finite momentum, up to' in report.methods(j, r, page['extra'], d)
+    write_json(os.path.join(d, 'results.json'), r)
+    source, light = dm.load(f'job:{os.path.basename(d)}'), r['optics']
+    assert source['full'] and np.allclose(source['w0'], light['w'][::2], atol=1e-4)
+    # what is absorbed as a whole meets the spectrum of light, with or without the table
+    assert np.allclose(source['eps2'], light['directions']['x']['eps2'][::2], rtol=1e-3, atol=1e-6)
+    assert (dm.absorption(source, np.array([4.0, 8.0]), 'unscreened') > 0).all()
 
 
 def test_every_functional_of_the_catalogue(files):

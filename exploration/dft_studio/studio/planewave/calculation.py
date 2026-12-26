@@ -11,11 +11,12 @@ import numpy as np
 from . import functionals
 from .bonds import Flexible, Places, Walk
 from .crystal import BOHR, HARTREE, Crystal
-from .dielectric import Sea, Transitions, symmetric
+from .dielectric import Sea, Transitions, local_kernel, symmetric, turns
 from .dispersion import attraction
 from .exchange import ground_state_with_exchange, states_at
 from .forces import forces
 from .lapack import lowest_eigenpairs
+from .momenta import Momenta
 from .products import GOAL
 from .pseudo import Pseudo
 from .reduced import Reduced, Wedge, rim
@@ -35,6 +36,7 @@ BIN = 0.01  # eV: steps of the density of states
 PARTS = 6  # each cell of the mesh is divided this often along every direction for the density of states
 HEAD_START = 1e-5  # Hartree: how well the cycle without spin-orbit coupling is converged that the one with it starts from
 SLIT = 4e-4  # Hartree: a smaller gap on the mesh (10 meV) can close between its momenta
+FILLED = 12.0  # eV: width of the filled bands, where the number of empty ones is taken from free electrons
 LOCAL, WAVES = 8.0, 150  # Hartree: |G|^2 / 2 of the local fields; and the largest number of waves G
 STENCIL = 0.004  # 1/Angstrom: distance of the momenta that give the masses
 GPA = 160.2176634  # one eV/Angstrom^3
@@ -631,18 +633,37 @@ class Calculation:
 
     # ---- light
     def optics(
-        self, directions='xyz', highest=60.0, broadening=0.1, empty=None, shift=None, gap=None, spacing=None
+        self,
+        directions='xyz',
+        highest=60.0,
+        broadening=0.1,
+        empty=None,
+        shift=None,
+        gap=None,
+        spacing=None,
+        reach=None,
+        between=None,
     ):
         """The dielectric function for light with its field along each of the directions, up to the energy `highest` (eV).
 
         In the random-phase approximation with local fields, see dielectric.py. empty: number of empty bands, by default all that light of that energy
         can reach. shift: of all empty bands (eV); without it, whatever makes the gap equal to `gap`. spacing: of the momenta, 1/Angstrom;
-        by default finer for a metal, whose Fermi surface needs it."""
+        by default finer for a metal, whose Fermi surface needs it.
+
+        reach: also the loss function of charges that pass on a momentum, up to this one (1/Angstrom), see momenta.py. It goes to loss_q.npz. between:
+        distance of the momenta (1/Angstrom) for that."""
         steps, tenth = 13, -1  # ten of them for the transitions
         self.progress(0, steps, 'Self-consistent ground state')
         c, r = self.ground_state(with_forces=False)
-        if empty is None:  # as many as free electrons would have in this volume
-            empty = 2 / c.holds * c.volume * (2 * highest / HARTREE) ** 1.5 / (6 * np.pi**2)
+        if reach:
+            far = self._size(c, between or (0.18 if self.metal else 0.26))
+            momenta = c.kpoints(far)
+            steps += len(momenta[0])
+        if (
+            empty is None
+        ):  # as many as free electrons would have in this volume, counted from the top of the filled ones
+            low, high = ((2 * x / HARTREE) ** 1.5 for x in (FILLED, FILLED + highest))
+            empty = 2 / c.holds * c.volume * (high - low) / (6 * np.pi**2)
         self.progress(1, steps, 'Exact solutions for the reduced basis')
         b = self._basis(c, r, self.filled + max(4, math.ceil(empty)))
         if self.hybrid:
@@ -677,9 +698,7 @@ class Calculation:
         if self.metal:
             if E is None:
                 k, w, E, v = self._on_mesh(b, size, self.say)
-            sea = Sea(E, v, w, self.electrons / c.holds, self._inside(c, size))
-            drude = 4 * np.pi * c.holds / c.volume * np.einsum('k,kn,kna,knb->ab', w, sea.edge(E, v), v, v)
-            drude = symmetric(c, drude)
+            sea, drude = self._sea(c, size, w, E, v)
             T = transitions(sea.filled, drude)
         else:
             edges = self._extremes(b, T.k, T.levels, size, self.filled)[0]
@@ -692,31 +711,89 @@ class Calculation:
         full, head = T.dielectric(
             light, eta, np.eye(3)[['xyz'.index(d) for d in directions]], shift / HARTREE
         )
-        self.save(
-            optics={
-                'w': np.round(light * HARTREE, 5).tolist(),
-                'eta': broadening,
-                'scissor': shift,
-                'directions': {
-                    d: {
-                        'eps1': e.real.tolist(),
-                        'eps2': e.imag.tolist(),
-                        'elf': (-1 / e).imag.tolist(),
-                        'eps0_nolf': float(h[0].real),
-                    }
-                    for d, e, h in zip(directions, full, head)
-                },
-                'mesh': size.tolist(),
-                'momenta': len(T.k),
-                'bands': b.bands,
-                'waves': len(T.m),
-                **(
-                    {}
-                    if drude is None
-                    else {'free_electrons_eV': (np.sqrt(np.diag(drude)) * HARTREE).tolist()}
-                ),
-            }
-        )
+        optics = {
+            'w': np.round(light * HARTREE, 5).tolist(),
+            'eta': broadening,
+            'scissor': shift,
+            'directions': {
+                d: {
+                    'eps1': e.real.tolist(),
+                    'eps2': e.imag.tolist(),
+                    'elf': (-1 / e).imag.tolist(),
+                    'eps0_nolf': float(h[0].real),
+                }
+                for d, e, h in zip(directions, full, head)
+            },
+            'mesh': size.tolist(),
+            'momenta': len(T.k),
+            'bands': b.bands,
+            'waves': len(T.m),
+        }
+        if drude is not None:
+            optics['free_electrons_eV'] = (np.sqrt(np.diag(drude)) * HARTREE).tolist()
+        self.save(optics=optics)
+        if reach:
+            added = local_kernel(c, r['density'] + c.from_atoms('core'))
+            local = T.dielectric(
+                light, eta, np.eye(3)[['xyz'.index(d) for d in directions]], shift / HARTREE, added
+            )[0]
+            still = {name: (-1 / e).imag.mean(axis=0) for name, e in (('RPA', full), ('ALDA', local))}
+            del T
+            self._passing(b, added, far, momenta, reach, grid, light, still, eta, shift, steps, optics)
+
+    def _sea(self, c, size, w, E, v):
+        """The filled states of a metal on a mesh, and the squares of the plasma frequencies of its free electrons."""
+        sea = Sea(E, v, w, self.electrons / c.holds, self._inside(c, size))
+        drude = 4 * np.pi * c.holds / c.volume * np.einsum('k,kn,kna,knb->ab', w, sea.edge(E, v), v, v)
+        return sea, symmetric(c, drude)
+
+    def _passing(self, b, added, size, momenta, reach, grid, light, still, eta, shift, steps, optics):
+        """The loss function at the momenta q + G up to `reach` (1/Angstrom), for all q of a mesh, as a table that other programs can read:
+
+            w (eV), RPA and ALDA [momentum, w], q [momentum, 3] (1/Angstrom, Cartesian), weight: share of the mesh that q stands for, ops: W(R q) = W(q) for these R.
+
+        still: for q -> 0, from the finer mesh that light needs. added: see local_kernel()."""
+        c, filled, drude = b.crystal, self.filled, None
+        if self.metal:
+            _, w, E, v = self._on_mesh(b, size, self.say)
+            sea, drude = self._sea(c, size, w, E, v)
+            filled = sea.filled
+        light = light[::2]  # the steps were half the broadening
+        states = Momenta(b, filled, size, grid, reach * BOHR, drude, added, each=self.each)
+        table = {'q': [], 'weight': [], 'RPA': [], 'ALDA': []}
+        for i, (q, weight) in enumerate(zip(*momenta)):
+            text = f'Loss function at momentum {i + 1} of {len(momenta[0])}'
+            self.progress(steps - len(momenta[0]) + i, steps, text)
+            vectors, loss = states.loss(q, light, eta, shift / HARTREE)
+            table['q'].append(vectors / BOHR)
+            table['weight'].append(np.full(len(vectors), weight))
+            for name, x in loss.items():
+                if np.allclose(q, 0):
+                    x[0] = still[name][::2]
+                table[name].append(x)
+        table = {name: np.concatenate(x).astype(np.float32) for name, x in table.items()}
+        with open('loss_q.tmp', 'wb') as f:
+            np.savez_compressed(f, w=light * HARTREE, ops=turns(c), **table)
+        os.replace('loss_q.tmp', 'loss_q.npz')
+        # the f-sum rule: int W(q, w) w dw = pi / 2 (plasma frequency)^2 = 2 pi^2 (electrons / volume), here up to the highest energy
+        far = np.linalg.norm(table['q'], axis=1)
+        some = [
+            (x, near) for x in np.arange(0.5, reach + 0.01, 0.5) if (near := np.abs(far - x) <= 0.25).any()
+        ]
+        counted = {}
+        for name in ('RPA', 'ALDA'):
+            sums = np.trapezoid(table[name] * light, light, axis=1) * c.volume / (2 * np.pi**2)
+            counted[name] = [
+                [float(x), float(np.average(sums[near], weights=table['weight'][near]))] for x, near in some
+            ]
+        done = {
+            'qmax': float(far.max()),
+            'n': len(far),
+            'mesh': size.tolist(),
+            'f_sum': counted,
+            'done': True,
+        }
+        self.save(optics=dict(optics, table=done))
 
     # ---- the bands while the crystal changes its shape
     def film(self, pattern, reach, path, empty=6, nodes=5, frames=41):

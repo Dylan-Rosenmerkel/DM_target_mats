@@ -602,7 +602,13 @@ def _optics(p, o, r, x, job):
     out += f' and a broadening of {q["eta"]:g} eV' if q.get('eta') else ''
     if q.get('scissor'):
         out += f'. Empty bands were shifted up by {q["scissor"]:.2f} eV to reproduce the gap'
-    return ' '.join(x for x in (out + '.', _everywhere(r)) if x)
+    more, t = '', q.get('table')
+    if t:
+        more = (
+            f'The loss function at finite momentum, up to {t["qmax"]:.1f} Å⁻¹, was computed on a mesh of {_grid(t["mesh"])} momenta in the random-phase '
+            'approximation and with the adiabatic local kernel.'
+        )
+    return ' '.join(x for x in (out + '.', more, _everywhere(r)) if x)
 
 
 def _phonons(p, o, r, x, job):

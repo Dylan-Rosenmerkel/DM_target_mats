@@ -21,7 +21,9 @@ function sourcesFor(channel) {
       packages: [],
     };
   return {
-    runs: named(pick(Object.keys(ELECTRONIC)), j => ELECTRONIC[j.goal]),
+    runs: named(pick(Object.keys(ELECTRONIC)), j =>
+      j.momenta ? 'loss function at every momentum' : ELECTRONIC[j.goal],
+    ),
     packages: S.boot.packages,
   };
 }
@@ -338,7 +340,7 @@ page('rates', async (box, r) => {
                   q.direction = v;
                   run();
                 },
-                'Only for TDDFT runs with the full loss function. Takes some seconds.',
+                'Only for runs with the option “Loss function at every momentum”. Takes some seconds.',
               ),
               h(
                 'div.fields',

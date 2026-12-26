@@ -337,10 +337,10 @@ def lines(job, r, folder):
                 {'name': x['name'], 'step': x['step'], 'q': np.array(x['q'])[order], 'w': w, 'loss': loss}
             )
         return out
-    if not ((r.get('tddft') or {}).get('momenta') or {}).get('done'):
-        return []
     from . import response
 
+    if not response.tabled(r):
+        return []
     t = response.table(folder)
     at = S.from_dict(job['structure'])
     b = 2 * math.pi * np.linalg.inv(at.cell[:]).T
@@ -416,7 +416,7 @@ def analyse(job, r, folder, o):
     main = max(out['directions'].values(), key=lambda x: x['height'])
     out.update(E=main['E'], plasmon=main['plasmon'], broadening=eta + float(smoothing(main['E'], eta)))
     for x in lines(job, r, folder):
-        k = theory(x['loss'])
+        k, more = theory(x['loss']), smoothing(x['w'], eta)
         still = np.interp(x['w'], w, np.maximum(-at_rest(at, X, x['step']).imag, 0))
         table = np.concatenate([still[None], np.maximum(x['loss'][k], 0)])
         rows = follow(x['w'], np.r_[0.0, x['q']], inverse(x['w'], table, more), eta + more)
@@ -484,21 +484,22 @@ def layer(job, r, folder, w, X, flat, eta):
         {'name': '', 'q': np.array([]), 'w': w, 'loss': {'RPA': np.zeros((0, len(w)))}}
     ]
     for x in found:
-        k = theory(x['loss'])
+        k, own = theory(x['loss']), x['w']
+        more, still = smoothing(own, eta), np.array([np.interp(own, w, y) for y in small])
         keep = x['q'] > q[-1]
         loss = np.maximum(x['loss'][k][keep], 0) * spread(x['q'][keep] * d)[:, None]
-        y = inverse(w, loss, more) if keep.any() else np.zeros((0, len(w)))
-        q_all, all_ = np.r_[q, x['q'][keep]], np.concatenate([small, y])
-        rows = follow(w, q_all, all_, eta + more, STEEP)
+        y = inverse(own, loss, more) if keep.any() else np.zeros((0, len(own)))
+        q_all, all_ = np.r_[q, x['q'][keep]], np.concatenate([still, y])
+        rows = follow(own, q_all, all_, eta + more, STEEP)
         image = (
-            picture(w, np.r_[0.0, q_all], np.concatenate([0 * all_[:1], all_]).imag * -1, start[-1]['E'])
+            picture(own, np.r_[0.0, q_all], np.concatenate([0 * all_[:1], all_]).imag * -1, start[-1]['E'])
             if keep.any()
             else None
         )
         out['lines'].append(
             {'name': x['name'], 'theory': k, 'rows': rows, 'fit': None, 'end': end(rows), 'map': image}
         )
-    main = start[-1]
+    main, more = start[-1], smoothing(w, eta)
     others = [
         judge(w, small[-1], j, eta + more)
         for j in peaks(w, -small[-1].imag, 0.03)
@@ -551,6 +552,13 @@ def view(job, r, q):
     if not o:
         raise ValueError('This run has no response yet.')
     return shapes(o, float(q.get('medium') or 1))
+
+
+def _last(line):
+    """Why nothing is said about the plasmon at larger momenta."""
+    if line['map'] and line['rows'][-1]['q'] < line['map']['q'][-1] - 1e-6:
+        return 'After that the peak is lost among others'
+    return 'The last momentum computed'
 
 
 def _name(x):
@@ -621,14 +629,9 @@ def sections(job, r, folder, o, extra):
                     error=(high - low) / 2,
                 )
             )
-        else:
+        elif low > 0:
             I.append(
-                item(
-                    f'Lives {where} at least up to',
-                    low,
-                    '1/A',
-                    f'{low * HBARC / 1000:.1f} keV, the last momentum computed',
-                )
+                item(f'Lives {where} at least up to', low, '1/A', f'{low * HBARC / 1000:.1f} keV. {_last(a)}')
             )
     h = x['halo']
     lives = f'{h["lives_keV"]:.2g} keV'
@@ -715,7 +718,7 @@ def _layer(job, r, x, item):
             I.append(
                 item(f'Breaks up along {_name(a)}', (low + high) / 2, '1/A', '', error=(high - low) / 2)
                 if high
-                else item(f'Lives along {_name(a)} at least up to', low, '1/A', 'The last momentum computed')
+                else item(f'Lives along {_name(a)} at least up to', low, '1/A', _last(a))
             )
     return [{'id': 'plasmon', 'title': title, 'items': I}]
 

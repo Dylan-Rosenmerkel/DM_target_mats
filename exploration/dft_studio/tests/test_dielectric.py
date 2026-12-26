@@ -55,20 +55,23 @@ def test_a_few_momenta_at_a_time(silicon, monkeypatch):
 
 
 def test_spread_of_a_transition(silicon):
-    """Over the energies that it takes within its cell of the mesh, while its part in the answer to a steady field stays the same."""
+    """Over the energies that it takes within its cell of the mesh, while its strength and its part in the answer to a steady field stay the same."""
     T = Transitions(silicon[2], 4, (1, 1, 1), np.linspace(0, 1, 201))
     E = T.energies
     for wide in (0.0, 0.03, 0.2):
         T.strength[:] = 0
         T._gather(np.array([0.5021]), np.array([wide]), np.array([[2.0, 0, 0]]), map)
+        dielectric.filled_in(E, T.strength)
         s = T.strength[:, 0, 0].real
-        assert s[0] == 0 and (s >= 0).all()
+        assert s[0] == 0 and (s > -1e-12).all()
         assert (s[1:] / E[1:] ** 2).sum() == pytest.approx(4 / 0.5021**2, rel=1e-3)
-        mean = (s * E).sum() / s.sum()
-        assert mean == pytest.approx(0.5021, abs=1e-9)
+        assert s.sum() == pytest.approx(4, rel=1e-4)
+        mean, middle = (s * E).sum() / s.sum(), (0.5021**2 + wide**2 / 4) ** 0.5
+        assert mean == pytest.approx(middle, abs=1e-4)
         assert ((s * (E - mean) ** 2).sum() / s.sum()) ** 0.5 == pytest.approx(wide / 12**0.5, abs=0.003)
-        some = E[s > 0]
-        assert 0.5021 - wide / 2 - 0.005 < some[0] and some[-1] < 0.5021 + wide / 2 + 0.005
+        some = E[s > 1e-9]
+        step = E[1]
+        assert middle - wide / 2 - 2 * step < some[0] and some[-1] < middle + wide / 2 + 2 * step
 
 
 def test_strengths_are_the_change_of_the_states(silicon):
@@ -90,7 +93,8 @@ def test_strengths_are_the_change_of_the_states(silicon):
 def test_symmetry_only_saves_time(monkeypatch):
     """A crystal without inversion in the origin: the sum over one wedge and the turns against the sum over the whole zone. Without the spread of a
     transition over energies: equal energies leave open which slopes belong to them, and this mesh has little else."""
-    monkeypatch.setattr(dielectric, 'PARTS', 1)
+    whole = dielectric.ends
+    monkeypatch.setattr(dielectric, 'ends', lambda energies, E, wide: whole(energies, E, 0 * wide))
     places = [[0.02, 0.05, 0.11], [0.27, 0.30, 0.36]]
     found = []
     for symmetry in (True, False):

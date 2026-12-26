@@ -17,6 +17,7 @@ from . import supercells
 from .gpaw import _axes_cubic, _cubic, _lit, patterns
 from .qe import WIDTH, bandpath, choose_pseudos, edges, hubbard, smooth
 
+REACH = 8.0  # 1/Angstrom: largest momentum of the loss function, unless told otherwise
 GOALS = ('scf', 'relax', 'bands', 'dos', 'eos', 'converge', 'elastic', 'phonons', 'optics')
 FILM = {  # how the cell changes its shape: the change of its x, y and z axes
     'volume': ((1, 1, 1), 0.04),
@@ -217,6 +218,10 @@ def _optics(p, o, meta, s):
         more.append(f'shift={float(o["scissor"]):g}')
     elif o.get('gap_target'):
         more.append(f'gap={float(o["gap_target"]):g}')
+    if o.get('momenta'):
+        more.append(f'reach={float(o.get("reach") or REACH):g}')
+        if o.get('between'):
+            more.append(f'between={float(o["between"]):g}')
     return f'run.optics({", ".join(more)})  # energies in eV'
 
 

@@ -16,11 +16,13 @@ import math
 import numpy as np
 from scipy.special import erfc
 
+from . import functionals
+
 TOGETHER = 40000  # transitions gathered before they join the spectrum: a few large matrix products are far faster than many small ones
 ROOM = 3e8  # numbers in the matrices of the waves exp(-iGr), 1.2 GB; with more, fewer waves are used
 LOST = 1e-4  # what a filled state may have outside the part of the basis for all of them
-PARTS = 12  # into how many energies a transition is split at most
 FULL = 1e-4  # an occupation this close to 0 or 1 counts as empty or full
+EMPTY = 1e-4  # electrons per bohr^3: where there are fewer, nothing is added to their repulsion
 SAME = 1e-6  # Hartree: closer states count as one level
 WIDTH = 0.002  # Hartree: smearing of the Fermi level, about 0.05 eV
 
@@ -64,6 +66,70 @@ def transform(z, E):
     area[1:] += h / 2
     area[:-1] += h / 2
     return out / area
+
+
+def kernel(w, eta, energies, shift=0.0):
+    """What turns the strengths at the points of the grid `energies` into chi0 at the frequencies w with the broadening eta, [frequency, point]. shift: of all
+    empty bands (Hartree); the amplitudes stay as they are."""
+    z, E = np.asarray(w) + 1j * eta, energies + shift
+    grown = np.divide(E, energies, out=np.zeros(len(E)), where=energies > 0) if shift else 1.0
+    # 1 / (z - E) - 1 / (z + E) = E / z (1 / (z - E) + 1 / (z + E))
+    return (transform(z, E) - transform(-z.conj(), E).conj()) * grown / z[:, None]
+
+
+def ends(energies, E, wide):
+    """How transitions with the energies E fall on the points of a grid: [(point, numbers of the transitions, their weights, share of the next point)].
+
+    Each is spread evenly over the energies that it takes within its cell of the mesh, as if the bands went on in straight lines. Along the three edges
+    of the cell it changes by a, b and c: an even spread over wide = (a^2 + b^2 + c^2)^(1/2) has the same variance. On a coarse mesh that covers many
+    points of the grid. Only its two ends are written down, with a plus where it begins and a minus where it stops; filled_in() makes the spectrum
+    from their sums.
+
+    The middle of the spread lies a little above E. From x to y the average of 1 / E^2 is 1 / (x y), so that neither the answer to a steady field
+    changes, a sum over 1 / E^2 for which the plain sum over the mesh is the better one, nor the strength of the transition, which counts alone at high
+    frequency and which the f-sum rule fixes."""
+    last = len(energies) - 2
+    step = np.diff(energies)[np.clip(np.searchsorted(energies, E, side='right') - 1, 0, last)]
+    wide = np.maximum(np.minimum(wide, E), step)
+    high, start = 1 / wide, np.sqrt(E**2 + wide**2 / 4) - wide / 2
+    use = np.flatnonzero(start < energies[-1])
+    row = np.concatenate([use, use])
+    spot = np.minimum(np.concatenate([start[use], start[use] + wide[use]]), energies[-1])
+    weight = np.concatenate([high[use], -high[use]])
+    i = np.minimum(np.searchsorted(energies, spot, side='right') - 1, last)
+    share = (spot - energies[i]) / (energies[i + 1] - energies[i])
+    order = np.argsort(i, kind='stable')
+    groups = np.split(order, np.flatnonzero(np.diff(i[order])) + 1)
+    return [(i[x[0]], row[x], weight[x], share[x]) for x in groups if len(x)]
+
+
+def filled_in(energies, S):
+    """The strengths at the points of the grid from the sums over the ends of the transitions, in the same array [energy, ...]."""
+    h = np.append(np.diff(energies), 0) / 2
+    sum_ = np.zeros(S.shape[1:], np.result_type(S, float))
+    for i, x in enumerate(S):
+        now = h[i] * x + (h[i] + (h[i - 1] if i else 0)) * sum_
+        sum_ += x
+        S[i] = now
+
+
+def local_kernel(crystal, density):
+    """How the exchange-correlation potential of the uniform gas changes with its density, as plane waves (hartree bohr^3), for a density (plane waves).
+
+    In time-dependent density-functional theory (the adiabatic local density approximation) this adds to the repulsion of the moving electrons. It
+    grows without limit where there are no electrons, and is left out there."""
+    n, f = crystal.real(density), functionals.functional('LDA')
+    use, step = n > EMPTY, 1e-4
+    more, less = (f(n[use] * (1 + x), np.zeros(use.sum()))[1] for x in (step, -step))
+    out = np.zeros(n.shape)
+    out[use] = (more - less) / (2 * step * n[use])
+    return crystal.waves(out)
+
+
+def on_waves(crystal, f, G, other=None):
+    """f(G - G') for plane waves G [n, 3] and G' = other [m, 3], or G again, from the plane waves f of a function."""
+    other = G if other is None else other
+    return f[crystal.index((G[:, None] - other).reshape(-1, 3))].reshape(len(G), len(other))
 
 
 def turns(crystal):
@@ -153,6 +219,7 @@ class Transitions:
             self.levels += [x[3] for x in found]
             self._gather(*(np.concatenate([x[i] for x in found]) for i in range(3)), each)
         self.levels = np.array(self.levels)
+        filled_in(self.energies, self.strength)
         self.strength *= c.holds / c.volume
         self._symmetrise()
 
@@ -240,34 +307,18 @@ class Transitions:
         return out
 
     def _gather(self, E, wide, rho, each):
-        """Adds transitions to the spectrum. Each is spread evenly over the energies that it takes within its cell of the mesh, as if the bands went on
-        in straight lines. Along the three edges of the cell it changes by a, b and c: an even spread over (a^2 + b^2 + c^2)^(1/2) has the same
-        variance."""
-        last = len(self.energies) - 2
-        step = np.diff(self.energies)[np.clip(np.searchsorted(self.energies, E, side='right') - 1, 0, last)]
-        wide = np.minimum(wide, E)
-        parts = np.clip(np.ceil(wide / (2 * step)), 1, PARTS).astype(int)
-        row = np.repeat(np.arange(len(E)), parts)
-        number = np.arange(len(row)) - np.repeat(np.cumsum(parts) - parts, parts)
-        spot = E[row] + wide[row] * ((number + 0.5) / parts[row] - 0.5)
-        # the answer to a steady field, a sum over 1 / E^2, stays what it was: there the plain sum over the mesh is the better one
-        weight = 1 / (E**2 * np.bincount(row, 1 / spot**2))[row]
-        i = np.searchsorted(self.energies, spot, side='right') - 1
-        keep = i <= last
-        i, row, spot, weight = i[keep], row[keep], spot[keep], weight[keep]
-        share = (spot - self.energies[i]) / (self.energies[i + 1] - self.energies[i])
-        order = np.argsort(i, kind='stable')
-        cuts = np.flatnonzero(np.diff(i[order])) + 1
+        """Adds transitions to the spectrum, see ends()."""
 
-        def one(some):
-            x = rho[row[some]]
-            y = x * weight[some, None]
-            return y.T @ x.conj(), (y * share[some, None]).T @ x.conj()
+        def one(group):
+            _, row, weight, share = group
+            x = rho[row]
+            y = x * weight[:, None]
+            return y.T @ x.conj(), (y * share[:, None]).T @ x.conj()
 
-        groups = [x for x in np.split(order, cuts) if len(x)]
-        for some, (whole, part) in zip(groups, each(one, groups)):
-            self.strength[i[some[0]]] += whole - part
-            self.strength[i[some[0]] + 1] += part
+        groups = ends(self.energies, E, wide)
+        for (i, *_), (whole, part) in zip(groups, each(one, groups)):
+            self.strength[i] += whole - part
+            self.strength[i + 1] += part
 
     def _symmetrise(self):
         """The part of the strengths that every symmetry, and time running backwards, leave alone."""
@@ -301,21 +352,18 @@ class Transitions:
     def chi(self, w, eta, shift=0.0):
         """chi0 [frequency, a, b] at the frequencies w with the broadening eta, without the free electrons of a metal. shift: of all empty bands. It
         leaves <n|r|m>, and with it the amplitudes, as they are (Hartree)."""
-        z, E = np.asarray(w) + 1j * eta, self.energies + shift
-        grown = np.divide(E, self.energies, out=np.zeros(len(E)), where=self.energies > 0) if shift else 1.0
-        # 1 / (z - E) - 1 / (z + E) = E / z (1 / (z - E) + 1 / (z + E))
-        kernel = (transform(z, E) - transform(-z.conj(), E).conj()) * grown / z[:, None]
         S = self.strength
-        return (kernel @ S.reshape(len(E), -1)).reshape(len(z), *S.shape[1:])
+        return (kernel(w, eta, self.energies, shift) @ S.reshape(len(S), -1)).reshape(-1, *S.shape[1:])
 
-    def dielectric(self, w, eta, directions, shift=0.0):
-        """For light with its field along each of the directions: (eps(w) with the local fields, without them), [direction, frequency]."""
+    def dielectric(self, w, eta, directions, shift=0.0, added=None):
+        """For light with its field along each of the directions: (eps(w) with the local fields, without them), [direction, frequency].
+        added: to the repulsion of the electrons, see local_kernel()."""
         w = np.asarray(w)
         chi = self.chi(w, eta, shift)
         n = len(self.m)
         root = np.sqrt(4 * np.pi) / np.linalg.norm(self.m @ self.crystal.reciprocal, axis=1)
         # one over the entry (0, 0) of the inverse of eps: the head less what goes there and back by way of the other waves
-        inner = np.eye(n) - root[:, None] * chi[:, 3:, 3:] * root
+        body = root[:, None] * chi[:, 3:, 3:] * root
         there, back = (
             -np.sqrt(4 * np.pi) * chi[:, :3, 3:] * root,
             -np.sqrt(4 * np.pi) * root[:, None] * chi[:, 3:, :3],
@@ -323,7 +371,10 @@ class Transitions:
         head = np.eye(3) - 4 * np.pi * chi[:, :3, :3]
         if self.drude is not None:
             head = head - self.drude / (w * (w + 1j * eta))[:, None, None]
-        full = head - there @ np.linalg.solve(inner, back) if n else head
+        if added is not None:
+            act = np.eye(n) + on_waves(self.crystal, added, self.m) / root[:, None] / root
+            body, there = body @ act, there @ act
+        full = head - there @ np.linalg.solve(np.eye(n) - body, back) if n else head
         q = np.asarray(directions, float)
         q = q / np.linalg.norm(q, axis=1)[:, None]
         return tuple(np.einsum('da,wab,db->dw', q, x, q) for x in (full, head))

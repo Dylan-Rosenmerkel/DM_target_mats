@@ -328,9 +328,33 @@ The strength of a transition follows from how the Hamiltonian changes with momen
 
 For AlAs the two differ by 1 %, although both programs find the same energies and the same strengths of the transitions to six digits. The rest must come from the step in which Quantum ESPRESSO solves for the response; why is not known.
 
-For a spectrum the engine sums over a fine mesh of its own, 29 × 29 × 29 momenta for silicon, and spreads each transition over the energies that it takes between neighbouring momenta. Compared with a mesh twice as fine, the loss function is then right to 1 % and the absorption to 3 %; without the spread it would be 3 and 7 %.
+For a spectrum the engine sums over a fine mesh of its own, 29 × 29 × 29 momenta for silicon, and spreads each transition over the energies that it takes between neighbouring momenta. Compared with a mesh twice as fine, the loss function is then right to 1 % and the absorption to 3 %; without the spread it would be 4 and 10 %.
 
 The static constant of silicon with PBE is 12.1. Bands above the highest energy of the spectrum are left out, which makes the constant about 1 % too small: with four times as many bands that of MgO rises from 2.99 to 3.02. The free electrons of a metal are counted by an integral over the Fermi surface: the plasma energy of aluminium is 12.5 eV, as in GPAW.
+
+## A passing charge
+
+Light carries almost no momentum. A particle of dark matter or a fast electron does, and what the crystal takes from it is the loss function at that momentum. Switch on **Loss function at every momentum** under **Options** of the calculation *Optical properties*. The engine then moves electrons from every filled state to every empty one whose momentum differs by the right amount, and lets the other electrons answer, in the plain theory (RPA) and with exchange and correlation between the moving electrons (ALDA). The [Rate Lab](#/rates) takes the table as it is.
+
+Silicon, on the same 4 × 4 × 4 momenta as GPAW. The numbers are integrals of the loss function divided by the energy, averaged over directions, in the RPA:
+
+| Momentum | Built-in engine | GPAW |
+|---|---|---|
+| 0 | 1.498 | 1.498 |
+| up to 1 per Å | 1.195 | 1.195 |
+| 1 to 2 per Å | 0.828 | 0.827 |
+| 2 to 3 per Å | 0.450 | 0.450 |
+| 3 to 4 per Å | 0.191 | 0.191 |
+| 4 to 5 per Å | 0.052 | 0.051 |
+| 5 to 6 per Å | 0.0096 | 0.0086 |
+
+Above 4 per Å the smooth waves of the pseudopotentials show: they lack the ripples of the true ones close to the nuclei, and the loss function comes out too high, by 30 % at 6 to 7 per Å. With the ALDA the programs differ by up to 1.3 % below 3 per Å and by 3 % at 3 to 4.
+
+Zinc sulphide, whose 3d shell moves along, agrees within 1.6 % up to 4 per Å. In aluminium the plasmon at 0.3 per Å lies at 15.9 eV, in GPAW at 15.8 eV.
+
+A real run of silicon takes 8 × 8 × 8 momenta. The averages then differ from those of 12 × 12 × 12 by less than 1 % of the highest peak. On four cores the whole table took 1 minute for silicon, 3.5 for hexagonal BN, 4.5 for AlAs and 5.5 for aluminium. GaAs with spin-orbit coupling needs about half an hour.
+
+It is fast because the electrons answer a field in few ways. For every momentum the engine first finds the 70 to 140 patterns of charge that answer most strongly, and lets the electrons screen each other within those. Each single wave still gives its own answer in full. Against a run with all waves that changes the loss function of silicon by 0.1 % up to 6 per Å and by 3 % at 7 to 8, the rim of the table. In MgO it is 0.3 % everywhere, in AlAs less than 1 %.
 
 ## Functionals
 
@@ -372,7 +396,7 @@ The times of Quantum ESPRESSO follow from its ground state and 100 of these mome
 ## What it cannot do
 
 - No magnetism. Use GPAW or Quantum ESPRESSO for magnets.
-- No excitons and no loss at finite momentum. Use GPAW for these.
+- No excitons. Use GPAW for these.
 - It uses the cores of one computer. For large cells the other programs are faster.
 `,
   },
@@ -589,7 +613,7 @@ The dielectric function ε(q, ω) says how the electrons rearrange when a field 
 ## Which program
 
 - **Built-in engine**: light in the RPA, with every functional it has, hybrids and spin-orbit coupling included. It sums over a much finer mesh of momenta than the ground state needs, so spectra come out smooth. Quickest for crystals with a few atoms. [How well it agrees with others](#/guide/builtin).
-- **GPAW**: everything else: TB09, loss at finite momentum, TDDFT, excitons, molecules.
+- **GPAW**: everything else: TB09, long-range kernels, excitons, molecules.
 
 **Local fields**: light polarises the bonds more than the space between them, and this uneven answer weakens the whole. It has to be described with waves fine enough: at 50 eV the constant of silicon came out 3 % too large, at 100 eV it had settled. Studio takes 100 eV for this calculation. Runs from before 25 December 2026 took 50 eV.
 
@@ -1570,7 +1594,7 @@ This form, with screening included, holds for everything that couples to the ele
 
 ## Where the response comes from
 
-- **TDDFT with all momenta**: complete, with direction. The best choice, hours of computing.
+- **Loss function at every momentum**: complete, with direction. The best choice. It is an option of two calculations: *Optical properties* with the built-in engine, which takes minutes for crystals of a few atoms, and *Optical excitations (TDDFT, BSE)* with GPAW, which takes hours.
 - **Optical loss function**: only q = 0 is computed, larger momenta follow from a model (Penn). For light mediators and masses from 10 MeV it agrees with the full response of silicon and lies 1.5 to 3.6 times too high for eight other crystals. Heavy mediators and masses close to the lightest one are less certain, see the table in the Rate Lab.
 - **Estimate**: from the gap and the density alone. For a first look.
 

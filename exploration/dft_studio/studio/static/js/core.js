@@ -115,6 +115,7 @@ function fmt(x, d = 4) {
   if (x === 0) return '0';
   const a = Math.abs(x);
   if (a === Infinity) return x > 0 ? '∞' : '−∞';
+  if (Number.isInteger(x) && a < 1e6) return String(x).replace('-', '−'); // a count
   if (a >= 1e5 || a < 1e-3) {
     const [m, e] = x.toExponential((d > 4 ? d : Math.min(d, 3)) - 1).split('e');
     return `${+m} × 10${sup(+e)}`.replace('-', '−');

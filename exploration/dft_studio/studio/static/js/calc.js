@@ -64,6 +64,25 @@ const GOAL_OPTIONS = {
       'If you know it: empty bands are shifted so that the gap becomes this value. DFT gaps are too small.',
     ],
     ['scissor', 'Or: shift of the empty bands (eV)', '', 'Overrides the line above.'],
+    [
+      'momenta',
+      'Loss function at every momentum',
+      false,
+      'What dark matter and fast electrons meet. The Rate Lab then needs no model for the momentum, and gives rates that change through the day.',
+      'check',
+    ],
+    [
+      'reach',
+      'Largest momentum (1/Å)',
+      8,
+      'One keV is 0.51 per Å. The smooth waves of the program miss the ripples close to the atoms: in silicon the result is 3 % too high at 4 to 5 per Å, 11 % at 5 to 6 and 30 % at 6 to 7.',
+    ],
+    [
+      'between',
+      'Distance of the momenta (1/Å)',
+      '',
+      'Empty: 0.26, for a metal 0.18. Half of it takes about 60 times as long.',
+    ],
     ['eta', 'Broadening (eV)', 0.1, ''],
     ['omegamax', 'Highest frequency (eV)', 60, ''],
     ['nbands', 'Number of bands', '', 'Empty: chosen from the number of atoms.'],
@@ -756,7 +775,13 @@ const APPLIES = {
   bands: { film: isBuiltin, film_reach: isBuiltin },
   dos: { emax: p => !isBuiltin(p) },
   relax: { learn: (p, m) => inGPAW(p) && !p.relax_cell && !molecule(m) },
-  optics: { all_bands: inGPAW, q_steps: inGPAW },
+  optics: {
+    all_bands: inGPAW,
+    q_steps: inGPAW,
+    momenta: isBuiltin,
+    reach: p => isBuiltin(p) && !!(p.options || {}).momenta,
+    between: p => isBuiltin(p) && !!(p.options || {}).momenta,
+  },
   wannier: { projections_text: inQE },
   dots: { scatter: (p, m, build) => !isFilm(build), npoints: (p, m, build) => isFilm(build) },
   tddft: {
@@ -778,7 +803,7 @@ const KERNEL_APPLIES = (id, p, m) => ['RPA', 'ALDA'].includes(id) || (inGPAW(p) 
 /* Options behind "More options", so that the common ones stand out. */
 const FINE = {
   bands: ['empty', 'path'],
-  optics: ['scissor', 'eta', 'omegamax', 'nbands', 'all_bands', 'q_steps'],
+  optics: ['scissor', 'reach', 'between', 'eta', 'omegamax', 'nbands', 'all_bands', 'q_steps'],
   tddft: ['eta', 'omegamax', 'ecut_resp', 'empty_energy', 'alpha', 'q_dir', 'lanczos', 'bse_ecut'],
   plasmon: ['eta', 'omegamax', 'ecut_resp', 'empty_energy'],
   dfpt: ['tr2_ph', 'mixing'],

@@ -24,6 +24,8 @@ FOLDER = 'earlier'  # in the folder of a run: the files of the run it builds on
 MODEL = 'model.npz'
 VOLUME = 96**3  # most points of a volume that the page draws
 PICTURE = 400_000  # most points of a map
+# From the last choice to the first, as RANK in response.py: the Bethe-Salpeter equation holds a few bands only, so its dielectric constant is too small.
+KERNELS = ('BSE', 'RPA', 'ALDA', 'Bootstrap', 'LR')
 SHAPE = {
     'numbers': 'list of [name, value, unit]',
     'curves': 'list of {title, x, y, xlabel, ylabel}; y is a list, or {name: list} for several lines; dots=True draws dots, log=True and logx=True a logarithmic scale',
@@ -124,7 +126,8 @@ class Run:
         x = self.results.get('optics')
         if x is None:
             t = self._part('tddft', 'loss function')
-            x = {'w': t['w'], 'directions': list(t['kernels'].values())[-1]}
+            best = max(t['kernels'], key=lambda k: KERNELS.index(k) if k in KERNELS else 0)
+            x = {'w': t['kernels'][best].get('w', t['w']), 'directions': t['kernels'][best]}
         D = {k: v for k, v in x['directions'].items() if 'eps1' in v}
         if not D:
             raise ValueError(

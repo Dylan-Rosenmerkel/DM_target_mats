@@ -227,8 +227,14 @@ def polar(job, r, folder):
 _Q = {}
 
 
+def tabled(r):
+    """What a run says about its loss function at every momentum (loss_q.npz), None if it has none: {qmax 1/A, n, f_sum, mesh (built-in engine)}."""
+    m = (r.get('tddft') or {}).get('momenta') or (r.get('optics') or {}).get('table') or {}
+    return m if m.get('done') else None
+
+
 def table(folder):
-    """The stored W(q + G, w) of a TDDFT run: {w, q [n,3] 1/A, weight [n], kernels {name: [n, w]}, ops [m,3,3]}."""
+    """The stored W(q + G, w) of a run: {w, q [n,3] 1/A, weight [n], kernels {name: [n, w]}, ops [m,3,3]}."""
     p = os.path.join(folder, 'loss_q.npz')
     k = (p, os.path.getmtime(p))
     t = _Q.get(k)
@@ -280,19 +286,21 @@ def momentum(job, r, folder, kernel=None):
     """Rate Lab source with the computed momentum dependence (no Penn model), plus what the directional rate needs."""
     t = table(folder)
     at = S.from_dict(job['structure'])
-    n = max(1, int(np.prod(job['params']['kpts'] or 1)))
+    n = max(1, int(np.prod(tabled(r).get('mesh') or job['params']['kpts'] or 1)))
     zone = (2 * math.pi) ** 3 / at.get_volume()  # volume of the Brillouin zone, 1/A^3
     k = kernel if kernel in t['kernels'] else 'ALDA' if 'ALDA' in t['kernels'] else 'RPA'
     q, A = radial(t, k, (zone / n) ** (1 / 3))
-    g = r.get('gap') or {}
+    g, light = r.get('gap') or {}, optics_of(r) or {}
+    e2 = [x['eps2'] for x in light.get('directions', {}).values()]
     out = {
         'W': None,
-        'gap': 0.0 if g.get('metal') else (g.get('gap') or 0.0) + (r['tddft'].get('scissor') or 0.0),
+        'gap': 0.0 if g.get('metal') else (g.get('gap') or 0.0) + (light.get('scissor') or 0.0),
         'density': at.get_masses().sum() * 1.66053907 / at.get_volume(),
         'name': job['name'],
         'w0': t['w'],
         'elf0': A[0],
-        'eps2': None,
+        # for what is absorbed as a whole and brings no momentum
+        'eps2': np.interp(t['w'], light['w'], np.mean(e2, axis=0)) if e2 else None,
         'q': q,
         'table': A,
         'full': True,
@@ -312,8 +320,8 @@ def momentum(job, r, folder, kernel=None):
 def wind(hours, axis=(0, 0, 1)):
     """Direction of the Earth's motion through the halo in the crystal frame, one unit vector per hour of the sidereal day.
 
-    Set-up of Griffin et al. (PRD 98, 115034) and Coskuner et al. (PRD 103, 016006): laboratory near 42 degrees latitude, crystal fixed to the
-    ground so that `axis` points along the wind at t = 0; the wind then moves on a cone and stands at 84 degrees half a day later."""
+    Set-up of Griffin et al. (PRD 98, 115034) and Coskuner et al. (PRD 103, 016006): the axis of the Earth stands at 42 degrees to its motion. The crystal is
+    fixed to the ground so that `axis` points along the wind at t = 0; the wind then moves on a cone and stands at 84 degrees half a day later."""
     th, f = math.radians(42), 2 * math.pi * np.asarray(hours, float) / 24
     s, c = math.sin(th), math.cos(th)
     v = np.stack([s * np.sin(f), s * c * (np.cos(f) - 1), c * c + s * s * np.cos(f)], 1)
@@ -545,16 +553,16 @@ def sections(job, r, folder, extra):
                 },
             }
         )
-    if t and (t.get('momenta') or {}).get('done') and os.path.exists(os.path.join(folder, 'loss_q.npz')):
+    if tabled(r) and os.path.exists(os.path.join(folder, 'loss_q.npz')):
         s = momentum(job, r, folder)
         q, A = s['q'], s['table']
         pick = np.unique(np.searchsorted(q, np.linspace(0, q[-1], 28)).clip(0, len(q) - 1))
         extra['momentum'] = {
             'q': q[pick].tolist(),
-            'w': t['w'],
+            'w': s['w0'].tolist(),
             'W': np.round(A[pick], 6).tolist(),
             'kernel': s['kernel'],
-            'f_sum': t['momenta']['f_sum'],
+            'f_sum': tabled(r)['f_sum'],
         }
         out.append(
             {
@@ -567,9 +575,9 @@ def sections(job, r, folder, extra):
                         'keV',
                         f'{q[-1]:.2f} per Angstrom. Above it the rate is not computed',
                     ),
-                    item('Momenta stored', t['momenta']['n'], '', 'Before symmetry copies'),
+                    item('Momenta stored', tabled(r)['n'], '', 'Before symmetry copies'),
                 ],
-                'note': 'The Rate Lab uses this table directly: no model for the momentum dependence, and rates that change with the direction of the dark-matter wind.',
+                'note': f'{KERNEL[s["kernel"]]}. The Rate Lab uses this table directly: no model for the momentum dependence, and rates that change with the direction of the dark-matter wind.',
             }
         )
     if r.get('loss_line'):

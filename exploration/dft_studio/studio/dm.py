@@ -271,7 +271,7 @@ def load(src):
             return X.polar(j, r, d)
         if (r.get('dots') or {}).get('momentum'):
             return dot_response.source(j, r, estimate, valence(S.from_dict(j['structure'])))
-        if ((r.get('tddft') or {}).get('momenta') or {}).get('done'):
+        if X.tabled(r):
             return X.momentum(j, r, d)
         O = X.optics_of(r)
         if not O:
@@ -536,13 +536,8 @@ def _phonon_modes(ph, qs, dirs):
     qc = (qs[:, None, None] * dirs[None]).reshape(-1, 3)
     red = (qc / HBARC_A) @ np.array(u.cell).T / (2 * math.pi)
     ph.run_qpoints(red, with_eigenvectors=True)
-    d = (
-        ph.get_qpoints_dict()
-        if hasattr(ph, 'get_qpoints_dict')
-        else {'frequencies': ph.qpoints.frequencies, 'eigenvectors': ph.qpoints.eigenvectors}
-    )
-    f = np.array(d['frequencies']) * 4.135667696e-3
-    ev = np.array(d['eigenvectors'])
+    f = np.array(ph.qpoints.frequencies) * 4.135667696e-3
+    ev = np.array(ph.qpoints.eigenvectors)
     nat = len(A)
     e = ev.reshape(
         len(qc), nat, 3, 3 * nat

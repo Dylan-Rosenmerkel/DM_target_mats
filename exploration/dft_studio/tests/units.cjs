@@ -43,6 +43,8 @@ const { chromium } = require('playwright');
   assert.equal(await run(() => fmt(Infinity)), '∞');
   assert.equal(await run(() => fmt(-Infinity)), '−∞');
   assert.equal(await run(() => fmt(NaN)), '–');
+  assert.equal(await run(() => fmt(11328)), '11328');
+  assert.equal(await run(() => fmt(11328.4)), '11330');
   assert.equal(await run(() => fmt(-1.2e-41)), '−1.2 × 10⁻⁴¹');
 
   /* the smallest and the largest of more numbers than a call can take */
