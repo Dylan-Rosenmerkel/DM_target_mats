@@ -35,7 +35,8 @@ import qe_slab_ip as Q                                        # noqa: E402
 
 RES = os.path.join(HERE, '..', 'results', 'dft_levels.json')
 A_SI, ECUT, RY = 5.469, 60.0, 13.605693                        # PBE lattice constant (A), Ry, eV
-MEASURED = {'B': 0.0444, 'Al': 0.069, 'Ga': 0.072, 'In': 0.156, 'Tl': 0.246, 'Zn': 0.319, 'Cu': 0.430, 'Au': 0.62}
+MEASURED = {'B': 0.0444, 'Al': 0.069, 'Ga': 0.072, 'In': 0.156, 'Tl': 0.246, 'Zn': 0.319, 'Cu': 0.430, 'Au': 0.62,
+            'Ag': 0.625}                       # Ag: DLTS Ec - 0.54...0.55 eV with a gap of 1.17 eV (sources in ../README.md)
 FIT = ('B', 'Al', 'Ga', 'In', 'Tl')
 SPIN = ('Be', 'Mg', 'Zn', 'Cd', 'Hg', 'Cu', 'Ag', 'Au')
 WORK = os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'deep_acceptors')
@@ -184,7 +185,7 @@ def summary():
     else:
         a, b, rms = 0.0, 1.0, float('nan')
     L = ['# First acceptor level (0/-) of substitutional impurities in Si (PBE, 64 atoms, In marker)', '',
-         'level = %.3f + %.3f x marker value, fitted to %s (rms %.3f eV). Zn, Cu, Au are tests, not fitted. `dft/acceptor_levels.py`.' % (a, b, ', '.join(f), rms), '',
+         'level = %.3f + %.3f x marker value, fitted to %s (rms %.3f eV). Zn, Cu, Ag, Au are tests, not fitted. `dft/acceptor_levels.py`.' % (a, b, ', '.join(f), rms), '',
          '| X | marker level (eV) | calibrated (eV) | measured (eV) | optical - thermal (eV) | X-Si bond, neutral / charged (A) | abs. moment | cutoff (Ry) |', '|---|---|---|---|---|---|---|---|']
     for k in sorted(raw, key=raw.get):
         L.append('| %s | %.3f | %.3f | %s | %.3f | %.3f / %.3f | %.2f | %d |' % (k, raw[k], a + b * raw[k], MEASURED.get(k, '-'), r[k]['E_FC'], r[k]['bond0'], r[k]['bondm'], r[k]['mag'], cut[k]))

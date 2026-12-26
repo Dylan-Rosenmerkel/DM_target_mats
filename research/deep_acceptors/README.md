@@ -199,12 +199,14 @@ Coulomb table is cut off in momentum, so do not use that corner).
    Status 2026-12-26: the five calibration levels come out 0.01-0.07 eV too low against indium (B worst), in the right order. **First blind test: Zn 0.29 eV, measured 0.319 eV.** Heat and light thresholds differ by only 0.01-0.03 eV for all of them. Cd, Cu, Au (tests) and Be, Hg, Mg, Ag follow. Table: `results/dft_levels.md`.
    **Cutoff (2026-12-26): 60 Ry is too low for the total energies of d electrons** (metals: Cd 2.7, Zn 0.9, In 0.02 eV per atom from 90 Ry; 90 Ry is converged). Cd comes out at 0.44 eV, close to the 0.46 eV aim; a review quotes 0.55 eV from Hall effect and photoconductivity (only the search extract was readable). **Checked at 90 Ry: the error cancels.** The energy difference moves by -38 (Ga), -38 (Zn) and -35 meV (Cd), the forces in the 60 Ry geometries stay at 0.01 eV/A. From the gallium marker: Zn 0.301 eV (measured 0.319), **Cd 0.458 eV**; from indium 0.288 and 0.445 eV (indium moves by -37 meV). The 0.55 eV of the review is 0.1 eV higher than the calculation and has to be read in the original.
    **Second blind test: Cu 0.399 eV, measured 0.430 eV.** Zn and Cu both come out 0.031 eV too low (indium marker), so the best estimate for Cd is 0.445 + 0.031 = **~0.48 eV** at the time (two test points). **Third blind test: Au 0.560 eV, measured 0.62 eV (0.060 too low).** The miss grows with depth, so Cd is most likely at **0.48-0.50 eV** (a line through Zn, Cu and Au gives 0.49 eV). The straight-line fit to the five shallow acceptors makes the deep ones worse (Cu 0.384 eV): use the marker value for deep levels, not the `calibrated` column.
+   **Fourth test: Ag 0.546 eV.** DLTS puts the silver acceptor at Ec - 0.54 to 0.55 eV, that is ~Ev + 0.62 to 0.63 eV with a gap of 1.17 eV: 0.08 eV too low. A line through the four tests puts Cd at 0.49 eV (0.48-0.50 unchanged).
    Queue 95 then calculates how much of each acceptor silicon can hold (`dft/solubility.py`): a level at the right depth needs a high concentration too.
    A ~0.46 eV acceptor is no longer required; mid-depth levels would allow warmer, simpler cryogenics.
 3. 2D device model: pixel wells during warm-up, charge sharing, bias sequence through freeze-out.
 4. Proper novelty search (INSPIRE, patents) before any claim.
 
 ## Sources
+- Silver acceptor in Si, Ec - 0.55 eV: https://www.fkf.mpg.de/51404/kk208.pdf ; Ec - 0.54 eV: https://scilit.com/publications/5940c648974da52fb8c337e6bbbf0fc5 (values read from search extracts).
 
 - Du et al.: [arXiv:2212.04504](https://arxiv.org/abs/2212.04504). SENSEI at SNOLAB single-electron rate:
   [PRL 134, 161002](https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.134.161002).
