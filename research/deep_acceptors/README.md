@@ -196,6 +196,7 @@ Coulomb table is cut off in momentum, so do not use that corner).
 1. Absorption and overlap of B, Ga and In from the real valence bands (6-band k.p with a central-cell term), to replace the one-mass
    model and the 19-41 A overlap bracket.
 2. Queue 90 (running after queue 89): PBE 64-atom levels of 13 impurities (`dft/acceptor_levels.py`), calibrated on B, Al, Ga, In, Tl.
+   Status 2026-12-26: the five calibration levels come out 0.01-0.07 eV too low against indium (B worst), in the right order. **First blind test: Zn 0.29 eV, measured 0.319 eV.** Heat and light thresholds differ by only 0.01-0.03 eV for all of them. Cd, Cu, Au (tests) and Be, Hg, Mg, Ag follow. Table: `results/dft_levels.md`.
    A ~0.46 eV acceptor is no longer required; mid-depth levels would allow warmer, simpler cryogenics.
 3. 2D device model: pixel wells during warm-up, charge sharing, bias sequence through freeze-out.
 4. Proper novelty search (INSPIRE, patents) before any claim.
