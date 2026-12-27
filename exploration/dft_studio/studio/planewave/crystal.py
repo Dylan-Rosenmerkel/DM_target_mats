@@ -114,11 +114,12 @@ class Crystal:
             symmetry = symmetry_of(self.cell, self.places, numbers) if symmetry else NONE
         self.rotations, self.shifts, self.moved = symmetry.rotations, symmetry.shifts, symmetry.moved
         self.places = self.places + self.moved
-        inversion = any(
+        # whether there is an inversion centre, which is then at the origin
+        self.inversion = any(
             (-np.eye(3) == R).all() and np.abs(t - np.rint(t)).max() < 1e-6
             for R, t in zip(self.rotations, self.shifts)
         )
-        if inversion:
+        if self.inversion:
             self.places = evened(self.places, self.kinds)
         # plane waves of the density: |G|^2 / 2 < 4 cutoff
         top = np.sqrt(8 * cutoff)
@@ -144,7 +145,7 @@ class Crystal:
             for p in self.species
         }
         # with an inversion centre at the origin V(G) and the whole Hamiltonian are real, but for the spin-orbit coupling
-        self.real_matrix = not spinor and inversion
+        self.real_matrix = not spinor and self.inversion
         self.ewald = self._ewald()
         # a crystal to compare with may lack the element that has a U
         self.U = {e: x for e, x in (U or {}).items() if any(p.element == e for p in self.species)}

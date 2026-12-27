@@ -25,6 +25,9 @@ from .reduced import Reduced, Wedge, rim
 from .scf import FULL, INSULATOR, Momentum, Points, ground_state, guess, localisation, lowest, lowest_empty
 from .stress import VOIGT, missing, stress
 from .team import Team, together
+from .topology import exact, opposite, parities
+from .topology import wind as wind_of
+from .winding import planes_of
 
 BIN = 0.01  # eV: steps of the density of states
 PARTS = 6  # each cell of the mesh is divided this often along every direction for the density of states
@@ -628,23 +631,26 @@ class Calculation:
             }
         )
 
-    def _extremes(self, b, k, E, size, n):
+    def _extremes(self, b, k, E, size, n, flat=None):
         """The top of the n filled and the bottom of the empty bands in the whole zone, and the smallest direct gap: from the best momenta of the mesh
-        in ever smaller steps, with the help of a parabola through the momenta around the best one. ({name: eV or momentum}, {name: (height in Hartree, momentum)})"""
+        in ever smaller steps, with the help of a parabola through the momenta around the best one. flat: the direction across a layer, in which nothing
+        moves. ({name: eV or momentum}, {name: (height in Hartree, momentum)})"""
         look = {
             'vbm': lambda e: -e[:, n - 1],
             'cbm': lambda e: e[:, n],
             'direct': lambda e: e[:, n] - e[:, n - 1],
         }
-        steps = np.stack(np.meshgrid(*[(-1, 0, 1)] * 3, indexing='ij'), -1).reshape(-1, 3)
+        free = np.arange(3) != flat
+        ways = [(-1, 0, 1) if x else (0,) for x in free]
+        steps = np.stack(np.meshgrid(*ways, indexing='ij'), -1).reshape(-1, 3)
         i, j = np.triu_indices(3)
-        fit = np.linalg.pinv(np.hstack([np.ones((27, 1)), steps, steps[:, i] * steps[:, j]]))
+        fit = np.linalg.pinv(np.hstack([np.ones((len(steps), 1)), steps, steps[:, i] * steps[:, j]]))
         out, known = {}, {}
 
         def bottom(y):
-            """Where the parabola through these 27 values has its lowest point, in steps, or the centre if there is none close by."""
+            """Where the parabola through these values has its lowest point, in steps, or the centre if there is none close by."""
             _, *slope, xx, xy, xz, yy, yz, zz = fit @ y
-            bend = np.array([[2 * xx, xy, xz], [xy, 2 * yy, yz], [xz, yz, 2 * zz]])
+            bend = np.array([[2 * xx, xy, xz], [xy, 2 * yy, yz], [xz, yz, 2 * zz]]) + np.diag(1.0 - free)
             if np.linalg.eigvalsh(bend)[0] <= 1e-9:
                 return np.zeros(3)
             return np.clip(-np.linalg.solve(bend, slope), -1, 1)
@@ -662,7 +668,7 @@ class Calculation:
         for name, height in look.items():
             best = (np.inf, None)
             for i in np.argsort(height(E), kind='stable')[:3]:
-                x, h, step = k[i], height(E[i : i + 1])[0], 0.5 / size
+                x, h, step = k[i], height(E[i : i + 1])[0], 0.5 / size * free
                 while step.max() > 2e-5:
                     y = height(bands_at(x + steps * step))
                     j = int(y.argmin())
@@ -769,6 +775,61 @@ class Calculation:
             self._edges(b, k, E, size, masses=False)
             near = [self.results['edges'][x] / HARTREE for x in ('vbm', 'cbm')]
         return b, near
+
+    # ---- order of the bands
+    def topology(self, spacing=0.15, layer=None, wind=False):
+        """The topological class of the filled bands, with spin-orbit coupling.
+
+        spacing: the first step along the lines on which the centres of the Wannier functions are followed, 1/Angstrom. layer: the direction across the
+        vacuum of a single layer. wind: follow them also where the parities already tell the class."""
+        if not self.spin_orbit:
+            raise ValueError('The topological class needs spin-orbit coupling.')
+        if self.odd:
+            raise ValueError(
+                'An odd number of electrons per cell: this is a metal, and the invariants are not defined.'
+            )
+        self.progress(0, 4, 'Self-consistent ground state')
+        c, r = self.ground_state(with_forces=False)
+        parity = c.inversion
+        wind = wind or not parity
+        n = 3 + parity + wind * len(planes_of(layer))
+        self.progress(1, n, 'Exact solutions for the reduced basis')
+        own = np.unique(np.round(Wedge(c)(opposite(layer)), 9), axis=0)
+        b = self._basis(c, r, self.filled + 4, exact(c, r, own, self.filled + 4, self.each))
+        if self.hybrid:
+            self._exchange(b, r)
+        self._describe(b)
+        size = self._size(c, 0.12)  # the edges are then looked for around its best momenta
+        if layer is not None:
+            size[layer] = 1
+        k, _, E, _ = self._on_mesh(b, size, lambda text: self.progress(2, n, text))
+        self._gap_of_mesh(E)
+        gap = self._extremes(b, k, E, size, self.filled, layer)[0]
+        if not self.metal:
+            self.save(edges=gap)
+        found = {
+            'layer': layer,
+            'inversion': parity,
+            'direct_gap': gap['direct_gap'],
+            'k_direct_gap': gap['k_direct'],
+            'gap': gap['cbm'] - gap['vbm'],
+        }
+        if parity:
+            self.progress(3, n, 'Parities of the filled states')
+            found |= parities(b, self.filled, layer, self.each)
+            least = min(found['points'], key=lambda p: p['gap'])
+            if least['gap'] < found['direct_gap']:  # levels that touch by symmetry do so exactly there
+                found |= {'direct_gap': least['gap'], 'k_direct_gap': least['k']}
+            self.save(topology=found)
+        if wind:
+
+            def tell(i, planes):
+                self.save(topology={**found, 'planes': planes})
+                self.progress(3 + parity + i, n, f'Following the Wannier centres, plane {i + 1}')
+
+            found |= wind_of(b, self.filled, layer=layer, spacing=spacing * BOHR, each=self.each, tell=tell)
+            found.setdefault('nu', found['nu_flow'])
+            self.save(topology=found)
 
     # ---- light
     def optics(

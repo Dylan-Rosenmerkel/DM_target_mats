@@ -243,6 +243,18 @@ def _transport(w):
     return w.scf + w.basis(w.spare) + w.small * T.ibz(w.at, w.mesh(0.06)) + (0.02 + 2.5 * w.small) * points
 
 
+def _topology(w):
+    """The mesh that finds the smallest gap, the parities, and about ten lines of momenta on each plane."""
+    small = 0.001 + 1e-9 * (11.5 * (w.filled + 4)) ** 3
+    each = small + 2e-8 * w.npw * w.filled**2  # with the states as plane waves, for the overlaps
+    t = w.scf + w.basis(4) + small * (T.ibz(w.at, w.mesh(0.12)) + 250) + 8 * 7 * small
+    if S.inversion_centre(w.at) is None or w.o.get('route') == 'both':
+        long = np.linalg.norm(w.at.cell.reciprocal(), axis=1) * 2 * np.pi
+        line = max(8, long.min() / float(w.o.get('spacing') or 0.15))
+        t += (4 if S.vacuum_axis(w.at) is None else 1) * 10 * line * each
+    return t
+
+
 def _levels(w):
     """Ground state, bands and density of states."""
     basis, small = w.basis(w.spare), w.small
@@ -265,6 +277,7 @@ WORK = {
     'defect': _defect,
     'optics': _optics,
     'transport': _transport,
+    'topology': _topology,
     'eos': lambda w: w.scf * 0.8 * int(w.o.get('npoints') or 7),
     'converge': lambda w: w.scf * 11,
 }
@@ -326,7 +339,7 @@ def _beside(at, p, sizes, cores, structure, grid):
 def memory(job, at, sizes, by, cores):
     """GB. sizes: (plane waves, electrons, momenta) of the largest cell of the run, in which the crystal is repeated `by` times."""
     p, goal, n = job['params'], job['goal'], math.prod(by)
-    cycles = 1 if goal in ('scf', 'bands', 'dos', 'optics', 'transport') else 8
+    cycles = 1 if goal in ('scf', 'bands', 'dos', 'optics', 'transport', 'topology') else 8
     if goal == 'phonons':
         cycles = min(cycles, supercells.count(at, by))
     if goal != 'barrier':

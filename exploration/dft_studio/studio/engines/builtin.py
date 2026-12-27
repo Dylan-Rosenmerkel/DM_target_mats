@@ -34,6 +34,7 @@ GOALS = (
     'phonons',
     'optics',
     'transport',
+    'topology',
     *builtin_moves.GOALS,
 )
 STEP = {
@@ -223,6 +224,11 @@ def _task(g, p, o, K, meta, s):
         flat = S.vacuum_axis(S.from_dict(s))
         across = '' if flat is None else f', flat={flat}'
         return f'run.transport(window={window:g}, spacing={spacing:g}{across})  # eV, 1/bohr'
+    if g == 'topology':
+        flat = S.vacuum_axis(S.from_dict(s))
+        more = '' if flat is None else f', layer={flat}'
+        more += ', wind=True' if o.get('route') == 'both' else ''
+        return f'run.topology(spacing={float(o.get("spacing") or 0.15):g}{more})  # 1/Angstrom'
     path = ',\n    '.join('(' + ', '.join(f'{v:.9g}' for v in k) + ')' for k in K)
     soc = bool(p.get('soc'))
     filled = math.ceil(meta['nel'] / (1 if soc else 2))  # with spin-orbit coupling a state holds one electron
@@ -286,12 +292,14 @@ class _Finished:
         out = {name: self.q[k] for k, name in names.items() if self.q.get(k) is not None}
         if self.q.get('kpts'):
             out['nk_ibz'] = len(self.q['kpts'])
-        out.update({k: self.q[k] for k in ('mass_stencil', 'optics', 'transport') if self.q.get(k)})
+        out.update(
+            {k: self.q[k] for k in ('mass_stencil', 'optics', 'transport', 'topology') if self.q.get(k)}
+        )
         return out
 
     def gap(self):
         out, e, x = {}, self.edges, self.q.get('edges_without')
-        if self.metal and self.goal in ('scf', 'bands', 'dos', 'optics', 'transport'):
+        if self.metal and self.goal in ('scf', 'bands', 'dos', 'optics', 'transport', 'topology'):
             out['gap'] = {'metal': True, 'gap': 0.0, 'fermi': self.fermi}
         elif e:
             gap = e['cbm'] - e['vbm']

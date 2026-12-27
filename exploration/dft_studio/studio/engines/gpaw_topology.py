@@ -3,7 +3,7 @@
 Two independent routes. With a centre of inversion: the parity of the filled states at the momenta that are their own opposite
 (Fu and Kane, Phys. Rev. B 76, 045302 (2007)), which also gives the Z4 index (Khalaf et al., Phys. Rev. X 8, 031070 (2018)).
 For any crystal: how the centres of the Wannier functions move across half the Brillouin zone (Soluyanov and Vanderbilt,
-Phys. Rev. B 83, 235401 (2011)).
+Phys. Rev. B 83, 235401 (2011)). How they are followed and counted stands in planewave/winding.py: the built-in engine counts in the same way.
 
 topology() returns the part of calc.py that follows the shared header (see gpaw.py)."""
 
@@ -123,23 +123,23 @@ alone = GPAW('ground.gpw', txt=None, communicator=serial_comm)
 
 def centres(lines, loop):
     """Wannier centres (fractions of the cell) for lines of k-points along the direction `loop`: lines[line, point, 3].
-    Also the smallest gap on the way, and the smallest overlap between neighbouring points (1: the states hardly change).
+    Also for each line the smallest gap, and the smallest overlap between neighbouring points (1: the states hardly change).
     Every core works on lines of its own."""
     n = lines.shape[1]
     mine = list(range(world.rank, len(lines), world.size))
-    found, least, overlap = np.zeros((len(lines), nocc)), np.inf, 1.0
+    found, least, overlap = np.zeros((len(lines), nocc)), np.zeros(len(lines)), np.zeros(len(lines))
     if mine:
         b = alone.fixed_density(kpts=lines[mine].reshape(-1, 3), symmetry='off', nbands=NFLOW + 8, convergence={'bands': NFLOW, 'eigenstates': 1e-5}, txt=None)
         H = spin_orbit(b, NFLOW)
     step = np.eye(3)[loop]
     glue = dO * np.exp(-2j * np.pi * (spos[own_atom] @ step) / n)
     for i, line in enumerate(mine):
-        W, before = np.eye(nocc), None
+        links, before, least[line] = [], None, np.inf
         for j in range(n):
             q = i * n + j
             u = np.array([b.get_pseudo_wave_function(band=m, kpt=q, periodic=True) for m in range(NFLOW)])
             energy, c = np.linalg.eigh(H[q] + np.diag(np.repeat(b.get_eigenvalues(kpt=q)[:NFLOW], 2)))
-            least = min(least, energy[nocc] - energy[nocc - 1])
+            least[line] = min(least[line], energy[nocc] - energy[nocc - 1])
             volume, P, c = atoms.get_volume() / u[0].size, b.wfs.collect_projections(q, 0)[:NFLOW], c[:, :nocc]
             now = [u.reshape(NFLOW, -1), P, c]
             if j == 0:                                        # the line closes on its first point, moved by a reciprocal vector
@@ -147,57 +147,23 @@ def centres(lines, loop):
                 end = [(u * np.exp(-2j * np.pi * (r @ step))).reshape(NFLOW, -1), P, c]
             for left, right in ([(before, now)] if j else []) + ([(now, end)] if j == n - 1 else []):
                 M = left[0].conj() @ right[0].T * volume + left[1].conj() @ glue @ right[1].T
-                a, s, d = np.linalg.svd(left[2].conj().T @ np.kron(M, np.eye(2)) @ right[2])
-                W, overlap = W @ a @ d, min(overlap, s.min())
+                links.append(left[2].conj().T @ np.kron(M, np.eye(2)) @ right[2])
             before = now
-        found[line] = np.sort(np.angle(np.linalg.eigvals(W)) / (2 * np.pi) % 1)
-    world.sum(found)
-    return found, float(world.min_scalar(least)), float(world.min_scalar(overlap))
-
-
-def widest(x):
-    """Middle and width of the widest space between the centres on the circle 0 ... 1."""
-    d = np.diff(np.r_[x, x[0] + 1])
-    return float((x[d.argmax()] + d.max() / 2) % 1), float(d.max())
-
-
-def plane(axis, value, label):
-    """Follow the centres on the plane k[axis] = value. The index is odd if the widest space jumps over an odd number of centres."""
-    rest = [i for i in range(3) if i != axis]
-    loop = min(rest, key=lambda i: atoms.cell.reciprocal().lengths()[i])        # lines along the shorter reciprocal vector
-    move = sum(rest) - loop
-    n = max(8, int(np.ceil(2 * np.pi * atoms.cell.reciprocal().lengths()[loop] / SPACING)))
-    X, gap, overlap, todo = {}, np.inf, 1.0, np.linspace(0, 0.5, 9)
-    for turn in range(5):
-        lines = np.zeros((len(todo), n, 3))
-        lines[:, :, axis], lines[:, :, move], lines[:, :, loop] = value, todo[:, None], np.arange(n) / n
-        new, g, s = centres(lines, loop)
-        X.update(zip(todo.tolist(), new))
-        gap, overlap = min(gap, g), min(overlap, s)
-        at = sorted(X)
-        room = [np.abs((X[b] - widest(X[a])[0] + 0.5) % 1 - 0.5).min() / widest(X[a])[1] for a, b in zip(at, at[1:])]
-        todo = np.array([(a + b) / 2 for a, b, r in zip(at, at[1:], room) if r < 0.2])      # a centre came close to the middle: look closer
-        if not len(todo):
-            break
-    jumps = 0
-    for a, b in zip(at, at[1:]):
-        low, high = sorted((widest(X[a])[0], widest(X[b])[0]))
-        jumps += int(((X[b] > low) & (X[b] < high)).sum())
-    return {'axis': axis, 'value': value, 'along': loop, 'across': move, 'k': at, 'centres': [X[a].tolist() for a in at], 'odd': jumps % 2, 'gap': gap, 'overlap': overlap,
-            'room': float(min(room)), 'lines': n}
+        found[line], overlap[line] = places(links)
+    for x in (found, least, overlap):
+        world.sum(x)
+    return found, least, overlap
 
 
 out.setdefault('inversion', False)
 out['planes'] = []
-todo = [(LAYER, 0.0)] if LAYER is not None else [(2, 0.0), (0, 0.5), (1, 0.5), (2, 0.5)]
+todo = planes_of(LAYER)
 for i, (axis, value) in enumerate(todo):
     progress(STEPS - len(todo) + i, STEPS, f'Following the Wannier centres, plane {i + 1} of {len(todo)}')
-    out['planes'].append(plane(axis, value, i))
+    out['planes'].append(follow(centres, 2 * np.pi * atoms.cell.reciprocal()[:], axis, value, SPACING))
     save(topology=out)
-odd = [x['odd'] for x in out['planes']]
-flow = odd if LAYER is not None else [(odd[0] + odd[3]) % 2, *odd[1:]]
-out['nu_flow'] = flow
-out.setdefault('nu', flow)
+out['nu_flow'] = index(out['planes'], LAYER is not None)
+out.setdefault('nu', out['nu_flow'])
 save(topology=out)
 '''
 
@@ -215,7 +181,7 @@ def topology(p, s, o, f, c):
     if flow:
         settings += (
             f'NFLOW = int(np.ceil(nel / 2)) + {max(16, c.nsoc // 2)}                  # the same for the lines of k-points\n'
-            f'SPACING = {float(o.get("spacing") or 0.15):g}                             # largest step along a line, 1/Angstrom\n'
+            f'SPACING = {float(o.get("spacing") or 0.15):g}                             # first step along a line, 1/Angstrom\n'
         )
     text = c.ground(str(steps), forces=False) + settings + SPIN_ORBIT + SETUP
     return text + (PARITY if parity else '') + (FLOW if flow else '')

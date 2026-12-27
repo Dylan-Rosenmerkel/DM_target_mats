@@ -160,6 +160,9 @@ What was checked, and against what:
   0.945, Seebeck coefficient with 10^18 electrons per cm³ at 300 K -507 / -506 µV/K; mass of the electron in GaAs with spin-orbit coupling 0.0277 / 0.0277;
   plasma energy of aluminium 12.48 / 12.48 eV, of copper 8.89 / 8.99 eV. The counting agrees with a plain sum over 96 × 96 × 96 momenta of copper within
   0.15 % at 0.1 eV. Silicon took 12 s, with GPAW 99 s, on two cores each beside other work.
+- Topological class: the built-in engine (`planewave/topology.py`) and GPAW give grey tin, Bi₂Se₃ and a stanene layer the same class, each by the
+  parities and by the Wannier centres. The rule that follows the centres (`planewave/winding.py`, used by both) is right for 576 model layers with known
+  classes.
 - Large cells and molecules (`planewave/team.py`, `planewave/projectors.py`): a cell with one or two momenta divides the work on each of them among the
   processors, and projectors that find no room in memory are made when they are needed. Ground state and forces at zero momentum against pw.x with
   the same files and cutoffs, in seconds: 64 atoms of silicon 37 / 41 on one core and 16 / 13 on four, 54 atoms of MgO 71 / 71 and 30 / 26, benzene

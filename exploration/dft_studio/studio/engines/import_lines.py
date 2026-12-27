@@ -74,8 +74,19 @@ PARTS = {  # module: names that come from it. 'A as b' is known as b
     'states': 'density',
     'thin': 'steady',
     'tunnel': 'Microscope, average, kernel, spreads',
+    'winding': 'follow, index, places, planes_of',
 }
-COPIED = ('downhill', 'flow', 'learned_forces', 'learned_search', 'planewave', 'states', 'thin', 'tunnel')
+COPIED = (
+    'downhill',
+    'flow',
+    'learned_forces',
+    'learned_search',
+    'planewave',
+    'states',
+    'thin',
+    'tunnel',
+    'winding',
+)
 MOVED = {  # places of GPAW 25
     'gpaw.sphere.gaunt': 'gpaw.gaunt',
     'gpaw.sphere.spherical_harmonics': 'gpaw.spherical_harmonics',

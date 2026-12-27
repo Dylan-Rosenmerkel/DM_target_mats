@@ -135,7 +135,10 @@ def own_grids(at, k, dk, flat, metal, goal):
         n = [min(a, b) for a, b in zip(k, kgrid(at, spacing, flat))]
         return {'kpts': n, 'text': text} if n != k else None
 
-    plain = 'For the ground state, which needs no more. The spectrum is then summed on a much finer mesh of its own.'
+    if goal == 'topology':
+        plain = 'For the ground state only. The parities and the Wannier centres are computed at momenta of their own.'
+    else:
+        plain = 'For the ground state, which needs no more. The spectrum is then summed on a much finer mesh of its own.'
     exact = 'Coarser than usual: with exact exchange the time grows with the square of the number of k-points, and the gap of silicon is already right to about 0.01 eV with HSE06 and 0.04 eV with PBE0.'
     return {'plain': grid(dk, plain), 'exact': None if metal else grid(WIDE * dk, exact)}
 

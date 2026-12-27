@@ -21,9 +21,9 @@ from scipy.special import dawsn
 
 from . import anywhere, levels, scf
 from .crystal import good_size
+from .images import Images
 from .lapack import divide_right
 from .products import Grid, overlap
-from .pseudo import spin_turn
 from .rounds import Rounds
 from .team import ALONE
 
@@ -210,6 +210,7 @@ class Exchange:
         )
         self.q, self.states = [], []
         self.parts = 2 if c.spinor else 1
+        self.images = Images(c)
         self.mesh = Grid(self.grid, self.box, self.parts, half=c.real_matrix)
 
     def take(self, points, states, occupations):
@@ -220,60 +221,17 @@ class Exchange:
             f = np.sqrt(occupations[i] / self.crystal.holds)
             use = f > 1e-6
             home = np.rint(q)
-            m, x = self._turned(points[i].m, states[i][:, use] * f[use], turn, s)
+            m, x = self.images.turned(points[i].m, states[i][:, use] * f[use], turn, s)
             self.q.append(q - home)
             self.states.append(((m + home).astype(int), x.astype(np.complex64)))
 
-    def _turned(self, m, x, turn, s):
-        """States x [spin and wave, state] with the plane waves m after a symmetry of the crystal, for s = -1 also after a reversal of time."""
-        c, count = self.crystal, x.shape[1]
-        x = scf.halves(x, len(m)) * self._phase(m, turn)
-        if s < 0:
-            x = x.conj()
-        return s * m @ c.rotations[turn], scf.joined(self._spun(x, turn, s), count)
-
-    def _back(self, m, x, turn, s):
-        """The reverse of _turned() for states whose rows are still in the order of the first plane waves, m."""
-        x = self._spun(scf.halves(x, len(m)), turn, s, back=True)
-        if s < 0:
-            x = x.conj()
-        return scf.joined(x * self._phase(m, turn).conj(), x.shape[1] // self.parts)
-
-    def _phase(self, m, turn):
-        """What the translation that belongs to a rotation does to the plane waves m.
-
-        In a crystal with an inversion centre at the origin the states are real, and the translation t is half a lattice vector or none, so the phase is 1 or
-        -1. In a cell of several primitive ones t can also be half of a translation T = 2t of the primitive lattice. The phase is then a root of what T does
-        to the wave. The root itself, taken for all waves in the same way, says nothing: T changes neither the exchange nor the space of the filled
-        states. What counts is its sign."""
-        turns = (m @ self.crystal.shifts[turn])[:, None]
-        if not self.crystal.real_matrix:
-            return np.exp(2j * np.pi * turns)
-        turns = turns - np.rint(turns)
-        return np.where((turns > 1e-6 - 0.25) & (turns < 1e-6 + 0.25), 1.0, -1.0)
-
-    def _spun(self, x, turn, s, back=False):
-        """The part of a symmetry that acts on the spin, for halves of states."""
-        c = self.crystal
-        if not c.spinor:
-            return x
-        U = spin_turn(c.cell.T @ c.rotations[turn] @ np.linalg.inv(c.cell.T)).conj().T
-        if s < 0:  # time reversal turns the spin around as well: (up, down) -> (-down*, up*)
-            U = np.array([[0, -1], [1, 0]]) @ U.conj()
-        U = U.conj().T if back else U
-        return np.einsum('ab,mbn->man', U, x.reshape(len(x), 2, -1, order='F')).reshape(len(x), -1, order='F')
-
     def inside(self, wedge, points, states):
         """The states at the images of the momenta in a reduced.Wedge: [(plane waves, states)]."""
-        c, out = self.crystal, []
+        out = []
         for p, x in zip(points, states):
-            goal = wedge(p.k)[0]
-            for turn, s in itertools.product(range(len(c.rotations)), (1, -1)):
-                home = goal - s * p.k @ c.rotations[turn]
-                if np.abs(home - np.rint(home)).max() < 1e-6:
-                    break
-            m, y = self._turned(p.m, x, turn, s)
-            out.append(((m - np.rint(home)).astype(int), y))
+            turn, s, whole = self.images.between(p.k, wedge(p.k)[0])
+            m, y = self.images.turned(p.m, x, turn, s)
+            out.append((m - whole, y))
         return out
 
     def kernel(self, k):
@@ -368,7 +326,7 @@ class Exchange:
         out, found = np.zeros_like(mine), []
         for _, j, here, there in pairs:
             q, b, turn, s = self.whole[j]
-            m, x = self._turned(points[b].m, states[b], turn, s)
+            m, x = self.images.turned(points[b].m, states[b], turn, s)
             m = m + np.rint(q).astype(int)
             v, back = self.kernel(points[a].k - q + np.rint(q)), []
             for w, f in zip(mesh.boxed(m, x), weights[b]):
@@ -382,12 +340,12 @@ class Exchange:
                     back.append(-there * total)
             if there:
                 y = mesh.unboxed(np.array(back), m)
-                found.append((b, self._back(points[b].m, y, turn, s)))
+                found.append((b, self.images.back(points[b].m, y, turn, s)))
         return [(a, mesh.unboxed(out, points[a].m)), *found]
 
     def _at_home(self, point, x, turn, s):
         """States after a symmetry that leaves their momentum where it is, on the plane waves of the Momentum."""
-        m, y = self._turned(point.m, x, turn, s)
+        m, y = self.images.turned(point.m, x, turn, s)
         m = m + np.rint(s * point.k @ self.crystal.rotations[turn] - point.k).astype(int)
         order = np.lexsort(m.T[::-1])  # as in Momentum
         return scf.joined(scf.halves(y, len(m))[order], x.shape[1])

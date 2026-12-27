@@ -7,15 +7,24 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 **2026-12-05 11:22 UTC: q0016 (low symmetry) was OOM-killed 2x at RSS 13.9 GB: GPAW's inverse holds chi0 three times (stored chi0, get_chi0_wGG copy, separate vchi_wGG output). New gpaw_elf._diag_epsinv does the same algebra in place, one frequency at a time, keeping only the diagonals (~one chi0 + GS). Verified against GPAW's get_inverse_dielectric_function on Si: RPA and ALDA, q = Gamma and two finite q, max difference 1e-14. Chain relaunched fresh (retry counter reset) 11:22 UTC; 16 q-passes kept.**
 
 - 2026-12-23 09:2x UTC: SrSn2As2 GW VERDICT REVISED (`exploration/physics/README.md` section 5, `gw_zero_momentum.py`; own analysis, UNREVIEWED). The drift of the G0W0 shift d with the grid (GPAW FF -0.120/-0.172/-0.209, Yambo -0.073/-0.100/-0.123) comes from the bands 23/24 swapping character 0.045 1/A from Gamma, inside the cell of the Q = 0 point on every grid. The missing part of the integral was computed from DFT overlaps at 987 momenta. Test without free input: bare exchange, which moved by 1.3 eV (GPAW, 3^3 to 8^3) and 0.9 eV (Yambo, 4^3 to 8^3), stays within 0.07 and 0.02 eV after the correction. Corrected d: GPAW FF -0.096/-0.091/-0.102, with the cutoff step -0.145 +- 0.03 eV; Yambo -0.138/-0.154/-0.168, about -0.20 with more bands and full frequency. Critical value -0.165. So the 1/K fits to -0.29...-0.32 eV (entries of 2026-11-30 and 2026-12-01 below, logbook, full_report_z2, dft_summary) should no longer be used, and "leans normal" becomes UNDECIDED: one-shot GW sits on the transition, and the PBE starting point alone shifts d by 0.03 eV between the two orders. Next step that could decide: self-consistent GW started from each order, or ARPES; NOT denser one-shot grids. The older texts were left as they are. DFT Studio now warns in GW runs with a DFT gap below 0.3 eV. Work files of the study: $DMT_WORK/gw_zero_momentum (not in git; `gw_zero_momentum_runs.py` makes them again, about 1.5 core hours for the overlaps, 2 h on 4 cores for GW at 6^3/50 eV).
+- 2026-12-27 11:55 UTC: DFT STUDIO, BUILT-IN ENGINE: TOPOLOGICAL CLASS, AND EXACT EXCHANGE REPAIRED (own analysis, UNREVIEWED; two logbook entries of
+  the same day). (1) The goal `topology` now also runs with the built-in engine, with all its functionals: `planewave/topology.py` (parities, states at any
+  momentum), `winding.py` (follows the Wannier centres; shared with `engines/gpaw_topology.py`), `images.py` (states turned by symmetries). Grey tin, Bi2Se3
+  and stanene: same class as GPAW by both routes. FAULT FOUND AND FIXED: the class from the Wannier centres could be wrong without a warning when the bands
+  are inverted in a small part of the zone; topology runs of crystals WITHOUT a centre of inversion made before 27 December should be repeated if the gap is
+  small. (2) Hybrids with the built-in engine were wrong by about 2 eV per atom in cells of several primitive ones (`6fec237a`), and could fill parts of a
+  level in crystals with a small gap; the loop over the exchange now mixes earlier rounds (`rounds.py`), so exact exchange settles for interfaces too.
+  THE APP INSTALLERS SENT TO THE USER STILL HAVE THE HYBRID FAULT: rebuild. (3) U with spin-orbit coupling stopped with an error in every goal; fixed.
+  NEXT with this engine: Berry curvature and spin Hall conductivity (prototype with small models of the bands around each momentum agrees with direct sums),
+  magnets, then stm/adsorb/facets.
 - 2026-12-27 09:15 UTC: DFT STUDIO, BUILT-IN ENGINE: CONDUCTIVITY AND SEEBECK (own analysis, UNREVIEWED; logbook entry of the same day with the
   comparison table). The goal `transport` now also runs with the built-in engine, with spin-orbit coupling, meta-GGAs, U and hybrids.
   `studio/planewave/flow.py` holds the mesh and the counting, shared by both programs; `studio/planewave/nearby.py` finds the bands around a momentum from the
   reduced basis; `Calculation.transport`. `engines/gpaw_transport.py` was rewritten to use flow.py and gives the same results as before. Agreement with
   GPAW: masses, gaps and Seebeck coefficients of Si and GaAs (+SOC) and the plasma energy of Al within about 1 %, of Cu 1.1 %. Also: hybrids for defects no longer
   use 10^3 momenta for the reference crystals (`grids.element_grid`), and bands with PBE0, B3LYP or Hartree-Fock lost ripples of up to 13 meV
-  (`exchange.pole`; older runs of these functionals with the built-in engine have them, HSE06 never had). Exact exchange alone does not settle for
-  interfaces (refused in `support.py`): the outer loop of the exchange needs an acceleration. The motion of 54 Si atoms agrees
-  with GPAW (logbook). NEXT with this engine: Berry curvature and topology from the reduced basis, magnets, then stm/adsorb/facets.
+  (`exchange.pole`; older runs of these functionals with the built-in engine have them, HSE06 never had). The motion of 54 Si atoms agrees
+  with GPAW (logbook).
 - 2026-12-27 08:00 UTC: DFT STUDIO, BUILT-IN ENGINE: SURFACES, INTERFACES, DEFECTS, MOLECULES (own analysis, UNREVIEWED; logbook entry of the same day
   with the comparison table). The goals slab, interface and defect now also run with the built-in engine, with spin-orbit coupling and hybrids. New:
   `studio/planewave/layer.py` (dipole layer for slabs with two different faces), `builtin_moves.CELLS`, `atoms.Engine` answers for levels and potential

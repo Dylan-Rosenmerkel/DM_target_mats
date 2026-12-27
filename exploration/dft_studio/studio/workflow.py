@@ -32,6 +32,8 @@ def prepare(q):
     g = q['goal']
     extra = dict(q.get('extra') or {})
     title = None
+    if g == 'topology':
+        p['soc'] = True  # it decides the class
     if g.startswith('own_'):  # the run keeps the file it was started with
         extra['source'] = own_calculations.current(g) or extra.get('source') or ''
         about = own_calculations.read(extra['source'])

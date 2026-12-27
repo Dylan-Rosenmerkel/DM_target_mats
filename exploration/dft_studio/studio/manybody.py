@@ -78,7 +78,9 @@ def _group(structure, points):
 
 def margin(t):
     """How far the crystal is from another class: the smallest energy by which a filled and an empty level of opposite parity would have to
-    move towards each other, at a momentum (with its symmetry copies) where the exchange changes an invariant. {'eV', 'k', 'to'} or None."""
+    move towards each other, at a momentum (with its symmetry copies) where the exchange changes an invariant. {'eV', 'k', 'to'} or None.
+
+    In diamond a level can be even at one copy and odd at another, because the symmetry between them moves the centre of inversion."""
     P, layer = t['points'], t['layer'] is not None
     best = None
     for kind in {p['kind'] for p in P}:
@@ -92,7 +94,8 @@ def margin(t):
                 int(np.prod([s for s, p in zip(sign, P) if abs(p['k'][i] - 0.5) < 1e-6]) < 0)
                 for i in range(3)
             ]
-        z4 = None if layer else (t['z4'] + len(same)) % 4
+        parity = [[x for _, x in p['levels']] for p in same]
+        z4 = None if layer else (t['z4'] + sum(1 if x == parity[0] else -1 for x in parity)) % 4
         if nu == t['nu'] and (layer or z4 == t['z4']):
             continue
         if best is None or same[0]['flip'] < best['eV']:
@@ -270,11 +273,18 @@ def _topology_trust(t, x, p, add):
                 else ' That is too close to be sure of the count. Use a smaller step along the lines.'
             ),
         )
-        if near < 0.1:
+        far = max(a.get('move', 0) for a in t['planes'])
+        if far > 0.5:
+            add(
+                'warn',
+                'The Wannier centres jump',
+                f'From one line of momenta to the next a centre moves by {100 * far:.0f} % of the widest space, so it is not certain which one it became. Use a smaller step along the lines.',
+            )
+        if near < 0.5 and not x['touching']:
             add(
                 'warn',
                 'States change fast along the lines',
-                f'Neighbouring points overlap by only {near:.2f}. Use a smaller step along the lines.',
+                f'Neighbouring points overlap by only {near:.2f}. A small region where the bands are inverted can be missed. Use a smaller step along the lines.',
             )
         least = min(a['gap'] for a in t['planes'])
         if least < 5e-3 and not x['touching']:

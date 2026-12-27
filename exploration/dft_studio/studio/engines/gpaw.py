@@ -81,6 +81,7 @@ MODULES = {  # name in the folder of a job: file of Studio
     'states': '../states.py',
     'thin': 'thin.py',
     'tunnel': 'tunnel.py',
+    'winding': '../planewave/winding.py',
 }
 
 

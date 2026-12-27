@@ -312,6 +312,8 @@ def _quasiparticles(r):
 
 
 def _parities(r):
+    if r.engine == 'builtin':
+        return  # finds these momenta itself
     if r.molecule or r.options.get('route') == 'flow' or S.inversion_centre(r.at) is None:
         return
     across = S.vacuum_axis(r.at)

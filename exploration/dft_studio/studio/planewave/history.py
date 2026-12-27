@@ -134,7 +134,8 @@ class History:
         def fitted(x):
             parts = [c.symmetrise(taken_over(c, last, x[i * size : (i + 1) * size])) for i in range(rows)]
             if c.shells:
-                parts.append(c.shells.symmetrised(c.shells.split(x[rows * size :].real)))
+                held = c.shells.carried(x[rows * size :].real, last)
+                parts.append(c.shells.symmetrised(c.shells.split(held)))
             return np.concatenate(parts)
 
         return [(fitted(a), fitted(b)) for a, b in self.pairs]

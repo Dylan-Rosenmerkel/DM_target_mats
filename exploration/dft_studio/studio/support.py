@@ -89,8 +89,6 @@ def refusal(functional, engine, goal, p=None):
 
         if f['id'] == 'M06-L' and goal in M.SLABS:
             return 'Around empty space M06-L lets electrons gain energy without limit, so the cycle of a surface does not settle. Use r²SCAN.'
-        if f['id'] == 'EXX' and goal == 'interface':
-            return 'With exact exchange alone the electrons of the test interface had not settled after 60 rounds. HSE06 and PBE0 work.'
         return builtin.refusal(p or {})
     if engine == 'qe' and goal in FIXED_POTENTIAL and (hybrid or f['id'] == 'TB09'):
         return f'Quantum ESPRESSO cannot compute further states for {name} once the ground state is found. GPAW can.'

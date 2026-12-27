@@ -128,10 +128,17 @@ def test_spin_orbit_coupling_lifts_the_top_of_gallium_arsenide(work, gaas, funct
         assert r['gap']['gap'] - r['gap']['cbm'] + r['gap']['vbm'] == pytest.approx(r['discontinuity_eV'])
 
 
-def test_grey_tin_is_topological(work):
-    """The one crystal with the diamond structure whose bands are inverted; silicon and germanium are ordinary."""
-    r = calculate(bulk('Sn', 'diamond', a=6.489), 'topology', 'gpaw', kpts=[4, 4, 4])
-    assert r['topology']['nu'] == [1, 0, 0, 0]
+@pytest.mark.parametrize(('engine', 'kpts'), [('gpaw', 4), ('builtin', 5)])
+def test_grey_tin_is_topological(work, engine, kpts):
+    """The one crystal with the diamond structure whose bands are inverted; silicon and germanium are ordinary. The signs of the parities and the way of the
+    Wannier centres must agree, also on a grid of the built-in engine that does not hold the momenta where the parities are read."""
+    options = {'route': 'both', 'spacing': 0.3}
+    r = calculate(
+        bulk('Sn', 'diamond', a=6.489), 'topology', engine, soc=True, kpts=[kpts] * 3, options=options
+    )
+    t = r['topology']
+    assert t['nu'] == t['nu_flow'] == [1, 0, 0, 0] and t['z4'] % 2 == 1
+    assert [p['odd'] for p in t['planes']] == [1, 0, 0, 0] and r['gap']['metal']
 
 
 @pytest.mark.parametrize('goal', ['optics', 'tddft'])

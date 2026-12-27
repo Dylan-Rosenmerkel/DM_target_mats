@@ -323,7 +323,7 @@ class Reduced:
         if self.W is not None:
             H = H + (x @ x) * self.kinetic[4]
         if self.fock is not None:
-            H = H + self._exchanged(x)
+            H = H + self.exchanged(x)
         H.flat[:: len(H) + 1] += x @ x / 2
         return H
 
@@ -373,7 +373,7 @@ class Reduced:
         M, self.long = fock.between(self.basis, self.m, k, self.radius, degree, weights, **more)
         self.fock = Hermitian(M)
 
-    def _exchanged(self, x):
+    def exchanged(self, x):
         """The exact exchange in the basis at the momentum x (Cartesian)."""
         V = self.fock(powers(x[None] / self.radius, self.fock_degree)[0][0])
         return V if self.long is None else V + self.long.matrix(x)
@@ -381,7 +381,7 @@ class Reduced:
     def exchange_of(self, k, m, x):
         """<x|V|x> of the exact exchange for states x [spin and wave, state] with the plane waves m at the momentum k (fractions, in the wedge)."""
         y = self.basis.conj().T @ self._on_waves(m, x)
-        return _inner(y, self._exchanged(k @ self.crystal.reciprocal) @ y)
+        return _inner(y, self.exchanged(k @ self.crystal.reciprocal) @ y)
 
     # ---- using
     def finish(self):
@@ -489,7 +489,7 @@ class Reduced:
             out += 2 * q[:, None, None] * (self.kinetic[4] @ y)
         return out
 
-    def _energies(self, e, y, k):
+    def energies(self, e, y, k):
         """Energies without the plane waves that a calculation at the momentum k (Cartesian) would not have."""
         kinetic = ((self.G_outer + k) ** 2).sum(axis=1) / 2
         return rim(self.basis_outer, kinetic, self.crystal.cutoff, e, y, self.stiff)
@@ -506,7 +506,7 @@ class Reduced:
         v = np.empty((len(k), n, 3)) if slopes else None
         for i, (H, push) in enumerate(self.at(k, slopes)):
             e, y = lowest_eigenpairs(H, min(n + 2, len(H)))
-            E[i] = (e if common else self._energies(e, y, k[i]))[:n]
+            E[i] = (e if common else self.energies(e, y, k[i]))[:n]
             if slopes:
                 y = y[:, :n]
                 v[i] = np.array([_inner(y, f) for f in push(y)]).T
@@ -518,4 +518,4 @@ class Reduced:
         k = np.atleast_2d(k) @ self.crystal.reciprocal
         for q, (H, push) in zip(k, self.at(k, True)):
             e, y = lowest_eigenpairs(H, min(n or self.bands, len(H)))
-            yield self._energies(e, y, q), e, y, push(y)
+            yield self.energies(e, y, q), e, y, push(y)

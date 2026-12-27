@@ -641,9 +641,9 @@ export const GOAL_OPTIONS = {
     ],
     [
       'spacing',
-      'Wannier centres: step along each line (1/Å)',
+      'Wannier centres: first step along each line (1/Å)',
       0.15,
-      'Smaller steps are safer when the gap is small.',
+      'Studio makes the steps smaller by itself where the states change fast. Start with a smaller one when a check of the result asks for it.',
     ],
   ],
   magnetic: [

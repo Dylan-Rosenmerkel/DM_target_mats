@@ -339,7 +339,7 @@ ABOUT_GRID = {
     'magnetic': 'Every arrangement has its own cell; Studio gives each the same distance between k-points.',
     'stability': 'For the material. Every other crystal gets the same distance between k-points, metals a smaller one.',
     'facets': 'For the material. Every slab and its bulk cell get the same distance between k-points in the plane of the face.',
-    'topology': 'Even numbers, so that the grid holds the eight momenta with k = -k, where the parities are read.',
+    'topology': 'Even numbers, so that the grid holds the eight momenta with k = -k, where GPAW reads the parities. The built-in engine takes any grid.',
 }
 
 

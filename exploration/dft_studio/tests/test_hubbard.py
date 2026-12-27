@@ -8,6 +8,7 @@ import numpy as np
 import pseudo_files
 import pytest
 
+from studio.planewave.calculation import Calculation
 from studio.planewave.crystal import HARTREE, Crystal
 from studio.planewave.forces import forces
 from studio.planewave.pseudo import Pseudo
@@ -172,6 +173,28 @@ def test_bands_at_any_momentum(files, coupled):
         p = Momentum(c, q)
         p.set(r['V'], r['W'], shells=r['U'])
         assert np.abs(lowest(p, n, None, 1e-7)[0] - e).max() < 2 * MEV  # at this low cutoff
+
+
+def test_a_run_with_spin_orbit_coupling(tmp_path, monkeypatch):
+    """The cycle without the coupling, from which the one with it starts, knows the occupations of one spin only."""
+    monkeypatch.chdir(tmp_path)
+    file, bohr = pseudo_files.write(tmp_path / 'Si.upf', coupling=-0.05, orbitals=True), 0.529177210903
+    atoms = [('Si', 0, 0, 0), ('Si', 0.25, 0.25, 0.25)]
+    run = Calculation(
+        DIAMOND * bohr,
+        atoms,
+        {'Si': file},
+        'PBE',
+        200,
+        (2, 2, 2),
+        spin_orbit=True,
+        hubbard={'Si': ('3d', 5.0)},
+    )
+    run.ground_state(with_forces=False)
+    p = Pseudo(file)
+    c = Crystal(DIAMOND, [x[1:] for x in atoms], [p] * 2, 200 / HARTREE, U={'Si': ('3D', U)}, spinor=True)
+    alone = ground_state(c, (2, 2, 2), tol=1e-9)['energy'] * HARTREE
+    assert run.results['energy_eV'] == pytest.approx(alone, abs=1e-5)
 
 
 def test_a_crystal_without_the_element(files):

@@ -246,7 +246,8 @@ def test_where_they_can_be_used():
     assert support.possible(a, 'bands') == ['gpaw']
     assert set(support.possible(c, 'scf')) == {'gpaw', 'qe', 'builtin'}
     assert c['builtin'] == f'HYB_GGA_XC_HSE06(_beta={SHARE["fraction"]})'
-    assert support.possible(c, 'transport') == []
+    assert support.possible(c, 'transport') == ['builtin']
+    assert support.possible(c, 'dfpt') == []
     at = bulk('Si', a=5.43)
     advice = advisor.advise(at, 'scf', 'quick', 1.17)
     assert advice['functionals'][c['id']]['fit'] == 'ok'

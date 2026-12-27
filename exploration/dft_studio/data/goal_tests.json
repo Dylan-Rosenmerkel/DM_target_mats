@@ -748,6 +748,11 @@
     "ok": true,
     "result": "ordinary insulator, Z2 0;(000)",
     "seconds": 77.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 11.5
    }
   },
   "r2SCAN": {
@@ -755,6 +760,11 @@
     "ok": true,
     "result": "ordinary insulator, Z2 0;(000)",
     "seconds": 179.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 16.5
    }
   },
   "PBE+D3": {
@@ -762,6 +772,11 @@
     "ok": true,
     "result": "ordinary insulator, Z2 0;(000)",
     "seconds": 77.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 13.5
    }
   },
   "PBE+U": {
@@ -769,6 +784,11 @@
     "ok": true,
     "result": "ordinary insulator, Z2 0;(000)",
     "seconds": 104.1
+   },
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 89.0
    }
   },
   "vdW-DF2": {
@@ -776,6 +796,11 @@
     "ok": true,
     "result": "ordinary insulator, Z2 0;(000)",
     "seconds": 83.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 15.5
    }
   },
   "TB09": {
@@ -783,6 +808,230 @@
     "ok": true,
     "result": "ordinary insulator, Z2 0;(000)",
     "seconds": 158.0
+   }
+  },
+  "LDA": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 11.0
+   }
+  },
+  "PBEsol": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 11.5
+   }
+  },
+  "AM05": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 12.0
+   }
+  },
+  "RPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 10.5
+   }
+  },
+  "WC": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 11.5
+   }
+  },
+  "BLYP": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 12.0
+   }
+  },
+  "PW91": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 14.0
+   }
+  },
+  "revPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 11.0
+   }
+  },
+  "PBE+D3zero": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 14.0
+   }
+  },
+  "PBEsol+D3": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 13.5
+   }
+  },
+  "optB88-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 15.5
+   }
+  },
+  "rev-vdW-DF2": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 16.5
+   }
+  },
+  "vdW-DF-cx": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 15.0
+   }
+  },
+  "optB86b-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 15.0
+   }
+  },
+  "optPBE-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 13.0
+   }
+  },
+  "vdW-DF": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 14.0
+   }
+  },
+  "rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 16.5
+   }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 15.0
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 18.0
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 23.0
+   }
+  },
+  "BEEF-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 13.5
+   }
+  },
+  "SCAN": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 19.0
+   }
+  },
+  "TPSS": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 17.5
+   }
+  },
+  "revTPSS": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 18.5
+   }
+  },
+  "M06-L": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 18.5
+   }
+  },
+  "mBEEF": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 16.5
+   }
+  },
+  "PBEsol+U": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 86.0
+   }
+  },
+  "HSE06": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 41.0
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 41.0
+   }
+  },
+  "PBE0": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 44.0
+   }
+  },
+  "B3LYP": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 47.0
+   }
+  },
+  "EXX": {
+   "builtin": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 71.0
    }
   }
  },
@@ -3053,35 +3302,35 @@
    "builtin": {
     "ok": true,
     "result": "ionisation potential 4.79 eV",
-    "seconds": 44.0
+    "seconds": 32.0
    }
   },
   "HSE03": {
    "builtin": {
     "ok": true,
     "result": "ionisation potential 5.03 eV",
-    "seconds": 41.1
+    "seconds": 32.0
    }
   },
   "PBE0": {
    "builtin": {
     "ok": true,
-    "result": "ionisation potential 5.18 eV",
-    "seconds": 16.0
+    "result": "ionisation potential 5.16 eV",
+    "seconds": 15.5
    }
   },
   "B3LYP": {
    "builtin": {
     "ok": true,
-    "result": "ionisation potential 4.98 eV",
-    "seconds": 16.0
+    "result": "ionisation potential 4.97 eV",
+    "seconds": 14.5
    }
   },
   "EXX": {
    "builtin": {
     "ok": true,
-    "result": "ionisation potential 6.93 eV",
-    "seconds": 32.0
+    "result": "ionisation potential 6.89 eV",
+    "seconds": 20.0
    }
   },
   "PBEsol+U": {
@@ -3921,8 +4170,36 @@
   "HSE06": {
    "builtin": {
     "ok": true,
-    "result": "level (+1/0) 0.288 eV",
-    "seconds": 689.2
+    "result": "level (+1/0) 0.287 eV",
+    "seconds": 467.1
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "level (+1/0) 0.29 eV",
+    "seconds": 482.1
+   }
+  },
+  "PBE0": {
+   "builtin": {
+    "ok": true,
+    "result": "level (+1/0) 0.355 eV",
+    "seconds": 530.1
+   }
+  },
+  "B3LYP": {
+   "builtin": {
+    "ok": true,
+    "result": "level (+1/0) 0.341 eV",
+    "seconds": 461.1
+   }
+  },
+  "EXX": {
+   "builtin": {
+    "ok": true,
+    "result": "level (+1/0) 0.727 eV",
+    "seconds": 398.1
    }
   }
  },
@@ -4177,35 +4454,36 @@
   "HSE06": {
    "builtin": {
     "ok": true,
-    "result": "valence band offset 1.09 eV",
-    "seconds": 470.3
+    "result": "valence band offset 1.05 eV",
+    "seconds": 248.2
    }
   },
   "HSE03": {
    "builtin": {
     "ok": true,
-    "result": "valence band offset 1.11 eV",
-    "seconds": 350.1
+    "result": "valence band offset 1.07 eV",
+    "seconds": 194.0
    }
   },
   "PBE0": {
    "builtin": {
     "ok": true,
-    "result": "valence band offset 1.81 eV",
-    "seconds": 398.1
+    "result": "valence band offset 0.807 eV",
+    "seconds": 161.0
    }
   },
   "B3LYP": {
    "builtin": {
     "ok": true,
-    "result": "valence band offset 1.68 eV",
-    "seconds": 524.6
+    "result": "valence band offset 0.887 eV",
+    "seconds": 143.0
    }
   },
   "EXX": {
    "builtin": {
-    "ok": false,
-    "error": "The self-consistent cycle did not settle: RuntimeError: convergence NOT achieved after 2 steps\nFile \"/tmp/functional-tests-4lc2f3ya/1227-083558-SiGe-interface/planewave/calculation.py\", line 185, in cycle\nraise RuntimeError(f'convergence NOT achieved after {r[\"steps\"]} steps')"
+    "ok": true,
+    "result": "valence band offset 1.42 eV",
+    "seconds": 218.1
    }
   }
  },
