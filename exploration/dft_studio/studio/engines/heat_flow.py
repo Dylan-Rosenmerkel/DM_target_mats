@@ -21,16 +21,10 @@ import numpy as np
 
 T = [50, 60, 75, 100, 125, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000]  # K
 ROOM = T.index(300)
+# How strongly vibrations collide does not depend on the temperature and takes nearly all the time, so absolute zero comes along for nothing
+WITH_ZERO = [0, *T]
 # Angstrom: a crystal of this size holds the vibrations that are summed
-LENGTHS = (
-    20,
-    28,
-    40,
-    56,
-    80,
-    112,
-    160,
-)
+LENGTHS = (20, 28, 40, 56, 80, 112, 160)
 ENOUGH = 0.04  # stop when a finer mesh changes the limit at room temperature by less
 SAME = 0.01  # the ratio of the two solutions is known when a finer mesh changes it by less
 MEMORY = 2e9  # bytes for the matrix of all collisions
@@ -139,16 +133,18 @@ def simple_solution(k, exact):
     return np.where(rates(k)[..., None] > 0, parts, 0).sum((1, 2)) / np.prod(k.mesh_numbers)
 
 
-def modes(k, cold):
-    """Every vibration: energy, time between collisions at room temperature and at absolute zero, way between them, its share of the flow of heat."""
-    life = lifetimes(k, ROOM)
-    part = np.where(life[..., None] > 0, np.array(k.mode_kappa)[0, ROOM][:, :, :3], 0)
+def modes(k):
+    """Every vibration: energy, time between collisions at room temperature and at absolute zero, way between them, its share of the flow of heat.
+    k: the simple solution at the temperatures WITH_ZERO."""
+    room = WITH_ZERO.index(300)
+    life = lifetimes(k, room)
+    part = np.where(life[..., None] > 0, np.array(k.mode_kappa)[0, room][:, :, :3], 0)
     way = np.linalg.norm(np.array(k.group_velocities), axis=2) * life / 10  # nm
     e = np.array(k.frequencies) * MEV
     return {
         'e_meV': e.ravel().round(4).tolist(),
         'time_ps': life.ravel().round(5).tolist(),
-        'cold_ps': lifetimes(cold, 0).ravel().round(5).tolist(),
+        'cold_ps': lifetimes(k, 0).ravel().round(5).tolist(),
         'path_nm': way.ravel().round(5).tolist(),
         'share': (part.reshape(-1, 3) / np.maximum(part.sum((0, 1)), 1e-30))
         .round(9)
@@ -208,8 +204,10 @@ def main(reach, minutes):
         if exact not in took:
             return True
         n, seconds = took[exact]
-        # 1.5: lifetimes in the cold follow
-        return time.time() - start + 1.5 * seconds * (points / n) ** (2.6 if exact else 1.8) < 60 * minutes
+        more = (
+            1.5 if exact else 1
+        )  # after the exact solution the simple one follows, for the list of vibrations
+        return time.time() - start + more * seconds * (points / n) ** (2.6 if exact else 1.8) < 60 * minutes
 
     for length in LENGTHS:
         p.mesh_numbers = float(length)
@@ -223,9 +221,9 @@ def main(reach, minutes):
             break
         progress(f'Collisions of the vibrations on {" x ".join(map(str, mesh))} momenta')
         begun = time.time()
-        k, whole = solve(p, exact), exact
+        k, whole = solve(p, exact, T if exact else WITH_ZERO), exact
         took[exact] = points, time.time() - begun
-        simple = simple_solution(k, exact)
+        simple = simple_solution(k, exact)[-len(T) :]
         if exact:
             last, ratio = ratio, np.array(k.kappa)[0][:, :3] / simple[:, :3]
             settled = bool(out['ratio']) and np.abs(ratio - last)[ROOM].max() < SAME
@@ -243,9 +241,9 @@ def main(reach, minutes):
                 break
     p.mesh_numbers = out['meshes'][-1]
     if whole:  # the vibrations are listed with the simple solution
-        k = solve(p, False)
-    progress('Lifetimes in the cold')
-    out['modes'] = modes(k, solve(p, False, [0.0]))
+        progress('The life of every vibration')
+        k = solve(p, False, WITH_ZERO)
+    out['modes'] = modes(k)
     out['seconds'] = round(time.time() - start, 1)
     write(out)
     progress('Finished', left=0)
