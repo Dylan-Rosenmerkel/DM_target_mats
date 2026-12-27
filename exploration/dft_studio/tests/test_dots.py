@@ -37,8 +37,7 @@ def named(at, name):
 
 # ---------------------------------------------------------------- what is cut out
 @pytest.mark.parametrize(
-    ('width', 'formula'),
-    [(9.6, 'Si29H36'), (11.2, 'Si35H36'), (14.6, 'Si87H76'), (17.4, 'Si147H100')],
+    ('width', 'formula'), [(9.6, 'Si29H36'), (11.2, 'Si35H36'), (14.6, 'Si87H76'), (17.4, 'Si147H100')]
 )
 def test_silicon_dots_of_the_literature(width, formula):
     """Spheres around an atom of silicon give the series of dots that many papers calculate."""

@@ -70,17 +70,7 @@ def test_an_odd_number_of_electrons_is_noticed():
 
 
 # Bonds much shorter than the radii in the tables
-ACTINIDES = {
-    'U',
-    'Np',
-    'Pu',
-    'Pa',
-    'Am',
-    'Cm',
-    'Bk',
-    'Cf',
-    'Th',
-}
+ACTINIDES = {'U', 'Np', 'Pu', 'Pa', 'Am', 'Cm', 'Bk', 'Cf', 'Th'}
 NOBLE = {'He', 'Ne', 'Ar', 'Kr', 'Xe'}
 
 

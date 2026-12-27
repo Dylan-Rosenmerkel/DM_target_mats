@@ -706,16 +706,7 @@ def localisation(result):
 
 
 # What carried() needs of a ground state
-START = (
-    'crystal',
-    'density',
-    'kinetic',
-    'k',
-    'waves',
-    'starts',
-    'occupations',
-    'shells',
-)
+START = ('crystal', 'density', 'kinetic', 'k', 'waves', 'starts', 'occupations', 'shells')
 
 
 def taken_over(crystal, other, f):

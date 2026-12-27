@@ -152,12 +152,7 @@ def ribbon(p, s, o, f, c):
     relax, compare = o.get('relax', True), bool(o.get('edge_moments')) and not p.get('spin')
     start = ribbons.start_moments(s) if compare else M.initial_moments(s, p)
     names = ['opposite', 'parallel', 'none'] if compare else ['spins' if start else 'none']
-    ways = {
-        'opposite': 'START',
-        'spins': 'START',
-        'parallel': '[abs(m) for m in START]',
-        'none': 'None',
-    }
+    ways = {'opposite': 'START', 'spins': 'START', 'parallel': '[abs(m) for m in START]', 'none': 'None'}
     orders = []
     for i, n in enumerate(names, 3):
         label = {'spins': 'The ribbon', 'none': 'Electrons in pairs' if compare else 'The ribbon'}

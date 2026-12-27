@@ -168,11 +168,7 @@ def rim_atoms(symbols, positions):
 def ribbon(at, plane, rows, where=0, vacuum=10.0, cap=True, dk=0.15):
     """-> (ribbon, extra of the job, k-points): everything a run of the goal 'ribbon' needs. dk: distance between k-points along the edge, 1/A."""
     r = build(at, plane, rows, where, vacuum, cap)
-    return (
-        r,
-        {'layer': S.to_dict(at), 'info': dict(r.info)},
-        kgrid(r.cell[:], dk, (1, 2)),
-    )
+    return (r, {'layer': S.to_dict(at), 'info': dict(r.info)}, kgrid(r.cell[:], dk, (1, 2)))
 
 
 def start_moments(s, info=None):
@@ -261,12 +257,7 @@ def _bands_of(b, r):
         'gap': g['gap'],
         'metal': g['metal'],
         'spins': spins,
-        'bands': {
-            'x': b['x'],
-            'e': np.round(e, 4).tolist(),
-            'low': b['low'],
-            'high': b['high'],
-        },
+        'bands': {'x': b['x'], 'e': np.round(e, 4).tolist(), 'low': b['low'], 'high': b['high']},
         'channels': {'E': np.round(E, 4).tolist(), 'n': n.tolist()},
     }
     if not g['metal']:

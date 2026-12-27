@@ -28,11 +28,7 @@ def test_against_project_rates(mediator, mass):
     F = dm.form('dark_photon' if mediator == 'heavy' else 'millicharge', {})
     mine = dm.rate(r, mass, F)
     ref = scatter_rate_per_sigma(
-        lambda q, w: np.where(w >= r['gap'], r['W'](q, w), 0),
-        mass,
-        r['density'],
-        mediator,
-        E_th=r['gap'],
+        lambda q, w: np.where(w >= r['gap'], r['W'](q, w), 0), mass, r['density'], mediator, E_th=r['gap']
     )
     assert mine == pytest.approx(float(np.ravel(ref)[0]), rel=0.02)
 
@@ -163,11 +159,7 @@ def test_the_halo_against_random_velocities():
         x *= C.v0
         assert eta(x) == pytest.approx((1 / speed)[speed > x].sum() / len(v), rel=0.01)
         # Seen along one direction, at the angle c = cos to the motion of the Earth
-        for c in (
-            -0.9,
-            0.0,
-            0.6,
-        ):
+        for c in (-0.9, 0.0, 0.6):
             along, step = v @ [c, math.sqrt(1 - c * c), 0], 0.02 * C.v0
             density = (np.abs(along - x) < step / 2).mean() / step
             assert X.h(x, c) == pytest.approx(density, abs=0.02 / C.v0)

@@ -197,12 +197,7 @@ def sheet(group):
             found.append((r['job'], r['results']))
         for s in r.get('sections') or []:
             out['sections'].append(
-                dict(
-                    s,
-                    job=j['id'],
-                    by=settings(r['job']['params']),
-                    step=j.get('step_label') or j['goal'],
-                )
+                dict(s, job=j['id'], by=settings(r['job']['params']), step=j.get('step_label') or j['goal'])
             )
         out['warnings'] += [
             dict(t, job=j['id'], step=j.get('step_label') or j['goal'])

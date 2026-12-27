@@ -407,10 +407,7 @@ def figure(data, out):
             fontsize=8,
         )
     ax[2].set(
-        xlim=(0, 0.27),
-        ylim=(-0.32, 0.06),
-        ylabel='GW shift d of band 24 against 23 (eV)',
-        title='G$_0$W$_0$',
+        xlim=(0, 0.27), ylim=(-0.32, 0.06), ylabel='GW shift d of band 24 against 23 (eV)', title='G$_0$W$_0$'
     )
     ax[2].legend(frameon=False, fontsize=8, loc='upper left', ncols=2, columnspacing=1)
     for i, ks in ((1, (2, 3, 4, 6, 8)), (2, (4, 6, 8))):

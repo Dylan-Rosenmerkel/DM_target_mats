@@ -154,14 +154,7 @@ def figure(spectra, S, energies, couplings, G):
     ax[1].text(s['energy_meV'][-1], s['alone'] * 1.12, 'alone', ha='right', color=ink, fontsize=8)
     low = max(s['causal_highest'], s['coldest'])
     ax[1].axhline(low, color=ink, lw=1.2, ls=':')
-    ax[1].text(
-        s['energy_meV'][-1],
-        low * 1.12,
-        f'causal: < {low:.2g} K',
-        ha='right',
-        color=ink,
-        fontsize=8,
-    )
+    ax[1].text(s['energy_meV'][-1], low * 1.12, f'causal: < {low:.2g} K', ha='right', color=ink, fontsize=8)
     ax[1].set(
         xlabel='Energy of the resonance (meV)', ylabel='Critical temperature (K)', yscale='log', ylim=(1, 2e4)
     )

@@ -404,12 +404,7 @@ def preview(q):
     except (ValueError, KeyError, S.StructureError) as e:
         if not any(p['level'] == 'error' for p in prob):
             prob.append({'level': 'error', 'text': f'missing: {e}' if isinstance(e, KeyError) else str(e)})
-        return {
-            'files': {},
-            'problems': prob,
-            'estimate': None,
-            'steps': [],
-        }
+        return {'files': {}, 'problems': prob, 'estimate': None, 'steps': []}
 
 
 def speed():

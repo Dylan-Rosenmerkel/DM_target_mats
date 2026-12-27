@@ -280,10 +280,5 @@ def sections(job, r, extra):
     kept = stored(r)
     extra['zone'] = {'metal': 'filled' not in kept, 'grid': kept['grid']}
     return [
-        {
-            'id': 'zone',
-            'title': 'Energy bands in 3D',
-            'items': [],
-            'folded': 'turn the bands with the mouse',
-        }
+        {'id': 'zone', 'title': 'Energy bands in 3D', 'items': [], 'folded': 'turn the bands with the mouse'}
     ]

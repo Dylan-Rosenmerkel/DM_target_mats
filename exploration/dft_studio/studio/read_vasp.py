@@ -30,15 +30,7 @@ VASP_META = {
 }
 VASP_VDW = {'CX': 'vdW-DF-cx', 'BO': 'optB88-vdW', 'OR': 'optPBE-vdW', 'RE': 'vdW-DF', 'ML': 'vdW-DF2'}
 VASP_RVV10 = {'SCAN': 15.7, 'R2SCAN': 11.95}  # BPARAM of rVV10 that was fitted to each
-VASP_D = {
-    1: 'D2',
-    10: 'D2',
-    11: 'D3zero',
-    12: 'D3',
-    2: 'TS',
-    20: 'TS',
-    202: 'MBD',
-}
+VASP_D = {1: 'D2', 10: 'D2', 11: 'D3zero', 12: 'D3', 2: 'TS', 20: 'TS', 202: 'MBD'}
 
 
 def vasp_functional(p, titles):
@@ -61,10 +53,7 @@ def vasp_functional(p, titles):
     meta = str(p.get('METAGGA') or '--').strip().upper()
     meta = '' if meta in ('--', 'NONE', 'F') else meta
     # What comes on top; Studio knows few of the combinations, the others keep their name in the text only
-    added, said = (
-        [],
-        '',
-    )
+    added, said = ([], '')
     if p.get('LDAU') is True:
         added, said = ['U'], ', LDAU'
     if ivdw := int(f('IVDW')):

@@ -725,22 +725,10 @@ SLABS = ('slab', 'stm', 'adsorb')  # goals whose cell has empty space along its 
 WANNIER = ('wannier', 'edges', 'berry')  # goals that build Wannier functions
 FOLLOWED = (*WANNIER, 'conduct')  # goals whose GPAW script is followed by other programs
 # Goals set up without magnetic moments
-SPINLESS = (
-    'tddft',
-    'dfpt',
-    'tc',
-    'gw',
-    'topology',
-    'migdal',
-    *WANNIER,
-)
+SPINLESS = ('tddft', 'dfpt', 'tc', 'gw', 'topology', 'migdal', *WANNIER)
 for _g in GOALS:
     # Nothing to choose: without moments, or with them always
-    _g['spinless'] = _g['id'] in (
-        *SPINLESS,
-        'plasmon',
-        'magnetic',
-    )
+    _g['spinless'] = _g['id'] in (*SPINLESS, 'plasmon', 'magnetic')
 NEEDS_ENERGY = (
     'relax',
     'converge',

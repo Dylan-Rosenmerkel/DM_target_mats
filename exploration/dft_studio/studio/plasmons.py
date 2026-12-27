@@ -688,7 +688,7 @@ def _layer(job, r, x):
                 else 'Not a plasmon at small momentum: the dielectric function does not pass through zero, as in most layers that insulate'
             ),
             'plasmon',
-        ),
+        )
     ]
     if not (r.get('gap') or {}).get('metal'):  # that of free electrons has no limit at rest
         I.append(

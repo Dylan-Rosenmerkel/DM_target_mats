@@ -63,12 +63,7 @@ SHAPES = {
     'triangle2': {(-1, 0, 0): 1.0},
 }
 # The inversion turns them into another shape
-ONE_WAY = (
-    'tetrahedron',
-    'tetrahedron2',
-    'triangle',
-    'triangle2',
-)
+ONE_WAY = ('tetrahedron', 'tetrahedron2', 'triangle', 'triangle2')
 FILMS = ('single', 'square', 'hexagonal', 'solid')
 
 

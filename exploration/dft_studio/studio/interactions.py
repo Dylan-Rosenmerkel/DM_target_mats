@@ -50,10 +50,7 @@ VARIABLES = {
     'w': 'energy handed over, equal to the mass (eV)',
     'm': 'mass of the dark matter (eV)',
 }
-ACTS = {
-    'density': 'The density or the charge of the electrons or nuclei',
-    'spin': 'Spins or currents',
-}
+ACTS = {'density': 'The density or the charge of the electrons or nuclei', 'spin': 'Spins or currents'}
 GREEK = dict(
     zip(
         'alpha beta gamma delta epsilon eps kappa lambda mu nu rho sigma tau phi chi psi omega Gamma Delta Lambda Sigma Phi Omega'.split(),

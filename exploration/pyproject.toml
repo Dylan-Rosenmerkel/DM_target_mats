@@ -27,6 +27,7 @@ ignore = [
 "physics/*.py" = ["E402", "PLW1514"]
 
 [tool.ruff.lint.isort]
+split-on-trailing-comma = false
 known-first-party = ["studio", "dmtargets"]
 
 [tool.ruff.lint.mccabe]
@@ -40,6 +41,7 @@ max-positional-args = 8  # the others have to be named by the caller
 
 [tool.ruff.format]
 quote-style = "single"
+skip-magic-trailing-comma = true  # what fits on a line stands on one
 
 [tool.pytest.ini_options]
 testpaths = ["dft_studio/tests"]

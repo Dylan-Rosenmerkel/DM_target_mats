@@ -183,9 +183,7 @@ class Microscope:
         f = below(self.levels[0]) if self.metal else float(energy < sum(self.levels) / 2)
         v = self.voltages
         return np.where(
-            v < 0,
-            np.maximum(f - below(self.levels[0] + v), 0),
-            np.maximum(below(self.levels[1] + v) - f, 0),
+            v < 0, np.maximum(f - below(self.levels[0] + v), 0), np.maximum(below(self.levels[1] + v) - f, 0)
         )
 
     def bell(self, energy, spread):

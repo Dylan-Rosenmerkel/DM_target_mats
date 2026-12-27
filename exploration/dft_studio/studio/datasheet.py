@@ -35,10 +35,7 @@ ROWS = (
     (
         'Light',
         (
-            (
-                'Dielectric constant (electronic)',
-                (('optics',), ('dfpt', 'Electronic dielectric constant')),
-            ),
+            ('Dielectric constant (electronic)', (('optics',), ('dfpt', 'Electronic dielectric constant'))),
             ('Static dielectric constant', (('dfpt',),)),
             ('Refractive index', (('optics',),)),
             ('First bright excitation', (('excitations',),)),
@@ -233,9 +230,6 @@ def sheet(material):
             continue
         a = result_sections.sections(j, r, d)
         size = v / volume - 1
-        runs[j['id']] = one | {
-            'has': _has(r, a['extra']),
-            'volume': 100 * size if abs(size) > SIZE else None,
-        }
+        runs[j['id']] = one | {'has': _has(r, a['extra']), 'volume': 100 * size if abs(size) > SIZE else None}
         found.append((j, a['sections']))
     return {'groups': table(found, measured(rec, at)), 'runs': runs, 'others': others[::-1]}

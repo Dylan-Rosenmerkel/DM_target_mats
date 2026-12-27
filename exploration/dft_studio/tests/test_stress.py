@@ -188,10 +188,7 @@ def test_stiffness(run):
     """The slope of the stress of a shear is the curvature of the energy, with the atoms at rest in both. In a crystal under pressure the energy bends
     more: a shear matrix 1 + e also makes the cell smaller, by its square."""
     # high: the energy of a small strain drowns in waves that enter one by one
-    size, more = (
-        0.02,
-        {'cutoff': 800, 'kpts': (2, 2, 2)},
-    )
+    size, more = (0.02, {'cutoff': 800, 'kpts': (2, 2, 2)})
     c = run(5.43 / 2 * CUBIC, [(0, 0, 0), (0.25, 0.25, 0.25)], **more)
     c.elastic([3], size, 0.001)
     q = saved()

@@ -16,9 +16,7 @@ import studio  # noqa: E402, F401  (limits the threads, which has to happen befo
 from ase import Atoms  # noqa: E402
 from ase.build import bulk, molecule  # noqa: E402
 
-from studio import (
-    items,
-)
+from studio import items
 
 items.STRICT = True  # a part of the evaluation that fails is an error here, not a remark on the page
 

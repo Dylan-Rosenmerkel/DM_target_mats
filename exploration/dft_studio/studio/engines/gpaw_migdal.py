@@ -19,11 +19,7 @@ from .gpaw_full import FULL, HYBRID
 from .gpaw_pieces import gap_shift
 
 # Largest energy (eV), largest momentum that screens (1/A), broadening of the screening (eV)
-TOP, SCREEN, ETA = (
-    40,
-    4.5,
-    0.3,
-)
+TOP, SCREEN, ETA = (40, 4.5, 0.3)
 
 BODY = '''
 BOHR, HARTREE = 0.529177210903, 27.211386245988

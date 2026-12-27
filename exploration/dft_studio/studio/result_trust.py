@@ -430,11 +430,7 @@ def _vibrations(v):
     if not x:
         return
     if x['stable']:
-        v.add(
-            'ok',
-            'No imaginary modes',
-            'The crystal is at a minimum with respect to small displacements.',
-        )
+        v.add('ok', 'No imaginary modes', 'The crystal is at a minimum with respect to small displacements.')
     else:
         v.add(
             'bad',

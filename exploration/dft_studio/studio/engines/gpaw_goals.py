@@ -104,10 +104,7 @@ def relax(p, s, o, f, c):
         end = 'atoms.set_constraint()\ncalc = attach(atoms)\n'
         pressure = ", 'pressure_GPa': float(-np.trace(atoms.get_stress(voigt=False)) / 3 * 160.21766)"
     elif learns(c.job):
-        start, way = (
-            LEARNER,
-            'search.rest(atoms, FMAX, tidy(real, calc), STEPS, record)[2]',
-        )
+        start, way = (LEARNER, 'search.rest(atoms, FMAX, tidy(real, calc), STEPS, record)[2]')
         end = 'real.positions = atoms.positions\natoms = real\n'
         values = 'e, f'
     else:

@@ -251,11 +251,7 @@ def test_directions_follow_the_symmetry():
 
 def test_the_limit_of_fine_meshes():
     """The simple solution for the model of silicon at 100, 300 and 1000 K on n x n x n momenta; 24 and more take hours in a test."""
-    seen = {
-        9: (857.95, 223.82, 67.19),
-        13: (986.95, 240.6, 71.57),
-        18: (1107.16, 257.8, 75.74),
-    }
+    seen = {9: (857.95, 223.82, 67.19), 13: (986.95, 240.6, 71.57), 18: (1107.16, 257.8, 75.74)}
     meshes, kappa = [[n] * 3 for n in seen], [[[v] for v in k] for k in seen.values()]
     best, error = heat_flow.limit(meshes, kappa)
     # a straight line in 1/n through 12 to 16 leads to 1427, 303.7 and 86.6

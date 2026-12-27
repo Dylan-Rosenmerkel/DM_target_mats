@@ -21,17 +21,7 @@ from .momenta import Momenta
 from .products import GOAL
 from .pseudo import Pseudo
 from .reduced import Reduced, Wedge, rim
-from .scf import (
-    FULL,
-    INSULATOR,
-    Momentum,
-    Points,
-    ground_state,
-    guess,
-    localisation,
-    lowest,
-    lowest_empty,
-)
+from .scf import FULL, INSULATOR, Momentum, Points, ground_state, guess, localisation, lowest, lowest_empty
 from .stress import VOIGT, missing, stress
 from .team import Team, together
 
@@ -107,10 +97,7 @@ class Calculation:
         self.started, self.results, self.cycles = time.time(), {}, 0
         self.past = History(1 if self.hybrid else ROOM)
         # From the filled levels to the empty ones; from the Fermi level to the highest that is known
-        self.rooms, self.tops = (
-            Rooms(),
-            Rooms(),
-        )
+        self.rooms, self.tops = (Rooms(), Rooms())
         self.save(electrons=self.electrons)
 
     # ---- files that Studio reads while the program runs
@@ -474,11 +461,7 @@ class Calculation:
         size, k, w, E, v = self._mesh(b, spacing, lambda text: self.progress(3, n, text))
         self._gap_of_mesh(E)
         self.save(
-            mesh={
-                'grid': size.tolist(),
-                'k': np.round(k, 6).tolist(),
-                'e': np.round(E * HARTREE, 5).tolist(),
-            }
+            mesh={'grid': size.tolist(), 'k': np.round(k, 6).tolist(), 'e': np.round(E * HARTREE, 5).tolist()}
         )
         if not self.metal:
             self._edges(b, k, E, size, masses)

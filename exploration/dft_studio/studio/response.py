@@ -446,11 +446,7 @@ def _excitations(r, extra):
     ]
     rows = [
         _row(
-            round(p['E'], 3),
-            round(HC / p['E'], 1),
-            round(p['f'], 3),
-            p['axis'],
-            round(100 * p['polarised']),
+            round(p['E'], 3), round(HC / p['E'], 1), round(p['f'], 3), p['axis'], round(100 * p['polarised'])
         )
         for p in x['peaks']
     ]
@@ -460,10 +456,7 @@ def _excitations(r, extra):
             'What light can excite',
             items,
             'Peaks are read from the spectrum, so close excitations merge. Dark states (zero strength) do not show here; the state list finds them.',
-            {
-                'cols': ['Energy (eV)', 'Wavelength (nm)', 'Strength', 'Along', 'Polarised (%)'],
-                'rows': rows,
-            },
+            {'cols': ['Energy (eV)', 'Wavelength (nm)', 'Strength', 'Along', 'Polarised (%)'], 'rows': rows},
         )
     ]
 

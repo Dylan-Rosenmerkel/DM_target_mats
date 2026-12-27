@@ -277,10 +277,7 @@ def test_states_of_one_energy_stay_together(tmp_path, monkeypatch):
     after = np.loadtxt(tmp_path / 'wannier.eig')[:, 2].reshape(2, 6)
     kept = [sorted(e[e < 100].tolist()) for e in after]
     # The highest ones may have partners that were not computed
-    assert kept == [
-        [-1, 1, 5, 5, 7],
-        [-1, 1, 5, 5],
-    ]
+    assert kept == [[-1, 1, 5, 5, 7], [-1, 1, 5, 5]]
     assert out['left_out'] == pytest.approx(3 / 12)
 
 

@@ -42,17 +42,7 @@ from . import structures as S
 from .items import item, part, point, section, small
 
 # Goals whose page starts with the gap
-WITH_GAP = (
-    'scf',
-    'bands',
-    'dos',
-    'relax',
-    'optics',
-    'tddft',
-    'plasmon',
-    *M.WANNIER,
-    'gw',
-)
+WITH_GAP = ('scf', 'bands', 'dos', 'relax', 'optics', 'tddft', 'plasmon', *M.WANNIER, 'gw')
 
 
 class Run:

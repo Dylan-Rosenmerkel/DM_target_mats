@@ -49,16 +49,7 @@ FORM = {
 SULFUR = 'aflow-A_oF128_70_4h'  # its unit cell holds sixteen rings of eight atoms
 INSULATING = set('H He B N O F Ne Si P S Cl Ar Ge Se Br Kr Te I Xe'.split())
 # Gases that a compound may give off
-MOLECULES = (
-    'h2o',
-    'co2',
-    'nh3',
-    'ch4',
-    'so2',
-    'hcl',
-    'hf',
-    'sh2',
-)
+MOLECULES = ('h2o', 'co2', 'nh3', 'ch4', 'so2', 'hcl', 'hf', 'sh2')
 BOX = 5.0  # Angstrom of empty space on every side of a molecule
 # PBE binds the oxygen molecule too strongly, and gives electrons that move to oxygen too little energy. Raising the energy of O2 by this much
 # brings the formation energies of oxides close to experiment (L. Wang, T. Maxisch, G. Ceder, Phys. Rev. B 73, 195107 (2006)).
@@ -436,10 +427,7 @@ def headline(x):
 EXISTS = ' It can still exist if the way there is blocked, as diamond does.'
 WORDS = {
     'stable': ('Stable', 'Nothing that was computed lies lower: breaking it apart costs energy.'),
-    'unstable': (
-        'Not stable',
-        'Something else made of the same atoms lies lower.' + EXISTS,
-    ),
+    'unstable': ('Not stable', 'Something else made of the same atoms lies lower.' + EXISTS),
     'close': ('Too close to tell', 'The difference is smaller than the error of the method.'),
 }
 

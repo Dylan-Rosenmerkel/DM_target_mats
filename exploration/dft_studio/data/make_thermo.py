@@ -13,7 +13,8 @@ from pymatgen.entries.computed_entries import G_ELEMS, G_GASES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 T = sorted(int(t) for t in G_ELEMS)
-AS_WRITTEN = {'HC': None, 'H4C': 'CH4', 'H3CF': 'CH3F', 'C(ClF)2': 'CCl2F2', 'H3N': 'NH3', 'H2S': 'H2S'}  # HC stands for more than one gas
+# HC stands for more than one gas
+AS_WRITTEN = {'HC': None, 'H4C': 'CH4', 'H3CF': 'CH3F', 'C(ClF)2': 'CCl2F2', 'H3N': 'NH3', 'H2S': 'H2S'}
 
 
 def main():

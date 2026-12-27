@@ -321,10 +321,7 @@ def sections(job, r, extra):
             'id': 'conduct',
             'title': 'Heat conduction',
             'items': I,
-            'table': {
-                'cols': ['T (K)', *names, *[f'simple, {n}' for n in names]],
-                'rows': rows,
-            },
+            'table': {'cols': ['T (K)', *names, *[f'simple, {n}' for n in names]], 'rows': rows},
             'folded': 'Every temperature',
             'note': 'In W/(m K), carried by vibrations in a large crystal with the natural mixture of isotopes. "Simple" takes every collision as a stop.',
         }
@@ -460,10 +457,7 @@ def tables(row, T, extra):
         + [
             row(*v)
             for v in zip(
-                x['T'],
-                *[w['kappa'] for w in x['ways']],
-                *[w['simple'] for w in x['ways']],
-                strict=True,
+                x['T'], *[w['kappa'] for w in x['ways']], *[w['simple'] for w in x['ways']], strict=True
             )
         ]
     )

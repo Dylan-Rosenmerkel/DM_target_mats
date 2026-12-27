@@ -75,10 +75,7 @@ def scan(at, points, weights, symmetry, grid=(20, 20)):
 CRYSTALS = {
     # a zigzag layer: its two sides are related by a turn with a shift
     'zigzag': Atoms(
-        'C2',
-        scaled_positions=[(0.1, 0.25, 0.53), (0.6, 0.75, 0.47)],
-        cell=[3.1, 2.7, 9.0],
-        pbc=True,
+        'C2', scaled_positions=[(0.1, 0.25, 0.53), (0.6, 0.75, 0.47)], cell=[3.1, 2.7, 9.0], pbc=True
     ),
     # three-fold: two different sides, edges at 120 degrees
     'triangle': Atoms(
@@ -369,11 +366,7 @@ def test_voltages_that_are_typed():
 def test_what_is_planned():
     x = stm.plan(S.to_dict(layer(graphene())), PARAMS)
     # A multiple of three holds the corner of the zone, where graphene has its states
-    assert x['dense'] == [
-        18,
-        18,
-        1,
-    ]
+    assert x['dense'] == [18, 18, 1]
     assert x['even'] and len(x['ways']) == 24
     x = stm.plan(S.to_dict(layer(mx2('MoS2', a=3.16, thickness=3.19))), PARAMS)
     assert x['even'] and len(x['ways']) == 12

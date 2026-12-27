@@ -395,11 +395,7 @@ def test_screw_axes_are_used_only_where_gpaw_can(quartz, si):
     assert not used(quartz, 'optics') and not used(quartz, 'tddft') and not used(quartz, 'phonons')
     moved = quartz.copy()
     # The shifts are no longer simple fractions: GPAW would need a huge grid
-    moved.positions += (
-        0.1,
-        0.23,
-        0.31,
-    )
+    moved.positions += (0.1, 0.23, 0.31)
     assert not used(moved, 'relax')
     assert not used(quartz * (2, 1, 1), 'relax')
 
@@ -440,10 +436,7 @@ def test_parts_from_libxc(si):
     assert not d['problems'] and "XC = 'GGA_X_B88+GGA_C_LYP'" in d['files']['calc.py']
     assert run_pages.settings(q['params']).startswith('GGA_C_LYP + GGA_X_B88')
     # A potential without an energy: libxc would end the program
-    q['params']['xc'] = [
-        'GGA_X_LB',
-        'GGA_C_PBE',
-    ]
+    q['params']['xc'] = ['GGA_X_LB', 'GGA_C_PBE']
     assert 'no energy' in server_answers.preview(q)['problems'][0]['text']
 
 
@@ -679,10 +672,7 @@ def test_coupling_needs_grids_that_fit_together(si):
     p['spin'] = True
     assert [x for x in advisor.validate(al, p, 'tc') if 'non-magnetic' in x['text']]
     # The sound waves have no energy there: matdyn.x writes NaN
-    p['spin'], p['options'] = (
-        False,
-        {'qgrid': [1, 1, 1], 'fermi_factor': 2},
-    )
+    p['spin'], p['options'] = (False, {'qgrid': [1, 1, 1], 'fermi_factor': 2})
     assert [x for x in advisor.validate(al, p, 'tc') if 'not defined' in x['text']]
     with pytest.raises(ValueError, match='more than one momentum'):
         workflow.prepare(request(al, 'tc', 'qe', options=p['options']))

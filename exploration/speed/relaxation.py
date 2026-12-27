@@ -219,11 +219,7 @@ def dft(only='', cases=''):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--dft', action='store_true', help='the check with DFT (about an hour on 4 cores)')
-    ap.add_argument(
-        '--only',
-        default='',
-        help='only the optimiser with this name; other results are kept',
-    )
+    ap.add_argument('--only', default='', help='only the optimiser with this name; other results are kept')
     ap.add_argument('--case', default='', help='only the DFT cases with this in their name')
     a = ap.parse_args()
     if a.dft:

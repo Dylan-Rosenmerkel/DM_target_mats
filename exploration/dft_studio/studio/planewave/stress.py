@@ -16,14 +16,7 @@ from .team import ALONE
 from .transform import turned
 
 # The usual order of the components: xx yy zz yz xz xy
-VOIGT = (
-    (0, 0),
-    (1, 1),
-    (2, 2),
-    (1, 2),
-    (0, 2),
-    (0, 1),
-)
+VOIGT = ((0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1))
 STEP = 3e-4  # strain of the two cells between which the energies are compared
 SHELL = 0.15  # width of the shell beyond the cutoff that missing() looks at, as a part of the cutoff
 

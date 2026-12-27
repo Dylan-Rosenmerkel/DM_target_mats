@@ -161,13 +161,7 @@ def build_wannier(D, job):
         D.files['spin.py'] = W.SPIN.replace('{title}', job['name'])
         D.steps.append(script_step('spin', 'Spin of the orbitals'))
     K, x, ticks = bandpath(s, D.o.get('npoints', 100), D.o.get('path'))  # for comparison
-    D.pw(
-        'bands',
-        'Bands along the path, for comparison',
-        'bands',
-        kcard=kp_list(K),
-        system={'nbnd': total},
-    )
+    D.pw('bands', 'Bands along the path, for comparison', 'bands', kcard=kp_list(K), system={'nbnd': total})
     return {'plan': n, 'x': x.tolist(), 'ticks': ticks, 'kpts': np.asarray(K).tolist()}
 
 

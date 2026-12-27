@@ -358,10 +358,7 @@ def test_what_comes_back_stays_in_its_folder(work, tmp_path):
     cluster.unpack(b'Welcome!\n' + out.getvalue(), str(d))
     assert sorted(
         os.path.relpath(os.path.join(r, f), tmp_path) for r, _, fs in os.walk(tmp_path) for f in fs
-    ) == [
-        'job/job.json',
-        'job/sub/fine.txt',
-    ]
+    ) == ['job/job.json', 'job/sub/fine.txt']
     assert read_json(str(d / 'job.json')) == {'mine': 1}
     with pytest.raises(cluster.Trouble):
         cluster.unpack(b'nothing useful', str(d))

@@ -557,12 +557,7 @@ def structure(h):
             seen.append(x)
             atoms.append(['X', *np.round(x, 10).tolist()])
             labels.append(name.split()[0])
-    return {
-        'cell': np.round(h.cell, 12).tolist(),
-        'atoms': atoms,
-        'axes': list(h.axes),
-        'labels': labels,
-    }
+    return {'cell': np.round(h.cell, 12).tolist(), 'atoms': atoms, 'axes': list(h.axes), 'labels': labels}
 
 
 def way(h, points=160, path=None):
@@ -757,11 +752,7 @@ def look(q):
         'double': h.double,
         'paired': h.paired,
         'gap': gap,
-        'bands': {
-            'x': np.round(x, 5).tolist(),
-            'ticks': ticks,
-            'e': np.round(near(e), 4).tolist(),
-        },
+        'bands': {'x': np.round(x, 5).tolist(), 'ticks': ticks, 'e': np.round(near(e), 4).tolist()},
         'zero': zero,
         'window': _window(e, gap['gap'], middle),
         'structure': structure(h),
@@ -941,10 +932,7 @@ def collect(folder, job):
         if os.path.exists(base):
             b = Hamiltonian.load(base)
             if b.axes == h.axes and round(abs(np.linalg.det(h.cell) / np.linalg.det(b.cell)), 1) == 1:
-                out['hamiltonian']['before'] = {
-                    'x': x.tolist(),
-                    'e': (b.bands(k) - h.moved).tolist(),
-                }
+                out['hamiltonian']['before'] = {'x': x.tolist(), 'e': (b.bands(k) - h.moved).tolist()}
         out['dos'] = density_of_states(h, zero)
     else:
         out['hamiltonian']['levels'] = ends(h, zero, h)
@@ -1132,11 +1120,7 @@ def _levels(r, x):
                 else 'The ends hold no states of their own',
             )
         )
-    return {
-        'id': 'levels',
-        'title': 'A piece with two ends' if s['cells'] else 'The levels',
-        'items': I,
-    }
+    return {'id': 'levels', 'title': 'A piece with two ends' if s['cells'] else 'The levels', 'items': I}
 
 
 def _gap(r, x):

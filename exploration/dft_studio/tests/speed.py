@@ -34,10 +34,7 @@ REFERENCE = os.path.join(HERE, 'speed_reference.json')
 HARTREE = 27.211386245988  # eV
 MORE_WORK, MORE_TIME = 1.05, 1.4  # what counts as worse
 # eV: change of the energy per atom of a crystal, and of the result of a search, that is allowed
-ENERGY, SEARCHED = (
-    2e-5,
-    0.003,
-)
+ENERGY, SEARCHED = (2e-5, 0.003)
 
 # crystal, k-points, smearing (eV)
 CRYSTALS = {

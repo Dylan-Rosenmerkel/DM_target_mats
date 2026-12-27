@@ -85,10 +85,7 @@ def lines(cell):
     b = study.reciprocal(cell)
     x = (b[0] + b[1]) * [1, 1, 0]
     x /= np.linalg.norm(x)
-    return {
-        'plane': np.outer(LINE, x),
-        'axis': np.outer(LINE, [0, 0, 1.0]),
-    }
+    return {'plane': np.outer(LINE, x), 'axis': np.outer(LINE, [0, 0, 1.0])}
 
 
 def momenta(atoms):

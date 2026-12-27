@@ -10,9 +10,7 @@ from scipy.optimize import brentq
 # What the finished run must have: anything, gap, bands, dos, loss, density, phonons, hamiltonian or motion. A list for several.
 NEEDS = 'dos'
 # Fields on the page. With 'choices': [...] a field becomes a menu; True or False makes a box to tick.
-OPTIONS = {
-    'highest': {'name': 'Highest temperature (K)', 'value': 2000.0},
-}
+OPTIONS = {'highest': {'name': 'Highest temperature (K)', 'value': 2000.0}}
 KB = 8.617333262e-5  # eV/K
 MOLE = 96485.33  # J/mol in one eV per cell
 

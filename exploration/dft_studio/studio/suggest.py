@@ -40,15 +40,7 @@ REACH = {'quick': 7.5, 'standard': 10.0, 'tight': 13.0}  # A: see structures.rep
 MOVED = {'quick': 64, 'standard': 135, 'tight': 200}
 EMPTY_CELL = 'TB09 is made for crystals that fill their cell. With empty space most runs never settle: of the two single layers tried, MoS2 worked in cells up to 13 A high (gap 1.80 eV in all of them), BN in none. Use PBE or HSE06 if it stops.'
 # Questions about where atoms rest and how they move
-LATTICE = (
-    'relax',
-    'eos',
-    'phonons',
-    'heat',
-    'conduct',
-    'elastic',
-    'dynamics',
-)
+LATTICE = ('relax', 'eos', 'phonons', 'heat', 'conduct', 'elastic', 'dynamics')
 PULLED = tuple(g for g in LATTICE if g != 'dynamics')  # those that a missing attraction between layers spoils
 WEAK = {
     'layered': 'Layered crystal (empty gap of {layer} A between layers): PBE misses the attraction between the layers, so use a van der Waals functional.',
@@ -143,10 +135,7 @@ def _optics(c):
             'PBE',
             'PBE. Its gap comes out too small: give the true gap in the options and Studio shifts the empty bands to match it. TB09, the usual choice for crystals, often fails with empty space in the cell.',
         )
-    return (
-        'TB09',
-        'TB09 opens the gap to a realistic value, so the absorption starts at the right energy.',
-    )
+    return ('TB09', 'TB09 opens the gap to a realistic value, so the absorption starts at the right energy.')
 
 
 def _excited(c):
@@ -261,10 +250,7 @@ FUNCTIONAL = {
         'PBE',
         'PBE. Which way electrons turn and where spins point follows from symmetry and the kind of orbitals, which PBE has right. The size grows as the gap gets smaller, and PBE gaps are too small: take curvatures as upper limits, or repeat with HSE06.',
     ),
-    'wannier': (
-        'PBE',
-        'The shape of the orbitals hardly depends on the functional, so PBE is enough.',
-    ),
+    'wannier': ('PBE', 'The shape of the orbitals hardly depends on the functional, so PBE is enough.'),
     'gw': (
         'PBE',
         'PBE as the starting point, the usual choice. GW then replaces its exchange-correlation potential, so the result no longer carries the PBE gap error, only a weaker dependence on the PBE orbitals.',
@@ -388,10 +374,7 @@ def _grid(c, dk):
     if c.goal == 'tc':
         if not alone:
             k = [2 * n if n > 1 else 1 for n in kgrid(c.at, TC_SPACING[c.quality], c.flat)]
-        c.say(
-            'kpts',
-            'Twice the momentum grid: the k-points must contain every momentum of the vibrations.',
-        )
+        c.say('kpts', 'Twice the momentum grid: the k-points must contain every momentum of the vibrations.')
     if c.goal in ABOUT_GRID:
         c.say('kpts', ABOUT_GRID[c.goal])
     return k
@@ -420,10 +403,7 @@ def _cutoff(c):
         )
     elif goal == 'elastic' and hard:
         e = max(e, STIFF)
-        c.say(
-            'ecut',
-            f'{sharp}. At lower cutoffs the stress misses many GPa, and the constants with it.',
-        )
+        c.say('ecut', f'{sharp}. At lower cutoffs the stress misses many GPa, and the constants with it.')
     elif goal in ('eos', 'heat', 'elastic') or (goal == 'relax' and not quick):
         e = max(e, 450 if quick else 600)
         c.say(

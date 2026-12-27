@@ -663,11 +663,7 @@ def finish(d, job, s):
         try:
             write_json(
                 os.path.join(d, 'results.json'),
-                dict(
-                    collected(d, job),
-                    finished=s['status'] == 'done',
-                    wall_s=s['finished'] - s['started'],
-                ),
+                dict(collected(d, job), finished=s['status'] == 'done', wall_s=s['finished'] - s['started']),
             )
         except Exception as e:  # noqa: BLE001  (a parsing problem must not lose the finished run)
             s['collect_error'] = f'{type(e).__name__}: {e}'

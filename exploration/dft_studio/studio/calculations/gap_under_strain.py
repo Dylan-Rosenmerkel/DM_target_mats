@@ -45,14 +45,14 @@ def run(atoms, attach, options, progress):
                 'y': gaps,
                 'xlabel': 'Change of every length (%)',
                 'ylabel': 'Gap (eV)',
-            },
+            }
         ],
         'tables': [
             {
                 'title': 'Every point',
                 'columns': ['Strain (%)', 'Energy (eV)', 'Gap (eV)'],
                 'rows': list(zip(strains, energies, gaps)),
-            },
+            }
         ],
         'notes': ['The whole crystal is stretched by the same amount in every direction.'],
     }

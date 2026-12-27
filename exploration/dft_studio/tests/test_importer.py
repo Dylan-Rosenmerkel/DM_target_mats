@@ -200,10 +200,7 @@ def test_rates_from_a_vasp_dielectric_function(work, tmp_path, top):
     jid = importer.add([str(p)])['ids'][0]
     here, there = (dm.run({'model': 'dark_photon', 'source': 'job:' + i}) for i in (jid, 'example-Si-optics'))
     # The runs know different gaps, so their pages start at different masses
-    mass, F = (
-        np.geomspace(1e6, 1e9, 12),
-        dm.form('dark_photon', {}),
-    )
+    mass, F = (np.geomspace(1e6, 1e9, 12), dm.form('dark_photon', {}))
     a, b = (np.array([dm.rate(dm.load('job:' + i), m, F) for m in mass]) for i in (jid, 'example-Si-optics'))
     assert (b > 0).sum() > 9 and there['warning'] is None
     if top == 60:

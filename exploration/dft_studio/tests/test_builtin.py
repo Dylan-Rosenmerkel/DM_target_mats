@@ -334,10 +334,7 @@ def test_libraries_next_to_gpaw(tmp_path, monkeypatch):
     assert builtin.libraries() == {}  # found without help
     monkeypatch.setattr(builtin.library, 'path', lambda name: None)
     lib = tmp_path / 'lib'
-    assert builtin.libraries() == {
-        'LIBXC': str(lib / 'libxc.so'),
-        'LIBVDWXC': str(lib / 'libvdwxc.dylib'),
-    }
+    assert builtin.libraries() == {'LIBXC': str(lib / 'libxc.so'), 'LIBVDWXC': str(lib / 'libvdwxc.dylib')}
 
 
 def test_a_run_with_spin_orbit_coupling(tmp_path, monkeypatch):

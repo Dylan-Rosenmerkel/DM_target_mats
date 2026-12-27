@@ -186,18 +186,10 @@ def trial(functional, engine, goal, timeout):
         params['ecut'] = max(ecut, 500)
     if f.get('hybrid') and goal == 'relax':
         # Exact exchange over 64 points without symmetry takes the better part of an hour
-        params['kpts'] = [
-            2,
-            2,
-            2,
-        ]
+        params['kpts'] = [2, 2, 2]
     if f.get('hybrid') and goal == 'dots':
         # The exchange of the film with 2x2x1 momenta needs seven minutes for each step of the relaxation
-        params['kpts'] = [
-            1,
-            1,
-            1,
-        ]
+        params['kpts'] = [1, 1, 1]
     if hubbard and engine in ('qe', 'builtin'):
         params['ecut'] = 1290  # the d electrons of copper: at 900 eV the stress is off by 30 GPa
     name = f'{functional}-{goal}'

@@ -22,15 +22,7 @@ THZ = 4.135667696e-3  # eV
 GPA = 160.21766  # eV / A^3 -> GPa
 JOULE = 96485.33212  # eV per particle -> J / mol
 # Each starts from the atoms of a neighbour that has settled
-SIZES = (
-    1.0,
-    1.01,
-    1.02,
-    1.03,
-    0.99,
-    0.98,
-    0.97,
-)
+SIZES = (1.0, 1.01, 1.02, 1.03, 0.99, 0.98, 0.97)
 # Sizes with vibrations, from the best size of the resting crystal: {how many: factors}. A single layer that is squeezed buckles, so it is only stretched.
 SHAKEN = {3: (1.0, 0.99, 1.015), 5: (1.0, 0.99, 1.01, 1.02, 1.03)}
 STRETCHED = {3: (1.0, 1.007, 1.015), 5: (1.0, 1.005, 1.01, 1.015, 1.02)}

@@ -204,9 +204,7 @@ def from_run(folder, structure):
         T, place = np.unique(tb.R[s[:, 0]] + s[:, 4:], axis=0, return_inverse=True)
         Y = np.zeros((len(T), *X.shape[1:]), complex)
         np.add.at(
-            Y,
-            (place.ravel(), slice(None), s[:, 1], s[:, 2]),
-            X[s[:, 0], :, s[:, 1], s[:, 2]] / s[:, 3, None],
+            Y, (place.ravel(), slice(None), s[:, 1], s[:, 2]), X[s[:, 0], :, s[:, 1], s[:, 2]] / s[:, 3, None]
         )
         X = Y
     return Bloch(structure['cell'], T, X[:, 0], X[:, 1:4], X[:, 4:7] if X.shape[1] > 4 else None), whole

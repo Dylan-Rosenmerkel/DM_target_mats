@@ -45,9 +45,7 @@ def onset(full):
 
 def compare(package, record):
     full = dm.load(package['id'])
-    methods = {
-        'penn': dict(dm.penn(full['w0'], full['elf0'], onset(full)), density=full['density']),
-    }
+    methods = {'penn': dict(dm.penn(full['w0'], full['elf0'], onset(full)), density=full['density'])}
     if record:
         methods['estimate'] = dm.from_structure(S.from_dict(record), full['gap'])
     return {

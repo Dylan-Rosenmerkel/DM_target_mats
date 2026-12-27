@@ -97,11 +97,7 @@ WORKS = {
         '10.1016/j.cpc.2018.01.012',
     ),
     'mp': _aps(
-        'H. J. Monkhorst and J. D. Pack',
-        'Special points for Brillouin-zone integrations',
-        '13',
-        '5188',
-        1976,
+        'H. J. Monkhorst and J. D. Pack', 'Special points for Brillouin-zone integrations', '13', '5188', 1976
     ),
     'tetrahedron': _aps(
         'P. E. Blöchl and O. Jepsen and O. K. Andersen',
