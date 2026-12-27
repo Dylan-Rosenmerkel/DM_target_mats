@@ -1237,7 +1237,8 @@ With the (110) value 0.0 +- 0.1 and gap 0.55 eV the two contacts together give (
 | phosphorus | **-0.07 / 0.48, 85 K / 45 K** | +0.41, holes stay in CuFeS2 |
 | neutral | -0.38 / 0.17, needs < 30 K | +0.10 / 0.65, holes must climb 0.1 eV |
 | gallium | fails | **-0.21 / 0.34, 61 K / 32 K** |
-So each estimate has a working pair, and the likely one improves from 0.31 to 0.48 eV. Uncertainty of each number about +-0.15 eV without the valence-top question. Checks running: the same contact at 90 Ry (`c001_90`) and the complete stack CuFeS2|GaP (2 planes)|Si in one cell (`full`).
+So each estimate has a working pair, and the likely one improves from 0.31 to 0.48 eV. Uncertainty of each number about +-0.15 eV without the valence-top question. **At 90 Ry: +0.194 eV (60 Ry: +0.191), gap 0.50 eV.** This stack has a gap and does not depend on the cut-off; the (110) stack has none in PBE and moved by
+0.10 eV, so the S/P value is the more reliable of the two. Used directly (+0.19 instead of 0.0 + 0.17) it gives, for the phosphorus contact and HSE06, Ev -0.05 and Ec 0.50 eV (89 K / 46 K). Running: the complete stack CuFeS2|GaP (2 planes)|Si in one cell (`full`).
 Caveats: (1) PBE+U puts the valence top to +-0.3 eV, larger than the window; U itself matters little (U = 2 to 4 eV moves it by +0.18 against the metal and -0.06 eV against the sulfur potential);
 (2) the thin stack has no gap in PBE (interface states overlap by 0.30 eV), so some charge moves across and shifts the line-up; (3) films of 4 planes each, only two middle planes used.
 Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.
