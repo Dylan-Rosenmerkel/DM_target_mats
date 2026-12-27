@@ -12,7 +12,7 @@ T_max: bulk hole emission equals 1.39e-05 e/pix/day (SENSEI at SNOLAB) at 1.5 kV
 | Ga | 0.072 | 1.0e+17 | 10 | 10-10 | 21 |
 | In | 0.156 | 2.7e+17 | 23 | 22-24 | 47 |
 | Tl | 0.246 | 1.0e+17 | 37 | 36-38 | 73 |
-| Zn | 0.319 | 1.0e+16 | 50 | 49-52 | 95 |
+| Zn | 0.319 | 3.0e+16 | 49 | 48-51 | 95 |
 | Cu | 0.430 | 1.0e+14 | 72 | 70-75 | 128 |
 | Au | 0.620 | 1.0e+16 | 98 | 95-101 | 185 |
 | (Si gap) | 1.17 | - | - | - | 349 |
@@ -29,13 +29,13 @@ kappa reach (rho 0.45 GeV/cc); Lucovsky spectral shape scaled to the measured pe
 | 0.20 | 7.3e-12 | 9.3e-14 | 1.1e-12 (7.4e-13-1.6e-12) | 7.7e-12 | - | - | - |
 | 0.25 | 1.9e-12 | 8.2e-14 | 9.6e-13 (6.5e-13-1.4e-12) | 6.8e-12 | 2.0e-11 | - | - |
 | 0.30 | 2.7e-12 | 8.6e-14 | 1.0e-12 (6.8e-13-1.5e-12) | 7.2e-12 | 4.1e-12 | - | - |
-| 0.35 | 2.5e-12 | 9.3e-14 | 1.1e-12 (7.4e-13-1.6e-12) | 7.8e-12 | 3.4e-12 | 2.1e-11 | - |
-| 0.40 | 2.5e-12 | 1.0e-13 | 1.2e-12 (8.2e-13-1.8e-12) | 8.6e-12 | 3.3e-12 | 1.3e-11 | - |
-| 0.50 | 2.9e-12 | 1.2e-13 | 1.5e-12 (9.9e-13-2.1e-12) | 1.0e-11 | 3.5e-12 | 1.1e-11 | - |
-| 0.60 | 2.4e-12 | 1.5e-13 | 1.7e-12 (1.2e-12-2.5e-12) | 1.2e-11 | 4.0e-12 | 1.2e-11 | - |
-| 0.70 | 2.1e-12 | 1.7e-13 | 2.0e-12 (1.4e-12-3.0e-12) | 1.4e-11 | 4.5e-12 | 1.3e-11 | 3.4e-11 |
-| 0.80 | 1.8e-12 | 2.0e-13 | 2.3e-12 (1.6e-12-3.4e-12) | 1.7e-11 | 5.0e-12 | 1.4e-11 | 2.4e-11 |
-| 1.00 | 1.4e-12 | 2.5e-13 | 3.0e-12 (2.0e-12-4.4e-12) | 2.1e-11 | 6.3e-12 | 1.7e-11 | 2.2e-11 |
+| 0.35 | 2.5e-12 | 9.3e-14 | 1.1e-12 (7.4e-13-1.6e-12) | 7.8e-12 | 3.4e-12 | 1.2e-11 | - |
+| 0.40 | 2.5e-12 | 1.0e-13 | 1.2e-12 (8.2e-13-1.8e-12) | 8.6e-12 | 3.3e-12 | 7.6e-12 | - |
+| 0.50 | 2.9e-12 | 1.2e-13 | 1.5e-12 (9.9e-13-2.1e-12) | 1.0e-11 | 3.5e-12 | 6.5e-12 | - |
+| 0.60 | 2.4e-12 | 1.5e-13 | 1.7e-12 (1.2e-12-2.5e-12) | 1.2e-11 | 4.0e-12 | 6.7e-12 | - |
+| 0.70 | 2.1e-12 | 1.7e-13 | 2.0e-12 (1.4e-12-3.0e-12) | 1.4e-11 | 4.5e-12 | 7.3e-12 | 3.4e-11 |
+| 0.80 | 1.8e-12 | 2.0e-13 | 2.3e-12 (1.6e-12-3.4e-12) | 1.7e-11 | 5.0e-12 | 8.0e-12 | 2.4e-11 |
+| 1.00 | 1.4e-12 | 2.5e-13 | 3.0e-12 (2.0e-12-4.4e-12) | 2.1e-11 | 6.3e-12 | 9.6e-12 | 2.2e-11 |
 
 Si:In, one CCD-year, known background: below every existing limit from 0.16 to 0.71 eV; best improvement x6.8 in kappa at 0.21 eV.
 
@@ -71,7 +71,7 @@ Dark-photon events are proportional to M(w) = volume x Im(-1/eps(w)) x collected
 |---|---|---|---|---|---|
 | Si:In, 3e+17 cm-3, whole wafer (N_D 1e12) | 23 | 0.6 | 2.0e-05 | 8.8e-06 | 3.4e-06 |
 | Si:Tl, 1e+17 cm-3, whole wafer (N_D 1e12) | 37 | 0.6 | 4.8e-08 | 1.5e-06 | 7.4e-07 |
-| Si:Zn, 1e+16 cm-3, whole wafer (N_D 1e12) | 50 | 0.6 | 0 | 1.5e-07 | 9.9e-08 |
+| Si:Zn, 3e+16 cm-3, whole wafer (N_D 1e12) | 49 | 0.6 | 0 | 4.5e-07 | 3.0e-07 |
 | Si:Au, 1e+16 cm-3, whole wafer (N_D 1e12) | 98 | 0.6 | 0 | 0 | 3.2e-08 |
 | Ge 5 um + SiGe grade | 80 | 0.0046 | 0 | 0 | 2.7e-08 |
 | one type-II interface (alpha 1e3 /cm over 5 nm, E_int 0.4 eV) | 77 | 4.6e-06 | 0 | 4.6e-09 | 2.9e-09 |
@@ -84,7 +84,7 @@ Dark-photon events are proportional to M(w) = volume x Im(-1/eps(w)) x collected
 |---|---|---|
 | In | 35 | 0.97 / 0.75 / 0.17 |
 | Tl | 56 | 0.98 / 0.84 / 0.27 |
-| Zn | 74 | 0.99 / 0.88 / 0.35 |
+| Zn | 73 | 0.99 / 0.87 / 0.34 |
 | Au | 141 | 0.99 / 0.89 / 0.39 |
 
 Cherenkov light below the gap: a relativistic electron emits ~319 photons/cm between 0.156 and 1.1 eV in Si; mean absorption length in Si:In 0.8 mm (peak 0.5 mm), so part of this light, invisible to an undoped CCD, becomes single holes.
