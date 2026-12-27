@@ -1,29 +1,10 @@
-/* The guide: short articles from basic to advanced, and the words explained on hover. */
-'use strict';
-const GLOSSARY = {
-  functional:
-    'The recipe for the part of the electron-electron interaction that nobody knows exactly (exchange and correlation). The main choice that decides how accurate a result is.',
-  cutoff:
-    'The largest kinetic energy of the plane waves that build the electron states. Higher is finer and slower. The energy goes down steadily as it grows.',
-  'k-points':
-    'Sample points in momentum space. A crystal is infinite; the grid stands for all the momenta an electron can have. Small cells and metals need many.',
-  gap: 'The energy between the highest filled and the lowest empty state. Zero for a metal.',
-  pseudopotential:
-    'Replaces the nucleus and the inner electrons by a smooth potential that acts the same on the outer electrons. One file per element.',
-  scf: 'Self-consistent field: density gives potential, potential gives new states, states give a new density. Repeated until nothing changes.',
-  smearing:
-    'Blurs which states are filled, so that a coarse k-point grid still works for metals. Too much changes the physics.',
-  'spin-orbit':
-    'Couples the spin of an electron to its motion near the nucleus. Splits bands; large for heavy elements such as Pb, Bi, Te.',
-  'loss function':
-    'Im(−1/ε): how readily the crystal takes energy ω at momentum q from a passing charge, including the screening by all other electrons. Dark-matter scattering rates are integrals over it.',
-  relax: 'Moving the atoms downhill until the forces vanish.',
-  phonon: 'One quantum of a crystal vibration.',
-  supercell:
-    'Several copies of the unit cell treated as one bigger cell, for example to hold a single defect.',
-  'effective mass':
-    'How heavy an electron seems when it moves in the crystal: from the curvature of its band. Light means mobile.',
-};
+/* The guide: short articles from basic to advanced, and the page of all words. */
+import { add, h } from './dom.js';
+import { byKeys, listHead, LISTS, listSearch, relist, reveal, ROOM } from './frame.js';
+import { GLOSSARY } from './glossary.js';
+import { link, table } from './pieces.js';
+import { page } from './route.js';
+import { sentenceCase, words } from './text.js';
 
 /* Tiny markup for the articles: '## heading', '- item', '1. item', '$ equation', '> remark', '| table |', **bold**, *name on a page*, `code`, [text](address) */
 function inline(t) {
@@ -45,7 +26,7 @@ function inline(t) {
   out.push(t.slice(last));
   return out;
 }
-function article(text) {
+export function article(text) {
   const out = [];
   let list = null;
   let rows = null;
@@ -92,7 +73,7 @@ function article(text) {
   return out;
 }
 
-const ARTICLES = [
+export const ARTICLES = [
   {
     id: 'start',
     group: 'First steps',
@@ -2005,3 +1986,45 @@ page('guide', (box, r) => {
     ),
   ]);
 });
+
+LISTS.guide = root => {
+  let now = null;
+  let text = '';
+  const body = byKeys(h('div.entries'));
+  const draw = () => {
+    const fits = a => words(text).every(w => `${a.title} ${a.text}`.toLowerCase().includes(w));
+    const L = ARTICLES.filter(fits);
+    const one = (id, title) =>
+      h(
+        'a.entry',
+        { href: '#/guide/' + id, 'aria-current': id === now ? 'page' : null },
+        h('span.what', title),
+      );
+    relist(
+      body,
+      [...new Set(L.map(a => a.group))].map(g => [
+        h('h3', g),
+        L.filter(a => a.group === g).map(a => one(a.id, a.title)),
+      ]),
+      !text && [h('h3', 'Look up'), one('words', 'Words explained')],
+      !L.length && h('p.muted.small', 'No article says that.'),
+    );
+  };
+  add(root, [
+    listHead(
+      'Guide',
+      listSearch('Search the guide', '', v => {
+        text = v;
+        draw();
+      }),
+    ),
+    body,
+  ]);
+  return {
+    mark(r) {
+      now = r.args[0] || (ROOM.matches ? 'start' : null);
+      draw();
+      reveal(root);
+    },
+  };
+};

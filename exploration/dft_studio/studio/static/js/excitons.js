@@ -1,8 +1,14 @@
 /* Electron-hole pairs: the energy levels of a finished run, and the estimate of the Toolbox from masses alone. */
-'use strict';
+import { api, later } from './api.js';
+import { chart } from './charts.js';
+import { into } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { numField, seg } from './fields.js';
+import { items } from './pieces.js';
+import { fmt } from './text.js';
 
 /* L: the pairs of the server, lowest first. Levels below the gap in two columns: light reaches the left one only */
-function pairLevels(L, id) {
+export function pairLevels(L, id) {
   const bound = L.filter(q => q.binding > 0);
   if (!bound.length) return null;
   const edge = L[0].E + L[0].binding;
@@ -34,7 +40,7 @@ function pairLevels(L, id) {
 }
 
 /* ---- Toolbox: binding and size from two masses and the screening */
-function pairBox() {
+export function pairBox() {
   const d = { me: 0.067, mh: 0.5, eps: 12.9, plane: 15.5, thick: 6.15, around: 1 };
   let layer = false;
   const out = h('div');

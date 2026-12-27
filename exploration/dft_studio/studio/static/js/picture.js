@@ -1,5 +1,10 @@
 /* Small pictures: crystals in lists (shaded spheres on a canvas) and the main curve of a finished run (SVG). */
-'use strict';
+import { api, later } from './api.js';
+import { glow, ramp } from './colors.js';
+import { css, h } from './dom.js';
+import { fmt } from './text.js';
+import { elColor, elRad, rgb } from './viewer.js';
+
 const PICTURES = {}; // id -> drawing instructions from the server, or null
 const WAITING = new Map(); // id -> canvases that wait for it
 const CORNERS = [
@@ -21,7 +26,7 @@ const paint_ = c => `rgb(${c.map(x => Math.round(255 * x)).join()})`;
 
 /* crystal('cur-Si-diamond') or crystal('job:ID'): a canvas that is drawn once it comes into view.
    drawing: the instructions, when they are already here */
-function crystal(id, name, drawing) {
+export function crystal(id, name, drawing) {
   if (drawing) PICTURES[id] = drawing;
   const c = h('canvas.crystal', { role: 'img', 'aria-label': `Structure of ${name || 'the material'}` });
   c._id = id;
@@ -187,7 +192,7 @@ window.addEventListener('themechange', () => {
 
 let FADES = 0;
 /* the main curve of a finished run; coordinates run from 0 to 1000 */
-function miniature(p) {
+export function miniature(p) {
   if (p.relief) {
     const c = h('canvas.reliefshot', { width: 180, height: 120, 'aria-hidden': 'true' });
     c.relief = p.relief;
@@ -254,12 +259,35 @@ function miniature(p) {
   return s;
 }
 /* picture of a run: its result, or its crystal while there is none */
-const runPicture = j => h('div.shot', j.picture ? miniature(j.picture) : crystal('job:' + j.id, j.formula));
+export const runPicture = j =>
+  h('div.shot', j.picture ? miniature(j.picture) : crystal('job:' + j.id, j.formula));
 /* filled states, gap to scale (10 eV fill the line), empty states */
-const gapLine = g =>
+export const gapLine = g =>
   h(
     'div.gapline',
     { title: `${fmt(g, 3)} eV between filled (blue) and empty (orange) states` },
     h('i'),
     h('i', { style: { marginLeft: Math.min(70, 7 * g) + '%' } }),
   );
+
+/* a periodic grid f[x][y] in one array at any place (fractions), smooth between its points (Catmull-Rom) */
+export function periodic(f, [n, m], x, y) {
+  const u = (x - Math.floor(x)) * n;
+  const v = (y - Math.floor(y)) * m;
+  const i = Math.floor(u);
+  const j = Math.floor(v);
+  const w = t => [
+    0.5 * t * (t * (2 - t) - 1),
+    0.5 * (t * t * (3 * t - 5) + 2),
+    0.5 * t * (t * (4 - 3 * t) + 1),
+    0.5 * t * t * (t - 1),
+  ];
+  const a = w(u - i);
+  const b = w(v - j);
+  let s = 0;
+  for (let p = 0; p < 4; p++) {
+    const row = ((i + p - 1 + n) % n) * m;
+    for (let q = 0; q < 4; q++) s += a[p] * b[q] * f[row + ((j + q - 1 + m) % m)];
+  }
+  return s;
+}

@@ -1,5 +1,12 @@
 /* Atoms in motion: the film of a molecular-dynamics run and the curves that follow from it. */
-'use strict';
+import { api } from './api.js';
+import { wayView } from './barriers.js';
+import { chart } from './charts.js';
+import { errorBox } from './dialogs.js';
+import { h } from './dom.js';
+import { seg } from './fields.js';
+import { more, table } from './pieces.js';
+import { fmt } from './text.js';
 
 /* The film comes in a request of its own, because it is large. */
 function motionFilm(d) {
@@ -42,7 +49,7 @@ function smooth(x, y, span) {
   });
 }
 
-function motionView(d) {
+export function motionView(d) {
   const x = d.extra.dynamics;
   const { t, T, E, total } = x.series;
   const id = d.job.id;

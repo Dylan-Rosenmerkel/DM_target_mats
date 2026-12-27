@@ -112,7 +112,21 @@ calculations) is described on the page "Add your own".
 |---|---|
 | `server.py`, `app.py` | the web server, which answers only this computer and only its own page; what is different inside the app |
 | `tools.py` | the toolbox |
-| `static/` | the page: plain JavaScript without a build step |
+| `static/` | the page itself: one style sheet and JavaScript modules, without a build step |
+
+### The JavaScript of the page
+The JavaScript in `static/js/` is made of modules that the browser loads as they are. Each file begins with what it takes from which other file, no two
+need each other in a circle (`tests/test_modules.py`), and a name without `export` belongs to its file alone.
+
+| Layer | Modules |
+|---|---|
+| Tools | `dom.js` (`h` makes an element), `text.js` (numbers and names in writing), `state.js` (what the page knows), `api.js` (questions to the server), `dialogs.js`, `fields.js`, `pieces.js` (tables, folds, rows of numbers), `route.js` (pages and addresses) |
+| Pictures | `colors.js`, `charts.js` (curves and points), `maps.js` (colour maps), `ticks.js`, `figure.js` (drawings as files), `viewer.js` (crystals in 3D), `picture.js` (small pictures), `bands.js`, `bodies.js`, `stage.js`, `fermi.js` |
+| Parts of pages | `picker.js` (choosing a material), `draft.js`, `options.js`, `settings.js`, `functionals.js`, `sections.js`, `drawings.js` (one function for each kind of result), and one module for each larger result, such as `heat.js` |
+| Pages | `home.js`, `calc.js`, `runs.js`, `runlist.js`, `materials.js`, `rates.js`, …; each calls `page(name, function)` |
+| Start | `start.js` brings in the pages, `menu.js` draws the menu, `frame.js` the column beside a page |
+
+To add a page: a new module that calls `page('name', box => …)`, a line in `start.js`, an entry in `pages.js`.
 
 ## Tests
 

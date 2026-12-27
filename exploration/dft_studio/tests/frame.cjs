@@ -3,6 +3,7 @@
 const assert = require('node:assert');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
+const expose = require('./expose.cjs');
 
 (async () => {
   const base = process.argv[2];
@@ -170,6 +171,7 @@ const { chromium } = require('playwright');
   await page.click('#menu');
   assert(await link.isVisible());
   assert.equal(await top(), before);
+  await expose(page);
   await page.evaluate(() => nav('home', document.getElementById('nav').classList.contains('unfolded')));
   assert(await link.isVisible(), 'the number of running calculations changed: no reason to close the menu');
   await link.click();

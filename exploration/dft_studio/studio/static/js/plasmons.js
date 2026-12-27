@@ -1,5 +1,12 @@
 /* Plasmons: the energy at growing momentum, the same material as a surface and as a small sphere, and the estimate for doped semiconductors. */
-'use strict';
+import { api, follower, later } from './api.js';
+import { chart } from './charts.js';
+import { into, toast } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { numField } from './fields.js';
+import { heat } from './maps.js';
+import { items, more, table } from './pieces.js';
+import { fmt } from './text.js';
 
 const SHAPES = { crystal: 'Inside the crystal', surface: 'Flat surface', sphere: 'Small sphere' };
 
@@ -101,7 +108,7 @@ function plasmonShapes(x, id) {
 }
 
 /* the loss at every momentum along one direction, line = one of x.lines */
-function plasmonMap(x, line, id) {
+export function plasmonMap(x, line, id) {
   return heat({
     x: line.map.q.map(q => q * 1.973269804),
     y: line.map.w,
@@ -115,7 +122,7 @@ function plasmonMap(x, line, id) {
   });
 }
 
-function plasmonView(d) {
+export function plasmonView(d) {
   const x = d.extra.plasmon;
   const id = d.job.id;
   const others = Object.entries(x.directions).flatMap(([a, v]) => v.others.map(o => ({ a, ...o })));
@@ -176,7 +183,7 @@ function plasmonView(d) {
 }
 
 /* ---- Toolbox: the plasmon of the few free carriers in a doped semiconductor */
-function dopedBox() {
+export function dopedBox() {
   const d = { density: 1e18, mass: 0.26, eps_inf: 11.7, valleys: 6, mobility: 200 };
   const out = h('div');
   const draw = later(
@@ -270,3 +277,5 @@ function dopedBox() {
     out,
   );
 }
+
+export const VMAX = 776 / 299792.458;

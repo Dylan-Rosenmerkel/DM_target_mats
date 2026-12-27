@@ -1,14 +1,31 @@
 /* Own calculations: the shelf, the start of one that builds on a finished run, and what its run returned. */
-'use strict';
+import { api } from './api.js';
+import { wayView } from './barriers.js';
+import { byte, twoWays } from './berry.js';
+import { chart, howToRead } from './charts.js';
+import { isDark, ramp } from './colors.js';
+import { drawGrid, firstLevel } from './density.js';
+import { guard, save } from './dialogs.js';
+import { add, clear, h } from './dom.js';
+import { check, field, numField, select, slider, textField } from './fields.js';
+import { heat } from './maps.js';
+import { miniature } from './picture.js';
+import { head, link, more, table } from './pieces.js';
+import { go } from './route.js';
+import { rampKey } from './stage.js';
+import { goal, isExample, S } from './state.js';
+import { structureFromRun } from './status.js';
+import { extent, fmt, formulas } from './text.js';
+import { viewer } from './viewer.js';
 
-const calcLink = (x, base) =>
+export const calcLink = (x, base) =>
   (x.earlier ? '#/own/start/' : '#/new?goal=') +
   x.id +
   (x.earlier && base ? '?base=' + encodeURIComponent(base) : '');
 /* does a finished run have what the calculation asks for? holds: the names in S.boot.own.holds */
-const suits = (x, holds) => x.earlier && x.needs.every(k => holds.includes(k));
-const calcList = () => [...S.boot.goals.filter(g => g.own), ...S.boot.calculations];
-const needText = x =>
+export const suits = (x, holds) => x.earlier && x.needs.every(k => holds.includes(k));
+export const calcList = () => [...S.boot.goals.filter(g => g.own), ...S.boot.calculations];
+export const needText = x =>
   x.needs.map(k => S.boot.own.holds[k][0]).join(' and ') + (x.dft ? ', then new DFT' : '');
 
 /* a small drawing of what a calculation gives */
@@ -49,7 +66,7 @@ const givesPicture = x => {
 };
 
 /* #/own/calculation, and #/own/calculation?base=RUN from the page of a finished run */
-async function calcShelf(box, base) {
+export async function calcShelf(box, base) {
   const d = base && (await api('job?id=' + encodeURIComponent(base)));
   const all = calcList().filter(x => !d || suits(x, d.holds));
   const card = x =>
@@ -128,7 +145,7 @@ function optionField(key, o, value, put) {
 }
 
 /* #/own/start/ID?base=RUN: choose the finished run and the options */
-async function calcStart(box, id, base) {
+export async function calcStart(box, id, base) {
   const x = calcList().find(g => g.id === id);
   if (!x) return add(box, [head('Not found'), h('p', 'This calculation does not exist any more.')]);
   const { runs, missing } = await api(
@@ -238,7 +255,7 @@ const READ_OWN = {
 };
 
 /* any numbers as a map: from zero in one colour, or through zero in two */
-function ownMap(m, file) {
+export function ownMap(m, file) {
   const unit = t => (/\(([^)]*)\)\s*$/.exec(t || '') || [])[1];
   const same = !!unit(m.xlabel) && unit(m.xlabel) === unit(m.ylabel); // lengths or momenta: drawn to scale
   const all = m.z.flat().filter(v => v != null);
@@ -379,7 +396,7 @@ function ownMovie(d, m, n) {
   return h('div', h('div.ct', m.title || 'Film'), box);
 }
 
-function ownResults(x, d) {
+export function ownResults(x, d) {
   const id = d.job.id;
   const L = k => x[k] || [];
   const from = d.job.extra.base;

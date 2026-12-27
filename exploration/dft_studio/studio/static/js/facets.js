@@ -1,5 +1,13 @@
 /* The faces of a crystal: the shape that costs the least, in 3D, and how the atoms sit on each face. Numbers come from facets.py. */
-'use strict';
+import { api } from './api.js';
+import { isDark, ramp } from './colors.js';
+import { into } from './dialogs.js';
+import { clear, css, h } from './dom.js';
+import { seg, slider } from './fields.js';
+import { more, table } from './pieces.js';
+import { rampKey, spot, stage } from './stage.js';
+import { fmt } from './text.js';
+import { rgb, V, viewer } from './viewer.js';
 
 const JOULE = 16.02176634; // J/m² in one eV/Å²
 /* colours belong to the faces, in the order in which they were computed; the ninth and later ones share a grey */
@@ -245,7 +253,7 @@ function faceAtoms(x, id) {
   );
 }
 
-function facetsView(x, id) {
+export function facetsView(x, id) {
   return h(
     'div.gap',
     x.body ? shapeView(x) : h('p', 'These faces alone do not close a body, so there is no shape to show.'),

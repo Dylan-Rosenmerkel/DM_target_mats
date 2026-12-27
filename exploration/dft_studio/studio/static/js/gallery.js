@@ -1,5 +1,28 @@
 /* Finished calculations as live pictures on one page: what the program can find out, seen before anything is read. */
-'use strict';
+import { api } from './api.js';
+import { materialOf } from './ask.js';
+import { wayView } from './barriers.js';
+import { curvedView } from './berry.js';
+import { ownMap } from './calculations.js';
+import { chart } from './charts.js';
+import { LESS, MORE } from './colors.js';
+import { couplingCurve } from './coupling.js';
+import { drawGrid } from './density.js';
+import { errorBox, guard } from './dialogs.js';
+import { add, clear, h } from './dom.js';
+import { stepPicture } from './dots.js';
+import { DRAW } from './drawings.js';
+import { rimPicture } from './edges.js';
+import { fermiView } from './fermi.js';
+import { energy, seg } from './fields.js';
+import { head, items, link } from './pieces.js';
+import { plasmonMap } from './plasmons.js';
+import { page } from './route.js';
+import { spot } from './stage.js';
+import { goal, S } from './state.js';
+import { fmt, formulas } from './text.js';
+import { viewer } from './viewer.js';
+
 const TARGETS_SHOWN = [
   ['Silicon', 'pkg:data/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5'],
   ['Germanium', 'pkg:data/dmchain/Ge/darkelf_recipe_k8/Ge_darkelf_recipe_k8_lq.mrp.h5'],
@@ -176,7 +199,7 @@ function dotPicture(d) {
 
 /* run: whose results; facts: which of its numbers, by their labels; draw(d): the picture, or {figure, facts};
    tall: about how many pixels, where it is more than usual */
-const GALLERY = [
+export const GALLERY = [
   {
     topic: 'electrons',
     run: 'example-MoS2-berry',

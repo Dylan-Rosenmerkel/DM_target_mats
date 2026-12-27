@@ -1,9 +1,14 @@
 /* The Fermi surface of a metal inside its first Brillouin zone: one colour for each band, or the speed of the electrons. */
-'use strict';
-const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+import { ramp } from './colors.js';
+import { clear, css, h } from './dom.js';
+import { seg } from './fields.js';
+import { fmt } from './text.js';
+import { bzView, rgb } from './viewer.js';
+
+export const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
 
 /* a sheet as the server packs it (fermi_surface.packed) -> arrays for the viewer */
-function fermiSheet(q, size) {
+export function fermiSheet(q, size) {
   const short = new Int16Array(bytes(q.pos));
   const nor = Float32Array.from(new Int8Array(bytes(q.nor)), x => x / 127);
   return {
@@ -14,7 +19,7 @@ function fermiSheet(q, size) {
 }
 
 /* alone: the picture without the choices */
-function fermiView(b, d, alone) {
+export function fermiView(b, d, alone) {
   const sheets = b.sheets.map((q, i) => ({
     ...q,
     ...fermiSheet(q, b.size),

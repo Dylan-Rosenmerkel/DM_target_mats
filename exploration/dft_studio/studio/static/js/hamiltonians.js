@@ -1,11 +1,24 @@
 /* Own Hamiltonians: the models to start from, and the workbench where one is written, turned with sliders and looked at. */
-'use strict';
+import { api, follower, later } from './api.js';
+import { bandChart, gapWindow } from './bands.js';
+import { chart } from './charts.js';
+import { guard, into } from './dialogs.js';
+import { add, clear, css, h } from './dom.js';
+import { ownButtons } from './entries.js';
+import { check, codeArea, field, numField, seg, select, slider, textField } from './fields.js';
+import { heat } from './maps.js';
+import { miniature } from './picture.js';
+import { head, items, link, more, table } from './pieces.js';
+import { go } from './route.js';
+import { goal, S } from './state.js';
+import { ang, fmt, formulas, math } from './text.js';
+import { rgb, viewer } from './viewer.js';
 
 const modelLink = (id, base) =>
   `#/own/hamiltonian/${encodeURIComponent(id)}${base ? '?base=' + encodeURIComponent(base) : ''}`;
 
 /* #/own/hamiltonian: every model there is. ?base=RUN: those that change a run */
-async function modelShelf(box, base) {
+export async function modelShelf(box, base) {
   const { gallery, bases } = await api('hamiltonians');
   const run = base && bases.find(b => b.id === base);
   const card = m =>
@@ -54,7 +67,7 @@ async function modelShelf(box, base) {
 }
 
 /* the workbench: #/own/hamiltonian/ID?base=RUN, ID: own_NAME, one of the gallery, new, change, or run:JOB */
-async function modelBench(box, id, base) {
+export async function modelBench(box, id, base) {
   const old = S.boot.hamiltonians.find(m => m.id === id);
   const { bases } = await api('hamiltonians');
   const q = { text: '', options: {}, base: base || null, vary: [] };
@@ -465,11 +478,11 @@ async function modelBench(box, id, base) {
   into(picture, () => ask().then(() => (r ? undefined : null)), 'Working out the bands…');
 }
 
-const READ_BEFORE =
+export const READ_BEFORE =
   'Dashed: the bands before the change. Solid: with it. Both on the same scale of energies, so that a shift is a shift. A colour stands for before or after here, not for filled or empty; the grey strip is the gap after the change.';
 
 /* a piece with ends, or a single molecule: levels instead of bands. m: {e, low, high: share of a state in the outer tenth on either side, first, cells} */
-function modelLevels(m, gap, zero) {
+export function modelLevels(m, gap, zero) {
   const n = m.e.map((_, i) => m.first + i + 1);
   /* the gap and as much again of the bands on both sides is what matters; a small gap is told in meV */
   const [lo, hi] = gap.metal
@@ -549,7 +562,7 @@ function phasesOf(v) {
     }),
   };
 }
-function modelPhases(v, id) {
+export function modelPhases(v, id) {
   const { at, list } = phasesOf(v);
   const open = v.gap.map(g => Math.max(0, g ?? 0));
   const top = Math.max(...open);
@@ -643,24 +656,4 @@ function modelPhases(v, id) {
     ),
     read: 'Each colour is a phase, and the stronger the colour, the wider the gap. The faint lines between two colours are where the gap closes: a model cannot change its phase without that.',
   });
-}
-
-/* a text field for code: Tab indents, everything else as usual */
-function codeArea(text, on) {
-  const area = h('textarea.mono.code', {
-    rows: Math.min(34, text.split('\n').length + 2),
-    value: text,
-    spellcheck: 'false',
-    autocapitalize: 'off',
-    autocomplete: 'off',
-    'aria-label': 'The file',
-    oninput: () => on(area.value),
-    onkeydown: e => {
-      if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey) return;
-      e.preventDefault();
-      area.setRangeText('    ', area.selectionStart, area.selectionEnd, 'end');
-      on(area.value);
-    },
-  });
-  return area;
 }

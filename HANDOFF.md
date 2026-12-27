@@ -18,7 +18,9 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
   `workflow.py` (1,740 lines) keeps what turns a request into a run; the rest became `builders, recipes, estimates, estimates_builtin, run_pages,
   run_list, headlines`. Compared: 17,849 answers and 2,826 estimates, old against new. Step 4: `engines/qe.py` became `qe_input.py`
   (class `Deck`), `qe_output.py`, `qe_goals.py` (writer and reader of each question side by side) and `upf.py`; constants in `studio/units.py`. Compared: files and
-  results of 5,236 cases, old against new; 6 real QE runs. NEXT: the JavaScript as modules (73 files without circles, in work), then the longest functions.
+  results of 5,236 cases, old against new; 6 real QE runs. Step 5: the page's JavaScript is 81 ES modules that import what they
+  use (before: 49 scripts sharing 656 global names, 42 of them needing each other in a circle); `core.js` is gone, `tests/test_modules.py` keeps it so. Compared: 398
+  recorded page views, 2,189 presses, all browser tests. NEXT: the longest JavaScript functions (chart, colour map, material page), then an eslint configuration with limits.
 - 2026-12-26 24:00 UTC: DFT STUDIO, NEW NAVIGATION (user: "not very user friendly to actually do calculations and navigate", also "without having AI
   assistance"). A new calculation goes in three steps, each a page of its own (`calc.js`: `stepper`, `materialStep`, `questionStep`, `CalcPage`); all
   runs are one table (`runlist.js`); an open run has a list of contents and shows one part at a time (`runs.js`: `RunPage.contents`); special pages

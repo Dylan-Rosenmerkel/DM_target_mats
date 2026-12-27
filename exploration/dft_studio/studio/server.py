@@ -1023,7 +1023,12 @@ class Handler(BaseHTTPRequestHandler):
         f = os.path.normpath(os.path.join(STATIC, path.lstrip('/') or 'index.html'))
         if not f.startswith(STATIC + os.sep) or not os.path.isfile(f):
             return self._json({'error': 'not found'}, 404)
-        kind = mimetypes.guess_type(f)[0] or 'application/octet-stream'
+        # on some Windows computers the list of the system calls a script plain text, and a browser refuses such a module
+        kind = (
+            'text/javascript'
+            if f.endswith('.js')
+            else mimetypes.guess_type(f)[0] or 'application/octet-stream'
+        )
         if kind.startswith('text/') or 'javascript' in kind:
             kind += '; charset=utf-8'
         with open(f, 'rb') as h:

@@ -1,5 +1,14 @@
 /* What goes into a paper: the methods paragraph of a run with its references, and a page with all numbers and figures to print. */
-'use strict';
+import { api } from './api.js';
+import { copy, guard, save, toast } from './dialogs.js';
+import { add, h } from './dom.js';
+import { doi, head, items, kv, link, table, tag } from './pieces.js';
+import { page } from './route.js';
+import { sectionsOf, settingsTable } from './sections.js';
+import { goal, xcName } from './state.js';
+import { LEVEL, program } from './status.js';
+import { ang, chem, formulas, sentence } from './text.js';
+import { viewer } from './viewer.js';
 
 /* d: what /api/report returned */
 function references(d) {
@@ -13,7 +22,7 @@ const plainReport = (d, name) =>
     ...d.runs.map((r, i) => (name ? name(r, i) + '\n' : '') + r.methods),
     d.references.map((r, i) => `[${i + 1}] ${r.text}. https://doi.org/${r.doi}`).join('\n'),
   ].join('\n\n');
-function methodsBox(d) {
+export function methodsBox(d) {
   return h(
     'div.gap',
     h('p.prose', d.runs[0].methods),

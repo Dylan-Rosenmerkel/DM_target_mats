@@ -1,5 +1,12 @@
 /* Help on the page that is open: what one can do there, what comes next, and where the guide says more */
-'use strict';
+import { dialog } from './dialogs.js';
+import { h } from './dom.js';
+import { ARTICLES } from './guide.js';
+import { link } from './pieces.js';
+import { route } from './route.js';
+import { allRuns, S } from './state.js';
+import { active } from './status.js';
+
 /* the article of the guide about each question */
 const ABOUT = {
   scf: 'dft',
@@ -40,7 +47,7 @@ const ABOUT = {
 };
 const aboutGoal = g => ABOUT[g] || 'own';
 
-const STEP_HELP = {
+export const STEP_HELP = {
   material: {
     title: 'Choose a material',
     can: [
@@ -73,7 +80,7 @@ const STEP_HELP = {
     next: 'After Start you see the progress, then the result. You can close the page: the run goes on, and you find it under Runs.',
   },
 };
-const HELP = {
+export const HELP = {
   home: {
     title: 'Start here',
     can: [
@@ -271,7 +278,7 @@ const HELP = {
 };
 
 /* what fits the page that is open, down to the step of a new calculation and the question of a run */
-function helpOf(r) {
+export function helpOf(r) {
   if (r.name === 'new') {
     const d = S.mem.draft;
     const now = document.querySelector('#main .steps [aria-current]')?.dataset.step || 'material';
@@ -318,7 +325,7 @@ function helpOf(r) {
   return HELP[r.name] || HELP.home;
 }
 
-function showHelp() {
+export function showHelp() {
   const r = route();
   const x = helpOf(r);
   const word = id => (id === 'words' ? 'Words explained' : ARTICLES.find(a => a.id === id).title);

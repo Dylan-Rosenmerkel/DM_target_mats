@@ -1,5 +1,12 @@
 /* Speed: what a run costs and why, and which settings make it cheaper without changing the answer. */
-'use strict';
+import { api } from './api.js';
+import { bars, chart } from './charts.js';
+import { add, clear, h } from './dom.js';
+import { check } from './fields.js';
+import { head, link, more, table } from './pieces.js';
+import { page } from './route.js';
+import { S } from './state.js';
+import { chem, dur, fmt } from './text.js';
 
 page('speed', async box => {
   const d = await api('speed');

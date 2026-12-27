@@ -1,8 +1,20 @@
 /* Ribbons: cut a strip out of a single layer, and read what a run of it found (ribbons.py). */
-'use strict';
+import { api, later } from './api.js';
+import { chart } from './charts.js';
+import { guard, into, save, toast } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { FROM_FILLED, minus, ribbonBands } from './edges.js';
+import { check, field, numField, seg } from './fields.js';
+import { pickDialog } from './picker.js';
+import { items, more } from './pieces.js';
+import { cellOf, compute, nameOf } from './places.js';
+import { go } from './route.js';
+import { S } from './state.js';
+import { ATOMS, fmt, sentenceCase } from './text.js';
+import { viewer } from './viewer.js';
 
 /* a strip of a single layer: which edge, how many rows, hydrogen or not */
-function ribbonBuilder(id) {
+export function ribbonBuilder(id) {
   const q = (S.mem.ribbon = S.mem.ribbon || { rows: 8, where: 0, vacuum: 10, cap: true, plane: null });
   const known = x => x && (x.startsWith('job:') || S.boot.materials.some(m => m.id === x));
   if (known(id) && q.asked !== id) Object.assign(q, { id, asked: id, plane: null, where: 0 });
@@ -251,7 +263,7 @@ function ribbonStates(x, id) {
   );
 }
 
-function ribbonView(d) {
+export function ribbonView(d) {
   const x = d.extra.ribbon;
   const id = d.job.id;
   if (!x || !x.bands) return null;

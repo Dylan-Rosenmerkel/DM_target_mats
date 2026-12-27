@@ -1,7 +1,12 @@
 /* The bands of a crystal while it is squeezed and stretched: a slider over the pictures of the built-in engine. */
-'use strict';
+import { later } from './api.js';
+import { bandChart, READ_BANDS } from './bands.js';
+import { chart } from './charts.js';
+import { clear, h } from './dom.js';
+import { more } from './pieces.js';
+import { fmt } from './text.js';
 
-function squeezeView(r, d) {
+export function squeezeView(r, d) {
   const f = r.film;
   const x = d.extra.film;
   const percent = s => `${s > 0 ? '+' : s < 0 ? '−' : ''}${fmt(Math.abs(100 * s), 2)} %`;

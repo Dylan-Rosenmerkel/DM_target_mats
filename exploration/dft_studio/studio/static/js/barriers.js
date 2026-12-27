@@ -1,10 +1,21 @@
 /* Hops of atoms: the page that sets one up, and the picture of the path that a finished run shows. */
-'use strict';
+import { api, later } from './api.js';
+import { chart } from './charts.js';
+import { errorBox, guard, into } from './dialogs.js';
+import { add, clear, h } from './dom.js';
+import { field, numField, seg, select } from './fields.js';
+import { pickDialog } from './picker.js';
+import { head, items, link, more, table } from './pieces.js';
+import { cellOf, compute } from './places.js';
+import { go, page } from './route.js';
+import { S } from './state.js';
+import { ATOMS, fmt, sentenceCase } from './text.js';
+import { viewer } from './viewer.js';
 
 /* The crystal with a slider that leads the atoms along a way. film: {view, off, movers} from the server, with one list of displacements per picture;
    at: where each picture lies on the way, 0 to 1. say(x): the line under the slider. seconds: length of the film. loop: start again at its end.
    look: from where. each(viewer): last touches. bare: without the row of buttons in the picture. running: starts by itself. */
-function wayView(
+export function wayView(
   { view: d, off, movers },
   { at, say, height = 380, first = 0, seconds = 3, loop = false, look, each, bare = false, running = false },
 ) {
@@ -83,7 +94,7 @@ function wayView(
 }
 
 /* ---- the page of a finished run */
-function barrierView(d) {
+export function barrierView(d) {
   const x = d.extra.barrier;
   const total = x.pictures.s[x.pictures.s.length - 1];
   const energy = f => {

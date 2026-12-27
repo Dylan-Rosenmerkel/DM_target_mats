@@ -1,7 +1,15 @@
 /* Edges and surfaces: a crystal cut along any plane, a layer along any line. One Wannier model serves every cut. */
-'use strict';
+import { api } from './api.js';
+import { TICK } from './bands.js';
+import { chart } from './charts.js';
+import { into, toast } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { field, seg } from './fields.js';
+import { heat } from './maps.js';
+import { items, more } from './pieces.js';
+import { fmt, sentenceCase } from './text.js';
 
-const minus = plane => plane.map(v => (v < 0 ? -v + '\u0305' : v)).join('');
+export const minus = plane => plane.map(v => (v < 0 ? -v + '\u0305' : v)).join('');
 const cutName = (x, plane, name) => (name ? sentenceCase(name) : `(${minus(plane)})`);
 
 /* what the two rims are called: by the atoms they end in, or plainly when they are alike */
@@ -14,10 +22,10 @@ function rimNames(x) {
 
 const cornerTicks = x => x.ticks.map(([v, t]) => [v, TICK[t.replace('-', '')] || t.replace('-', '−')]);
 const gapLines = x => (x.gap > 0.005 ? [{ y: 0 }, { y: x.gap }] : [{ y: 0 }]);
-const FROM_FILLED = 'Energy above the filled states (eV)';
+export const FROM_FILLED = 'Energy above the filled states (eV)';
 
 /* states on the outermost layer of half a crystal, for each rim and far inside */
-function rimPicture(x) {
+export function rimPicture(x) {
   const names = rimNames(x);
   const box = h('div');
   const show = key =>
@@ -62,7 +70,7 @@ function rimPicture(x) {
 }
 
 /* bands of a ribbon or slab: thin lines, with a mark on every state that sits on a rim */
-function ribbonBands(x, id, axis = FROM_FILLED) {
+export function ribbonBands(x, id, axis = FROM_FILLED) {
   const s = x.strip;
   const names = rimNames(x);
   const bands = s.e[0].map((_, i) => s.e.map(row => row[i]));
@@ -206,7 +214,7 @@ function cutAnswer(x, id) {
 }
 
 /* choose a cut, see its states. x: a cut that is already known, else the first usual one is asked for. */
-function edgeView(d, known) {
+export function edgeView(d, known) {
   const id = d.job.id;
   const out = h('div');
   const bar = h('div.gap');

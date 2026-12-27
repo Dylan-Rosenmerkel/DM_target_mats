@@ -1,6 +1,11 @@
 /* 3D crystal viewer. WebGL2: spheres are ray-cast (perfectly round at any zoom), bonds and cell edges are cylinders, isosurfaces are
    meshes made by marching tetrahedra. Drag turns, wheel zooms once the picture was clicked, right-drag or shift-drag moves, clicks read an atom, a distance, an angle. */
-'use strict';
+import { LESS, MORE } from './colors.js';
+import { save } from './dialogs.js';
+import { clear, css, h, icon } from './dom.js';
+import { select } from './fields.js';
+import { keep, S } from './state.js';
+
 const CPK = {
   H: '#e8e8ea',
   He: '#d9ffff',
@@ -111,10 +116,10 @@ const RAD = {
 };
 /* places of a lattice have names of their own instead of elements */
 const PLACES = ['#5b82f5', '#f08a4b', '#2fb89a', '#e6b32e', '#e07aa8', '#7c6ae0'];
-const elColor = e => CPK[e] || PLACES[[...e].reduce((n, c) => n + c.charCodeAt(0), 1) % 6];
-const elRad = e => RAD[e] || 1.4;
-const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
-const V = {
+export const elColor = e => CPK[e] || PLACES[[...e].reduce((n, c) => n + c.charCodeAt(0), 1) % 6];
+export const elRad = e => RAD[e] || 1.4;
+export const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+export const V = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
   add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
   mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
@@ -142,7 +147,7 @@ precision highp float;in vec3 nn;in vec3 col;in float pz;uniform vec3 bg;uniform
 void main(){vec3 n=normalize(nn);if(n.z<0.)n=-n;gl_FragDepth=.5-pz*.001;f=plain>1.5?vec4(col,alpha):plain>.5?vec4(col*(.5+.54*pow(.5+.5*dot(n,normalize(vec3(.35,.55,.85))),1.5)),alpha):vec4(shade(col,n,pz),alpha+(1.-alpha)*.5*pow(1.-n.z,2.));}`;
 /* isosurface of a periodic grid (fractional space) by marching tetrahedra -> {pos, nor} in Cartesian coordinates */
 /* surface where a 3D array crosses `level`. o.origin: corner of the array; o.periodic false: the array ends at its edges */
-function isosurface(D, sh, C, level, o = {}) {
+export function isosurface(D, sh, C, level, o = {}) {
   const [nx, ny, nz] = sh;
   const origin = o.origin || [0, 0, 0];
   const last = o.periodic === false ? 1 : 0;
@@ -254,7 +259,7 @@ class Places {
 }
 /* Where the atoms of a vibration are: (place at rest, number in d.atoms, time in rad) -> place. The wave runs through the crystal as
    exp(2πi q·x) with the whole position x, so a copy in the next cell swings later, and at the border of the zone the opposite way. */
-function swinging(d, vec, q, amp) {
+export function swinging(d, vec, q, amp) {
   const inv = inv3(d.cell);
   const wave = [0, 1, 2].map(r => 2 * Math.PI * V.dot(inv[r], q));
   return (p, i, time) => {
@@ -273,8 +278,8 @@ const pale = c => {
 };
 /* new Viewer(): .el is the DOM node; set({cell, atoms: [[el, x, y, z]], bonds: [[i, j]], near: neighbours outside the cell, spins: moment of each atom,
    axis}); iso([{grid, level, color}]); vectors([[x,y,z]]). Options: height, cells: how many at first, a key of CELLS, bare: without the row of controls, still: without the buttons in the corner */
-const CELLS = { 1: [1, 1, 1], 2: [2, 2, 2], 3: [3, 3, 3], p: [2, 2, 1], l: [4, 4, 1], c: [6, 1, 1] };
-class Viewer {
+export const CELLS = { 1: [1, 1, 1], 2: [2, 2, 2], 3: [3, 3, 3], p: [2, 2, 1], l: [4, 4, 1], c: [6, 1, 1] };
+export class Viewer {
   constructor(o = {}) {
     this.o = o;
     this.R = [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -1019,7 +1024,7 @@ class Viewer {
     }
   }
 }
-const viewer = (d, o) => {
+export const viewer = (d, o) => {
   const v = new Viewer(o);
   if (d) v.set(d);
   return v;
@@ -1075,7 +1080,7 @@ function hull(P, color) {
 }
 /* names that stay at their places while the picture turns: [[text, [x, y, z]]…]. With several places for one name it stands left of the leftmost.
    Returns a function that replaces them */
-function pinned(v, first = []) {
+export function pinned(v, first = []) {
   let L = [];
   const put = names => {
     L.forEach(l => l[0].remove());
@@ -1104,7 +1109,7 @@ function pinned(v, first = []) {
 }
 
 /* Brillouin zone: faces as polygons, path and special points. o.meshes: surfaces inside it instead of the faces */
-function bzView(b, o = {}) {
+export function bzView(b, o = {}) {
   const v = new Viewer({ bare: true, height: o.height || 330 });
   const F = b.faces;
   v.data = { atoms: [], bonds: [], nocell: true };

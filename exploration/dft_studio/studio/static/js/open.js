@@ -1,5 +1,13 @@
 /* DFT Studio: opening results that were computed elsewhere */
-'use strict';
+import { api } from './api.js';
+import { dialog, errorBox, guard } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { field } from './fields.js';
+import { more, table } from './pieces.js';
+import { go } from './route.js';
+import { engine, S } from './state.js';
+import { fmt } from './text.js';
+import { watch } from './watch.js';
 
 /* every file in a drop, also inside folders: [{file, name with its folder}] */
 async function dropped(items) {
@@ -26,7 +34,7 @@ async function dropped(items) {
 /* files that never hold results and can be very large */
 const IDLE = /(^|\/)(wfc[^/]*|WAVECAR|CHGCAR|CHG|charge-density[^/]*|POTCAR|[^/]*\.upf|UNK[^/]*)$/i;
 
-async function upload(files, onStep) {
+export async function upload(files, onStep) {
   let session = '';
   let n = 0;
   for (const { file, name } of files) {
@@ -43,7 +51,7 @@ async function upload(files, onStep) {
 }
 
 /* `job`: the run these results belong to; without it new runs are made */
-function openResults(job, first) {
+export function openResults(job, first) {
   let files = [];
   const state = { path: '', name: '' };
   const list = h('div');

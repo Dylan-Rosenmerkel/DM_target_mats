@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const PAGES = require('./tests/pages.json');
+const expose = require('./tests/expose.cjs');
 
 const [base, out, how, ...rest] = process.argv.slice(2);
 if (!out || (how && !(['--add', '--file'].includes(how) && rest.length))) {
@@ -155,6 +156,9 @@ async function rates(page, boot) {
 }
 
 const SHIM = `/* answers recorded from a running Studio, in place of its server */
+import { toast } from './dialogs.js';
+import { S } from './state.js';
+
 (() => {
   const chunks = {};
   const load = n => (chunks[n] = chunks[n] || fetch('data/' + n).then(r => r.json()));
@@ -225,21 +229,35 @@ function onePage(name) {
     const z = zlib.gzipSync(read('data/' + f), { level: 9 });
     return `<script type="text/plain" id="${f}">${packed(z)}</script>`;
   });
-  let first = true;
+  const modules = joined(['snapshot.js', 'start.js'], f => text('js/' + f));
+  if (!modules.includes(load)) throw new Error('snapshot.js does not load its answers as expected');
+  const js = (UNPACK + modules.replace(load, 'unpacked(n)')).replaceAll('</script', '<\\/script');
   const html = text('index.html')
     .replace('<link rel="stylesheet" href="app.css" />', () => `<style>\n${css}\n</style>`)
-    .replace(/<script src="([^"]+)"><\/script>/g, (_, f) => {
-      let js = text(f);
-      if (f.endsWith('snapshot.js')) {
-        if (!js.includes(load)) throw new Error('snapshot.js does not load its answers as expected');
-        js = UNPACK + js.replace(load, 'unpacked(n)');
-      }
-      const before = first ? data.join('\n') + '\n' : '';
-      first = false;
-      return `${before}<script>\n${js.replaceAll('</script', '<\\/script')}\n</script>`;
-    });
+    .replace(/<script type="module" src="js\/snapshot.js"><\/script>\s*/, () => data.join('\n') + '\n')
+    .replace(/<script type="module" src="js\/start.js"><\/script>/, () => `<script>\n${js}\n</script>`);
+  if (html.includes('<script type="module"')) throw new Error('index.html loads its modules in another way');
   fs.writeFileSync(name, html);
   console.log(`${name}: ${(html.length / 1e6).toFixed(1)} MB`);
+}
+
+/* The modules as one script, in the order in which a browser runs them. Each becomes a function that hands out what it exports: this needs modules
+   that do not depend on each other in a circle and no name exported twice, see tests/test_modules.py */
+function joined(entries, read) {
+  const done = new Set();
+  const out = ["'use strict';"];
+  const add = file => {
+    if (done.has(file)) return;
+    done.add(file);
+    let js = read(file);
+    for (const m of js.matchAll(/^import (?:\{[^}]*\} from )?'\.\/([\w.]+)';$/gm)) add(m[1]);
+    js = js.replace(/^import (?:\{[^}]*\} from )?'[^']+';\n/gm, '');
+    const names = [...js.matchAll(/^export (?:const|let|class|(?:async )?function\*?) ([\w$]+)/gm)].map(m => m[1]);
+    js = js.replace(/^export /gm, '');
+    out.push(`const { ${names.join(', ')} } = (() => {\n${js}return { ${names.join(', ')} };\n})();`);
+  };
+  entries.forEach(add);
+  return out.join('\n');
 }
 
 /* the answers of a copy that is already there */
@@ -262,6 +280,7 @@ async function everything(page, boot) {
     for (const view of ['sheet/', 'report/sheet/']) await visit(page, view + g);
   for (const p of PAGES) await visit(page, p);
   for (const g of boot.goals) await visit(page, `new?m=cur-Si-diamond&goal=${g.id}`, calculation);
+  await expose(page);
   const [shown, asked] = await page.evaluate(() => [SHOWPIECES, ASKED_FIRST]);
   for (const m of [...shown, ...POPULAR]) {
     await visit(page, 'material/' + m);
@@ -374,8 +393,8 @@ const WAYS = { home: firstPage, gallery, run, new: calculation };
     />`,
     )
     .replace(
-      '<script src="js/start.js">',
-      '<script src="js/snapshot.js"></script>\n    <script src="js/start.js">',
+      '<script type="module" src="js/start.js">',
+      '<script type="module" src="js/snapshot.js"></script>\n    <script type="module" src="js/start.js">',
     );
   fs.writeFileSync(path.join(out, 'index.html'), html);
   const total = fs

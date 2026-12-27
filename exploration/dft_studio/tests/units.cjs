@@ -2,6 +2,7 @@
 //   node units.cjs http://127.0.0.1:8765
 const assert = require('node:assert');
 const { chromium } = require('playwright');
+const expose = require('./expose.cjs');
 
 (async () => {
   const base = process.argv[2];
@@ -11,6 +12,7 @@ const { chromium } = require('playwright');
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(`${base}/#/guide`);
   await page.waitForSelector('article h1');
+  await expose(page);
   const run = (f, a) => page.evaluate(f, a);
 
   /* ticks: values that are equal but for rounding once made an endless loop, and the page froze */

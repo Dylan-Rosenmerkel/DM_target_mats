@@ -1,12 +1,18 @@
 /* Other computers that Studio can send runs to: the list in Settings, and the choice before a start. */
-'use strict';
+import { api } from './api.js';
+import { dialog, guard, toast } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { field, numField, select } from './fields.js';
+import { link, more, table } from './pieces.js';
+import { S } from './state.js';
+import { ago } from './text.js';
 
 const QUEUES = [
   ['slurm', 'Slurm (sbatch)'],
   ['pbs', 'PBS (qsub)'],
   ['none', 'No queue: start at once'],
 ];
-const clusterList = () => (S.boot.settings && S.boot.settings.clusters) || [];
+export const clusterList = () => (S.boot.settings && S.boot.settings.clusters) || [];
 
 async function storeClusters(L) {
   const r = await api('settings', { clusters: L });
@@ -129,7 +135,7 @@ function editCluster(old, done) {
 }
 
 /* the part of Settings */
-function clusterCard() {
+export function clusterCard() {
   const box = h('div.card.gap');
   const change = async L => {
     await storeClusters(L);
@@ -177,7 +183,7 @@ function clusterCard() {
 }
 
 /* where the next run goes; nothing to choose while there is only this computer */
-function whereToRun(now, on) {
+export function whereToRun(now, on) {
   const L = clusterList();
   if (!L.length) return null;
   return field(
@@ -187,7 +193,7 @@ function whereToRun(now, on) {
 }
 
 /* the state of a run that is somewhere else, for its page */
-function remoteFacts({ state: s }) {
+export function remoteFacts({ state: s }) {
   const r = s.remote;
   if (!r) return null;
   const where = {

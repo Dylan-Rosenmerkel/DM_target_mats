@@ -1,7 +1,20 @@
 /* First page: choose a material, ask a question, go on with what is there. */
-'use strict';
-const ASKED_FIRST = ['bands', 'optics', 'phonons', 'dos', 'relax', 'eos'];
-const SHOWPIECES = [
+import { api } from './api.js';
+import { askButton, findMaterial, materialOf, nameOf_ } from './ask.js';
+import { guard } from './dialogs.js';
+import { add, clear, h } from './dom.js';
+import { chooseMaterial } from './draft.js';
+import { workplace, WORKPLACES } from './pages.js';
+import { kindOf, matches } from './picker.js';
+import { crystal, runPicture } from './picture.js';
+import { link, more } from './pieces.js';
+import { go, page } from './route.js';
+import { allRuns, goal, S } from './state.js';
+import { ang, chem, fmt, formulas } from './text.js';
+import { viewer } from './viewer.js';
+
+export const ASKED_FIRST = ['bands', 'optics', 'phonons', 'dos', 'relax', 'eos'];
+export const SHOWPIECES = [
   'prj-SrSn2As2',
   'por-irmof-1',
   'cur-CsPbI3-perovskite',
@@ -21,120 +34,12 @@ const SHELVES = [
   ['molecule', 'Molecules', 'mol-g2-c6h6'],
   ['metal', 'Metals', 'cur-Cu-fcc'],
 ];
-const materialOf = id => S.boot.materials.find(m => m.id === id);
-/* names that are words stay as they are, formulas get their subscripts */
-const nameOf_ = m => (/[a-z]{4}/.test(m.name) || /^(por|mol)-/.test(m.id) ? m.name : chem(m.name));
-
-/* a question with the picture of a finished example as its answer */
-function askButton(g, on, pressed) {
-  const j = S.boot.examples.find(x => x.goal === g.id);
-  return h(
-    'button.pick.ask',
-    { type: 'button', 'aria-pressed': pressed == null ? null : String(pressed), onclick: on },
-    j ? runPicture(j) : h('div.shot'),
-    h('div', h('b', g.name), pressed != null && h('small', g.q)),
-  );
-}
-
 /* copies along a and b that give a long, thin cell a usable shape */
 const wide = ([a, b, c], natoms) => {
   const n = [1, 1, 1];
   for (const [i, d] of [a, b].entries()) while (d * n[i] * 1.9 < c && natoms * n[0] * n[1] < 200) n[i]++;
   return n;
 };
-
-/* search box with a list under it; on(record) */
-function findMaterial(on) {
-  let L = [];
-  let at = 0;
-  const list = h('ul', { role: 'listbox', id: 'found', hidden: true });
-  const close = () => {
-    list.hidden = true;
-    input.setAttribute('aria-expanded', 'false');
-  };
-  const take = m => {
-    close();
-    input.value = '';
-    on(m);
-  };
-  const mark = () => [...list.children].forEach((e, i) => e.setAttribute('aria-selected', String(i === at)));
-  const draw = () => {
-    const t = finder(input.value);
-    L = input.value.trim()
-      ? S.boot.materials
-          .map((m, i) => [m, t(m), i])
-          .filter(x => x[1])
-          .sort((a, b) => b[1] - a[1] || a[2] - b[2])
-          .slice(0, 6)
-          .map(x => x[0])
-      : [];
-    at = 0;
-    const none = input.value.trim().length > 1 && !L.length;
-    clear(
-      list,
-      none &&
-        h(
-          'li.none',
-          h(
-            'p',
-            'The library has nothing by this name. Try the formula, or get the structure from elsewhere:',
-          ),
-          !S.snapshot &&
-            h(
-              'div.row',
-              h(
-                'button.sm',
-                {
-                  type: 'button',
-                  onpointerdown: e => e.preventDefault(),
-                  onclick: () => addDialog(input.value.trim(), take),
-                },
-                'Use a file, a formula or a database',
-              ),
-            ),
-        ),
-      L.map(m =>
-        h(
-          'li',
-          {
-            role: 'option',
-            onpointerdown: e => {
-              e.preventDefault();
-              take(m);
-            },
-          },
-          h('div.shot', crystal(m.id, m.name)),
-          h('div', h('b', nameOf_(m)), h('div.muted.tiny', kindOf(m))),
-          h('span.muted.small', m.gap_exp > 0 ? `${fmt(m.gap_exp, 3)} eV` : ''),
-        ),
-      ),
-    );
-    mark();
-    list.hidden = !L.length && !none;
-    input.setAttribute('aria-expanded', String(!list.hidden));
-  };
-  const input = h('input', {
-    type: 'search',
-    role: 'combobox',
-    'aria-controls': 'found',
-    'aria-expanded': 'false',
-    'aria-label': 'Find a material',
-    placeholder: 'Find a material: silicon, SrSn2As2, perovskite, gap<0.5',
-    oninput: draw,
-    onblur: close,
-    onkeydown: e => {
-      if (e.key === 'Escape') close();
-      if (e.key === 'Enter' && L[at]) take(L[at]);
-      const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-      if (d && L.length) {
-        e.preventDefault();
-        at = (at + d + L.length) % L.length;
-        mark();
-      }
-    },
-  });
-  return h('div.find', input, list);
-}
 
 page('home', async box => {
   const shown = SHOWPIECES.filter(materialOf);

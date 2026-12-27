@@ -1,6 +1,7 @@
 // The 3D pictures under the mouse: they turn, zoom, go back, fill the screen, and say what was clicked. On every kind of body that Studio draws.
 //   node bodies.cjs http://127.0.0.1:8765
 const { chromium } = require('playwright');
+const expose = require('./expose.cjs');
 
 (async () => {
   const base = process.argv[2];
@@ -20,6 +21,7 @@ const { chromium } = require('playwright');
     where = [hash, title, view].filter(Boolean).join(', ');
     await page.goto('about:blank'); // nothing of the page before is left to be clicked
     await page.goto(`${base}/#/${hash}`);
+    await expose(page);
     let box = page.locator('main');
     if (title && hash.startsWith('run/')) {
       await page.locator('#list .entry', { hasText: title }).first().click();
@@ -172,6 +174,7 @@ const { chromium } = require('playwright');
   where = 'gallery';
   await page.goto(`${base}/#/gallery`);
   await page.waitForSelector('.gallery article');
+  await expose(page);
   const named = await page.evaluate(() => GALLERY.length);
   const cards = page.locator('.gallery article');
   check((await cards.count()) === named, `${where}: ${await cards.count()} of ${named} results`);

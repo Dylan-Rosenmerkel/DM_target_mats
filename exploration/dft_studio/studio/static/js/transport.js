@@ -1,6 +1,12 @@
 /* The page of a transport run: carriers, temperature, direction and the time between collisions are chosen here, and the server answers at once
    from the bands of the run. */
-'use strict';
+import { api, follower, later } from './api.js';
+import { chart } from './charts.js';
+import { toast } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { field, numField, seg, select } from './fields.js';
+import { items, more, table } from './pieces.js';
+import { fmt } from './text.js';
 
 const QUANTITY = {
   seebeck: ['Seebeck coefficient', () => 'Seebeck coefficient (μV/K)'],
@@ -49,7 +55,7 @@ const CONSTANTS = [
 ];
 const START = { potential: 9, compensation: 1 };
 
-function transportView(x, id) {
+export function transportView(x, id) {
   const known = x.known || {};
   const mine = Object.keys(known).some(k => k !== 'eps_inf') && ' from your other runs';
   const q = {

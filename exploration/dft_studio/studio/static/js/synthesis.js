@@ -1,6 +1,17 @@
 /* Can a crystal be made, and how? The energies of a finished run on stability with heat, gases, starting materials and first small crystals.
    Numbers come from synthesis.py. */
-'use strict';
+import { api, later } from './api.js';
+import { chart, slot } from './charts.js';
+import { isDark } from './colors.js';
+import { add, clear, css, h } from './dom.js';
+import { field, select, slider } from './fields.js';
+import { heat } from './maps.js';
+import { head, more, table, tag } from './pieces.js';
+import { go, page } from './route.js';
+import { subscripts } from './stability.js';
+import { goal, isExample, S } from './state.js';
+import { repeat } from './status.js';
+import { fmt, sup } from './text.js';
 
 const READ_SYNTHESIS = {
   map: 'Every field is what the solid atoms settle into, given time, at that temperature and gas pressure. Inside the coloured field the material is what forms. Downwards the gas gets thinner and pulls atoms out of the crystal. Press a place in the picture to choose it for everything else on this page.',

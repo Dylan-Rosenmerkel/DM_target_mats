@@ -1,5 +1,16 @@
 /* Rate Lab: from a Lagrangian and a material response to event rates, spectra, electron-hole pairs, reach and daily modulation. */
-'use strict';
+import { api, later } from './api.js';
+import { bars, chart } from './charts.js';
+import { errorBox, guard, into, toast } from './dialogs.js';
+import { add, clear, h } from './dom.js';
+import { check, energy, energyField, numField, sciField, select } from './fields.js';
+import { pickDialog } from './picker.js';
+import { head, items, link, more, table } from './pieces.js';
+import { cellOf } from './places.js';
+import { page, show } from './route.js';
+import { allRuns, isExample, S } from './state.js';
+import { ago, ang, chem, fmt, math } from './text.js';
+
 const SHORT = { 'σ̄_e (cm²)': 'σ̄ₑ (cm²)', 'σ̄_n (cm²)': 'σ̄ₙ (cm²)', g_ae: 'gₐₑ' };
 
 /* which responses can this model use: electron models need a loss function, the nucleon models a run of their own */

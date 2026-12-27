@@ -1,5 +1,17 @@
 /* Quick find: one box for materials, calculations, runs, functionals, tools and the guide. Ctrl K, Cmd K or / opens it. */
-'use strict';
+import { nameOf_ } from './ask.js';
+import { calcLink } from './calculations.js';
+import { setTheme } from './colors.js';
+import { clear, h, icon } from './dom.js';
+import { ADD } from './entries.js';
+import { GLOSSARY } from './glossary.js';
+import { ARTICLES } from './guide.js';
+import { ICON, PAGES } from './pages.js';
+import { finder, kindOf } from './picker.js';
+import { crystal, runPicture } from './picture.js';
+import { go } from './route.js';
+import { allRuns, goal, S } from './state.js';
+import { ang, formulas, sentence, sentenceCase } from './text.js';
 
 /* other words for each question */
 const ALSO = {
@@ -240,7 +252,7 @@ function offers() {
   ];
 }
 
-function quickFind() {
+export function quickFind() {
   if (document.querySelector('dialog.seek')) return;
   let L = [];
   let at = 0;
@@ -337,7 +349,7 @@ const SIGN = {
   Page: 'home',
   Action: 'settings',
 };
-const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+export const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
 window.addEventListener('keydown', e => {
   if (!S.boot) return;

@@ -1,5 +1,7 @@
 /* Phase diagrams of the goal "Is it stable?": the convex hull of a binary, the triangle of a ternary, the ranking of the forms of an element. */
-'use strict';
+import { chart, howToRead } from './charts.js';
+import { clear, h } from './dom.js';
+import { fmt, lowered } from './text.js';
 
 /* 'SrTi2O5' with the numbers lowered, as <text> of an SVG */
 function formulaText(at, text, extra = {}) {
@@ -76,7 +78,7 @@ function hullPlot(x, id) {
   });
 }
 /* lowers the numbers inside formulas, not those that count molecules: '1/2 O2' -> '1/2 O₂' */
-const subscripts = t => t.replace(/([A-Za-z)])(\d+)/g, (_, a, n) => a + lowered(n));
+export const subscripts = t => t.replace(/([A-Za-z)])(\d+)/g, (_, a, n) => a + lowered(n));
 
 /* three elements: compositions in a triangle; lines join phases that can exist side by side */
 function hullTriangle(x) {
@@ -226,7 +228,7 @@ function wayApart(x) {
     : h('p', 'The cheapest way to break it apart costs ', price, ': ', way);
 }
 
-function stabilityView(x, id) {
+export function stabilityView(x, id) {
   const n = x.elements.length;
   if (n === 1) {
     const low = Math.min(...x.phases.map(p => p.formation));

@@ -1,69 +1,23 @@
 /* Results as bodies to turn with the mouse: stiffness and sound by direction, the bands above a plane of momenta, surfaces of one energy, cuts through a
    density. Built on the crystal viewer; the numbers come from stiffness.py and valleys.py. */
-'use strict';
-const BELOW = '#257de0'; // filled
-const ABOVE = '#f47230'; // empty
-const MORE = '#257de0'; // above zero, in every picture of a quantity with a sign: electrons gained, spin up
-const LESS = '#f47230'; // below zero
+import { api, follower, later } from './api.js';
+import { ABOVE, BELOW, isDark, LESS, MORE, ramp } from './colors.js';
+import { into, toast } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { bytes, fermiSheet } from './fermi.js';
+import { check, field, seg, select, slider } from './fields.js';
+import { more } from './pieces.js';
+import { rampKey, readable, spot, stage } from './stage.js';
+import { fmt, unit } from './text.js';
+import { bzView, pinned, rgb, V } from './viewer.js';
 
 /* numbers as valleys._short packs them */
-function shorts(q) {
+export function shorts(q) {
   return Float32Array.from(new Int16Array(bytes(q.data)), x => (x * q.top) / 32767);
 }
 
-/* a viewer without a crystal. o: radius of what it shows, look: from where, up, height */
-function stage(o) {
-  const v = new Viewer({ bare: true, height: o.height || 420 });
-  Object.assign(v, { data: { atoms: [], bonds: [], nocell: true }, sph: [], sticks: [], edges: [] });
-  v.center = [0, 0, 0];
-  v.radius = o.radius;
-  v.first = null;
-  v.look(o.look || [1, 0.7, 0.55], o.up);
-  requestAnimationFrame(() => v.draw());
-  return v;
-}
-
-/* a click on a body reads the corner nearest to the pointer that faces the reader. parts(): [{pos, say(i)}] */
-function readable(v, parts) {
-  v.click = e => {
-    const r = v.canvas.getBoundingClientRect();
-    const x = e.clientX - r.left;
-    const y = e.clientY - r.top;
-    let best = null;
-    for (const q of parts())
-      for (let i = 0; i < q.pos.length; i += 3) {
-        const p = v.project([q.pos[i], q.pos[i + 1], q.pos[i + 2]]);
-        const d = Math.hypot(p[0] - x, p[1] - y);
-        /* among the corners under the pointer the front one, else the nearest */
-        if (d < 14 && (!best || p[2] - d * v.radius * 0.01 > best.z))
-          best = { z: p[2] - d * v.radius * 0.01, q, i: i / 3 };
-      }
-    v.info.textContent = best ? best.q.say(best.i) : '';
-  };
-}
-
-/* the key of a colour ramp */
-function rampKey(low, high, colour = t => ramp(0.1 + 0.9 * t)) {
-  const key = h(
-    'div',
-    h('div.scale', {
-      style: {
-        background: `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map(t => `rgb(${colour(t).map(Math.round)})`)})`,
-      },
-    }),
-    h('div.ends', h('span', low), h('span', high)),
-  );
-  key.ramp = [low, high, colour]; // for the picture that a map saves
-  return key;
-}
-
-const spot = (color, ...t) => h('span.spot', h('i', { style: { background: color } }), t);
-
-const slider = (value, on, a) =>
-  h('input', { type: 'range', ...a, value, oninput: e => on(+e.target.value) });
-
 /* ---------------------------------------------------------------- stiffness */
-function stiffnessView(b) {
+export function stiffnessView(b) {
   const C = b.axes.map(V.norm);
   const v = stage({ radius: 1.55, look: [1, 0.55, 0.42] });
   const name = pinned(v);
@@ -187,11 +141,11 @@ function contours(pos, e, step, lift) {
 const bandName = (b, spins) => `Band ${b.band + 1}${spins === 2 ? (b.spin ? ' ↓' : ' ↑') : ''}`;
 
 /* bands above a plane of momenta: the plane lies flat, the energy points up. This says which momenta run along x and y of the picture */
-const FLAT = { x: [1, 2], y: [2, 0], z: [0, 1] };
+export const FLAT = { x: [1, 2], y: [2, 0], z: [0, 1] };
 
 /* the box around such bands. b: answer of valleys.landscape(); flat(k), up(E): places in the picture; zero: name of the energy 0
    -> {shafts, names} */
-function zoneFrame(b, low, high, flat, up, zero) {
+export function zoneFrame(b, low, high, flat, up, zero) {
   const frame = rgb(isDark() ? '#7d8792' : '#8d97a3');
   const crosses = low < 0 && high > 0;
   const floor = up(low) - 0.12;
@@ -415,7 +369,7 @@ function pocketsView(first, d) {
 }
 
 /* the section of a run page */
-function zoneBody(d) {
+export function zoneBody(d) {
   const { metal } = d.extra.zone;
   const id = encodeURIComponent(d.job.id);
   const box = h('div');
@@ -444,7 +398,7 @@ function zoneBody(d) {
 
 /* ---------------------------------------------------------------- density */
 /* a plane through a density on a grid, coloured by its value. cell: the box of the grid; along: 0, 1, 2; at: 0 to 1 */
-function cutMesh(D, G, cell, along, at) {
+export function cutMesh(D, G, cell, along, at) {
   const N = G.shape;
   const wrap = G.periodic !== false;
   const [i, j] = [0, 1, 2].filter(a => a !== along);
@@ -495,18 +449,18 @@ function cutMesh(D, G, cell, along, at) {
 }
 
 /* the largest value a cut shows with its own colour: near a nucleus a density rises far above all the rest */
-function ceiling(D) {
+export function ceiling(D) {
   const x = Float32Array.from(D, Math.abs).sort();
   return x[Math.floor(0.985 * (x.length - 1))] || x[x.length - 1] || 1;
 }
 /* towards blue for positive, orange for negative values */
-const signed = t => {
+export const signed = t => {
   const mid = isDark() ? [0.2, 0.22, 0.25] : [0.95, 0.95, 0.94];
   const end = rgb(t < 0 ? LESS : MORE);
   const w = Math.min(1, Math.abs(t));
   return mid.map((m, k) => m + w * (end[k] - m));
 };
-function painted(q, top, both) {
+export function painted(q, top, both) {
   const colors = new Float32Array(3 * q.values.length);
   q.values.forEach((x, k) =>
     colors.set(both ? signed(x / top) : ramp(Math.min(1, Math.max(0, x / top))).map(c => c / 255), 3 * k),

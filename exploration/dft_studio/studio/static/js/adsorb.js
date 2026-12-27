@@ -1,5 +1,16 @@
 /* An atom or a molecule on a surface: the page that puts it there, and the picture of where it came to rest. */
-'use strict';
+import { api, later } from './api.js';
+import { wayView } from './barriers.js';
+import { guard, into, save, toast } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { check, field, numField, seg, select } from './fields.js';
+import { kindOf, pickDialog } from './picker.js';
+import { items } from './pieces.js';
+import { cellOf, compute, millerField, nameOf } from './places.js';
+import { go } from './route.js';
+import { S } from './state.js';
+import { ATOMS, fmt, sentence } from './text.js';
+import { viewer } from './viewer.js';
 
 const FROM_ABOVE = [
   [0.35, 1, 0.42],
@@ -51,7 +62,7 @@ function placeBars(L, chosen, on) {
   return h('div.holds', { role: 'group', 'aria-label': 'Place where the guest starts' }, rows);
 }
 
-function adsorbView(d) {
+export function adsorbView(d) {
   const x = d.extra.adsorb;
   if (!x) return null;
   const L = x.places.filter(p => 'energy' in p);
@@ -105,7 +116,7 @@ function adsorbView(d) {
 const OTHER_ATOM = 'other atom';
 const OTHER_MOLECULE = 'other molecule';
 
-function landingBuilder(id) {
+export function landingBuilder(id) {
   const old = S.mem.landing;
   const q = (S.mem.landing =
     old && (!id || old.id === id)

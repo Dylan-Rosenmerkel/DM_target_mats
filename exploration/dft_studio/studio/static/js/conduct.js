@@ -1,5 +1,9 @@
 /* How well vibrations carry heat: along every direction, in small grains, and which vibrations do it. Numbers come from conduct.py. */
-'use strict';
+import { later } from './api.js';
+import { chart } from './charts.js';
+import { clear, h } from './dom.js';
+import { more } from './pieces.js';
+import { extent, fmt, sentence } from './text.js';
 
 /* what one meets every day, to give the numbers a scale (W/(m K) at room temperature) */
 const EVERYDAY = [
@@ -7,7 +11,7 @@ const EVERYDAY = [
   { y: 1, label: 'window glass' },
 ];
 
-function conductView(x, id) {
+export function conductView(x, id) {
   if (!x.ways) return null;
   const room = x.T.indexOf(300);
   const many = x.ways.length > 1;

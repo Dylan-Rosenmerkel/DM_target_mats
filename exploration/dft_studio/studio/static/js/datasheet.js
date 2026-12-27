@@ -1,11 +1,12 @@
 /* What the finished runs found out about a material: a table of property, value, method and measured value, then the curves (datasheet.py). */
-'use strict';
-
-/* the method of a run in a few words; the program is named where the same functional ran in several */
-const methodOf = run =>
-  [(run.goal === 'gw' ? 'GW on ' : '') + xcName(run.params), run.params.soc && 'spin-orbit coupling']
-    .filter(Boolean)
-    .join(' with ');
+import { api } from './api.js';
+import { CURVES, finished, labelled, methodOf, MOST, overlay } from './compare.js';
+import { errorBox, save } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { amount, link, more } from './pieces.js';
+import { goal } from './state.js';
+import { program } from './status.js';
+import { fmt, formulas, sentence } from './text.js';
 
 /* the newest run of every method */
 function onePerMethod(runs) {
@@ -167,7 +168,7 @@ function sheetCurves(d) {
 /* what one would ask first about a material that has no run */
 const START_WITH = { molecule: ['relax', 'scf', 'tddft'], default: ['relax', 'bands', 'optics', 'phonons'] };
 
-function dataSheet(id, material) {
+export function dataSheet(id, material) {
   const box = h('div.gap', h('p.muted.wait', 'Looking for finished runs'));
   const fill = async () => {
     const d = await api('datasheet?material=' + encodeURIComponent(id));

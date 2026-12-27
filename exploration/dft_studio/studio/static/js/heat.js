@@ -1,9 +1,14 @@
 /* What heat does to a crystal: how long it gets, why, and which vibrations are to blame. Numbers come from heat.py. */
-'use strict';
+import { later } from './api.js';
+import { joined, lifted } from './bands.js';
+import { chart } from './charts.js';
+import { clear, h } from './dom.js';
+import { more } from './pieces.js';
+import { extent, fmt } from './text.js';
 
 const [PUSH, PULL] = ['Slower when it grows', 'Faster when it grows'];
 
-function heatView(x, id) {
+export function heatView(x, id) {
   const layer = x.dimensions === 2;
   const axes = Object.keys(x.lengths);
   const across = f => axes.map((n, i) => ({ name: axes.length > 1 ? n : null, x: x.T, y: f(n), slot: i }));

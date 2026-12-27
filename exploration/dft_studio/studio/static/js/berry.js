@@ -1,14 +1,25 @@
 /* Which way electrons turn and where their spins point: the bands above a plane of momenta, coloured by their Berry curvature or spin.
    The numbers come from berry.py. */
-'use strict';
+import { api, follower, later } from './api.js';
+import { TICK } from './bands.js';
+import { FLAT, shorts, zoneFrame } from './bodies.js';
+import { chart } from './charts.js';
+import { isDark, LESS, MORE } from './colors.js';
+import { into, toast } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { field, seg, slider } from './fields.js';
+import { more } from './pieces.js';
+import { rampKey, readable, stage } from './stage.js';
+import { fmt } from './text.js';
+import { pinned, rgb, V } from './viewer.js';
 
 /* from -1 to 1: orange, grey, blue. The middle is no colour, because it means none */
-function twoWays(t) {
+export function twoWays(t) {
   const [low, mid, high] = [LESS, isDark() ? '#4a5159' : '#e3e5e8', MORE].map(rgb);
   const u = Math.min(1, Math.abs(t));
   return mid.map((m, i) => m + u * ((t < 0 ? low : high)[i] - m));
 }
-const byte = c => c.map(x => 255 * x);
+export const byte = c => c.map(x => 255 * x);
 
 /* every corner of the triangles from the points of the plane, which come once each. n: numbers per point */
 function atCorners(corners, x, n = 1) {
@@ -37,7 +48,7 @@ function spread(K, most) {
 }
 
 /* alone: the picture and its key, without the choices */
-function curvedView(first, d, alone) {
+export function curvedView(first, d, alone) {
   const id = encodeURIComponent(d.job.id);
   const v = stage({ radius: 1.3, look: [1, -0.75, 0.5], up: [0, 0, 1] });
   const name = pinned(v);
@@ -267,7 +278,7 @@ function hallLine(x, h_, spin, id) {
   });
 }
 
-function berryView(d) {
+export function berryView(d) {
   const x = d.extra.berry;
   const { id } = d.job;
   const box = h('div');

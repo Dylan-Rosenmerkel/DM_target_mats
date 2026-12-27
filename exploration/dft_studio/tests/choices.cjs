@@ -2,6 +2,7 @@
 //   node choices.cjs http://127.0.0.1:8765
 const assert = require('node:assert');
 const { chromium } = require('playwright');
+const expose = require('./expose.cjs');
 
 (async () => {
   const base = process.argv[2];
@@ -20,6 +21,7 @@ const { chromium } = require('playwright');
 
   /* 1. files edited by hand belong to the settings they were written for: with others they go, and the page says so */
   await open('new?m=cur-Si-diamond&goal=scf');
+  await expose(page);
   await page.click('summary:has-text("Name, input files, size")');
   await button('See the input files');
   await page.fill('dialog textarea', 'EDITED');

@@ -1,9 +1,22 @@
 /* Several runs over each other: the same curve of each, what differs in their settings, and their numbers side by side. */
-'use strict';
-const MOST = 8; // as many as there are colours
+import { api } from './api.js';
+import { bandWindow, joined, TICK } from './bands.js';
+import { chart, slot } from './charts.js';
+import { dialog, toast } from './dialogs.js';
+import { add, clear, h } from './dom.js';
+import { READ_OPTICS, READ_VIBRATIONS } from './drawings.js';
+import { seg } from './fields.js';
+import { ROOM } from './frame.js';
+import { gist, head, link, more, plusMinus, table, tag } from './pieces.js';
+import { go, page } from './route.js';
+import { allRuns, goal, grid, S, xcName } from './state.js';
+import { program } from './status.js';
+import { ago, ang, chem, dur, fmt, formulas, unit } from './text.js';
+
+export const MOST = 8; // as many as there are colours
 
 /* compare a run with others: ticked in the list next to the page, or in a window where there is no room for the list */
-const compareWith = j => (ROOM.matches ? go('compare/' + encodeURIComponent(j.id)) : pickRuns(j));
+export const compareWith = j => (ROOM.matches ? go('compare/' + encodeURIComponent(j.id)) : pickRuns(j));
 
 /* choose the runs; first: a run that is already chosen, whose kind is offered first */
 function pickRuns(first) {
@@ -78,7 +91,7 @@ function alongPath(b, to) {
 
 /* one entry per kind of curve. get(run) -> null, or [{name, x, y | ys}]; path: the k-points that go with it */
 const bandsOf = d => d.results.bands_soc || d.results.bands;
-const CURVES = [
+export const CURVES = [
   {
     name: 'Bands',
     y: 'Energy (eV)',
@@ -158,7 +171,7 @@ const CURVES = [
 ];
 
 /* the shortest name that tells runs apart: run => text */
-function labelled(runs) {
+export function labelled(runs) {
   const unique = f => new Set(runs.map(f)).size === runs.length;
   const short = [
     d => d.job.formula,
@@ -173,7 +186,7 @@ function labelled(runs) {
 
 /* a finished run with its results, kept while the page is open: they do not change any more */
 const DONE = new Map();
-async function finished(id) {
+export async function finished(id) {
   if (!DONE.has(id)) {
     const d = await api('job?id=' + encodeURIComponent(id));
     if (d.state.status !== 'done') return d;
@@ -184,7 +197,7 @@ async function finished(id) {
 }
 
 /* {name, draw(near)} for a kind of curve that at least `least` of the runs have, else null. near: only the bands around the gap */
-function overlay(curve, runs, label, least = 2) {
+export function overlay(curve, runs, label, least = 2) {
   const own = runs.map(d => (curve.path ? curve.path(d) : null));
   const has = runs.filter((d, i) => (curve.path ? own[i] : curve.get(d)));
   if (has.length < least) return null;
@@ -422,3 +435,56 @@ page('compare', async (box, r) => {
     ),
   ]);
 });
+
+/* the same quantities from several runs: one row per run */
+export function compared(L) {
+  const labels = [...new Set(L.flatMap(s => s.items.map(i => i.label)))];
+  const of = (s, l) => s.items.find(i => i.label === l);
+  const unitOf = l => unit((L.map(s => of(s, l)).find(i => i && i.unit) || {}).unit);
+  const box = h('div');
+  /* a press on a column sorts by it, a second one turns the order round; runs without the number stay at the end */
+  const draw = (by, up) => {
+    const key = s => (of(s, by) || {}).value;
+    const order = (a, b) => {
+      const [x, y] = [key(a), key(b)];
+      if (x == null || y == null) return (x == null) - (y == null);
+      return (
+        (up ? 1 : -1) * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(y))
+      );
+    };
+    const header = l =>
+      h(
+        'button.sort',
+        { type: 'button', title: 'Sort by this column', onclick: () => draw(l, by === l ? !up : true) },
+        l + (unitOf(l) ? ` (${unitOf(l)})` : ''),
+        by === l && (up ? ' ↑' : ' ↓'),
+      );
+    clear(
+      box,
+      table(
+        [
+          'Run',
+          ...labels.map(L.length > 2 ? header : l => l + (unitOf(l) ? ` (${unitOf(l)})` : '')),
+          'Method',
+        ],
+        (by ? [...L].sort(order) : L).map(s => [
+          link('#/run/' + s.job, s.step),
+          ...labels.map(l => {
+            const i = of(s, l) || {};
+            return typeof i.value === 'number' ? [fmt(i.value, 4), plusMinus(i)] : (i.value ?? '–');
+          }),
+          s.by,
+        ]),
+        { scroll: true },
+      ),
+    );
+  };
+  draw(null, true);
+  return box;
+}
+
+/* the method of a run in a few words; the program is named where the same functional ran in several */
+export const methodOf = run =>
+  [(run.goal === 'gw' ? 'GW on ' : '') + xcName(run.params), run.params.soc && 'spin-orbit coupling']
+    .filter(Boolean)
+    .join(' with ');

@@ -1,5 +1,20 @@
 /* Quantum dots: cut one out of a crystal, set it into a film, and read what a run of it found (dots.py, dot_levels.py). */
-'use strict';
+import { api, later } from './api.js';
+import { bandChart } from './bands.js';
+import { chart } from './charts.js';
+import { shadeOf } from './colors.js';
+import { guard, into, save, toast } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { FROM_FILLED } from './edges.js';
+import { check, field, numField, seg, select, slider } from './fields.js';
+import { heat } from './maps.js';
+import { pickDialog } from './picker.js';
+import { items, more } from './pieces.js';
+import { cellOf, compute, nameOf } from './places.js';
+import { go } from './route.js';
+import { S } from './state.js';
+import { ATOMS, chem, fmt } from './text.js';
+import { viewer } from './viewer.js';
 
 const DOT_FILMS = [
   ['single', 'One dot'],
@@ -32,7 +47,7 @@ const DOT_START = {
 };
 
 /* a dot of any crystal: how wide, alone or in a film; shape, centre and surface are one click away */
-function dotBuilder(id) {
+export function dotBuilder(id) {
   const q = (S.mem.dot = S.mem.dot || { ...DOT_START });
   const known = x => x && (x.startsWith('job:') || S.boot.materials.some(m => m.id === x));
   if (known(id) && q.asked !== id) Object.assign(q, { id, asked: id, shape: 'sphere', centre: '' });
@@ -412,7 +427,7 @@ const lightPicture = (x, id) =>
 
 /* the gap of wider dots, from the bands of the crystal and this dot */
 /* steps at finite momentum, with the border of what dark matter can do: energy = speed x momentum at most */
-function stepPicture(x, id) {
+export function stepPicture(x, id) {
   const m = x.momentum;
   return h(
     'div',
@@ -500,7 +515,7 @@ function filmBands(x, id) {
   });
 }
 
-function dotView(d) {
+export function dotView(d) {
   const x = d.extra.dots;
   const id = d.job.id;
   if (!x) return null;

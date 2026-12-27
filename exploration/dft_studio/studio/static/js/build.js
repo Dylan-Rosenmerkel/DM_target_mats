@@ -1,82 +1,22 @@
 /* Builders: junctions of two materials, and defects or dopants in a supercell. Both end in the New calculation page. */
-'use strict';
-const cellOf = async id =>
-  id.startsWith('job:') ? api('structure', { job: id.slice(4) }) : api('structure', { id });
-const nameOf = id => (S.boot.materials.find(m => m.id === id) || {}).name || id;
+import { landingBuilder } from './adsorb.js';
+import { api, later } from './api.js';
+import { chart } from './charts.js';
+import { errorBox, guard, into, save } from './dialogs.js';
+import { add, clear, h } from './dom.js';
+import { dotBuilder } from './dots.js';
+import { field, numField, sciField, seg, select } from './fields.js';
+import { pickDialog } from './picker.js';
+import { head, items, more } from './pieces.js';
+import { cellOf, compute, millerField, nameOf } from './places.js';
+import { ribbonBuilder } from './ribbons.js';
+import { go, page } from './route.js';
+import { S } from './state.js';
+import { ATOMS, fmt, sentenceCase, unit } from './text.js';
+import { V, viewer } from './viewer.js';
+
 /* rounding noise is zero */
 const tidy = x => (Math.abs(x) < 1e-6 ? 0 : x);
-
-/* where each builder keeps its choices while Studio is open */
-const BENCH = {
-  slab: 'surface',
-  stm: 'surface',
-  adsorb: 'landing',
-  interface: 'interface',
-  defect: 'defect',
-  barrier: 'hop',
-  ribbon: 'ribbon',
-  dots: 'dot',
-};
-
-/* hand a built cell over to the New calculation page. Some cells answer one question only; the others are crystals like any other */
-function compute(goalId, d, name, extra, gap) {
-  S.mem.structure = {
-    structure: d.structure,
-    info: d.info,
-    view: d.view,
-    character: d.character,
-    name,
-    gap,
-    computed: true,
-    build: BUILT[goalId] ? { goal: goalId, kpts: d.kpts, extra } : null,
-    from: BUILDER[goalId] && BUILDER[goalId] + (S.mem[BENCH[goalId]]?.id || ''), // the way back
-  };
-  S.mem.draft = null;
-  go(BUILT[goalId] ? 'new' : 'new?goal=' + goalId);
-}
-
-const MILLER = [
-  ['0 0 1', '(001)'],
-  ['1 1 0', '(110)'],
-  ['1 1 1', '(111)'],
-  ['1 0 0', '(100)'],
-  ['1 1 -2', '(11−2)'],
-  ['other', 'Other…'],
-];
-function millerField(label, value, on) {
-  const box = h('div');
-  const text = h('input', {
-    value: value.join(' '),
-    'aria-label': label + ', Miller indices',
-    oninput: () => {
-      const v = text.value
-        .trim()
-        .split(/[\s,]+/)
-        .map(Number);
-      const ok = v.length === 3 && v.every(Number.isInteger) && v.some(Boolean);
-      text.setAttribute('aria-invalid', String(!ok));
-      if (ok) on(v);
-    },
-  });
-  const known = MILLER.some(m => m[0] === value.join(' '));
-  text.hidden = known;
-  add(box, [
-    select(
-      MILLER,
-      known ? value.join(' ') : 'other',
-      v => {
-        text.hidden = v !== 'other';
-        if (v !== 'other') {
-          text.value = v;
-          on(v.split(' ').map(Number));
-        }
-      },
-      { 'aria-label': label },
-    ),
-    text,
-  ]);
-  return h('div.f', h('span', label), box);
-}
 
 /* ---- interfaces */
 page('interfaces', (box, r) => {
@@ -577,7 +517,7 @@ function surfaceBuilder() {
 }
 
 /* macroscopic junction: Poisson equation with the user's numbers */
-function bandBending() {
+export function bandBending() {
   const d = (S.mem.bend = S.mem.bend || {
     A: { gap: 1.42, chi: 4.07, me: 0.067, mh: 0.5, eps: 12.9, doping: 1e17 },
     B: { gap: 1.8, chi: 3.74, me: 0.09, mh: 0.55, eps: 12, doping: -5e16 },
@@ -958,7 +898,7 @@ function nearest(d, site) {
   });
   return m < 0.4 ? best : null;
 }
-function carrierBox(rec = {}) {
+export function carrierBox(rec = {}) {
   const old = S.mem.carriers;
   const d = (S.mem.carriers = {
     gap: 1.17,

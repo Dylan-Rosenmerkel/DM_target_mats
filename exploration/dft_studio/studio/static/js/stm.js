@@ -1,28 +1,18 @@
 /* What a tunnelling microscope sees: the picture as a relief to turn, or flat, and the spectrum of the spot below the tip. Numbers come from stm.py;
    pictures for any height of the tip are made here from the current at every height. */
-'use strict';
-
-/* a periodic grid f[x][y] in one array at any place (fractions), smooth between its points (Catmull-Rom) */
-function periodic(f, [n, m], x, y) {
-  const u = (x - Math.floor(x)) * n;
-  const v = (y - Math.floor(y)) * m;
-  const i = Math.floor(u);
-  const j = Math.floor(v);
-  const w = t => [
-    0.5 * t * (t * (2 - t) - 1),
-    0.5 * (t * t * (3 * t - 5) + 2),
-    0.5 * t * (t * (4 - 3 * t) + 1),
-    0.5 * t * t * (t - 1),
-  ];
-  const a = w(u - i);
-  const b = w(v - j);
-  let s = 0;
-  for (let p = 0; p < 4; p++) {
-    const row = ((i + p - 1 + n) % n) * m;
-    for (let q = 0; q < 4; q++) s += a[p] * b[q] * f[row + ((j + q - 1 + m) % m)];
-  }
-  return s;
-}
+import { api, later } from './api.js';
+import { chart } from './charts.js';
+import { glow, isDark } from './colors.js';
+import { into } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { bytes } from './fermi.js';
+import { check, field, seg, slider } from './fields.js';
+import { periodic } from './picture.js';
+import { more } from './pieces.js';
+import { rampKey, spot, stage } from './stage.js';
+import { S } from './state.js';
+import { extent, fmt } from './text.js';
+import { elColor, elRad, rgb, V } from './viewer.js';
 
 /* what the microscope of a run can show. x: the answer of the server */
 class Tunnel {
@@ -168,7 +158,7 @@ const shown = (e, on) => {
 };
 const volts = v => `${v > 0 ? '+' : '−'}${Math.abs(v)} V`;
 
-function stmView(d) {
+export function stmView(d) {
   const id = encodeURIComponent(d.job.id);
   const box = h('div');
   const sides = d.extra.stm.sides > 1;

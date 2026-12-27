@@ -1,5 +1,5 @@
 /* Elements and compounds by their names in words, for the search */
-'use strict';
+
 /* 'gold Au tin Sn' becomes { gold: ['Au'], tin: ['Sn'] } */
 const wordPairs = text => {
   const L = text.split(' ');
@@ -26,7 +26,7 @@ const ANION_NAME = wordPairs(
     'iodide I bismuthide Bi titanate Ti,O zirconate Zr,O stannate Sn,O niobate Nb,O tantalate Ta,O tungstate ' +
     'W,O aluminate Al,O silicate Si,O carbonate C,O phosphate P,O',
 );
-const COMMON_NAME = {
+export const COMMON_NAME = {
   diamond: 'C',
   quartz: 'SiO2',
   silica: 'SiO2',
@@ -47,7 +47,7 @@ const COMMON_NAME = {
 const HOW_MANY = /^(mono|di|tri|tetra|penta|hexa|sesqui)(?=[a-z]{4})/;
 
 /* 'silicon', 'gallium arsenide', 'molybdenum disulfide': the elements they name, or null. The last word may still be unfinished */
-function elementsNamed(text) {
+export function elementsNamed(text) {
   const L = text
     .toLowerCase()
     .split(/[\s()-]+/)

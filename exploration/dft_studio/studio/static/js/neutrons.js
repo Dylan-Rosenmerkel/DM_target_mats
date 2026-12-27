@@ -1,6 +1,18 @@
 /* What a neutron spectrometer records of a finished run: a crystal along a path, a powder, or a diffraction pattern, next to measured data.
    Numbers come from neutrons.py. */
-'use strict';
+import { api, later } from './api.js';
+import { chart } from './charts.js';
+import { isDark, ramp } from './colors.js';
+import { guard, save } from './dialogs.js';
+import { add, clear, h } from './dom.js';
+import { bytes } from './fermi.js';
+import { check, field, FORMULA, numField, seg, select, slider, textField } from './fields.js';
+import { heat } from './maps.js';
+import { head, more, table } from './pieces.js';
+import { go, page } from './route.js';
+import { rampKey } from './stage.js';
+import { goal, isExample, S } from './state.js';
+import { fmt } from './text.js';
 
 const NEUTRON_VIEWS = [
   ['crystal', 'Single crystal'],
@@ -22,7 +34,7 @@ const INTENSITY = 'barn / (sr meV)';
 const together = hkl => hkl.replaceAll(' ', '\u00a0');
 
 /* rows of numbers in a text; lines without numbers are skipped */
-const numberRows = text =>
+export const numberRows = text =>
   text
     .split('\n')
     .map(l => l.replace(/[#!%].*/, '').match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g))
@@ -30,7 +42,7 @@ const numberRows = text =>
     .map(r => r.map(Number));
 
 /* a and b of measured = a * curve + b with the smallest sum of squares; a flat background is all that is added */
-function fitScale(x, y, X, Y) {
+export function fitScale(x, y, X, Y) {
   const at = v => {
     const i = X.findIndex(u => u >= v);
     if (i < 0 || (i === 0 && X[0] > v)) return null;

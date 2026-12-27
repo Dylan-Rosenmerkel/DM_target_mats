@@ -5,6 +5,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
+const expose = require('./expose.cjs');
 const JS = path.join(__dirname, '..', 'studio', 'static', 'js');
 
 (async () => {
@@ -27,6 +28,7 @@ const JS = path.join(__dirname, '..', 'studio', 'static', 'js');
       page.locator(`#nav :is(.nl, .quick a):visible`, { hasText: new RegExp(`^${name}`) }).first();
     await go('home');
     await page.waitForSelector('main h1');
+    await expose(page);
     for (const name of ['Start', 'New', 'Runs', 'Materials', 'Gallery', 'Tools'])
       assert(await entry(name).isVisible(), `${name} is not in sight at ${width}`);
 
@@ -130,6 +132,7 @@ const JS = path.join(__dirname, '..', 'studio', 'static', 'js');
     page.on('pageerror', e => errors.push(`help: ${e.message}`));
     await page.goto(`${base}/#/guide/dft`);
     await page.waitForSelector('main h1');
+    await expose(page);
     const [pages, said, asks] = await page.evaluate(() => [
       Object.keys(S.pages).filter(k => !HELP[k] && !['new', 'run'].includes(k)),
       JSON.stringify([

@@ -1,5 +1,22 @@
 /* Reference and utility pages: methods, toolbox, settings. */
-'use strict';
+import { api, later, loadLibxc } from './api.js';
+import { bandChart, READ_BANDS } from './bands.js';
+import { bandBending, carrierBox } from './build.js';
+import { chart } from './charts.js';
+import { clusterCard } from './clusters.js';
+import { folderButtons, guard, into, toast } from './dialogs.js';
+import { add, clear, h } from './dom.js';
+import { pairBox } from './excitons.js';
+import { check, field, numField, select } from './fields.js';
+import { functionalFacts, functionalList } from './functionals.js';
+import { upload } from './open.js';
+import { getPseudos, refresh } from './picker.js';
+import { head, items, link, more, table } from './pieces.js';
+import { dopedBox, VMAX } from './plasmons.js';
+import { page, show } from './route.js';
+import { fn, S } from './state.js';
+import { ang, chem, fmt } from './text.js';
+import { notifies, setNotify } from './watch.js';
 
 /* ---- methods */
 page('methods', async (box, r) => {
@@ -191,7 +208,6 @@ const ENERGY = [
   ['Hartree', E => E / 27.211386246, x => x * 27.211386246],
   ['kJ/mol', E => E * 96.48533212, x => x / 96.48533212],
 ];
-const VMAX = 776 / 299792.458;
 const MOMENTUM = [
   ['Momentum (keV/c)', p => p, x => x],
   ['Wave vector (1/Å)', p => p / 1.973269804, x => x * 1.973269804],
