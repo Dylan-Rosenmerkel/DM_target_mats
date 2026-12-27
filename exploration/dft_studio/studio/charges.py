@@ -131,9 +131,8 @@ def superposition(at, shape, radial, only=None):
     for e in dict.fromkeys(at.symbols[only]):
         r, d = (np.asarray(x, float) for x in radial[e])
         form = np.array([trapezoid(4 * np.pi * r**2 * d * np.sinc(k * r / np.pi), r) for k in q])
-        form *= (
-            np.rint(form[0]) / form[0]
-        )  # the number of valence electrons is whole; the sum over the radius is not quite
+        # The number of valence electrons is whole; the sum over the radius is not quite
+        form *= np.rint(form[0]) / form[0]
         phase = np.zeros(size.shape, complex)
         for i in only[at.symbols[only] == e]:
             a, b, c = (np.exp(-2j * np.pi * g * x) for g, x in zip(axes, places[i]))
@@ -331,9 +330,8 @@ def bond_kind(x, metal, handed):
             'Ionic',
             'Hardly any electrons are shared here: one atom has taken them, and opposite charges attract.',
         )
-    if (
-        metal and 0.08 < x < 0.75
-    ):  # as low as 0.2 in copper, whose full d shells push the other electrons apart
+    # As low as 0.2 in copper, whose full d shells push the other electrons apart
+    if metal and 0.08 < x < 0.75:
         return (
             'Metallic',
             'The electrons here belong to the whole crystal. No pair is held between these two atoms.',

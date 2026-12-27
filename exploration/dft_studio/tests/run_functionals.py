@@ -44,11 +44,8 @@ SETTINGS = {'kpts': [2, 2, 2], 'smearing': 0.01, 'conv': 1e-6, 'fmax': 0.1, 'soc
 # what differs from SETTINGS for a question
 SPECIAL = {
     'scf': {'kpts': [3, 3, 3]},
-    'relax': {
-        'relax_cell': False,
-        'fmax': 0.05,
-        'kpts': [4, 4, 4],
-    },  # on 2 x 2 x 2 points LDA finds a false resting place
+    # on 2 x 2 x 2 points LDA finds a false resting place
+    'relax': {'relax_cell': False, 'fmax': 0.05, 'kpts': [4, 4, 4]},
     'bands': {'options': {'npoints': 12, 'empty': 4}},
     'dos': {'kpts': [4, 4, 4]},
     'converge': {'options': {'ecuts': [250, 300], 'kgrids': [[1, 1, 1], [2, 2, 2]]}},
@@ -106,9 +103,8 @@ def subject(goal, functional):
             two = [(0, 0, 0), (0.5, 0.5, 0.5)]
             return Atoms('Al2', scaled_positions=two, cell=[a, a, 4.05], pbc=True), {}
         return bulk('Al', 'fcc', a=4.05), {}
-    if (
-        goal == 'barrier'
-    ):  # ammonia turns inside out; with a Hubbard U a copper atom hops into a hole beside it
+    # Ammonia turns inside out; with a Hubbard U a copper atom hops into a hole beside it
+    if goal == 'barrier':
         if functional.get('needs_U'):
             hole = {'kind': 'vacancy', 'index': 0, 'n': [1, 1, 1]}
             at, extra, kpts, _ = barrier.hop(bulk('Cu', cubic=True), hole)
@@ -186,21 +182,22 @@ def trial(functional, engine, goal, timeout):
     if 'kpts' in more:
         params['kpts'] = more.pop('kpts')
     if goal == 'barrier':
-        params['ecut'] = max(
-            ecut, 500
-        )  # nitrogen: at 300 eV the hill of ammonia comes out three times as high
+        # nitrogen: at 300 eV the hill of ammonia comes out three times as high
+        params['ecut'] = max(ecut, 500)
     if f.get('hybrid') and goal == 'relax':
+        # Exact exchange over 64 points without symmetry takes the better part of an hour
         params['kpts'] = [
             2,
             2,
             2,
-        ]  # exact exchange over 64 points without symmetry takes the better part of an hour
+        ]
     if f.get('hybrid') and goal == 'dots':
+        # The exchange of the film with 2x2x1 momenta needs seven minutes for each step of the relaxation
         params['kpts'] = [
             1,
             1,
             1,
-        ]  # the exchange of the film with 2x2x1 momenta needs seven minutes for each step of the relaxation
+        ]
     if hubbard and engine in ('qe', 'builtin'):
         params['ecut'] = 1290  # the d electrons of copper: at 900 eV the stress is off by 30 GPa
     name = f'{functional}-{goal}'

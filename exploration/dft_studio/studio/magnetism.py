@@ -181,17 +181,15 @@ def _orders(cell, positions, numbers, most, atoms, kinds):
         if n > 1 and n * len(prim) > atoms or n * len(mag) > MOST:
             break
         m = n * len(mag)
-        e = 1.0 - 2 * (
-            (np.arange(2 ** (m - 1))[:, None] >> np.arange(m)[::-1]) & 1
-        )  # every pattern, first moment up
+        # Every pattern, first moment up
+        e = 1.0 - 2 * ((np.arange(2 ** (m - 1))[:, None] >> np.arange(m)[::-1]) & 1)
         for M in supercells(n):
             cell = _supercell(prim, M)
             on = carriers(cell, kinds)
             sy = np.array(cell.get_chemical_symbols())[on]
             whole = np.all([np.abs(e[:, sy == k].sum(1)) == (sy == k).sum() for k in kinds], axis=0)
-            use = e[
-                (np.abs(e.sum(1)) < 0.5) | whole
-            ]  # no net moment, or each element ferromagnetic by itself
+            # No net moment, or each element ferromagnetic by itself
+            use = e[(np.abs(e.sum(1)) < 0.5) | whole]
             f = np.einsum('sij,ni,nj->ns', counts(cell, keys, kinds), use, use) / len(sy) / size
             for v, c in zip(use, f):
                 k = tuple(np.round(c, 3) + 0.0)
@@ -409,9 +407,8 @@ def name_axis(v, usual):
             continue
         u = np.array(w) @ usual
         a = float(np.degrees(np.arccos(min(1.0, abs(u @ v) / np.linalg.norm(u) / np.linalg.norm(v)))))
-        if (
-            best is None or a + sum(map(abs, w)) < best[0] - 1e-6
-        ):  # one degree weighs as much as one step in the numbers
+        # One degree weighs as much as one step in the numbers
+        if best is None or a + sum(map(abs, w)) < best[0] - 1e-6:
             best = (a + sum(map(abs, w)), a, w)
     return ('' if best[1] < 1.5 else 'about ') + f'[{" ".join(map(str, best[2]))}]'
 
@@ -478,9 +475,8 @@ class Heisenberg:
             hit = there & (((sy[i] == a) & (sy[j] == b)) | ((sy[i] == b) & (sy[j] == a)))
             v[hit] = x['value']
         self.i, self.j, self.v, self.D = i[v != 0], j[v != 0], v[v != 0], D[v != 0]
-        self.pick = np.eye(len(self.m) ** 2)[
-            self.i * len(self.m) + self.j
-        ]  # which pair of atoms a bond belongs to
+        # Which pair of atoms a bond belongs to
+        self.pick = np.eye(len(self.m) ** 2)[self.i * len(self.m) + self.j]
 
     def field(self, q):
         """J_ab(q) for Cartesian momenta q[..., 3] in 1/Angstrom (with the 2 pi) -> [..., a, b]."""
@@ -515,9 +511,8 @@ class Heisenberg:
             W = []
             for k in (1, 2):  # the error of the grid falls like its spacing: extrapolate
                 w = np.linalg.eigvalsh(f * self.field(self._grid([x * k for x in small])))
-                W.append(
-                    np.mean(1 / np.maximum(top - w, 1e-6 * top))
-                )  # huge when many orders have the same energy
+                # Huge when many orders have the same energy
+                W.append(np.mean(1 / np.maximum(top - w, 1e-6 * top)))
             out['spherical'] = float(1 / (3 * KB * max(2 * W[1] - W[0], W[1])))
         return out
 

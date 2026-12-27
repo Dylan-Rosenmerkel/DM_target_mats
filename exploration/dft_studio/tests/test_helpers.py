@@ -19,11 +19,12 @@ from studio.planewave.stress import missing, stress
 
 DIAMOND = 5.13 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]])
 CENTRED = [[-0.125] * 3, [0.125] * 3]
+# Two atoms alone always have an inversion centre
 CROOKED = [
     [0.01, 0, 0],
     [0.26, 0.23, 0.27],
     [0.52, 0.61, 0.4],
-]  # two atoms alone always have an inversion centre
+]
 KINETIC = 'MGGA_X_R2SCAN+MGGA_C_R2SCAN'  # needs the density of the kinetic energy
 KINDS = {  # atoms, spin-orbit coupling, Hubbard U in Hartree, functional, smearing in Hartree
     'insulator': (CENTRED, False, 0, 'PBE', 0),

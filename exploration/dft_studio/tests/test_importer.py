@@ -199,10 +199,11 @@ def test_rates_from_a_vasp_dielectric_function(work, tmp_path, top):
     )
     jid = importer.add([str(p)])['ids'][0]
     here, there = (dm.run({'model': 'dark_photon', 'source': 'job:' + i}) for i in (jid, 'example-Si-optics'))
+    # The runs know different gaps, so their pages start at different masses
     mass, F = (
         np.geomspace(1e6, 1e9, 12),
         dm.form('dark_photon', {}),
-    )  # the runs know different gaps, so their pages start at different masses
+    )
     a, b = (np.array([dm.rate(dm.load('job:' + i), m, F) for m in mass]) for i in (jid, 'example-Si-optics'))
     assert (b > 0).sum() > 9 and there['warning'] is None
     if top == 60:
@@ -272,11 +273,8 @@ def test_magnetic_edges(si):
         ({'GGA': 'LIBXC', 'LIBXC1': 106, 'LIBXC2': 131}, [], 'BLYP'),
         ({'GGA': 'LIBXC', 'LIBXC1': 'GGA_X_B88'}, [], None),
         # Studio must not drop what it does not know in this combination
-        (
-            {'GGA': 'PE', 'METAGGA': 'SCAN', 'LUSE_VDW': True},
-            [],
-            None,
-        ),  # the constant of rVV10 is not the one fitted to SCAN
+        # the constant of rVV10 is not the one fitted to SCAN
+        ({'GGA': 'PE', 'METAGGA': 'SCAN', 'LUSE_VDW': True}, [], None),
         ({'GGA': 'PE', 'METAGGA': 'SCAN', 'LUSE_VDW': True, 'BPARAM': 15.7}, [], 'SCAN+rVV10'),
         ({'GGA': 'PE', 'METAGGA': 'SCAN', 'LUSE_VDW': True, 'BPARAM': 15.7, 'IVDW_NL': 1}, [], None),
         ({'GGA': 'ML', 'LUSE_VDW': True}, [], 'vdW-DF2'),

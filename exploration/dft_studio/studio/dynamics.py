@@ -92,9 +92,8 @@ def swing(run, which):
 
 def distances(run, step=0.05):
     """g(r) for every pair of elements up to half the height of the cell: {r, pairs: {(a, b): g}, near: {(a, b): (first peak, neighbours)}}."""
-    top = min(
-        8.0, heights(run.cell).min() / 2
-    )  # up to here there is one copy of every neighbour, the one that rounding finds
+    # Up to here there is one copy of every neighbour, the one that rounding finds
+    top = min(8.0, heights(run.cell).min() / 2)
     edges = np.arange(0, top + step / 2, step)
     r = (edges[1:] + edges[:-1]) / 2
     shell, volume, inverse = 4 * math.pi * r**2 * step, abs(np.linalg.det(run.cell)), np.linalg.inv(run.cell)
@@ -275,9 +274,8 @@ def sections(job, r, folder, extra):
         item('Temperature', round(d['T']), 'K', f'Mean over {d["length"]:.1f} ps', 'dynamics'),
     ]
     quantum = harmonic(folder, r, d['T']) if d['state'] == 'solid' else {}
-    for e, q in (
-        d['elements'].items() if text else ()
-    ):  # a free molecule turns and drifts: neither a swing nor diffusion
+    # A free molecule turns and drifts: neither a swing nor diffusion
+    for e, q in d['elements'].items() if text else ():
         if q['away']:
             cm = q['D'] * 1e-4  # A^2/ps in cm^2/s
             items.append(

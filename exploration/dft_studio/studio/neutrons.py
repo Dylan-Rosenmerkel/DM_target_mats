@@ -211,9 +211,8 @@ class Vibrations:
         E = np.maximum(E, SLOW)
         height = 1 / np.tanh(E / (2 * KB * self.T)) / E
         U = np.einsum('qaim,qajm,qm->aij', V, V.conj(), height).real / len(E)
-        U = symmetrised(
-            self.at, RECOIL / self.mass[:, None, None] * U
-        )  # the shifted grid is not as symmetric
+        # The shifted grid is not as symmetric
+        U = symmetrised(self.at, RECOIL / self.mass[:, None, None] * U)
         return U, (E, (np.abs(V) ** 2).sum(axis=2))
 
     def one(self, Q):

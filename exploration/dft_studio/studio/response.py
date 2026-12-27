@@ -141,9 +141,8 @@ def _infrared(ph, d, gamma, n):
     unit = 15.633302 * 4.135667696e-3  # phonopy's THz conversion -> eV
     w = np.sign(lam) * np.sqrt(np.abs(lam)) * unit
     e = e.T.reshape(len(w), len(mass), 3)
-    p = np.einsum(
-        'jab,mjb->ma', Z, e / np.sqrt(mass)[:, None]
-    )  # dipole per normal coordinate; Z[j][field][displacement]
+    # Dipole per normal coordinate; Z[j][field][displacement]
+    p = np.einsum('jab,mjb->ma', Z, e / np.sqrt(mass)[:, None])
     S_ = np.einsum('ma,mb->mab', p, p.conj()).real
     pre = 4 * math.pi * COULOMB * H2_AMU / V
     keep = w > 1e-3  # the three acoustic modes carry no dipole

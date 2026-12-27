@@ -99,9 +99,8 @@ class Crystal:
         self.m, self.g2 = m[keep], g2[keep]
         self.G = self.m @ self.reciprocal
         waves = len(self.m) / 8 * (2 if spinor else 1)
-        self.size = waves * math.ceil(
-            self.electrons / self.holds
-        )  # about so many numbers are the filled states of one momentum
+        # About so many numbers are the filled states of one momentum
+        self.size = waves * math.ceil(self.electrons / self.holds)
         self.reach = reach = np.abs(self.m).max(axis=0)
         self.grid = tuple(good_size(2 * int(n) + 1, self.shifts[:, x]) for x, n in enumerate(reach))
         self.right = np.flatnonzero(self.m[:, 2] >= 0)  # half of them tell all about a real function

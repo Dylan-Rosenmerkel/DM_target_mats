@@ -21,6 +21,7 @@ HBAR = 6.582119569e-16  # eV s
 THZ = 4.135667696e-3  # eV
 GPA = 160.21766  # eV / A^3 -> GPa
 JOULE = 96485.33212  # eV per particle -> J / mol
+# Each starts from the atoms of a neighbour that has settled
 SIZES = (
     1.0,
     1.01,
@@ -29,7 +30,7 @@ SIZES = (
     0.99,
     0.98,
     0.97,
-)  # each starts from the atoms of a neighbour that has settled
+)
 # Sizes with vibrations, from the best size of the resting crystal: {how many: factors}. A single layer that is squeezed buckles, so it is only stretched.
 SHAKEN = {3: (1.0, 0.99, 1.015), 5: (1.0, 0.99, 1.01, 1.02, 1.03)}
 STRETCHED = {3: (1.0, 1.007, 1.015), 5: (1.0, 1.005, 1.01, 1.015, 1.02)}
@@ -181,9 +182,8 @@ class Rest:
 
 U = np.linspace(-30, 30, 1201)  # energies of electrons from the Fermi level, in units of kT
 WARM = 0.25 / np.cosh(U / 2) ** 2  # how fast the filling changes there
-MIXED = np.logaddexp(0, U) - U / (
-    1 + np.exp(-U)
-)  # entropy of a state that is filled now and then, in units of k
+# Entropy of a state that is filled now and then, in units of k
+MIXED = np.logaddexp(0, U) - U / (1 + np.exp(-U))
 
 
 class Electrons:
@@ -337,9 +337,8 @@ def _summary(x, files):
     T = np.arange(0, 1001, 10.0)
     q = grid(springs.at)
     curves = x.get('states') or [None]
-    electrons = (
-        Electrons(x['sizes'], curves) if all(curves) else None
-    )  # not for a crystal that is a metal at some sizes only
+    # Not for a crystal that is a metal at some sizes only
+    electrons = Electrons(x['sizes'], curves) if all(curves) else None
     X = expand(rest, springs, q, T, size, electrons=electrons)
     good = len(T) if X['inside'].all() else int(np.argmin(X['inside']))
     if good < 5:

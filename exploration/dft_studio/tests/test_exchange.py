@@ -84,9 +84,8 @@ def test_hybrids_of_the_library():
     assert np.allclose(F.functional('HYB_GGA_XC_PBEH')(rho, sigma)[0], PBE0(rho, sigma)[0], atol=2e-6)
     assert F.functional('HYB_GGA_XC_HSE06').share == (0, 0.25, 0.11)
     assert F.functional('HYB_GGA_XC_HSE06(_beta=0.4)').share == (0, 0.4, 0.11)
-    none = F.functional(
-        'HYB_GGA_XC_HSE06(_beta=0)'
-    )  # without any, PBE is left, but in the form of the exchange hole
+    # Without any, PBE is left, but in the form of the exchange hole
+    none = F.functional('HYB_GGA_XC_HSE06(_beta=0)')
     assert none.share is None
     assert np.allclose(none(rho, sigma)[0], F.functional('GGA_X_PBE+GGA_C_PBE')(rho, sigma)[0], rtol=5e-3)
     assert F.functional('HYB_MGGA_X_SCAN0+MGGA_C_SCAN').tau

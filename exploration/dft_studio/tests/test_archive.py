@@ -87,9 +87,8 @@ def test_everything_reaches_another_computer(work, tmp_path, monkeypatch, si):
     there = tmp_path / 'there'
     d = there / 'jobs' / '1223-000001-Si-scf'
     assert (d / 'out.txt').read_text() == text and read_json(d / 'notes.json') == {'star': True}
-    assert (
-        not (d / 'tmp').exists() and not (d / 'bands.gpw').exists()
-    )  # working files and wave functions are no results
+    # Working files and wave functions are no results
+    assert not (d / 'tmp').exists() and not (d / 'bands.gpw').exists()
     assert library.users()[0] == material
     assert (there / 'own' / 'calculations' / 'own_strain.py').read_text() == 'NAME = "Strain"\n'
     assert [e['title'] for e in rate_book.entries()] == ['Dark photon, Si, 10 MeV']

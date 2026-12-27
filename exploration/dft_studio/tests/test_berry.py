@@ -120,9 +120,8 @@ def test_a_layer_with_two_valleys(run):
     assert corner['light'] == pytest.approx(np.sign(corner['W'][2]), abs=1e-3)
     said, s, extra = told(job, r, folder)
     assert set(said) == {'Largest curvature of the filled states'}
-    assert (
-        '142 m/s' in said['Largest curvature of the filled states']['note']
-    )  # 15.2 for each square Angstrom
+    # 15.2 for each square Angstrom
+    assert '142 m/s' in said['Largest curvature of the filled states']['note']
     assert [s['table']['rows'][-1][0], s['table']['rows'][-1][-1][:13]] == ['K', '100 % turning']
     assert x['path']['W'][-1] == pytest.approx(corner['W'][2], abs=1e-2) and x['path']['W'][0] == 0
     T = {}

@@ -215,9 +215,8 @@ def test_no_momentum_is_light(solid, every_wave, monkeypatch):
     """For q -> 0 the average over the directions is that of the answer to light, which dielectric.py gets in another way, in both theories."""
     c, r, _ = solid
     b = Reduced(c, r['V'], 80 // c.holds, tol=2e-6)
-    energies = np.concatenate(
-        [[0], np.geomspace(0.02, 9, 800)]
-    )  # the two write down the spread of a transition in different ways
+    # The two write down the spread of a transition in different ways
+    energies = np.concatenate([[0], np.geomspace(0.02, 9, 800)])
     # light spreads each of several levels at one energy by its own slope; here it is their average, which makes a difference on so coarse a mesh
     monkeypatch.setattr(momenta, 'CLOSE', 1e-9)
     filled, added, w = round(c.electrons / c.holds), local_kernel(c, r['density']), np.linspace(0, 2, 40)

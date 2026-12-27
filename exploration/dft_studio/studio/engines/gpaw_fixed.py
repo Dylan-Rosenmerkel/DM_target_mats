@@ -126,9 +126,8 @@ def adapt(functional, text):
         helpers = EXCHANGE + ('' if functional['id'].startswith('HSE') else LONG_RANGE)
         text = text.replace("calc.write('ground.gpw')", "calc.write('ground.gpw', 'all')")
         return helpers, re.sub(r'(\w+)\.fixed_density\(', r'fixed_density(\1, ', text)
-    if (
-        functional['id'] in ('TB09', 'GLLB-SC') and 'spin_orbit(calc)' in text
-    ):  # which GPAW has for the newer code only
+    # Which GPAW has for the newer code only
+    if functional['id'] in ('TB09', 'GLLB-SC') and 'spin_orbit(calc)' in text:
         return CARRIED, text.replace('spin_orbit(calc)', 'spin_orbit(carried(calc))')
     if functional['id'] == 'TB09' and any(x in text for x in ('.fixed_density(', 'calc.dft', "'gs.gpw'")):
         start = 'nspin = calc.get_number_of_spins()\n'

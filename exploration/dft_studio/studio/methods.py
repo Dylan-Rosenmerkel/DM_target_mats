@@ -724,6 +724,7 @@ SPIN_ORBIT = {
 SLABS = ('slab', 'stm', 'adsorb')  # goals whose cell has empty space along its third edge
 WANNIER = ('wannier', 'edges', 'berry')  # goals that build Wannier functions
 FOLLOWED = (*WANNIER, 'conduct')  # goals whose GPAW script is followed by other programs
+# Goals set up without magnetic moments
 SPINLESS = (
     'tddft',
     'dfpt',
@@ -732,13 +733,14 @@ SPINLESS = (
     'topology',
     'migdal',
     *WANNIER,
-)  # goals set up without magnetic moments
+)
 for _g in GOALS:
+    # Nothing to choose: without moments, or with them always
     _g['spinless'] = _g['id'] in (
         *SPINLESS,
         'plasmon',
         'magnetic',
-    )  # nothing to choose: without moments, or with them always
+    )
 NEEDS_ENERGY = (
     'relax',
     'converge',
@@ -765,6 +767,7 @@ NEEDS_ENERGY = (
 SMEARING_HELP = (
     'Fractional filling near the Fermi level. Needed for metals and helps narrow-gap materials converge.'
 )
+# eV; common literature choices, starting values only
 HUBBARD_U = {
     'Ti': 3.0,
     'V': 3.25,
@@ -779,7 +782,7 @@ HUBBARD_U = {
     'Er': 6.0,
     'U': 4.0,
     'Ce': 4.5,
-}  # eV; common literature choices, starting values only
+}
 SHELLS = {  # (principal quantum number, angular momentum) of the open shell: every element with d or f electrons can have a U
     (3, 'd'): 'Sc Ti V Cr Mn Fe Co Ni Cu Zn',
     (4, 'd'): 'Y Zr Nb Mo Tc Ru Rh Pd Ag Cd',

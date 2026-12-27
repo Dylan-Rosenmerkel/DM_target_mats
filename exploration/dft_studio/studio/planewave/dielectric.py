@@ -203,9 +203,8 @@ class Transitions:
             self.m = c.m[(c.g2 > 1e-12) & (c.g2 / 2 <= min(cutoff, near[-1] / 2 + 1e-9))]
             self.waves = self._waves(each)
         edges = c.reciprocal / np.array(size)[:, None]  # of one cell of the mesh
-        self.across = np.linalg.cholesky(
-            symmetric(c, edges.T @ edges)
-        )  # the same for all turns of the crystal
+        # The same for all turns of the crystal
+        self.across = np.linalg.cholesky(symmetric(c, edges.T @ edges))
         self.k, self.levels = k, []  # levels: the energies of all states [momentum, band]
         count = 3 + len(self.m)
         self.strength = np.zeros((len(self.energies), count, count), complex)

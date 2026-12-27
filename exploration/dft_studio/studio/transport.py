@@ -55,9 +55,8 @@ class Bands:
         if self.metal:
             return float((self.parts[0][1] * fermi(x[0])).sum() * self.step), None
         n = float((self.parts[1][1] * fermi(x[1])).sum() * self.step)
-        return n, float(
-            (self.parts[0][1] * fermi(-x[0])).sum() * self.step
-        )  # 1 - fermi(x) would round to 0 in a wide gap
+        # 1 - fermi(x) would round to 0 in a wide gap
+        return n, float((self.parts[0][1] * fermi(-x[0])).sum() * self.step)
 
     def level(self, T, doping=0.0):
         """Chemical potential for `doping` = ionised donors minus acceptors (1/cm^3); None beyond the energies that were kept."""
@@ -99,9 +98,8 @@ class Bands:
         return (n / 2) ** (2 / 3) * 2 * math.pi * HBAR**2 / (KB * T) / ME
 
 
-SIEMENS = E**2 / (
-    (HBAR / (HARTREE * E)) ** 2 * BOHR * 1e-10 * HARTREE * E
-)  # one atomic unit of n/m, times e^2: S / (m s)
+# One atomic unit of n/m, times e^2: S / (m s)
+SIEMENS = E**2 / ((HBAR / (HARTREE * E)) ** 2 * BOHR * 1e-10 * HARTREE * E)
 
 
 def fermi(x):
@@ -215,9 +213,10 @@ def numbers(b, T, doping, how, direction=None):
         return out
     carriers, scale = (p, n), 1e4 if b.height else 1e6
     major = 1 if doping > 0 or (doping == 0 and n >= p) else 0
+    # cm^2/Vs
     out['mobility'] = {
         s: float(parts[i, 0] / (E * carriers[i] * scale) * 1e4) for i, s in enumerate('pn') if carriers[i] > 0
-    }  # cm^2/Vs
+    }
     out['mass'] = {
         s: float(E * carriers[i] * scale * E / plain[i, 0] / ME)
         for i, s in enumerate('pn')
@@ -559,8 +558,7 @@ def constants(extra):
         out['eps_inf'] = float(np.mean([d['eps_inf'] for d in o['dirs'].values()]))
     if el and el.get('K'):
         out['stiffness'] = float(el['K'] + 4 / 3 * el['G'])
-    elif el and el.get(
-        'longitudinal_GPa'
-    ):  # a layer: of its cell, empty space included, like the density of states
+    elif el and el.get('longitudinal_GPa'):
+        # a layer: of its cell, empty space included, like the density of states
         out['stiffness'] = el['longitudinal_GPa']
     return out

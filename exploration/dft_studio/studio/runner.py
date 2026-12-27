@@ -493,9 +493,8 @@ def _command(step, cores, nk, d):
     m = config.mpirun(near)
     if not m:
         return prog
-    p = step.get(
-        'pools'
-    )  # k-points of this step; True in jobs written before 2026-12-22, which only know the main grid
+    # k-points of this step; True in jobs written before 2026-12-22, which only know the main grid
+    p = step.get('pools')
     n = pools(cores, nk if p is True else int(p or 1))
     if n > 1:  # Quantum ESPRESSO: groups of k-points in parallel
         prog += ['-nk', str(n)]
@@ -621,6 +620,7 @@ def main(d):
     return 0
 
 
+# Working files nobody needs once the job is done
 LARGE = (
     'UNK*',
     'grid.gpw',
@@ -634,7 +634,7 @@ LARGE = (
     'gw_results_GW.pckl',
     'elph_dir',
     'dyna2F',
-)  # working files nobody needs once the job is done
+)
 
 
 def collected(d, job):

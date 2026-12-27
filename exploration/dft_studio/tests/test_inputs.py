@@ -58,9 +58,8 @@ def relativistic(tmp_path, monkeypatch):
 
 def request(at, goal, engine, **params):
     p = advisor.advise(at, goal, 'quick', 1.0)['params']
-    if not M.knows(
-        M.get(M.ENGINES, engine), M.functional_of(p)
-    ):  # TB09, suggested for optics, is in GPAW only
+    # TB09, suggested for optics, is in GPAW only
+    if not M.knows(M.get(M.ENGINES, engine), M.functional_of(p)):
         p['functional'] = 'PBE'
     p.update(engine=engine, **params)
     if engine != 'gpaw':
@@ -194,9 +193,8 @@ def test_impossible_requests_are_refused(si):
 def test_the_potential_of_tb09_is_carried_over_before_it_is_used(si, goal):
     """GPAW reads neither the bands nor the file of a TB09 ground state correctly in its older code. It has to be handed to the newer code first."""
     lines = workflow.prepare(request(si, goal, 'gpaw', functional='TB09'))[1]['files']['calc.py'].splitlines()
-    steps = [
-        x for x in lines if not x.startswith((' ', 'def ', '#'))
-    ]  # what the script does itself, without the functions it defines
+    # What the script does itself, without the functions it defines
+    steps = [x for x in lines if not x.startswith((' ', 'def ', '#'))]
     handed = next(i for i, x in enumerate(steps) if x.startswith('calc = carried(calc)'))
     uses = [
         i for i, x in enumerate(steps) if any(k in x for k in ('.fixed_density(', 'calc.dft', "'gs.gpw'"))
@@ -228,9 +226,8 @@ def test_smaller_steps_reach_the_program(si, monkeypatch):
         ('qe', r'mixing_beta\s*=\s*([\d.]+)', r'electron_maxstep\s*=\s*(\d+)'),
         ('abinit', r'diemix ([\d.]+)', r'nstep (\d+)'),
     ):
-        usual = {'gpaw': 0.05, 'qe': 0.7, 'abinit': 0.7}[
-            engine
-        ]  # QE's from Studio, the others the program's own
+        # QE's from Studio, the others the program's own
+        usual = {'gpaw': 0.05, 'qe': 0.7, 'abinit': 0.7}[engine]
         assert all(x < 0.5 * usual for x in number(engine, share, careful=True))
         assert len(number(engine, share, careful=True)) == 1
         assert number(engine, steps, careful=True)[0] > max([100, *number(engine, steps)])
@@ -397,11 +394,12 @@ def test_screw_axes_are_used_only_where_gpaw_can(quartz, si):
     assert not used(quartz, 'scf', functional='HSE06')
     assert not used(quartz, 'optics') and not used(quartz, 'tddft') and not used(quartz, 'phonons')
     moved = quartz.copy()
+    # The shifts are no longer simple fractions: GPAW would need a huge grid
     moved.positions += (
         0.1,
         0.23,
         0.31,
-    )  # the shifts are no longer simple fractions: GPAW would need a huge grid
+    )
     assert not used(moved, 'relax')
     assert not used(quartz * (2, 1, 1), 'relax')
 
@@ -441,10 +439,11 @@ def test_parts_from_libxc(si):
     d = server.preview(q)
     assert not d['problems'] and "XC = 'GGA_X_B88+GGA_C_LYP'" in d['files']['calc.py']
     assert run_pages.settings(q['params']).startswith('GGA_C_LYP + GGA_X_B88')
+    # A potential without an energy: libxc would end the program
     q['params']['xc'] = [
         'GGA_X_LB',
         'GGA_C_PBE',
-    ]  # a potential without an energy: libxc would end the program
+    ]
     assert 'no energy' in server.preview(q)['problems'][0]['text']
 
 
@@ -679,10 +678,11 @@ def test_coupling_needs_grids_that_fit_together(si):
     assert [x for x in advisor.validate(al, p, 'tc') if 'momentum' in x['text']]
     p['spin'] = True
     assert [x for x in advisor.validate(al, p, 'tc') if 'non-magnetic' in x['text']]
+    # The sound waves have no energy there: matdyn.x writes NaN
     p['spin'], p['options'] = (
         False,
         {'qgrid': [1, 1, 1], 'fermi_factor': 2},
-    )  # the sound waves have no energy there: matdyn.x writes NaN
+    )
     assert [x for x in advisor.validate(al, p, 'tc') if 'not defined' in x['text']]
     with pytest.raises(ValueError, match='more than one momentum'):
         workflow.prepare(request(al, 'tc', 'qe', options=p['options']))

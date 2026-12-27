@@ -220,9 +220,8 @@ def test_the_cost_of_an_axis_is_recovered_from_a_few_directions():
     T = M.tensor(o['atoms'], o['spins'], ways, [7 + v @ true @ v for v in ways])
     assert np.allclose(T, true, atol=1e-8)
     cost, v = np.linalg.eigh(M.dipole_tensor(o['atoms'], [5 * s for s in o['spins']]))
-    assert (
-        M.name_axis(v[:, 2], 4.445 * np.eye(3)) == '[1 1 1]'
-    )  # MnO: the dipoles keep the moments in the plane across [1 1 1]
+    # MnO: the dipoles keep the moments in the plane across [1 1 1]
+    assert M.name_axis(v[:, 2], 4.445 * np.eye(3)) == '[1 1 1]'
     assert cost[1] - cost[0] < 1e-3 * (cost[2] - cost[0])
 
 

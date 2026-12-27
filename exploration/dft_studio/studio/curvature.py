@@ -284,9 +284,8 @@ def fermi_level(model, filled, grid):
 def one_of_two(grid):
     """Which momenta k of an even grid to visit where -k has the same to say (True), and how many each one then stands for."""
     n = np.prod(grid)
-    first = (
-        np.arange(n) <= np.arange(n)[::-1]
-    )  # the grid is its own mirror image: -k has the opposite place in the list
+    # The grid is its own mirror image: -k has the opposite place in the list
+    first = np.arange(n) <= np.arange(n)[::-1]
     return first, np.where(np.arange(n) == n - 1 - np.arange(n), 1, 2)[first]
 
 

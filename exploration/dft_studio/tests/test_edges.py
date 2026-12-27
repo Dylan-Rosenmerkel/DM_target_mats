@@ -11,11 +11,12 @@ A = 2.46  # A
 HONEYCOMB = np.array([[A, 0, 0], [-A / 2, A * math.sqrt(3) / 2, 0], [0, 0, 15]])
 SITES = [[1 / 3, 2 / 3, 0.5], [2 / 3, 1 / 3, 0.5]]
 SHEET = {'cell': HONEYCOMB.tolist(), 'atoms': [['C', *s] for s in SITES]}
+# Cells in which the three neighbours (second site) of the first site lie
 NEAR = [
     (0, 0, 0),
     (0, 1, 0),
     (-1, 0, 0),
-]  # cells in which the three neighbours (second site) of the first site lie
+]
 
 
 def honeycomb(t=-2.7, so=0.0, stagger=0.0):

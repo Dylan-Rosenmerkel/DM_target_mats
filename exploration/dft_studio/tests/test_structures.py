@@ -405,11 +405,8 @@ def test_a_layer_from_a_file_is_laid_flat(order):
     ('at', 'bonds', 'contacts'),
     [
         (bulk('PbS', 'rocksalt', a=5.936), [6, 6], [6, 6]),
-        (
-            bulk('LiH', 'rocksalt', a=4.083),
-            [6, 6],
-            [18, 6],
-        ),  # twelve Li are near each Li, but ions do not bond with their like
+        # twelve Li are near each Li, but ions do not bond with their like
+        (bulk('LiH', 'rocksalt', a=4.083), [6, 6], [18, 6]),
         (bulk('TlBr', 'cesiumchloride', a=3.986), [8, 8], [8, 8]),
         (bulk('TlCl', 'cesiumchloride', a=3.834), [8, 8], [8, 8]),  # in units of the radii Tl-Tl is shorter
         (bulk('PbF2', 'fluorite', a=5.94), [8, 4, 4], [8, 4, 4]),

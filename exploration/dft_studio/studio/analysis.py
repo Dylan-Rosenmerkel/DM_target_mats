@@ -37,9 +37,8 @@ def masses(st):
             E = E[:, ::-1]  # band 0 is the edge itself
         E0 = E[0]
         deg = int((np.abs(E0 - E0[0]) < 2e-3).sum())
-        c = [
-            (E[1 + 2 * i] + E[2 + 2 * i] - 2 * E0) / h**2 for i in range(6)
-        ]  # second derivative along each (unnormalised) direction
+        # Second derivative along each (unnormalised) direction
+        c = [(E[1 + 2 * i] + E[2 + 2 * i] - 2 * E0) / h**2 for i in range(6)]
         rows = []
         for b in range(deg):
             r = {'band': b + 1}
@@ -135,9 +134,8 @@ def optics(o, volume=None, nval=None):
         q['kk'] = float(kk)
         q['kk_expected'] = float(1 - (1 / e[0]).real)
         if volume and nval:
-            wpf = (
-                4 * math.pi * COULOMB * 7.61996424 * nval / volume
-            )  # (hbar wp)^2 = 4 pi e^2 hbar^2 n / m, eV^2
+            # (hbar wp)^2 = 4 pi e^2 hbar^2 n / m, eV^2
+            wpf = 4 * math.pi * COULOMB * 7.61996424 * nval / volume
             q['wp_free_eV'] = math.sqrt(wpf)
             q['f_sum_fraction'] = float(wp2 / wpf)
             q['f_sum_curve'] = (
@@ -179,9 +177,8 @@ def layer_elastic(C, at, height, pressure):
         'shear': float(1 / q[2, 2]),
         # the empty space thins out the mass and the stiffness alike. The third speed is zero: nothing here resists bending
         'directions': {k: _christoffel(inside, np.array(v, float), rho)[1:] for k, v in speeds.items()},
-        'longitudinal_GPa': float(
-            (C[0, 0] + C[1, 1]) / 2
-        ),  # of the cell with its empty space, as the density of states counts
+        # of the cell with its empty space, as the density of states counts
+        'longitudinal_GPa': float((C[0, 0] + C[1, 1]) / 2),
     }
 
 
@@ -310,9 +307,8 @@ def _phonons(ph, npoints):
     x, marks, names = bp.get_linear_kpoint_axis()
     F = []
     for i, q in enumerate(bp.kpts):
-        if ph.nac_params and np.allclose(
-            q, np.round(q)
-        ):  # at Gamma a polar crystal depends on the direction one comes from
+        # At Gamma a polar crystal depends on the direction one comes from
+        if ph.nac_params and np.allclose(q, np.round(q)):
             d = bp.kpts[i + 1] - q if i + 1 < len(bp.kpts) else bp.kpts[i - 1] - q
             F.append((frequencies(ph, q - np.round(q), nac_q_direction=d) * T2E).tolist())
         else:
@@ -400,9 +396,8 @@ def swing(ph, T):
     part = (np.abs(np.array(ph.qpoints.eigenvectors)) ** 2).reshape(len(w), len(at), 3, -1).mean(axis=2)
     kT = np.maximum(np.asarray(T, float), 1e-3)[:, None, None] * 8.617333262e-5
     height = 0.5 / np.tanh(w / (2 * kT)) / w  # (n + 1/2) / energy
-    u2 = (
-        np.einsum('tqb,qab->ta', height, part) / len(w) * 0.0041801592 / at.get_masses()
-    )  # hbar^2 / u in eV A^2
+    # hbar^2 / u in eV A^2
+    u2 = np.einsum('tqb,qab->ta', height, part) / len(w) * 0.0041801592 / at.get_masses()
     names = np.array(at.get_chemical_symbols())
     return {e: u2[:, names == e].mean(axis=1).tolist() for e in dict.fromkeys(names.tolist())}
 

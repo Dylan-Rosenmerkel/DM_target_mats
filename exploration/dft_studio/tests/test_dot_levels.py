@@ -235,10 +235,11 @@ def test_the_gap_that_counts():
     a, b, c, d = ({'metal': False, 'gap': g} for g in (1.0, 0.9, 0.7, 0.6))
     assert dot_levels._gaps({'gap': a}) == (a, a)
     assert dot_levels._gaps({'gap': a, 'gap_path': b}) == (b, b)
+    # Runs from before the bands had the coupling
     assert dot_levels._gaps({'gap': a, 'gap_path': b, 'gap_soc': c}) == (
         b,
         c,
-    )  # runs from before the bands had the coupling
+    )
     assert dot_levels._gaps({'gap': a, 'gap_path_scalar': b, 'gap_soc': c, 'gap_path': d}) == (b, d)
     assert dot_levels._gaps({'gap': a, 'gap_path': {'metal': True, 'gap': -0.1}})[1]['metal']
 

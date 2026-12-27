@@ -35,6 +35,7 @@ COLD, HOT = 300, 2000  # K: where the tables begin and end
 GASES = ('O', 'N', 'H', 'F', 'Cl')  # elements that are gases of two atoms at every temperature of the tables
 CLOSE = stability.CLOSE  # eV per atom: between compounds the errors of a functional largely cancel
 ELEMENTS = 0.15  # eV per atom: against pure elements they do not
+# Find compounds not stable enough, see stability.trust
 WEAK = (
     'PBE',
     'PBE+D3',
@@ -44,7 +45,7 @@ WEAK = (
     'PBE+MBD',
     'RPBE',
     'revPBE',
-)  # find compounds not stable enough, see stability.trust
+)
 # Most crystals that were made although something else lies lower are no higher above it than this
 # (W. Sun et al., Sci. Adv. 2, e1600225 (2016)).
 MADE = 0.07  # eV per atom

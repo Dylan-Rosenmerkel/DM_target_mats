@@ -21,6 +21,7 @@ import numpy as np
 
 T = [50, 60, 75, 100, 125, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000]  # K
 ROOM = T.index(300)
+# Angstrom: a crystal of this size holds the vibrations that are summed
 LENGTHS = (
     20,
     28,
@@ -29,7 +30,7 @@ LENGTHS = (
     80,
     112,
     160,
-)  # Angstrom: a crystal of this size holds the vibrations that are summed
+)
 ENOUGH = 0.04  # stop when a finer mesh changes the limit at room temperature by less
 SAME = 0.01  # the ratio of the two solutions is known when a finer mesh changes it by less
 MEMORY = 2e9  # bytes for the matrix of all collisions
@@ -207,9 +208,8 @@ def main(reach, minutes):
         if exact not in took:
             return True
         n, seconds = took[exact]
-        return (
-            time.time() - start + 1.5 * seconds * (points / n) ** (2.6 if exact else 1.8) < 60 * minutes
-        )  # 1.5: lifetimes in the cold follow
+        # 1.5: lifetimes in the cold follow
+        return time.time() - start + 1.5 * seconds * (points / n) ** (2.6 if exact else 1.8) < 60 * minutes
 
     for length in LENGTHS:
         p.mesh_numbers = float(length)

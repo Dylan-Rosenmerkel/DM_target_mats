@@ -338,9 +338,8 @@ def test_before_and_after_share_one_scale():
     k = np.argmin([abs(a - t) for a, t in ((a, x['bands']['ticks'][2][0]) for a in x['bands']['x'])])
     top = lambda e: e[k][e[k] < 0.8].max()  # noqa: E731
     assert top(after) == pytest.approx(0, abs=1e-3)
-    assert top(before) == pytest.approx(
-        -0.05, abs=2e-3
-    )  # spins at the top point along the field, which lifts them
+    # Spins at the top point along the field, which lifts them
+    assert top(before) == pytest.approx(-0.05, abs=2e-3)
     still = own_hamiltonians.look({'entry': text, 'base': MOS2, 'options': {key: 0.0}})
     assert np.allclose(still['bands']['e'], still['before'], atol=2e-4)
 

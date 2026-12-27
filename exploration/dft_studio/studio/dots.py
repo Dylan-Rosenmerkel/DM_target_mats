@@ -62,12 +62,13 @@ SHAPES = {
     'triangle': {(1, 0, 0): 1.0},
     'triangle2': {(-1, 0, 0): 1.0},
 }
+# The inversion turns them into another shape
 ONE_WAY = (
     'tetrahedron',
     'tetrahedron2',
     'triangle',
     'triangle2',
-)  # the inversion turns them into another shape
+)
 FILMS = ('single', 'square', 'hexagonal', 'solid')
 
 
@@ -406,9 +407,8 @@ class _Room:
             free = [s for s in seats if s not in taken]
             if not free:
                 break
-            alone = (
-                field[:, None] + push[:, taken].sum(axis=1)[:, None] - push[:, taken]
-            )  # energy of a seat once one of the taken ones is empty
+            # Energy of a seat once one of the taken ones is empty
+            alone = field[:, None] + push[:, taken].sum(axis=1)[:, None] - push[:, taken]
             gain = np.round(alone[free] - alone[taken, np.arange(len(taken))], 9)
             f, k = np.unravel_index(int(np.argmin(gain)), gain.shape)
             if gain[f, k] > -1e-6:

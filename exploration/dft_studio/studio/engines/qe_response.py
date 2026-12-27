@@ -307,9 +307,8 @@ def collect_dfpt(folder, job):
     eps, born = read_dyn(read_text(os.path.join(folder, 'studio.dyn1')), len(sy))
     if eps:
         z = np.array(born)
-        total = z.sum(
-            0
-        )  # the charges must add up to zero; what is left measures the k-point and cutoff error
+        # The charges must add up to zero; what is left measures the k-point and cutoff error
+        total = z.sum(0)
         R['dfpt'].update(
             eps_inf=eps, born=(z - total / len(sy)).tolist(), born_sum=float(np.abs(total).max())
         )
@@ -363,9 +362,8 @@ def build_tddft(D, job):
     names = {'RPA': 'RPA_with_CLFE', 'ALDA': 'TDDFT', 'IPA': 'IPA'}
     kernels = [k for k in o.get('kernels') or ['ALDA'] if k in names] or ['ALDA']
     steps = int(o.get('lanczos') or 600)
-    a = float(
-        np.linalg.norm(np.array(job['structure']['cell'])[0])
-    )  # QE measures momenta in 2 pi / alat, alat = |a1|
+    # QE measures momenta in 2 pi / alat, alat = |a1|
+    a = float(np.linalg.norm(np.array(job['structure']['cell'])[0]))
     D.pw('scf', 'Self-consistent ground state', electrons={'conv_thr': 1e-10})
     D.files['keep.py'] = KEEP
     runs = []

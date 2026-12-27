@@ -16,10 +16,11 @@ from .team import ALONE, SMALL
 from .transform import ROOT
 
 BLOCK = 1e7  # numbers in the projectors that are made at a time
+# Which arrays stay in memory: those in single precision, which most products need, and those in double precision
 BOTH = (
     True,
     False,
-)  # which arrays stay in memory: those in single precision, which most products need, and those in double precision
+)
 
 
 def halves(x, n):

@@ -11,9 +11,8 @@ from .team import ALONE
 CX = -0.75 * (3 / np.pi) ** (1 / 3)
 GAMMA = (1 - np.log(2)) / np.pi**2
 FEW = 1e-10  # below this density nothing is left to correlate
-PIECE = (
-    2**16
-)  # points at a time: few enough for the fast memory, and enough for threads not to disturb each other
+# Points at a time: few enough for the fast memory, and enough for threads not to disturb each other
+PIECE = 2**16
 
 
 def perdew_wang(third):

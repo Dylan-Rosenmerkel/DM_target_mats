@@ -41,6 +41,7 @@ from . import methods as M
 from . import structures as S
 from .items import item, part, point, section, small
 
+# Goals whose page starts with the gap
 WITH_GAP = (
     'scf',
     'bands',
@@ -51,7 +52,7 @@ WITH_GAP = (
     'plasmon',
     *M.WANNIER,
     'gw',
-)  # goals whose page starts with the gap
+)
 
 
 class Run:
@@ -139,9 +140,8 @@ def dark_matter(gap):
     """What follows for the detection of dark matter from the size of the gap alone (eV)."""
     if not gap or gap <= 0:
         return None
-    v = (
-        776 / 299792.458
-    )  # of the fastest particles of the halo: 544 km/s to escape, 232 of the Sun, as in src/dmtargets/constants.py
+    # Of the fastest particles of the halo: 544 km/s to escape, 232 of the Sun, as in src/dmtargets/constants.py
+    v = 776 / 299792.458
     return [
         item(
             'Lightest dark matter that can scatter an electron across the gap',

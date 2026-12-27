@@ -96,9 +96,8 @@ class States:
             c = c[:, ::2] + 1j * c[:, 1::2]
         else:
             r = records(path + '.dat')
-            half = bool(
-                np.frombuffer(next(r)[32:36], 'i4')[0]
-            )  # after: number of the k-point, its three coordinates, spin
+            # after: number of the k-point, its three coordinates, spin
+            half = bool(np.frombuffer(next(r)[32:36], 'i4')[0])
             _, _, parts, bands = np.frombuffer(next(r), 'i4')
             next(r)  # reciprocal cell
             miller = np.frombuffer(next(r), 'i4').reshape(-1, 3)

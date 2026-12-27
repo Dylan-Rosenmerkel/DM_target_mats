@@ -44,9 +44,8 @@ def smooth(w, y, gap, width=SMOOTH):
     w = np.asarray(w, float)
     g = np.exp(-0.5 * ((w[:, None] - w[None]) / width) ** 2)
     full = g.sum(axis=1)
-    full[: len(w) // 2] = (
-        full.max()
-    )  # below the first energy there is nothing; above the last one it is only unknown
+    # Below the first energy there is nothing; above the last one it is only unknown
+    full[: len(w) // 2] = full.max()
     return np.where(w >= gap, g @ np.asarray(y, float) / full, 0.0)
 
 

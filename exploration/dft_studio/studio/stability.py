@@ -48,6 +48,7 @@ FORM = {
 }
 SULFUR = 'aflow-A_oF128_70_4h'  # its unit cell holds sixteen rings of eight atoms
 INSULATING = set('H He B N O F Ne Si P S Cl Ar Ge Se Br Kr Te I Xe'.split())
+# Gases that a compound may give off
 MOLECULES = (
     'h2o',
     'co2',
@@ -57,7 +58,7 @@ MOLECULES = (
     'hcl',
     'hf',
     'sh2',
-)  # gases that a compound may give off
+)
 BOX = 5.0  # Angstrom of empty space on every side of a molecule
 # PBE binds the oxygen molecule too strongly, and gives electrons that move to oxygen too little energy. Raising the energy of O2 by this much
 # brings the formation energies of oxides close to experiment (L. Wang, T. Maxisch, G. Ceder, Phys. Rev. B 73, 195107 (2006)).

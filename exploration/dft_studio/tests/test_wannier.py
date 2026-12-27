@@ -185,9 +185,8 @@ def test_an_end_chosen_by_hand_stays(kept):
     settle = script(W.SETTLE)['settle']
     window = {'isolated': False, 'vbm': -4.0, 'cbm': 0.5, 'froz_max': 2.5}
     w = settle(window, fixed=True)
-    assert (
-        w['froz_max'] == 2.5 and w['left_out'] == 0.3
-    )  # only the wave above it can go, and the highest states
+    # Only the wave above it can go, and the highest states
+    assert w['froz_max'] == 2.5 and w['left_out'] == 0.3
     assert settle({'isolated': True, 'vbm': 0.0}) == {'isolated': True, 'vbm': 0.0}
 
 
@@ -277,10 +276,11 @@ def test_states_of_one_energy_stay_together(tmp_path, monkeypatch):
     out = space['settle']({'isolated': False, 'vbm': -1.0, 'cbm': 1.0, 'froz_max': 2.0})
     after = np.loadtxt(tmp_path / 'wannier.eig')[:, 2].reshape(2, 6)
     kept = [sorted(e[e < 100].tolist()) for e in after]
+    # The highest ones may have partners that were not computed
     assert kept == [
         [-1, 1, 5, 5, 7],
         [-1, 1, 5, 5],
-    ]  # the highest ones may have partners that were not computed
+    ]
     assert out['left_out'] == pytest.approx(3 / 12)
 
 
@@ -318,9 +318,8 @@ open('wannier_hr.dat', 'w').write({ {k: model(x, 0.5) for k, x in given.items()}
         out = json.loads((tmp_path / 'symmetry.json').read_text())
         assert len(out['tried_meV']) == tried and out['steps'] == used and out['meV'] == min(out['tried_meV'])
         assert (out['meV'] < 1e-6) == (0.5 in given.values())
-        assert (tmp_path / 'wannier_hr.dat').read_text() == model(
-            given[tuple(used)], 0.5
-        )  # the files belong to it
+        # The files belong to it
+        assert (tmp_path / 'wannier_hr.dat').read_text() == model(given[tuple(used)], 0.5)
 
 
 def test_distances_run_from_atom_to_atom(tmp_path, monkeypatch):

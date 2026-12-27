@@ -344,11 +344,12 @@ def test_voltages_that_are_typed():
 
 def test_what_is_planned():
     x = stm.plan(S.to_dict(layer(graphene())), PARAMS)
+    # A multiple of three holds the corner of the zone, where graphene has its states
     assert x['dense'] == [
         18,
         18,
         1,
-    ]  # a multiple of three holds the corner of the zone, where graphene has its states
+    ]
     assert x['even'] and len(x['ways']) == 24
     x = stm.plan(S.to_dict(layer(mx2('MoS2', a=3.16, thickness=3.19))), PARAMS)
     assert x['even'] and len(x['ways']) == 12
@@ -382,9 +383,8 @@ def test_height_at_constant_current():
     z = stm.height_of(current, heights, level)
     assert np.allclose(z, 5 + bump, atol=1e-6)
     assert stm.decay(current, heights) == pytest.approx(np.exp(2.2))
-    assert np.allclose(
-        stm.height_of(current, heights, 1e9), 1
-    )  # more current than there is: the tip goes as low as it can
+    # More current than there is: the tip goes as low as it can
+    assert np.allclose(stm.height_of(current, heights, 1e9), 1)
     assert np.allclose(stm.height_of(current, heights, 1e-20), 8)
 
 

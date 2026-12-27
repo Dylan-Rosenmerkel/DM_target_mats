@@ -105,10 +105,11 @@ class Calculation:
         self.helpers = None  # processes that share the momenta, see _share()
         self.started, self.results, self.cycles = time.time(), {}, 0
         self.past = History(1 if self.hybrid else ROOM)
+        # From the filled levels to the empty ones; from the Fermi level to the highest that is known
         self.rooms, self.tops = (
             Rooms(),
             Rooms(),
-        )  # from the filled levels to the empty ones; from the Fermi level to the highest that is known
+        )
         self.save(electrons=self.electrons)
 
     # ---- files that Studio reads while the program runs
@@ -308,9 +309,8 @@ class Calculation:
 
     def density(self, c, r):
         """density.npz: valence density n, electron localisation, and the densities r_X, n_X of the free atoms that the pseudopotentials describe."""
-        back = np.exp(
-            2j * np.pi * c.m @ c.moved
-        )  # the crystal had been moved to have its inversion centre in the origin
+        # The crystal had been moved to have its inversion centre in the origin
+        back = np.exp(2j * np.pi * c.m @ c.moved)
         n, elf = c.real(r['density'] * back), c.real(c.waves(localisation(r)) * back)
         found = {'n': n / BOHR**3, 'elf': np.clip(elf, 0, 1)}
         for e, p in zip(self.symbols, self.kinds):
@@ -404,9 +404,8 @@ class Calculation:
                 )
                 e = np.zeros((3, 3))
                 e[a, b] += sign * amplitude / 2
-                e[b, a] += (
-                    sign * amplitude / 2
-                )  # a stretch by the amplitude, or a shear of the usual (engineering) size
+                # A stretch by the amplitude, or a shear of the usual (engineering) size
+                e[b, a] += sign * amplitude / 2
                 # the second time the atoms start where they went before, seen in a mirror: they follow a small strain in proportion
                 c, r, places, rest = self._at_rest(
                     self.cell @ (np.eye(3) + e), 2 * self.places - places, largest_force
@@ -706,9 +705,8 @@ class Calculation:
             far = self._size(c, between or (0.18 if self.metal else 0.26))
             momenta = c.kpoints(far)
             steps += len(momenta[0])
-        if (
-            empty is None
-        ):  # as many as free electrons would have in this volume, counted from the top of the filled ones
+        # As many as free electrons would have in this volume, counted from the top of the filled ones
+        if empty is None:
             low, high = ((2 * x / HARTREE) ** 1.5 for x in (FILLED, FILLED + highest))
             empty = 2 / c.holds * c.volume * (high - low) / (6 * np.pi**2)
         self.progress(1, steps, 'Exact solutions for the reduced basis')

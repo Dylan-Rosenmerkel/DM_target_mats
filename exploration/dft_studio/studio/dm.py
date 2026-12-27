@@ -187,13 +187,11 @@ def sigma_e(model, p, m):
         s = p['g_chi'] ** 2 * p['g_e'] ** 2 * u**2 / (math.pi * (Q0**2 + p['m_med'] ** 2) ** 2)
     elif model == 'millicharge':
         s = 16 * math.pi * a**2 * p['Q'] ** 2 * u**2 / Q0**4
-    elif (
-        model == 'edm'
-    ):  # V(q) = d.q e/q^2, |V|^2 = 4 pi alpha d^2/q^2 (spin average), sigma = mu^2 |V(q0)|^2 / pi
+    elif model == 'edm':
+        # V(q) = d.q e/q^2, |V|^2 = 4 pi alpha d^2/q^2 (spin average), sigma = mu^2 |V(q0)|^2 / pi
         d = p['d'] * C.cm * math.sqrt(E2)
-        s = (
-            d**2 * u**2 * E2 / (math.pi * Q0**2)
-        )  # d given in e cm: d[1/eV] = value * e * cm, e = sqrt(4 pi alpha)
+        # d given in e cm: d[1/eV] = value * e * cm, e = sqrt(4 pi alpha)
+        s = d**2 * u**2 * E2 / (math.pi * Q0**2)
     else:
         raise ValueError(model)
     return s / CM2
@@ -536,9 +534,8 @@ def _phonon_modes(ph, qs, dirs):
     f = np.array(ph.qpoints.frequencies) * 4.135667696e-3
     ev = np.array(ph.qpoints.eigenvectors)
     nat = len(A)
-    e = ev.reshape(
-        len(qc), nat, 3, 3 * nat
-    )  # phonopy's phases use the true atomic positions, so q must not be folded back and no extra e^{iq.r} is needed
+    # phonopy's phases use the true atomic positions, so q must not be folded back and no extra e^{iq.r} is needed
+    e = ev.reshape(len(qc), nat, 3, 3 * nat)
     amp = np.einsum(
         'kj,kja,kjan->kn',
         np.broadcast_to(A / np.sqrt(mj), (len(qc), nat)),
@@ -707,15 +704,13 @@ def run(req):
         edge=edge,
         spectrum={'w': w.tolist(), 'dR': d.tolist()},
     )
-    if r.get(
-        'qmax_eV'
-    ):  # how much of the rate comes from the edge of the stored momenta: if a lot, more lies beyond it
+    # How much of the rate comes from the edge of the stored momenta: if a lot, more lies beyond it
+    if r.get('qmax_eV'):
         inner = dict(r, W=lambda q, e: np.where(q < 0.8 * r['qmax_eV'], r['W'](q, e), 0.0))
         a, b = rate(r, ms, F, 1.0, de, emin), rate(inner, ms, F, 1.0, de, emin)
         out['edge_share'] = 1 - b / a if a > 0 else 0.0
-    if r.get(
-        'complete'
-    ):  # how much of the rate comes from the levels that a run of a dot computed, and not from the model above them
+    # How much of the rate comes from the levels that a run of a dot computed, and not from the model above them
+    if r.get('complete'):
         inner = dict(r, W=lambda q, e: np.where(e < r['complete'], r['W'](q, e), 0.0))
         whole = rate(r, ms, F, 1.0, de, emin)
         out['computed_share'] = rate(inner, ms, F, 1.0, de, emin) / whole if whole > 0 else 1.0

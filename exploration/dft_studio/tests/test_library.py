@@ -39,9 +39,8 @@ def test_every_material_is_there_once():
 def test_old_names_lead_to_the_one_that_stayed():
     for old, new in library.ALIAS.items():
         assert library.get(old)['id'] == new
-    assert (
-        library.get('aflow-A_cF8_227_a')['id'] == 'cur-C-diamond'
-    )  # a structure type that is on the shelf by itself
+    # A structure type that is on the shelf by itself
+    assert library.get('aflow-A_cF8_227_a')['id'] == 'cur-C-diamond'
 
 
 def test_known_magnets():
@@ -70,6 +69,7 @@ def test_an_odd_number_of_electrons_is_noticed():
     assert 'unpaired' not in advisor.advise(S.from_dict(library.get('cur-Al-fcc')), 'scf')['params']
 
 
+# Bonds much shorter than the radii in the tables
 ACTINIDES = {
     'U',
     'Np',
@@ -80,7 +80,7 @@ ACTINIDES = {
     'Bk',
     'Cf',
     'Th',
-}  # bonds much shorter than the radii in the tables
+}
 NOBLE = {'He', 'Ne', 'Ar', 'Kr', 'Xe'}
 
 

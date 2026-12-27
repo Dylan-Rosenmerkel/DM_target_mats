@@ -100,9 +100,8 @@ def test_masses_of_silicon(ran):
 def test_the_squeezed_crystal_agrees_with_full_calculations(ran):
     run, q = ran
     f = q['film']
-    assert (
-        f['test']['error_meV'] < 5
-    )  # 0.1 meV at a usual cutoff; here the plane waves at the edge of the sphere still matter
+    # 0.1 meV at a usual cutoff; here the plane waves at the edge of the sphere still matter
+    assert f['test']['error_meV'] < 5
     assert f['gap'] == sorted(f['gap'])  # the gap of silicon grows with the lattice
     middle = f['s'].index(0)
     direct = np.array(q['path'])[:, :6] - q['edges']['vbm']
@@ -358,9 +357,8 @@ def test_a_run_with_spin_orbit_coupling(tmp_path, monkeypatch):
     with_, without = (np.array(r[x]['e'][0]) for x in ('bands_soc', 'bands'))
     assert r['bands_soc']['electrons_per_band'] == 1 and r['bands']['electrons_per_band'] == 2
     assert with_.shape == (len(without), 2 * without.shape[1])
-    assert np.allclose(
-        with_[:, ::2], with_[:, 1::2], atol=1e-3
-    )  # two spins, one energy: the crystal has a centre
+    # Two spins, one energy: the crystal has a centre
+    assert np.allclose(with_[:, ::2], with_[:, 1::2], atol=1e-3)
     change = r['gap']['gap'] - r['gap_scalar']['gap']
     assert change < -0.1 and r['gap']['gap'] > 0
     page = result_sections.sections(j, r, d)
@@ -435,9 +433,8 @@ def test_the_memory_of_vibrations_is_that_of_the_large_cell(tmp_path, monkeypatc
 
     one, two, three = (needs([n] * 3) for n in (1, 2, 3))
     assert one[1] < 0.5 < two[1] < three[1]
-    big, moves = supercells.displaced(
-        S.to_dict(at), [2, 2, 2], 0.02
-    )  # the momenta that the program finds itself
+    # The momenta that the program finds itself
+    big, moves = supercells.displaced(S.to_dict(at), [2, 2, 2], 0.02)
     run = Calculation(big['cell'], big['atoms'], {'Si': pseudo_files.SOURCE}, 'PBE', 100, (3, 3, 3))
     counts = []
     for x in moves:

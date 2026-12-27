@@ -77,9 +77,8 @@ class Coulomb:
         change = -(inverse**2)
         if self.average and self.pole:
             near, R = square < (6 * self.ball) ** 2, self.ball
-            change = (
-                change - 2 * R**2 / 5 * inverse**3
-            )  # far from the pole the average is 1/K^2 + R^2 / 5 K^4
+            # Far from the pole the average is 1/K^2 + R^2 / 5 K^4
+            change = change - 2 * R**2 / 5 * inverse**3
             inverse = inverse + R**2 / 5 * inverse**2
             k = np.sqrt(np.maximum(square[near], 1e-6 * R**2))
             log = np.log((R + k) / np.maximum(abs(R - k), 1e-12))
@@ -475,9 +474,8 @@ def ground_state_with_exchange(
             if tell:
                 tell(f'exchange {step}: energy {r["energy"] + rest:.8f} Ha, change {rest:.1e}')
             if abs(rest) < max(10 * tol, NOISE * abs(energy)) and r['converged']:
-                own = np.array(
-                    [e - f for (_, e), f in zip(found, felt)]
-                )  # the bands in the exchange of their own states
+                # The bands in the exchange of their own states
+                own = np.array([e - f for (_, e), f in zip(found, felt)])
                 fock = [F for F, _ in found]
                 return {
                     **r,

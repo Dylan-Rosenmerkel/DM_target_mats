@@ -245,9 +245,8 @@ def test_pass_of_a_copper_vacancy(learn, tmp_path, monkeypatch):
     assert r['settled'] and r['barrier']['climbed'] == 3
     if learn:
         assert len(asked) < 30  # 80 without
-        assert {0, 3, 6} <= set(
-            r['barrier']['learned']['asked']
-        )  # DFT itself vouches for the ends and the pass
+        # DFT itself vouches for the ends and the pass
+        assert {0, 3, 6} <= set(r['barrier']['learned']['asked'])
 
     E = []
     for f in (0, 0.5):
@@ -372,9 +371,8 @@ def test_units_of_the_vibrations():
     """An atom of silicon on a spring of 5 eV/A^2: the factor in the script is sqrt(eV / (A^2 u)) / 2 pi in THz."""
     from ase import units
 
-    w = (
-        math.sqrt(5 / 28.085) / (2 * math.pi) * units.s * 1e-12
-    )  # units.s: one second in the units of time of ASE
+    # units.s: one second in the units of time of ASE
+    w = math.sqrt(5 / 28.085) / (2 * math.pi) * units.s * 1e-12
     assert 15.633304 * math.sqrt(5 / 28.085) == pytest.approx(w, rel=1e-5)
     assert '15.633304' in gpaw_barrier.SHAKE
 

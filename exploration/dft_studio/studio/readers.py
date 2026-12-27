@@ -267,10 +267,11 @@ def vasp_functional(p, titles):
         base, gga = by_parts(parts), 'LIBXC, ' + ' + '.join(str(x).strip() for x in parts if x)
     meta = str(p.get('METAGGA') or '--').strip().upper()
     meta = '' if meta in ('--', 'NONE', 'F') else meta
+    # What comes on top; Studio knows few of the combinations, the others keep their name in the text only
     added, said = (
         [],
         '',
-    )  # what comes on top; Studio knows few of the combinations, the others keep their name in the text only
+    )
     if p.get('LDAU') is True:
         added, said = ['U'], ', LDAU'
     if ivdw := int(f('IVDW')):
@@ -374,10 +375,11 @@ def vasprun(path):
     if g is not None:
         r['version'] = ((g.findtext("i[@name='version']") or '').split() or [''])[0]
     p = {}
+    # What was used, then what was asked for (it has the untruncated strings)
     for tag in (
         'parameters',
         'incar',
-    ):  # what was used, then what was asked for (it has the untruncated strings)
+    ):
         for e in root.find(tag).iter() if root.find(tag) is not None else ():
             if e.tag in ('i', 'v') and e.get('name') and e.get('name') not in p:  # <v>: a list, such as LDAUU
                 p[e.get('name')] = _value(e)
@@ -536,9 +538,8 @@ def _vasp_dos(dos, symbols, spin):
             for s in list(ion)[: 2 if spin else 1]:
                 v = _rows(s)
                 for j, name in enumerate(names):
-                    orbital = (
-                        'd' if name.startswith('x2') else name[0]
-                    )  # px, py, pz -> p; x2-y2 is the fifth d
+                    # px, py, pz -> p; x2-y2 is the fifth d
+                    orbital = 'd' if name.startswith('x2') else name[0]
                     key = f'{symbols[i]} {orbital}'
                     parts[key] = parts.get(key, 0) + v[:, 1 + j]
     if not parts and len(total[0]) < 1000:

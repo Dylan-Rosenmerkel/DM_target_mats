@@ -222,9 +222,8 @@ def test_magnetic_peaks_of_an_antiferromagnet():
     )
     chain = Atoms('Fe', cell=[SIDE, SIDE, 2.0], pbc=True)
     L = N.peaks(chain, 3.2, np.zeros(1), None, [2.0], [0, 0, 1])
-    assert next(p for p in L if np.allclose(p['Q'], np.pi))['magnetic'] == pytest.approx(
-        0, abs=1e-12
-    )  # 0 0 1
+    # 0 0 1
+    assert next(p for p in L if np.allclose(p['Q'], np.pi))['magnetic'] == pytest.approx(0, abs=1e-12)
 
 
 # ---------------------------------------------------------------- finished runs
@@ -240,9 +239,8 @@ def test_a_magnet_shows_which_peaks_decide():
     x = N.offer(*run)
     assert x['magnetic'] and x['axis'] and 2 in x['ions']['Mn'] and x['zones'][0]['hkl'] == '1 0 0'
     d = N.ask(*run, {'kind': 'diffraction'})
-    first = next(
-        p for p in d['peaks'] if p['hkl'] == '1 0 0'
-    )  # forbidden for the nuclei: how the order was found
+    # Forbidden for the nuclei: how the order was found
+    first = next(p for p in d['peaks'] if p['hkl'] == '1 0 0')
     assert first['nuclear'] < 1e-6 < 50 < first['magnetic']
     seen = {o['name']: {p['hkl'] for p in o['peaks'] if p['magnetic'] > 1} for o in d['others']}
     assert '1 0 0' not in seen['Ferromagnetic'] and any('1 0 0' in s for s in seen.values())

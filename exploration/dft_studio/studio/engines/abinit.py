@@ -201,9 +201,8 @@ def collect(folder, job):
     ns = 2 if m.get('spin') else 1
     per = 3 - ns
     for tag in ['_EIG'] if g != 'bands' else ['_DS1_EIG', '_DS2_EIG']:
-        q = next(
-            iter(glob.glob(os.path.join(folder, 'run*' + tag))), None
-        )  # run_o_EIG or runo_EIG, depending on the version
+        # run_o_EIG or runo_EIG, depending on the version
+        q = next(iter(glob.glob(os.path.join(folder, 'run*' + tag))), None)
         if q:
             E, K = _eig(q, ns)
             x = {

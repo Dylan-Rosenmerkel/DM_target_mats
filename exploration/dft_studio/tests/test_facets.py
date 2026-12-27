@@ -48,9 +48,8 @@ def test_charged_faces_are_left_out_unless_the_crystal_has_no_centre():
     assert facets.polar(S.slab(MAGNESIA, (1, 1, 1), 10, 10)) and not facets.polar(
         S.slab(MAGNESIA, (1, 0, 0), 10, 10)
     )
-    assert (
-        facets.label(facets.planes(GALLIUM, 3)[0]['hkl']) == '(001)'
-    )  # polar, and yet the face that these crystals show
+    # polar, and yet the face that these crystals show
+    assert facets.label(facets.planes(GALLIUM, 3)[0]['hkl']) == '(001)'
     assert facets.polar(S.slab(COPPER, (1, 1, 1), 10, 10)) is False
     assert facets.polar(S.slab(crystal('cur-SrTiO3-perovskite'), (1, 0, 0), 10, 10)) is None
 
@@ -357,9 +356,8 @@ def test_no_price_with_hydrogen_or_without_the_crystal():
         )
     s, extra, _ = builders.surface(at, (1, 1, 1), 8, 12, False)
     job = {'structure': S.to_dict(s), 'extra': extra}
-    assert (
-        facets.price(job, {'energy_eV': -1.0, 'bulk': {'gap': 0.6}}) is None
-    )  # a run from before the energy was kept
+    # A run from before the energy was kept
+    assert facets.price(job, {'energy_eV': -1.0, 'bulk': {'gap': 0.6}}) is None
     assert facets.price(job, {'energy_eV': -1.0, 'bulk': {'energy': -1.0}}) is not None
 
 

@@ -471,10 +471,11 @@ def pores(at, spacing=0.3, probe=0.0):
             return a, moved
 
         for ax in range(3):
+            # The second lies in the next cell
             a, b = (
                 np.take(lab, -1, ax).ravel(),
                 np.take(lab, 0, ax).ravel(),
-            )  # the second lies in the next cell
+            )
             m = (a > 0) & (b > 0)
             for u, v in set(zip(a[m].tolist(), b[m].tolist())):
                 (ru, su), (rv, sv) = root(u), root(v)

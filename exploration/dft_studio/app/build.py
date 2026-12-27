@@ -326,9 +326,8 @@ def linux_system(base, path):
                 m.size = len(blob)
                 new.addfile(m, io.BytesIO(blob))
             else:
-                if m.issym() and m.linkname.startswith(
-                    '/'
-                ):  # links that stay inside wherever this is unpacked
+                # Links that stay inside wherever this is unpacked
+                if m.issym() and m.linkname.startswith('/'):
                     m.linkname = os.path.relpath(m.linkname, '/' + os.path.dirname(name))
                 new.addfile(m, old.extractfile(m) if m.isreg() else None)
         if more:

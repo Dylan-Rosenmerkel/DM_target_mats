@@ -30,11 +30,12 @@ PERTURBABLE = (
     'BEEF-vdW',
     'rVV10',
 )
+# Goals where pw.x computes states in the potential of a finished run
 FIXED_POTENTIAL = (
     'bands',
     'dos',
     *M.WANNIER,
-)  # goals where pw.x computes states in the potential of a finished run
+)
 CELL_FORCES = ('elastic',)  # goals that need the forces on the cell
 
 

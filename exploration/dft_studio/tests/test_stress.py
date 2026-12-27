@@ -72,9 +72,8 @@ def test_all_components_are_slopes_of_the_energy(silicon, held, functional, more
 
     S = stress(c, run(c), [lambda x: pull(x)[0]] if kind else [])
     step = 1e-3
-    for e in np.linalg.qr(np.random.default_rng(1).normal(size=(6, 6)))[0][
-        :3
-    ]:  # three strains out of all six components
+    # Three strains out of all six components
+    for e in np.linalg.qr(np.random.default_rng(1).normal(size=(6, 6)))[0][:3]:
         e = np.array([[e[0], e[5], e[4]], [e[5], e[1], e[3]], [e[4], e[3], e[2]]])
         slope = run(strained(c, step * e))['energy'] - run(strained(c, -step * e))['energy']
         assert (S * e).sum() * UNIT == pytest.approx(slope / (2 * step) / c.volume * UNIT, abs=0.002)
@@ -188,10 +187,11 @@ def test_a_direction_that_stays(run):
 def test_stiffness(run):
     """The slope of the stress of a shear is the curvature of the energy, with the atoms at rest in both. In a crystal under pressure the energy bends
     more: a shear matrix 1 + e also makes the cell smaller, by its square."""
+    # high: the energy of a small strain drowns in waves that enter one by one
     size, more = (
         0.02,
         {'cutoff': 800, 'kpts': (2, 2, 2)},
-    )  # high: the energy of a small strain drowns in waves that enter one by one
+    )
     c = run(5.43 / 2 * CUBIC, [(0, 0, 0), (0.25, 0.25, 0.25)], **more)
     c.elastic([3], size, 0.001)
     q = saved()

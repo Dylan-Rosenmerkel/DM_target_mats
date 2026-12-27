@@ -96,9 +96,8 @@ def test_own_faces():
     """Families of planes with own distances: with the corners of the cube far away nothing changes, and a cut makes it smaller."""
     crystal = dots.body_of(PBS)
     cube, _, corner = dots.normals(crystal, {(1, 0, 0): 1.0, (1, 1, 1): 9.0})
-    assert corner == pytest.approx(
-        3**0.5 / 2 * (4 / 3 * np.pi) ** (1 / 3)
-    )  # half the diagonal of a cube with the volume of the unit sphere
+    # Half the diagonal of a cube with the volume of the unit sphere
+    assert corner == pytest.approx(3**0.5 / 2 * (4 / 3 * np.pi) ** (1 / 3))
     assert len(cube) == 14
     with pytest.raises(S.StructureError, match='do not close'):
         dots.normals(dots.body_of(CDSE), {(0, 0, 1): 1.0})

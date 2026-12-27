@@ -53,9 +53,8 @@ UNUSED = re.compile(
     """,
     re.X,
 )
-LIBRARY = re.compile(
-    r'lib/[^/]+\.(so(\.\w+)*|dylib)'
-)  # in lib/ itself; what lies deeper is a plugin or a module of Python
+# In lib/ itself; what lies deeper is a plugin or a module of Python
+LIBRARY = re.compile(r'lib/[^/]+\.(so(\.\w+)*|dylib)')
 SYSTEM = re.compile(  # every Linux and every Mac has these
     r'(lib(c|m|dl|rt|util|pthread|resolv)\.so\.\d+|ld-linux-x86-64\.so\.2|/usr/lib/.*|/System/Library/.*)'
 )

@@ -355,9 +355,8 @@ def chemical(symbol):
     to_end = width - column  # 0 for a noble gas
     if to_end <= 5:
         return 8 - to_end, 4
-    if (
-        width == 32 and column <= 16
-    ):  # lanthanides and actinides; from lutetium on the f shell is a filled one, like the semicore
+    # Lanthanides and actinides; from lutetium on the f shell is a filled one, like the semicore
+    if width == 32 and column <= 16:
         return column, 13
     return (column if width == 18 else column - 14), 6
 
@@ -378,9 +377,8 @@ def plan(job, nel, electrons, spinors=False):
     # filled and empty bands, in orbitals that stay on their atoms: a cut must run between them, and the symmetry of the crystal must survive
     if job['goal'] in ('edges', 'berry'):
         o = {**o, 'bands': 'all', 'keep': True, 'orbitals': False}
-    if (
-        abs(nel / 2 - round(nel / 2)) > 1e-3
-    ):  # with spin-orbit coupling too: at k = 0 the bands still come in pairs
+    # With spin-orbit coupling too: at k = 0 the bands still come in pairs
+    if abs(nel / 2 - round(nel / 2)) > 1e-3:
         raise ValueError(
             'An odd number of electrons per cell: this material is a metal or magnetic, for which Wannier functions are not set up in Studio.'
         )
@@ -619,9 +617,8 @@ def collect(folder, structure, dft=None, window=None, first=0):
     w['window'] = window
     w['symmetry_meV'] = read_json(os.path.join(folder, 'symmetry.json'), {}).get('meV')
     e, k = _grid_energies(folder)
-    if (
-        e is not None and e.shape[1] >= tb.n
-    ):  # at the grid points the interpolation must return the DFT energies inside the frozen window
+    # At the grid points the interpolation must return the DFT energies inside the frozen window
+    if e is not None and e.shape[1] >= tb.n:
         top = (window or {}).get('froz_max', math.inf)
         i = tb.bands(k)
         m = e[:, : tb.n] < top

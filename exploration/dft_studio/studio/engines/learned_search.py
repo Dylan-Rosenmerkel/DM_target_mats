@@ -46,9 +46,8 @@ class Correction:
         self.X = np.reshape(X, (n, D))
         dE, dF = np.array(dE, float), np.reshape(dF, (n, D))
         self.mean = float(dE.mean())
-        size = max(
-            float(np.sqrt(np.mean(dF**2))) * self.reach, float(dE.std()), 1e-6
-        )  # of the error in energy
+        # Of the error in energy
+        size = max(float(np.sqrt(np.mean(dF**2))) * self.reach, float(dE.std()), 1e-6)
         d = self.X[:, None] - self.X[None]
         k = np.exp(-(d**2).sum(axis=2) / 2 / self.reach**2)
         d /= self.reach**2

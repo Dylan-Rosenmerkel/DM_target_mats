@@ -82,9 +82,8 @@ def test_stiffness_of_bonds(at, pair, known):
 def test_bulk_modulus(at, known):
     """Stretching the cell evenly, with the atoms in proportion. Outside this range: W comes out at 116 instead of 310 GPa, Na at 13 instead of 6."""
     N = len(at)
-    even = (
-        np.concatenate([np.zeros(3 * N), np.eye(3).ravel()]) * N
-    )  # a strain of one, in the units of the last nine directions
+    # A strain of one, in the units of the last nine directions
+    even = np.concatenate([np.zeros(3 * N), np.eye(3).ravel()]) * N
     found = even @ Bonds(at, float(N)).stiffness() @ even / (9 * at.get_volume()) * 160.2177
     assert known / 1.5 < found < 1.5 * known
 
@@ -126,9 +125,8 @@ def test_heights_only_where_neighbours_are_flat():
     sheet = Bonds(graphene(vacuum=5))
     H = sheet.guess(sheet.vectors())[1]
     out = np.array([0, 0, 1, 0, 0, -1.0])
-    assert (
-        50 < out @ H @ out < 100
-    )  # both atoms leave the plane, against each other: 2 x 12 u (2 pi 26.7 THz)^2 = 70 eV/A^2
+    # Both atoms leave the plane, against each other: 2 x 12 u (2 pi 26.7 THz)^2 = 70 eV/A^2
+    assert 50 < out @ H @ out < 100
 
 
 @pytest.mark.parametrize('name', ['C6H6', 'CH3CH2OH', 'CO2'])
@@ -144,9 +142,8 @@ def test_a_curved_step_keeps_the_bonds():
     at = molecule('C6H6')
     bonds, lengths = Bonds(at), np.linalg.norm(at.positions[1:] - at.positions[:-1], axis=1)
     start = bonds.vectors()
-    at.positions += np.cross(
-        [0, 0, 0.3], at.positions - at.positions.mean(axis=0)
-    )  # the straight step of a turn: 4 % too long
+    # The straight step of a turn: 4 % too long
+    at.positions += np.cross([0, 0, 0.3], at.positions - at.positions.mean(axis=0))
     assert abs(np.linalg.norm(np.diff(at.positions, axis=0), axis=1) - lengths).max() > 0.04
     bonds.straighten(start)
     assert np.allclose(np.linalg.norm(np.diff(at.positions, axis=0), axis=1), lengths, atol=5e-4)

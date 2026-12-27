@@ -153,9 +153,8 @@ def test_gw_opens_the_gap(work, si):
     r = calculate(si, 'gw', 'gpaw', kpts=[2, 2, 2], options=options)
     g = r['gw']['points'][0]
     m = r['gw']['nocc'] - r['gw']['bands'][0]
-    assert (
-        0.4 < g['gw'][m] - g['gw'][m - 1] - (g['dft'][m] - g['dft'][m - 1]) < 1.2
-    )  # Gamma, measured shift 0.8 eV
+    # Gamma, measured shift 0.8 eV
+    assert 0.4 < g['gw'][m] - g['gw'][m - 1] - (g['dft'][m] - g['dft'][m - 1]) < 1.2
     assert all(0.6 < z < 0.95 for z in g['Z'])
 
 

@@ -123,8 +123,7 @@ def test_silicon_is_silicon_with_every_functional(goal, low, high):
         for e, r in v.items()
         if r['ok'] and not M.functional(f).get('needs_U') and not low < number(r['result']) < high
     }
-    if (
-        goal == 'elastic'
-    ):  # exact exchange needs a finer grid: 152, 137 and 133 GPa on 2, 3 and 4 momenta along each direction
+    # Exact exchange needs a finer grid: 152, 137 and 133 GPa on 2, 3 and 4 momenta along each direction
+    if goal == 'elastic':
         assert 130 < number(odd.pop(('EXX', 'builtin'))) < 160
     assert not odd

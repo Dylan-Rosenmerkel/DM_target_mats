@@ -236,9 +236,8 @@ def _task(g, p, o, K, meta, s):
 
 def _optics(p, o, meta, s):
     """The line for the answer to light. What is left out there is chosen by the program."""
-    more = [
-        f"directions='{'x' if S.is_cubic(S.from_dict(s)) else 'xyz'}'"
-    ]  # in a cubic crystal all directions are equal
+    # In a cubic crystal all directions are equal
+    more = [f"directions='{'x' if S.is_cubic(S.from_dict(s)) else 'xyz'}'"]
     more += [f'highest={float(o.get("omegamax") or 60):g}', f'broadening={float(o.get("eta") or 0.1):g}']
     if o.get('nbands'):  # counted like in the other programs, with two electrons in a band
         holds = 1 if p.get('soc') else 2

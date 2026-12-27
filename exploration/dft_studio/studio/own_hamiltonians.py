@@ -415,9 +415,8 @@ def _turn_of(h, names):
     U[a, b] = v[:, 0]
     left, size, right = np.linalg.svd(U)
     U = left @ right
-    if (
-        size[-1] < 0.5 * size[0] or np.abs(U @ U.conj() + np.eye(h.n)).max() > 0.05
-    ):  # done twice it must give -1
+    # Done twice it must give -1
+    if size[-1] < 0.5 * size[0] or np.abs(U @ U.conj() + np.eye(h.n)).max() > 0.05:
         return None, 1e-3
     U = (U - U.T) / 2
     off = max(float(np.abs(U @ x.conj() @ U.conj().T - x).max()) for x in h.H.values())
@@ -968,9 +967,8 @@ def density_of_states(h, zero, bins=600):
     d, n = len(h.axes), h.n
     per = 2 if h.double else 1
     few = {1: 400, 2: 60, 3: 18}[d]
-    N = int(
-        few * np.clip((40 / n) ** (3 / d), 0.4, 1)
-    )  # as much work for a large model as for one of 40 orbitals
+    # As much work for a large model as for one of 40 orbitals
+    N = int(few * np.clip((40 / n) ** (3 / d), 0.4, 1))
     fine = {1: 40, 2: 12 if n <= 12 else 7, 3: 5}[d]
     k = h.zone(N)
     groups = {}

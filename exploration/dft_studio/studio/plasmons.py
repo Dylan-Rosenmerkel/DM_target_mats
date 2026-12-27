@@ -348,9 +348,8 @@ def lines(job, r, folder):
     size, out = np.linalg.norm(t['q'], axis=1), []
     for d, label in directions(at):
         u = d @ b / np.linalg.norm(d @ b)
-        along = np.abs(np.einsum('mab,nb,a->nm', t['ops'], t['q'], u)).max(
-            axis=1
-        )  # W(R q) = W(q) for every symmetry R
+        # W(R q) = W(q) for every symmetry R
+        along = np.abs(np.einsum('mab,nb,a->nm', t['ops'], t['q'], u)).max(axis=1)
         k = np.flatnonzero((along > size * (1 - 1e-6)) & (size > 1e-6))
         k = k[np.argsort(size[k], kind='stable')]
         k = k[np.r_[True, np.diff(size[k]) > 1e-4]]

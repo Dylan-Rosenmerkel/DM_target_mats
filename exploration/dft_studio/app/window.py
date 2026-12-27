@@ -20,10 +20,11 @@ import webbrowser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8765
+# Seconds without a request after which Studio may stop. Browsers put hidden pages to sleep.
 WINDOW, BROWSER = (
     300,
     7200,
-)  # seconds without a request after which Studio may stop. Browsers put hidden pages to sleep.
+)
 
 
 def read(path):

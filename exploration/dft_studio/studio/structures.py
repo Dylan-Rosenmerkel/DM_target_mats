@@ -17,6 +17,7 @@ from ase.geometry import cellpar_to_cell, minkowski_reduce
 from .planewave.bonds import NONMETAL, close
 from .symmetries import spglib
 
+# Origin choice 2 exists
 ORIGIN2 = {
     48,
     50,
@@ -42,7 +43,7 @@ ORIGIN2 = {
     224,
     227,
     228,
-}  # origin choice 2 exists
+}
 
 
 class StructureError(ValueError):
@@ -89,9 +90,8 @@ def from_dict(d):
     """Atoms from {cell|cellpar, atoms} (every atom listed) or {cellpar, spacegroup, sites} (asymmetric unit, expanded by symmetry).
     `moments`, one for each listed atom, are the magnetic moments a calculation starts from."""
     try:
-        if d.get('spacegroup') not in (None, '') and not d.get(
-            'cell'
-        ):  # with a full cell every atom is already listed
+        # With a full cell every atom is already listed
+        if d.get('spacegroup') not in (None, '') and not d.get('cell'):
             from ase.spacegroup import Spacegroup, crystal
 
             sg = d['spacegroup']
@@ -129,9 +129,8 @@ def from_dict(d):
         rows = d.get('atoms') or d.get('sites')
         if not rows:
             raise StructureError('no atoms given')
-        names = [
-            r[0] for r in rows
-        ]  # X: a place in a lattice, not an atom, in models that people write themselves
+        # X: a place in a lattice, not an atom, in models that people write themselves
+        names = [r[0] for r in rows]
         els = names if 'axes' in d and set(names) == {'X'} else _symbols(names)
         xyz = np.array([[float(v) for v in r[1:4]] for r in rows])
         if not np.isfinite(xyz).all():
@@ -252,9 +251,8 @@ def kinds(at):
 
 
 def _std(at, primitive, symprec=1e-3):
-    if (
-        spglib is None or at.get_initial_magnetic_moments().any()
-    ):  # an order of the moments belongs to its cell
+    # An order of the moments belongs to its cell
+    if spglib is None or at.get_initial_magnetic_moments().any():
         return at
     r = spglib.standardize_cell(
         (at.cell[:], at.get_scaled_positions(), at.numbers), to_primitive=primitive, symprec=symprec
@@ -544,9 +542,8 @@ def zero_needed(at, repeats, size):
 
 def distinct(size, zero):
     """Number of k-points of a mesh when nothing but the reversal of time makes two of them alike."""
-    own = (
-        np.prod([2 - q % 2 for q in size]) if zero or all(q % 2 for q in size) else 0
-    )  # those that are their own reverse
+    # Those that are their own reverse
+    own = np.prod([2 - q % 2 for q in size]) if zero or all(q % 2 for q in size) else 0
     return int(np.prod(size) + own) // 2
 
 
@@ -980,9 +977,8 @@ def _basis(cell, hkl):
 
 def recut(at, hkl):
     """The same crystal described by a cell whose first two vectors lie in the (hkl) plane (in xy); the third is generally tilted."""
-    hand = (
-        1 if np.linalg.det(at.cell[:]) > 0 else -1
-    )  # with all three edges reversed, a left-handed cell is a right-handed one
+    # With all three edges reversed, a left-handed cell is a right-handed one
+    hand = 1 if np.linalg.det(at.cell[:]) > 0 else -1
     cell = hand * at.cell[:]
     B = _basis(cell, hand * np.array(hkl))
     C = B @ cell
@@ -1027,9 +1023,8 @@ def oriented(at, hkl, max_layers=12, tilted=False):
         u = recut(conventional(at), hkl)
     c = u.cell[:]
     for n in range(1, max_layers + 1):
-        f = np.linalg.solve(
-            c[:2, :2].T, n * c[2, :2]
-        )  # in-plane part of the stacking vector, in units of the surface cell
+        # in-plane part of the stacking vector, in units of the surface cell
+        f = np.linalg.solve(c[:2, :2].T, n * c[2, :2])
         if np.allclose(f, np.round(f), atol=2e-3):
             s = u.repeat((1, 1, n))
             d = s.cell[:].copy()
@@ -1101,9 +1096,8 @@ def _reduce_slab(s):
         ]
         if not dd or min(dd) > 1e-2:
             keep.append(i)
-    if (
-        abs(len(keep) / n0 - abs(np.linalg.det(cell)) / s.get_volume()) > 1e-3
-    ):  # reduction not clean: keep the larger cell
+    # Reduction not clean: keep the larger cell
+    if abs(len(keep) / n0 - abs(np.linalg.det(cell)) / s.get_volume()) > 1e-3:
         return s
     return Atoms(
         numbers=s.numbers[keep], scaled_positions=g[keep], cell=cell @ R, magmoms=moments[keep], pbc=True
@@ -1313,9 +1307,8 @@ def match(A, B, max_area=150.0, max_strain=0.06, limit=12):
         if k in seen:
             continue
         seen.add(k)
-        if any(
-            x['area'] <= d['area'] + 1e-6 and x['strain'] <= d['strain'] + 1e-4 for x in keep
-        ):  # dominated: larger and no better
+        # dominated: larger and no better
+        if any(x['area'] <= d['area'] + 1e-6 and x['strain'] <= d['strain'] + 1e-4 for x in keep):
             continue
         keep.append(d)
     return keep[:limit]

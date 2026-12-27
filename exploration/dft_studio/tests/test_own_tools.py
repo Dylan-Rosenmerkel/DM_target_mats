@@ -261,9 +261,8 @@ def test_the_film_has_the_size_that_phonopy_gives():
     ph = phonopy.load(
         os.path.join(d, 'earlier', 'phonopy.yaml'), log_level=0, primitive_matrix='P', symmetrize_fc=False
     )
-    ph.run_mesh(
-        [3, 3, 3], with_eigenvectors=True, is_mesh_symmetry=False, is_gamma_center=True
-    )  # the waves that fit into its cell
+    # The waves that fit into its cell
+    ph.run_mesh([3, 3, 3], with_eigenvectors=True, is_mesh_symmetry=False, is_gamma_center=True)
     ph.run_thermal_displacements(temperatures=[300], freq_min=0.05)
     expected = ph.thermal_displacements.thermal_displacements[0].mean()
     assert np.mean((x - ph.supercell.positions) ** 2) == pytest.approx(expected, rel=0.03)
@@ -273,9 +272,8 @@ def test_the_film_has_the_size_that_phonopy_gives():
 def test_the_electrons_of_copper_take_up_the_measured_heat():
     own, _ = start('heat_of_electrons', 'example-Cu-dos')
     n = numbers(own)
-    assert n['Heat capacity per kelvin at low temperature'] == pytest.approx(
-        0.70, abs=0.03
-    )  # measured 0.69 mJ/(mol K^2)
+    # Measured 0.69 mJ/(mol K^2)
+    assert n['Heat capacity per kelvin at low temperature'] == pytest.approx(0.70, abs=0.03)
     y = own['curves'][0]['y']
     assert y['All of the bands'][2] == pytest.approx(y['Straight line from low temperature'][2], rel=0.02)
     q = {'goal': 'own_studio_heat_of_electrons', 'params': {}, 'extra': {'base': 'example-Si-dos'}}
@@ -292,9 +290,8 @@ def test_a_fast_electron_loses_energy_as_bethe_says(monkeypatch):
     E, plasmon = 5000 / R.HARTREE, 16.6 / R.HARTREE
     w = np.linspace(0.9 * plasmon, 1.1 * plasmon, 2001)
     loss = np.exp(-(((w - plasmon) / (0.01 * plasmon)) ** 2))
-    loss *= (
-        np.pi / 2 * plasmon / (loss.sum() * (w[1] - w[0]))
-    )  # strength of a gas of electrons with this plasmon
+    # Strength of a gas of electrons with this plasmon
+    loss *= np.pi / 2 * plasmon / (loss.sum() * (w[1] - w[0]))
     inverse, stopping = R.ways(np.array([E]), w, loss)
     v2 = 2 * E
     assert stopping[0] == pytest.approx(plasmon**2 / v2 * np.log(v2 / plasmon), rel=2e-3)

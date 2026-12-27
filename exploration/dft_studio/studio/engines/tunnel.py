@@ -124,9 +124,8 @@ class Microscope:
         self.voltages, self.heights = np.array(voltages, float), np.array(heights, float)
         self.ways = ways or [([[1, 0], [0, 1]], [0, 0], False)]
         self.tip = int(np.abs(self.heights - tip).argmin())
-        self.near = (
-            int(np.flatnonzero(self.heights < FROM + 1e-6)[-1]) + 1
-        )  # number of heights at which the waves are used as they are
+        # Number of heights at which the waves are used as they are
+        self.near = int(np.flatnonzero(self.heights < FROM + 1e-6)[-1]) + 1
         near = self.heights[: self.near]
         self.z = np.r_[high + near, low - near]  # where the caller evaluates the waves
         # the potential from the last of these heights outwards, on both sides; the middle of the empty space is the end of it
@@ -162,9 +161,8 @@ class Microscope:
         square = K2[:, None] + (self.barrier[side] - energy) / KINETIC
         p = np.sqrt(np.maximum(square[:, -1], 0.01))  # beyond the last height nothing changes any more
         q = np.sqrt((square[:, 1:] + square[:, :-1]) / 2 + 0j)
-        q = np.where(
-            np.abs(q) < 1e-6, 1e-6, q
-        )  # where the energy lies above the potential q is imaginary and the wave does not fade
+        # Where the energy lies above the potential q is imaginary and the wave does not fade
+        q = np.where(np.abs(q) < 1e-6, 1e-6, q)
         c, s = np.cosh(q * STEP).real, (np.sinh(q * STEP) / q).real
         grows = np.ones((len(q), q.shape[1] + 1))  # u over u one step further out
         for i in range(q.shape[1] - 1, -1, -1):
@@ -251,12 +249,10 @@ class Microscope:
         sides = 1 if any(turned for *_, turned in self.ways) else 2  # both sides alike: one is enough
         np.savez_compressed(
             name,
-            current=current[:, :, :sides]
-            .swapaxes(1, 2)
-            .astype('f4'),  # [voltage, side, height, x, y] in 1/A^3
-            spectra=spectra[:, :sides].astype(
-                'f4'
-            ),  # [energy, side, x, y] in 1/(eV A^3) at the height of the tip
+            # [voltage, side, height, x, y] in 1/A^3
+            current=current[:, :, :sides].swapaxes(1, 2).astype('f4'),
+            # [energy, side, x, y] in 1/(eV A^3) at the height of the tip
+            spectra=spectra[:, :sides].astype('f4'),
             voltages=self.voltages,
             heights=self.heights,
             energies=self.energies - self.levels[0],

@@ -118,9 +118,8 @@ def enhancement(r):
     Returns {s, curves: {name: values}, checks: [{ok, text}]}. Raises FormulaError when the formula cannot be used at all."""
     s = np.linspace(0, 5, 126)
     y, slope = _factor(r['formula'], r['params'], np.maximum(s, 1e-7))
-    fine = _factor(
-        r['formula'], r['params'], np.linspace(1e-7, 5, 4999)
-    )  # a pole shows as a huge slope next to it
+    # A pole shows as a huge slope next to it
+    fine = _factor(r['formula'], r['params'], np.linspace(1e-7, 5, 4999))
     far = _factor(r['formula'], r['params'], np.geomspace(5, 1e5, 40))
     if not all(np.all(np.isfinite(v)) for v in (y, slope, *fine, *far)) or np.abs(fine[1]).max() > 1e3:
         raise FormulaError('The factor is not a finite number for every s from 0 to very large values.')

@@ -259,9 +259,8 @@ def test_swing_of_independent_atoms():
         w = math.sqrt(k * 0.0041801592 / m)  # hbar w in eV
         right = [w / (2 * k) / math.tanh(w / (2 * 8.617333e-5 * max(t, 1e-3))) for t in T]
         assert out[e] == pytest.approx(right, rel=1e-4)
-    assert out['Na'][-1] == pytest.approx(
-        8.617333e-5 * 2000 / k, rel=5e-3
-    )  # hot: k T / spring constant, and 0.3 % from quantum motion
+    # hot: k T / spring constant, and 0.3 % from quantum motion
+    assert out['Na'][-1] == pytest.approx(8.617333e-5 * 2000 / k, rel=5e-3)
 
 
 def test_the_bath_keeps_the_temperature_of_a_small_cell(tmp_path, monkeypatch):
@@ -324,9 +323,8 @@ def test_the_job(tmp_path):
     assert 'KPTS = (2, 2, 2)' in files['calc.py'] and 'TEMPERATURE = 600' in files['calc.py']
     with open(learned.__file__) as f:
         assert files['learned_forces.py'] == f.read()
-    assert (
-        result_sections.sections(job, {'md': {'series': []}}, str(tmp_path))['sections'] is not None
-    )  # still warming up
+    # Still warming up
+    assert result_sections.sections(job, {'md': {'series': []}}, str(tmp_path))['sections'] is not None
 
 
 def test_supercells_reach_far_enough_and_keep_the_symmetry():

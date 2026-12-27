@@ -34,6 +34,7 @@ VALENCE = {  # electrons for bonds; all others have 3
     4: 'C Si Ge Sn Pb Ti Zr Hf V Nb Ta Cr Mo W Mn Tc Re Fe Ru Os Co Rh Ir Ni Pd Pt',
 }
 VALENCE = {name: n for n, names in VALENCE.items() for name in names.split()}
+# With oxygen or fluorine all of them bond
 OUTER = {
     'N': 5,
     'P': 5,
@@ -45,7 +46,7 @@ OUTER = {
     'Cl': 7,
     'Br': 7,
     'I': 7,
-}  # with oxygen or fluorine all of them bond
+}
 # covalent radii, A (Cordero et al., Dalton Trans. 2832 (2008))
 RADIUS = """
 H 0.31 He 0.28 Li 1.28 Be 0.96 B 0.84 C 0.76 N 0.71 O 0.66 F 0.57 Ne 0.58 Na 1.66 Mg 1.41 Al 1.21 Si 1.11 P 1.07 S 1.05 Cl 1.02 Ar 1.06 K

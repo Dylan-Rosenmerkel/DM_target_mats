@@ -150,9 +150,8 @@ def structure(q):
         r = library.get(q['id'])
         at = S.from_dict(r)
         if r.get('source') == 'porous' and not q.get('ops') and len(at) < 300:
-            at = S.conventional(
-                at
-            )  # frameworks are stored in their smallest cell, but known by the usual one
+            # Frameworks are stored in their smallest cell, but known by the usual one
+            at = S.conventional(at)
     elif q.get('text'):
         at = S.laid_flat(S.parse(q['text'], q.get('format', 'auto')))
         r = {}

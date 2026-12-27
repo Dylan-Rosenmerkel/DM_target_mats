@@ -39,6 +39,7 @@ REACH = {'quick': 7.5, 'standard': 10.0, 'tight': 13.0}  # A: see structures.rep
 # atoms in a cell with one displaced atom; 135: 3 x 3 x 3 cells of Bi2Te3
 MOVED = {'quick': 64, 'standard': 135, 'tight': 200}
 EMPTY_CELL = 'TB09 is made for crystals that fill their cell. With empty space most runs never settle: of the two single layers tried, MoS2 worked in cells up to 13 A high (gap 1.80 eV in all of them), BN in none. Use PBE or HSE06 if it stops.'
+# Questions about where atoms rest and how they move
 LATTICE = (
     'relax',
     'eos',
@@ -47,7 +48,7 @@ LATTICE = (
     'conduct',
     'elastic',
     'dynamics',
-)  # questions about where atoms rest and how they move
+)
 PULLED = tuple(g for g in LATTICE if g != 'dynamics')  # those that a missing attraction between layers spoils
 WEAK = {
     'layered': 'Layered crystal (empty gap of {layer} A between layers): PBE misses the attraction between the layers, so use a van der Waals functional.',

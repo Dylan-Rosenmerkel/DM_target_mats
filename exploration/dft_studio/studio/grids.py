@@ -11,12 +11,13 @@ from .symmetries import spglib
 DENSER = {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75, 'plasmon': 0.75, 'ribbon': 0.75}
 WIDE = 1.7  # how much wider the spacing may be for exact exchange in Studio's own engine
 TC_SPACING = {'quick': 0.7, 'standard': 0.5, 'tight': 0.35}  # between the momenta of a coupling run, 1/A
+# Goals that need the momenta k = -k at the edge of the zone
 EVEN = (
     'optics',
     'tddft',
     'plasmon',
     'topology',
-)  # goals that need the momenta k = -k at the edge of the zone
+)
 # every pair of k-points contributes to the Migdal effect, so few are enough
 MIGDAL_SPACING = {'quick': 0.7, 'standard': 0.5, 'tight': 0.35}
 GW_SPACING = {'quick': 0.5, 'standard': 0.35, 'tight': 0.25}

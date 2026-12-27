@@ -227,9 +227,8 @@ def test_gw_warns_when_the_gap_is_small_enough_for_inverted_bands():
 
 def test_equation_of_state_gives_the_lattice_constant_of_the_usual_cell():
     r = run_pages.results('example-GaAs-eos')
-    assert item(r, 'Lattice constant a') == pytest.approx(
-        5.69, abs=0.01
-    )  # the cell that was computed has 4.02
+    # The cell that was computed has 4.02
+    assert item(r, 'Lattice constant a') == pytest.approx(5.69, abs=0.01)
     assert not [i for s in r['sections'] for i in s['items'] if i['label'] == 'Lattice constant b']
     e, fit = r['results']['eos'], r['extra']['eos']
     lowest = np.argmin(fit['E'])
@@ -326,9 +325,8 @@ def test_what_quantum_espresso_says_at_the_end_of_a_relaxation():
     )
     assert qe_output.rested(start + '     The maximum number of steps has been reached.\n' + done) is False
     assert qe_output.rested(start) is None  # still running
-    assert (
-        qe_output.rested('!    total energy              =     -15.8 Ry\n' + done) is None
-    )  # nothing was meant to move
+    # Nothing was meant to move
+    assert qe_output.rested('!    total energy              =     -15.8 Ry\n' + done) is None
 
 
 def test_the_energy_of_a_hybrid_is_that_of_its_last_round():

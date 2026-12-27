@@ -117,9 +117,8 @@ def test_a_thick_layer_answers_like_a_piece_of_crystal():
         [1, 1 - 1e-5 / 3, 1 - 1.01e-4 / 3], abs=1e-8
     )
     eps, d = drude(), 2000.0
-    y = P.sheet([4.0], d * (eps - 1) / (4 * math.pi), d)[
-        0
-    ]  # a slab of this material, a wave much shorter than its thickness
+    # A slab of this material, a wave much shorter than its thickness
+    y = P.sheet([4.0], d * (eps - 1) / (4 * math.pi), d)[0]
     assert np.abs(y - 1 / eps)[W > 1].max() < 0.02 * np.abs(1 / eps).max()
 
 

@@ -11,9 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 SMALL = 2**17  # numbers: less than that is not worth dividing
-LARGE = (
-    2**23
-)  # numbers: a search among states of this size works with nearly 1 GB, so that only one runs at a time
+# numbers: a search among states of this size works with nearly 1 GB, so that only one runs at a time
+LARGE = 2**23
 LOSS = 0.75  # part of the processors that work on one momentum together achieve
 
 

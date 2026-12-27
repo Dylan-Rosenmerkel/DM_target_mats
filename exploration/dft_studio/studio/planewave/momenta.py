@@ -248,9 +248,8 @@ class Momenta:
         e, x = np.linalg.eigh(B / len(turned))
         e, x = e[::-1], x[:, ::-1]
         n = min(np.count_nonzero(e > self.faint), PATTERNS, len(e))
-        while (
-            0 < n < len(e) and e[n - 1] - e[n] < 1e-3 * e[n]
-        ):  # all of those that symmetry makes alike, or none
+        # All of those that symmetry makes alike, or none
+        while 0 < n < len(e) and e[n - 1] - e[n] < 1e-3 * e[n]:
             n -= 1
         return x[:, :n]
 

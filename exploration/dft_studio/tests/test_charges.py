@@ -263,9 +263,8 @@ def test_localisation_of_an_even_electron_gas_and_of_one_pair():
     p = Momentum(c, (0, 0, 0))
     rng = np.random.default_rng(3)
     x = (rng.normal(size=len(p.m)) + 1j * rng.normal(size=len(p.m))) * np.exp(-3 * p.kinetic)
-    x[p.kinetic == 0] = (
-        0.5 * np.abs(x).sum()
-    )  # no change of sign: where a wave has a zero there is no density to speak of
+    # No change of sign: where a wave has a zero there is no density to speak of
+    x[p.kinetic == 0] = 0.5 * np.abs(x).sum()
     back = [int(np.flatnonzero((p.m == -m).all(axis=1))[0]) for m in p.m]
     x = (x + x[back].conj()) / 2  # a real function
     x /= np.linalg.norm(x)
@@ -339,7 +338,6 @@ def test_true_orbitals_inside_the_spheres_of_gpaw(tmp_path, monkeypatch):
         n, elf = z['n'], z['elf']
     assert n.sum() * at.get_volume() / n.size == pytest.approx(2, abs=1e-3)
     points = np.linalg.norm(((grid(elf.shape) - (0.1, 0.5, 0.95) + 0.5) % 1 - 0.5) @ at.cell[:], axis=-1)
-    near = (points > 0.15) & (
-        points < 1.2
-    )  # the sphere ends at 0.8; closer than this the grid is too coarse for the cusp
+    # The sphere ends at 0.8; closer than this the grid is too coarse for the cusp
+    near = (points > 0.15) & (points < 1.2)
     assert elf[near].min() > 0.96  # 0.4 without the kinetic energy or the slope

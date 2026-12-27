@@ -163,9 +163,8 @@ def spin_orbit(l):
     m = np.arange(-l, l + 1)
     up = np.diag(np.sqrt(l * (l + 1) - m[:-1] * (m[:-1] + 1)), -1)  # raises m by one
     L = np.array([(up + up.T) / 2, (up - up.T) / 2j, np.diag(m)])
-    real = np.zeros(
-        (2 * l + 1, 2 * l + 1), complex
-    )  # the real functions out of those with the phase exp(i m phi)
+    # The real functions out of those with the phase exp(i m phi)
+    real = np.zeros((2 * l + 1, 2 * l + 1), complex)
     real[0, l] = 1
     for n in range(1, l + 1):
         real[2 * n - 1, [l + n, l - n]] = np.array([(-1) ** n, 1]) / np.sqrt(2)

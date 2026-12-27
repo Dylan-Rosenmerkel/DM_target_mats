@@ -64,9 +64,8 @@ def steady(name):
         least = sigma[::2] / (8 * some)
         under = (tau < least) & bound
         plain(self, e, n, v, sigma, dsigma, np.where(under, least, tau), dtau)
-        moved = np.where(
-            under, dtau, 0
-        )  # the energy depends on tau through `least` there, which depends on n and sigma
+        # The energy depends on tau through `least` there, which depends on n and sigma
+        moved = np.where(under, dtau, 0)
         v -= moved * least / some
         dsigma[::2] += moved / (8 * some)
         dtau[under | (n < EMPTY / 2)] = 0

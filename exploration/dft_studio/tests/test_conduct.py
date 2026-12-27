@@ -19,6 +19,7 @@ from studio import structures as S
 from studio.engines import gpaw_conduct, heat_flow, supercells
 
 pytest.importorskip('phono3py')
+# J. Tersoff, Phys. Rev. B 39, 5566 (1989)
 SILICON = {
     ('Si', 'Si', 'Si'): TersoffParameters(
         A=1830.8,
@@ -36,7 +37,7 @@ SILICON = {
         R=2.85,
         D=0.15,
     )
-}  # J. Tersoff, Phys. Rev. B 39, 5566 (1989)
+}
 
 
 @pytest.fixture(scope='module')

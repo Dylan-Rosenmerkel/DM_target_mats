@@ -401,9 +401,8 @@ class Reduced:
         for degree in range(4, 12):
             count = (degree + 1) * (degree + 2) * (degree + 3) // 6
             new = self.wedge(random.random((int(1.4 * count) + 10 + test - len(k), 3))) @ c.reciprocal
-            k += list(
-                new * random.uniform(0.95, 1.03, len(new))[:, None]
-            )  # a little beyond the wedge, so that its rim is safe too
+            # A little beyond the wedge, so that its rim is safe too
+            k += list(new * random.uniform(0.95, 1.03, len(new))[:, None])
             y += [b.ravel() for b in self.each(exact, k[len(y) :])]
             x, values = powers(np.array(k) / self.radius, degree)[0], np.array(y)
             fit = np.linalg.pinv(x[test:], rcond=1e-13) @ values[test:]

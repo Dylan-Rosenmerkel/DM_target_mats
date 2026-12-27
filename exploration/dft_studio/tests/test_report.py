@@ -25,9 +25,8 @@ def test_every_example_has_a_paragraph(name):
     assert text.endswith('.')
     assert not re.search(r'@|\bNone\b|\bnan\b|\{|\}|  |\.\.', text), text
     cited = {int(n) for m in re.findall(r'\[([\d, ]+)\]', text) for n in m.split(',')}
-    assert cited == set(
-        range(1, len(d['references']) + 1)
-    )  # every reference is used, and every number exists
+    # Every reference is used, and every number exists
+    assert cited == set(range(1, len(d['references']) + 1))
     assert len({r['doi'] for r in d['references']}) == len(d['references'])
     assert d['bibtex'].count('@') == len(d['references']) and d['bibtex'].count('{') == d['bibtex'].count('}')
 

@@ -67,12 +67,10 @@ def test_one_calculator_for_many_arrangements():
     third = first.copy()
     third.calc = twin
     third.positions[1] += [0, 0.04, 0]
-    assert (
-        third.get_potential_energy() > E[0] and len(calc.program.run.past) >= 4
-    )  # twins learn from each other
-    assert (
-        first.get_potential_energy() == E[2] and first.get_forces() is not known
-    )  # and keep their own numbers
+    # Twins learn from each other
+    assert third.get_potential_energy() > E[0] and len(calc.program.run.past) >= 4
+    # And keep their own numbers
+    assert first.get_potential_energy() == E[2] and first.get_forces() is not known
     assert np.allclose(first.get_stress(), Engine.get_stress(calc, first))
     other = Atoms('Si', cell=bulk('Si', a=A).cell * 0.8, pbc=True)
     alone = other.copy()
@@ -120,9 +118,8 @@ def test_symmetry_that_pictures_share():
     for n, at in enumerate(pictures):
         at.positions[0] += [0, 0, 0.2 * n]
     s = shared(pictures)
-    assert (
-        len(found(cube).rotations) == 192 and len(s.rotations) == 4
-    )  # the turns by 180 degrees and the mirrors
+    # The turns by 180 degrees and the mirrors
+    assert len(found(cube).rotations) == 192 and len(s.rotations) == 4
     assert all(np.allclose(R @ [0, 0, 1], [0, 0, 1]) for R in s.rotations)
     m = maps(pictures[2], s)
     assert all(sorted(x) == list(range(8)) and x[0] == 0 for x in m)

@@ -315,9 +315,8 @@ def depth(cut, k, E):
     """How far (A) a state of energy E inside the gap reaches from a rim into the crystal: over this length its amplitude falls to 1/e. The largest
     value over the momenta k [k, 2]; infinite where the crystal has a state of its own at E."""
 
-    turn = np.exp(
-        1j
-    )  # no state inside a gap has a factor of size 1, so this one can be left out of the equation
+    # No state inside a gap has a factor of size 1, so this one can be left out of the equation
+    turn = np.exp(1j)
 
     def one(q):
         inside, across = cut.blocks(q)
@@ -325,9 +324,8 @@ def depth(cut, k, E):
         # states that change by the factor x from one stack to the next: across x^2 + (inside - E) x + across^+ = 0
         left = np.block([[E * unit - inside, -across.conj().T], [unit, 0 * unit]])
         right = np.block([[across, 0 * unit], [0 * unit, unit]])
-        y = np.linalg.eigvals(
-            np.linalg.solve(left - turn * right, right)
-        )  # 1 / (x - turn), zero for an infinite x
+        # 1 / (x - turn), zero for an infinite x
+        y = np.linalg.eigvals(np.linalg.solve(left - turn * right, right))
         x = np.abs(turn + 1 / np.where(np.abs(y) < 1e-14, 1e-14, y))
         x = x[x < 1 + 1e-6]  # a pair x, 1 / x* for every solution
         x = x.max() if len(x) >= n else 1.0
@@ -420,9 +418,8 @@ def protected(bands, low, high, bottom, top):
     sure = x[2].astype(bool)
     if sure.sum() < 3:
         return [None, None]
-    odd = (x[:2, sure] % 2).mean(
-        axis=1
-    )  # one energy may just meet the point where the two states of a pair touch
+    # One energy may just meet the point where the two states of a pair touch
+    odd = (x[:2, sure] % 2).mean(axis=1)
     return [True if v > 0.7 else False if v < 0.3 else None for v in odd.tolist()]
 
 
@@ -504,9 +501,8 @@ def usual(at, flat):
 
 def distinct(at, planes):
     """Miller indices of the conventional cell without those that a symmetry of the crystal turns into an earlier one."""
-    if (
-        S.spglib is None or 'axes' in at.info
-    ):  # a Hamiltonian need not have the symmetry of the atoms that are drawn
+    # A Hamiltonian need not have the symmetry of the atoms that are drawn
+    if S.spglib is None or 'axes' in at.info:
         return planes
     turns = S.spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)[
         'rotations'

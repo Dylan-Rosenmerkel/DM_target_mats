@@ -515,9 +515,8 @@ class Mixer:
 
     def __init__(self, crystal, share=0.7, screening=0.0, memory=8, forget=None, rows=1):
         g2, self.rows, self.count = crystal.g2, rows, rows * len(crystal.g2)
-        flat = (3 * np.pi**2 * crystal.electrons / crystal.volume) ** (
-            2 / 3
-        )  # Fermi momentum squared of an even gas
+        # Fermi momentum squared of an even gas
+        flat = (3 * np.pi**2 * crystal.electrons / crystal.volume) ** (2 / 3)
         self.weight = np.array(
             [
                 np.where(g2 > 1e-10, 1 / np.maximum(g2, 1e-10), 0),
@@ -575,9 +574,8 @@ class Mixer:
             keep = [i for i, x in enumerate(errors) if x <= self.forget * min(errors) or i == len(errors) - 1]
             self.old, self.change = [self.old[i] for i in keep], [self.change[i] for i in keep]
         n = len(self.old)
-        parts = (np.array(self.change) * np.sqrt(self.weight)).view(
-            float
-        )  # complex numbers as pairs of real ones
+        # Complex numbers as pairs of real ones
+        parts = (np.array(self.change) * np.sqrt(self.weight)).view(float)
         A = parts @ parts.T
         scale = np.sqrt(np.maximum(A.diagonal(), 1e-300))
         M = np.ones((n + 1, n + 1))
@@ -708,6 +706,7 @@ def localisation(result):
     return 1 / (1 + ((kinetic - slopes / (8 * n)) / even) ** 2)
 
 
+# What carried() needs of a ground state
 START = (
     'crystal',
     'density',
@@ -717,7 +716,7 @@ START = (
     'starts',
     'occupations',
     'shells',
-)  # what carried() needs of a ground state
+)
 
 
 def taken_over(crystal, other, f):

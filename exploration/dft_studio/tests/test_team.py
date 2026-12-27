@@ -84,9 +84,8 @@ def test_few_momenta_are_solved_one_after_the_other():
     t = Team(4)
     for n, alone in ((1, False), (2, False), (3, True), (4, True), (5, False), (8, True), (40, True)):
         assert list(t.momenta(lambda _: t.alone, range(n))) == [alone] * n
-    assert (
-        list(t.momenta(lambda _: t.alone, range(8), size=1e7)) == [False] * 8
-    )  # so large that memory counts
+    # So large that memory counts
+    assert list(t.momenta(lambda _: t.alone, range(8), size=1e7)) == [False] * 8
     assert team.together(8, 4, 1e7) and not team.together(8, 4, 1e6) and not team.together(2, 4, 1000)
 
 

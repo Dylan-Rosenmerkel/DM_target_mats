@@ -120,9 +120,8 @@ def test_electron_pairs_of_a_model_metal():
 def test_bands_are_unfolded_and_interpolated():
     e = cosine_band(6)
     cell, atoms = np.eye(3) * 3.0, [['Po', 0, 0, 0]]
-    keep = [
-        (i, j, k) for i in range(4) for j in range(i + 1) for k in range(j + 1)
-    ]  # the symmetry-distinct corner
+    # The symmetry-distinct corner
+    keep = [(i, j, k) for i in range(4) for j in range(i + 1) for k in range(j + 1)]
     k = np.array(keep) / 6
     got = P.unfold(cell, atoms, k, np.array([e[i] for i in keep]), [6, 6, 6])
     assert got == pytest.approx(e)

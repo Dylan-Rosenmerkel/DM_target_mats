@@ -272,9 +272,8 @@ class Path:
         self.x, self.s, self.E = x, np.array(x['s']), np.array(x['E'], float)
         slope = np.array(x['slope'], float)
         better = x.get('dense')
-        if (
-            better
-        ):  # exact at the start, the pass and the end; a smooth step between them leaves the pass where it is
+        # Exact at the start, the pass and the end; a smooth step between them leaves the pass where it is
+        if better:
             at = [0, x['climbed'], len(self.s) - 1]
             step = CubicHermiteSpline(self.s[at], [0, better['pass'], better['end']], [0, 0, 0])
             self.E, slope = self.E + step(self.s), slope + step(self.s, 1)
@@ -440,9 +439,8 @@ def sections(job, r, extra):
             )
         )
     if D is not None:
-        axes = sorted(
-            np.argsort(np.diag(D), kind='stable')[-p.directions() :]
-        )  # without the one across a layer
+        # Without the one across a layer
+        axes = sorted(np.argsort(np.diag(D), kind='stable')[-p.directions() :])
         d = np.diag(D)[axes]
         where = (
             ''
@@ -588,9 +586,8 @@ def trust(job, r, extra, add):
                 else 'That is usually enough.'
             ),
         )
-    moving = (
-        x['symbols'] if x.get('molecule') else [x['symbols'][i] for i in x['movers']]
-    )  # a molecule is free to turn: all of it moves
+    # A molecule is free to turn: all of it moves
+    moving = x['symbols'] if x.get('molecule') else [x['symbols'][i] for i in x['movers']]
     if 'H' in moving:
         add(
             'info',

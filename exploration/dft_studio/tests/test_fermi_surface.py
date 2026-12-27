@@ -53,10 +53,11 @@ def test_the_picture_fills_the_zone_and_nothing_outside():
     x = F.compute(cell, [['Al', 0, 0, 0]], F.keep(k, e, ef, (24, 24, 24), 2, 3))
     n, d = F.zone(2 * np.pi * np.linalg.inv(cell).T)
     assert len(d) == 14  # the truncated octahedron
+    # Second and third zone of free electrons: a ball of empty states and the 'monster'
     assert [s['kind'] for s in x['sheets'][:2]] == [
         'holes',
         'open',
-    ]  # second and third zone of free electrons: a ball of empty states and the 'monster'
+    ]
     for s in x['sheets']:
         P = s['pos']
         area = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1).sum() / 2

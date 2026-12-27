@@ -128,15 +128,15 @@ def test_formula_with_the_dark_matter_mass():
         {'formula': 'g/q'},  # wrong unit
         {'formula': 'g/q^2', 'acts': 'spin'},
         {'formula': 'g/q^2', 'name': ' '},
+        # a strength of zero
         {
             'formula': 'g/(q^2 - M^2)',
             'params': [{'id': 'g', 'default': 0}, {'id': 'M', 'unit': 'eV', 'default': 1}],
-        },  # zero
+        },
         {'formula': 'g/q^2', 'params': [{'id': 'g', 'default': 'x'}]},
         {'formula': 'g/q^2', 'channel': 'gravity'},
-        {
-            'formula': 'g*(q^2 - (alpha*m_e)^2)/m^4'
-        },  # nothing left at the momentum that the cross section refers to
+        # nothing left at the momentum that the cross section refers to
+        {'formula': 'g*(q^2 - (alpha*m_e)^2)/m^4'},
     ],
 )
 def test_interactions_that_cannot_be_used_are_refused(entry):

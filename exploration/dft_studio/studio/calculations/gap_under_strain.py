@@ -27,9 +27,8 @@ def run(atoms, attach, options, progress):
         stretched = atoms.copy()
         stretched.set_cell(atoms.cell * (1 + strain / 100), scale_atoms=True)
         calc = attach(stretched)
-        energies.append(
-            stretched.get_potential_energy()
-        )  # this is where the DFT runs; before it calc knows nothing
+        # This is where the DFT runs; before it calc knows nothing
+        energies.append(stretched.get_potential_energy())
         homo, lumo = calc.get_homo_lumo()
         gaps.append(lumo - homo)
 

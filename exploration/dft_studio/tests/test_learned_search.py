@@ -74,9 +74,8 @@ def test_correction_repeats_the_answers_and_has_the_right_slope():
         step[i] = h
         slope[i] = (c(x - step)[0] - c(x + step)[0]) / (2 * h)
     assert np.abs(c(x)[1] - slope).max() < 1e-7
-    assert abs(c(x)[0] - energy(x)) < 0.1 * abs(
-        energy(x) - energy(X[0])
-    )  # between the answers it is better than the nearest of them
+    # Between the answers it is better than the nearest of them
+    assert abs(c(x)[0] - energy(x)) < 0.1 * abs(energy(x) - energy(X[0]))
 
 
 def test_rest_is_the_same_place_in_fewer_questions(crowded):
@@ -102,9 +101,8 @@ def test_symmetry_survives_the_search():
     s = check_symmetry(at, 1e-5)
     maps = []
     x = at.get_scaled_positions()
-    for u, t in zip(
-        s.rotations, s.translations
-    ):  # columns act on the left here; `even` takes rows on the right, as GPAW does
+    # Columns act on the left here; `even` takes rows on the right, as GPAW does
+    for u, t in zip(s.rotations, s.translations):
         d = (x @ u.T + t)[:, None] - x[None]
         maps.append(np.argmin(np.abs(d - np.round(d)).sum(axis=2), axis=1))
     tidy = even(at.cell[:], [u.T for u in s.rotations], maps)
@@ -197,9 +195,8 @@ def test_the_script_of_a_relaxation(learn, crowded, tmp_path, monkeypatch):
     frames = out['relax']['frames']
     assert out['converged'] is True and frames[-1]['fmax'] < 0.05 and frames[0]['fmax'] > 1
     assert out['energy_eV'] == pytest.approx(frames[-1]['e'])
-    assert (
-        1.643 < out['energy_eV'] < 1.643 + 0.02
-    )  # the lowest place, and how far from it this target may leave the atoms
+    # The lowest place, and how far from it this target may leave the atoms
+    assert 1.643 < out['energy_eV'] < 1.643 + 0.02
     assert not learn or len(calcs) == len(frames)  # nothing is computed twice
 
 

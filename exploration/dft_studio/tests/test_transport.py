@@ -274,9 +274,8 @@ def page(x, params, **job):
 
 def test_the_page_of_a_semiconductor():
     x = parabolic(gap=0.8, electron=(0.2, 0.2, 0.2), hole=(0.5, 0.5, 0.5), valleys=2)
-    x['electrons'] = (
-        x['below'] + sum(x['parts'][0]['dos']) * x['step'] / t.HARTREE
-    )  # as many as the filled bands hold
+    # As many as the filled bands hold
+    x['electrons'] = x['below'] + sum(x['parts'][0]['dos']) * x['step'] / t.HARTREE
     s, e, said, T = page(x, {}, gap_exp=1.0)
     items = {i['label']: i['value'] for i in s['items']}
     assert items['Electrons: mass that sets the mobility'] == pytest.approx(0.2, abs=0.01)

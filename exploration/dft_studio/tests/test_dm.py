@@ -138,9 +138,8 @@ def test_an_indirect_gap_sets_the_lightest_mass_and_the_pairs():
     w, d = (np.array(x['spectrum'][k]) for k in ('w', 'dR'))
     one = w < 4 * r['edge']  # the second pair costs three gaps more
     assert x['pairs'][0]['rate'] == pytest.approx(float((d * np.gradient(w))[one].sum()))
-    assert (
-        dm.rate(r, 1.05 * x['m_min'], dm.form('dark_photon', {})) == 0
-    )  # what the page then says, in rates.js
+    # What the page then says, in rates.js
+    assert dm.rate(r, 1.05 * x['m_min'], dm.form('dark_photon', {})) == 0
 
 
 def test_a_large_energy_loss_needs_a_heavy_particle():
@@ -163,11 +162,12 @@ def test_the_halo_against_random_velocities():
     for x in (0.2, 0.8, 1.5, 2.4):
         x *= C.v0
         assert eta(x) == pytest.approx((1 / speed)[speed > x].sum() / len(v), rel=0.01)
+        # Seen along one direction, at the angle c = cos to the motion of the Earth
         for c in (
             -0.9,
             0.0,
             0.6,
-        ):  # seen along one direction, at the angle c = cos to the motion of the Earth
+        ):
             along, step = v @ [c, math.sqrt(1 - c * c), 0], 0.02 * C.v0
             density = (np.abs(along - x) < step / 2).mean() / step
             assert X.h(x, c) == pytest.approx(density, abs=0.02 / C.v0)
@@ -210,9 +210,8 @@ def test_soft_springs_give_the_recoil_of_free_nuclei(salt, carrier):
     from dmtargets.halo import eta
 
     m, sigma, masses = 5e5, 1e-38, np.array([22.98976928, 35.453])
-    bins = np.geomspace(
-        1e-11, 1e-4, 1500
-    )  # with a force of long range most phonons are far softer than the rest
+    # With a force of long range most phonons are far softer than the rest
+    bins = np.geomspace(1e-11, 1e-4, 1500)
     _, spectrum = dm.phonon_rate(salt[1], [m], sigma, carrier, emin=1e-11, nq=300, ndir=60, bins=bins)
     e, rate = np.array(spectrum['e_meV']), np.array(spectrum['dR'])
     taken = (e / 1000 * rate * np.diff(1000 * bins)).sum()  # eV per kg and year

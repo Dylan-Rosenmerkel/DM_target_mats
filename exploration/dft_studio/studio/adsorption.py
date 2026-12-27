@@ -80,15 +80,13 @@ def poses(at):
         far = max(size[i] for i, s in enumerate(at.symbols) if s == e)
         if far > 0.05:
             z = turned(at, f'{e} down').positions[:, 2]
-            if (
-                at.symbols[int(z.argmin())] == e
-            ):  # what lies below the middle of the molecule is really this atom
+            # What lies below the middle of the molecule is really this atom
+            if at.symbols[int(z.argmin())] == e:
                 ends.append((f'{e} down', f'{e} towards the surface'))
             elif len(at) > 3 and at.symbols.count(e) == 1:
                 ends.append((f'{e} down', f'The side of {e} towards the surface'))
-    if (
-        len(set(at.symbols)) == 2 and len(at) > 4 and not flat
-    ):  # methane and its like: three hydrogen atoms below, one above
+    # Methane and its like: three hydrogen atoms below, one above
+    if len(set(at.symbols)) == 2 and len(at) > 4 and not flat:
         ends.append(('up', 'One tip up'))
     # a molecule that has an end of its own, as CO, ammonia and water have, holds on with it; the others lie down if they can
     alone = [
@@ -362,9 +360,8 @@ def lay(slab, at, xy, how, on_atom=False):
     r = at.positions.copy()
     r[:, :2] += np.asarray(xy) @ slab.cell[:2, :2]
     low = int(np.argmin(at.positions[:, 2]))
-    if (
-        np.ptp(at.positions[:, 2]) > 0.3
-    ):  # one end points down: that one goes to the place, not the middle of the molecule
+    # One end points down: that one goes to the place, not the middle of the molecule
+    if np.ptp(at.positions[:, 2]) > 0.3:
         r[:, :2] -= at.positions[low, :2]
     height = -math.inf
     for n in itertools.product((-1, 0, 1), repeat=2):

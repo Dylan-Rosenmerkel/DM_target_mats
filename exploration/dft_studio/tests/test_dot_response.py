@@ -211,9 +211,8 @@ def test_the_rate_lab_takes_a_finished_dot(work, monkeypatch):
     w, d = dm.spectrum(source, 3e6, lambda q: np.ones_like(q))
     assert w[np.argmax(d)] == pytest.approx(2.0, abs=0.03) and (d >= 0).all()
     ask = {'model': 'scalar', 'source': 'job:dot-1', 'exposure': 1.0, 'events': 3.0, 'params': {}}
-    shares = [
-        dm.run({**ask, 'mass': m})['computed_share'] for m in (1.2e6, 1e8)
-    ]  # 1.2 MeV carries 4.1 eV at most
+    # 1.2 MeV carries 4.1 eV at most
+    shares = [dm.run({**ask, 'mass': m})['computed_share'] for m in (1.2e6, 1e8)]
     assert shares[0] == pytest.approx(1, abs=1e-6) and 0 < shares[1] < 1
     light = dm.absorption(source, np.array([1.0, 2.0, 12.0]), 'absorb_vector')
     assert light[0] == 0 and light[1] > 0 and light[2] > 0
