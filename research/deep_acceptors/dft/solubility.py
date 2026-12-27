@@ -5,12 +5,15 @@ The reach grows with the number of neutral acceptors, so a level at the right de
   E_int = E(Si64 X) - E(Si64) - E(X metal)             neutral X on the tetrahedral interstitial site (atoms there diffuse fast,
                                                        are not acceptors, and act as donors that empty the acceptors)
 All energies at 90 Ry (60 Ry squeezes Cd metal by 24 %); E(Si63 X) is the 90 Ry energy of acceptor_levels.py (same cell and k mesh). Solubility relative to indium (2.7e17 cm-3, reach.md):
+  E_int(q) = E(Si64 X, q+) - E(Si64) - E(X metal) + q (Ev + E_F)      X between the atoms after giving q electrons away; Ev from the In marker,
+                                                       q (q + 1) x 0.11 eV for the periodic images of the charge
   N(X) = N(In) exp(-(E_sub(X) - E_sub(In)) / kT)       same vibrational and melting entropy assumed for all: factor ~10 uncertainty
 Limits: the X-rich phase is the elemental solid (silicides such as Cu3Si and Mg2Si are more stable: upper limits for Cu, Mg);
 Hg is a gas at these temperatures (upper limit); B has no simple reference and is left out; neutral defects only.
 
     python solubility.py --metals --np 4          # Si64 and the elemental solids (minutes)
     python solubility.py --interstitial Cd --np 4 # 65-atom relaxation (resumable)
+    python solubility.py --charged Zn --np 4      # the same atom as a donor (needs the neutral run)
     python solubility.py --summary                # -> ../results/solubility.{json,md}
 """
 import argparse
@@ -32,6 +35,10 @@ RES = os.path.join(HERE, '..', 'results', 'solubility.json')
 WORK = os.path.join(A.WORK, 'solubility')
 KB, N_IN, ECUT = 8.617333e-5, 2.7e17, 90
 ODD = ('Cu', 'Ag', 'Au', 'Al', 'Ga', 'In', 'Tl')              # odd electron number on the interstitial site: spin-polarised
+
+
+DONOR = {'Be': 2, 'Mg': 2, 'Zn': 2, 'Cd': 2, 'Hg': 2, 'Cu': 1, 'Ag': 1, 'Au': 1}      # electrons given away between the atoms
+E_IMAGE = 14.4 * 2.837 / (2 * 11.7 * 2 * A.A_SI) * (1 - (1 - 1 / 11.7) / 3)             # Lany-Zunger correction for charge 1 (eV)
 
 
 def bct(el, a, c):
@@ -112,6 +119,47 @@ def interstitial(el, np_):
     save('int_' + el, dict(E=A.energy(txt), bond=float(np.sort(f.get_distances(0, range(1, len(f)), mic=True))[:4].mean()))); Q.clean(WORK, t); Q.clean(WORK, t + '_90')
 
 
+def charged(el, np_):
+    if 'intq_' + el in load():
+        return
+    Q.NK = 1; q = DONOR[el]
+    s = A.cell('Si')
+    s = Atoms(el, positions=[np.full(3, A.A_SI / 2)], cell=s.cell, pbc=True) + s
+    out = os.path.join(WORK, f'i_{el}.out')                                               # neutral geometry (lost with an old container: from the bond length)
+    f0 = A.relaxed(open(out).read(), s) if os.path.exists(out) else A.start_from_bond(s, load()['int_' + el]['bond'])
+    spin = A.SPIN
+    try:
+        A.SPIN = ODD
+        t0 = f'iq0_{el}'
+        Q.run(t0, A.text(t0, f0, el, 0, 'scf', ECUT), np_, WORK)
+        v = A.v_far(WORK, t0, f0)
+        A.SPIN = ()                                                                       # closed shells
+        t = f'iq_{el}'
+        f = A.relaxed(Q.run(t, A.text(t, Q.resume_positions(WORK, t, f0), el, q, 'relax'), np_, WORK), s)
+        txt = Q.run(t + '_90', A.text(t + '_90', f, el, q, 'scf', ECUT), np_, WORK)
+    finally:
+        A.SPIN = spin
+    save('intq_' + el, dict(q=q, E=A.energy(txt), V_far=v, bond=float(np.sort(f.get_distances(0, range(1, len(f)), mic=True))[:4].mean())))
+    for x in (t0, t, t + '_90'):
+        Q.clean(WORK, x)
+
+
+def charged_energy(r, levels, el, EF):
+    """Formation energy (eV) of the q+ interstitial with the Fermi level EF above the valence top."""
+    d = r['intq_' + el]; q = d['q']
+    ev = d['V_far'] + levels['In']['ecut90']['D'] - A.MEASURED['In']                      # valence top on the scale of this cell
+    return d['E'] - r['Si64'] - r['metal_' + el]['E'] + q * (ev + EF) + q * (q + 1) * E_IMAGE
+
+
+def acceptor_share(r, levels, el, EF, T, level):
+    """Fraction of X on silicon sites at temperature T: neutral and singly charged states of both sites. level: (0/-) level above the valence top."""
+    mu = r['metal_' + el]['E']; b = 1 / (KB * T)
+    es = levels[el]['ecut90']['E0'] - 63 / 64 * r['Si64'] - mu; ei = r['int_' + el]['E'] - r['Si64'] - mu
+    n_s = np.exp(-b * es) * (1 + np.exp(b * (EF - level)))
+    n_i = np.exp(-b * ei) + (np.exp(-b * charged_energy(r, levels, el, EF)) if 'intq_' + el in r else 0)
+    return float(n_s / (n_s + n_i))
+
+
 def table(r, levels, T=(1350., 1550.)):
     """{X: (E_sub, E_int or None, N at both temperatures)} from the stored energies (eV)."""
     out = {}
@@ -133,18 +181,30 @@ def summary():
     for el in sorted(t, key=lambda e: t[e][0]):
         es, ei, n = t[el]
         L.append('| %s | %.2f | %s | %.1e | %.1e |' % (el, es, '-' if ei is None else '%.2f' % ei, *n))
+    r = load()
+    if any(k.startswith('intq_') for k in r):
+        L += ['', '## Interstitial X as a donor', '',
+              'Share of X on silicon sites (acceptors), with the Fermi level EF above the valence top. +-0.3 eV on the charged energies, i.e. a factor ~10 on the ratio.', '',
+              '| X | q | E_int(q) at EF = 0 (eV) | share at 1550 K, EF = 0.15 | EF = 0.33 (intrinsic) | EF = 0.5 |', '|---|---|---|---|---|---|']
+        for el in t:
+            if 'intq_' + el in r and 'int_' + el in r:
+                lv = A.MEASURED.get(el) or A.marker(lev, el)[0]
+                L.append('| %s | %d+ | %.2f | %s |' % (el, r['intq_' + el]['q'], charged_energy(r, lev, el, 0.),
+                                                     ' | '.join('%.2f' % acceptor_share(r, lev, el, ef, 1550., lv) for ef in (.15, .33, .5))))
     open(RES.replace('.json', '.md'), 'w').write('\n'.join(L) + '\n')
     print('\n'.join(L))
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--metals', action='store_true'); ap.add_argument('--only', nargs='*'); ap.add_argument('--interstitial')
+    ap.add_argument('--metals', action='store_true'); ap.add_argument('--only', nargs='*'); ap.add_argument('--interstitial'); ap.add_argument('--charged')
     ap.add_argument('--np', type=int, default=4); ap.add_argument('--summary', action='store_true')
     a = ap.parse_args()
     if a.metals:
         metals(a.np, a.only)
     if a.interstitial:
         interstitial(a.interstitial, a.np)
+    if a.charged:
+        charged(a.charged, a.np)
     if a.summary:
         summary()
