@@ -73,3 +73,12 @@ def test_resume_keeps_the_last_positions(tmp_path):
     assert C.resume('x', str(tmp_path), 2, 'start') == [[.1, .2, .3], [.4, .5, .6]]
     out.write_text('restarted, no positions yet')
     assert C.resume('x', str(tmp_path), 2, 'start') == [[.1, .2, .3], [.4, .5, .6]]
+
+
+def test_hybrid_shift():
+    h = {'hyb_pbeu': dict(Ev=1.0, gap=.5), 'hyb_pbe': dict(Ev=1.2, gap=.1), 'hyb_hse': dict(Ev=.4, gap=1.7)}
+    s = C.hybrid_shift(h, si=-.4)
+    assert s['hse'] == pytest.approx(-.2) and s['share'] == pytest.approx(.25) and s['tuned'] == pytest.approx(.4)
+    cell, sym, frac = C.own_cell()
+    t = C.hybrid(C.text('x', cell, sym, frac, (2, 2, 2), 60, 0, from_file=True).replace(", startingpot='file'", ''), 2, 120.)
+    assert "input_dft='hse'" in t and t.count("startingpot='file'") == 1 and 'HUBBARD' not in t and 'tot_magnetization=0' in t

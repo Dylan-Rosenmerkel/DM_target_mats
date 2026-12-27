@@ -10,7 +10,9 @@ The (110) planes hold as many cations as anions, so the CuFeS2/GaP(110) interfac
         Ev(CuFeS2) - Ev(GaP) from the site potentials of the middle planes, for the strained film and for its own lattice
 Limits: PBE+U places Ev(CuFeS2) to perhaps +-0.3 eV; no spin-orbit; GaP needs its own PBE -> HSE06 shift.
 
-    python cufes2.py --stage own --np 4 ; --stage str ; --stage sl         -> ../results/dft_cufes2.json
+  hyb : bulk valence top in HSE06 against PBE+U
+
+    python cufes2.py --stage own --np 4 ; --stage str ; --stage sl ; --stage hyb         -> ../results/dft_cufes2.json
 """
 import argparse
 import json
@@ -25,6 +27,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import qe_offset as Q                                          # noqa: E402
+from hybrid_edge_shift import hybrid                          # noqa: E402
 
 RES = os.path.join(HERE, '..', 'results', 'dft_cufes2.json')
 WORK = os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'cufes2')
@@ -232,6 +235,36 @@ def stage_sl(np_, wd):
     r['offset'] = offset(r, nf, ng); save(r); print(r['offset'], flush=True)
 
 
+def stage_hyb(np_, wd):
+    """Bulk valence top against the mean potential in PBE, PBE+U and HSE06 (own lattice, 60 Ry, 2x2x2). HSE06 is known to open d-electron gaps too far, so both
+    HSE06 itself and the point between PBE and HSE06 that gives the PBE+U gap (a hybrid with less exchange) are kept: their spread is the uncertainty."""
+    r = load(); h = r.setdefault('hyb', {}); cell, sym, frac = own_cell(); k = (2, 2, 2)
+    for t, U in (('hyb_pbeu', r['U']), ('hyb_pbe', 0), ('hyb_hse', 0)):
+        if t in h:
+            continue
+        inp = text(t, cell, sym, frac, k, 60, U, from_file=t != 'hyb_pbeu')
+        if t != 'hyb_pbeu':
+            a, b = (os.path.join(wd, f'tmp_{x}', f'{x}.save') for x in ('hyb_pbeu', t))
+            shutil.rmtree(b, ignore_errors=True); os.makedirs(b)
+            for f in os.listdir(a):
+                if f.startswith('charge-density'):
+                    shutil.copy(os.path.join(a, f), b)
+        if t == 'hyb_hse':
+            inp = hybrid(inp.replace(", startingpot='file'", ''), 2, 120.0)
+        Q.run_pw(t, inp, np_, wd)
+        Ev, Ec = edges(t, wd); pot, _ = Q.potential_and_atoms(t, wd)
+        h[t] = dict(Ev=float(Ev - pot.mean()), gap=float(Ec - Ev), mag=moment(os.path.join(wd, t + '.out'))); save(r); print(t, h[t], flush=True)
+    h['shift'] = hybrid_shift(h); save(r); print(h['shift'], flush=True)
+
+
+def hybrid_shift(h, si=-0.382):
+    """Change (eV) of Ev(CuFeS2) - Ev(Si) against PBE+U / PBE: with HSE06 on both sides, and with the exchange share that gives the PBE+U gap. si: HSE06 - PBE of Ev(Si)
+    (results/dft_hse_edges_sr.json, same definition)."""
+    u, p, x = h['hyb_pbeu'], h['hyb_pbe'], h['hyb_hse']
+    f = (u['gap'] - p['gap']) / (x['gap'] - p['gap'])            # share of the way from PBE to HSE06
+    return dict(hse=x['Ev'] - u['Ev'] - si, tuned=p['Ev'] + f * (x['Ev'] - p['Ev']) - u['Ev'] - si, share=f, gap_hse=x['gap'])
+
+
 def offset(r, nf, ng):
     """Ev(CuFeS2) - Ev(GaP): bulk valence tops placed on the site potentials of the middle planes. Metals and anions separately (their spread = error)."""
     p, V, an = np.array(r['sl']['plane']), np.array(r['sl']['V']), np.array([s in ('S', 'P') for s in r['sl']['sym']])
@@ -244,7 +277,7 @@ def offset(r, nf, ng):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--stage', choices=['own', 'str', 'sl'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
+    ap.add_argument('--stage', choices=['own', 'str', 'sl', 'hyb'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
     a = ap.parse_args()
     Q.NK = a.nk; os.makedirs(WORK, exist_ok=True)
-    dict(own=stage_own, str=stage_str, sl=stage_sl)[a.stage](a.np, WORK)
+    dict(own=stage_own, str=stage_str, sl=stage_sl, hyb=stage_hyb)[a.stage](a.np, WORK)
