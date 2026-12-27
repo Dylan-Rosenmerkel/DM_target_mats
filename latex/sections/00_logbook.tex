@@ -2,6 +2,28 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-27 -- Exploration: forces only as exact as the way to rest needs them}
+\textbf{Question.} A relaxation solved the electrons to $10^{-9}$~eV at every step of the atoms. Is that needed?\\
+\textbf{Answer.} Only at the end. On the way the forces decide where the atoms go next, and an error of a few percent changes nothing about that. The energy of a cycle that is stopped early is wrong in second order of the error of the density, the forces in first order. So the error of a force follows the root of the last change of the density $\Delta$ (measured in eV): $\delta F \approx b\sqrt{\Delta}$. Measured $b$ in eV$^{1/2}$/\AA: 0.2 to 0.45 for silicon, 0.2 to 0.6 for an aluminium slab, 0.7 to 2.1 for a NaCl slab, 0.9 to 1.7 for MgO, with a few outliers up to 6.7.\\
+\textbf{Rule.} A cycle on the way stops at $\Delta = (0.05\,F/4)^2$, with the largest force $F$ of the step before (eV/\AA). Once the largest force falls below the limit for rest, the same cycle goes on to its full accuracy, and only this answer decides whether the atoms are at rest. The last step allowed is always exact. All goals of our engine that move atoms use the rule (relaxations, elastic constants, surfaces, junctions, defects, adsorption).\\
+\textbf{Measured} (PBE, one core, processor time; atoms displaced by about 0.05~\AA{} or cut from the crystal; rest at 0.02~eV/\AA):
+\begin{center}\begin{tabular}{lrrrrr}
+case & moves & rounds before & rounds now & time saved & largest difference of a place\\\hline
+Si$_8$ & 5 & 49 & 30 & 33~\% & 0.0001~\AA\\
+Mg$_4$O$_4$ & 7 & 65 & 42 & 33~\% & 0.0009~\AA\\
+Si(111) slab & 4 & 34 & 22 & 24~\% & 0.0002~\AA\\
+Al(100) slab & 2 & 28 & 21 & 18~\% & 0.0000~\AA\\
+NaCl(100) slab & 2 & 23 & 19 & 22~\% & 0.0007~\AA\\
+water & 3 & 26 & 19 & 27~\% & 0.0022~\AA\\
+Al$_4$ & 3 & 45 & 36 & 14~\% & 0.0000~\AA\\
+Si$_8$ with its cell & 7 & 60 & 39 & 20~\% & 0.0001~\AA\\
+Ti$_2$O$_4$ with its cell & 4 & 38 & 27 & 24~\% & 0.0001~\AA\\
+Mg$_4$O$_4$ with its cell & 7 & 64 & 45 & 9~\% & 0.0008~\AA\\
+\end{tabular}\end{center}
+The number of moves never grew. The energies at rest agree to 0.12~meV per cell. With a moving cell less is saved, because the stress takes its share of the time.\\
+\textbf{Not new.} Quantum ESPRESSO tightens its limit during a relaxation in the same spirit (\texttt{upscale}).\\
+\textbf{Files.} \texttt{planewave/calculation.py} (\texttt{enough}, \texttt{\_nearing}), \texttt{planewave/atoms.py} (\texttt{towards}), \texttt{engines/downhill.py}; tests \texttt{test\_moves.py}.
+
 \subsection*{2026-12-27 -- Exploration: a smaller crystal behind every surface}
 \textbf{Question.} The energy of a surface, the work function and the offset at a junction are differences between a slab and the crystal it was cut from. Why did this crystal take 191~s for the face (210) of silicon, and 5 to 15~s for the other faces?\\
 \textbf{Answer.} Its cell stood upright on the face, and the atoms of (210) stand straight above each other only after 20 atoms. The same crystal fits into a cell of two atoms when the third side may lean. The two sides along the face stay, so slab and crystal keep the same k-points along it, and their errors still cancel.\\

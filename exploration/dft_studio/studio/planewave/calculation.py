@@ -47,6 +47,9 @@ from .winding import planes_of
 BIN = 0.01  # eV: steps of the density of states
 PARTS = 6  # each cell of the mesh is divided this often along every direction for the density of states
 HEAD_START = 1e-5  # Hartree: how well a cycle is converged that only gives another one its start
+SHARE = 0.05  # of the largest force: how wrong the forces may be that only tell the atoms where to go next
+BLUR = 4.0  # eV^(1/2)/Angstrom: a force is about so wrong, times the root of the error of the density (eV)
+FIRST = 10  # times the force that counts as rest: the guess for the largest one before any is known
 SLIT = 4e-4  # Hartree: a smaller gap on the mesh (10 meV) can close between its momenta
 FILLED = 12.0  # eV: width of the filled bands, where the number of empty ones is taken from free electrons
 LOCAL, WAVES = 8.0, 150  # Hartree: |G|^2 / 2 of the local fields; and the largest number of waves G
@@ -201,11 +204,17 @@ class Calculation:
             unpaired=self.unpaired,
         )
 
-    def solve(self, crystal, kpts=None):
-        """The self-consistent cycle. Without a gap the occupations are smeared; with one, only the filled bands are computed. Which of the two it is
-        is decided anew every time, because a gap can open or close when atoms move or the cell changes; the last answer is what is tried first. Every
-        cycle starts from the density and the states of the one before. The first one with spin-orbit coupling starts from one without it, which costs
-        a small part of the time and leaves little to do."""
+    def enough(self, force):
+        """How well a cycle has to converge (Hartree) when its forces only decide the next step of the atoms, and the largest one was `force` (eV/Angstrom)
+        before: the step throws finer digits away. One more round makes a cycle about ten times as exact, so less than that is not worth a stop."""
+        need = min(HEAD_START, (SHARE * force / BLUR) ** 2 / HARTREE)
+        return need if need > 10 * self.accuracy else self.accuracy
+
+    def solve(self, crystal, kpts=None, accuracy=None):
+        """The self-consistent cycle, as far as `accuracy` (Hartree) or that of all calculations. Without a gap the occupations are smeared; with one,
+        only the filled bands are computed. Which of the two it is is decided anew every time, because a gap can open or close when atoms move or the
+        cell changes; the last answer is what is tried first. Every cycle starts from the density and the states of the one before. The first one with
+        spin-orbit coupling starts from one without it, which costs a small part of the time and leaves little to do."""
         if crystal.spinor and not self.past.last:
             c = crystal
             plain = Crystal(
@@ -220,7 +229,18 @@ class Calculation:
             )
             self.say('first without spin-orbit coupling')
             self._solve(plain, kpts, max(self.accuracy, HEAD_START))
-        return self._solve(crystal, kpts, self.accuracy)
+        return self._solve(crystal, kpts, accuracy or self.accuracy)
+
+    def _nearing(self, crystal, force, look):
+        """(ground state, look(ground state)) for atoms on their way to rest. force: the largest one of the step before, see enough(); None at the last
+        step. look() tells first whether the way ends here. Only then the cycle goes on to its full accuracy."""
+        loose = self.accuracy if force is None else self.enough(force)
+        r = self.solve(crystal, accuracy=loose)
+        seen = look(r)
+        if seen[0] and loose > self.accuracy:
+            r = self.solve(crystal)
+            seen = look(r)
+        return r, seen
 
     def _solve(self, crystal, kpts, accuracy):
         self.cycles += 1
@@ -513,22 +533,16 @@ class Calculation:
         start = self.symbols, self.places @ self.cell, self.cell
         atoms = Flexible(*start, empty) if cell else Places(*start)
         begin = functools.partial(Walk, atoms, *((atoms.put, atoms.length) if cell else ()))
-        walk, frames, revived = begin(), [], False
+        walk, frames, revived, top = begin(), [], False, FIRST * largest_force
         for step in range(steps + 1):
             places = atoms.positions @ np.linalg.inv(atoms.cell)
             c = self.crystal(atoms.cell, places)
-            r = self.solve(c)
-            F = forces(c, r, self.each) * HARTREE / BOHR
-            x, all_forces, more = atoms.positions, F, {}
+            look = functools.partial(self._at_work, atoms, c, largest_force, cell)
+            r, (rest, top, F, all_forces, S) = self._nearing(c, top if step < steps else None, look)
+            x, more = atoms.positions, {}
             if cell:
-                S, hidden = self.stress(c, r)
-                x, all_forces = atoms.coordinates(), atoms.forces(F, S)
-                more = {'pressure_GPa': -np.trace(S) / 3 * GPA}
-                self.save(stress_GPa=(S * GPA).tolist(), basis_stress_GPa=(hidden * GPA).tolist())
-            top = float(np.linalg.norm(all_forces, axis=1).max())
-            rest = top < largest_force and (
-                not cell or np.abs(atoms.inside @ S @ atoms.inside).max() * GPA < REST
-            )
+                x, more = atoms.coordinates(), {'pressure_GPa': -np.trace(S[0]) / 3 * GPA}
+                self.save(stress_GPa=(S[0] * GPA).tolist(), basis_stress_GPa=(S[1] * GPA).tolist())
             frames.append(
                 {
                     'cell': atoms.cell.tolist(),
@@ -553,16 +567,27 @@ class Calculation:
                 return
             walk.next(x, all_forces)
 
+    def _at_work(self, atoms, c, largest_force, cell, r):
+        """What moves the atoms, and with `cell` the cell: (whether they are at rest, the largest force, those on the atoms, those and the ones on the
+        cell, the stress as from stress())."""
+        F, S = forces(c, r, self.each) * HARTREE / BOHR, None
+        rest, all_forces = True, F
+        if cell:
+            S = self.stress(c, r)
+            all_forces = atoms.forces(F, S[0])
+            rest = np.abs(atoms.inside @ S[0] @ atoms.inside).max() * GPA < REST
+        top = float(np.linalg.norm(all_forces, axis=1).max())
+        return bool(rest and top < largest_force), top, F, all_forces, S
+
     def _at_rest(self, cell, places, largest_force, steps=20):
         """Moves the atoms in a cell that stays as it is: (crystal, its ground state, places, whether they are at rest)."""
         atoms = Places(self.symbols, places @ cell, cell)
-        walk = Walk(atoms)
+        walk, top = Walk(atoms), FIRST * largest_force
         for step in range(steps + 1):
             places = atoms.positions @ np.linalg.inv(cell)
             c = self.crystal(cell, places)
-            r = self.solve(c)
-            F = forces(c, r, self.each) * HARTREE / BOHR
-            rest = bool(np.linalg.norm(F, axis=1).max() < largest_force)
+            look = functools.partial(self._at_work, atoms, c, largest_force, False)
+            r, (rest, top, F, *_) = self._nearing(c, top if step < steps else None, look)
             if rest or step == steps:
                 break
             walk.next(atoms.positions, F)

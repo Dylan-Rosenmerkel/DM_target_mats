@@ -21,6 +21,7 @@ from .units import BOHR
 
 NEAR = 0.7  # part of the time for a cycle that starts from the one before
 PREPARED = 0.5  # and for one that several before it have prepared
+PASSING = 0.6  # and for one on the way to rest, which is less exact (Calculation.enough)
 
 
 COMPARED = ('slab', 'facets', 'adsorb', 'interface', 'defect')  # goals that compute other crystals as well
@@ -59,8 +60,8 @@ class Work:
 
     @property
     def rest(self):
-        """Steps until the atoms are at rest, in runs of the cell."""
-        return PREPARED * min(40, 5 + 0.5 * len(self.at))
+        """Steps until the atoms are at rest, in runs of the cell. Mostly 2 to 4 for up to 12 atoms and 3 to 9 for 20."""
+        return PASSING * min(40, 2.5 + 0.2 * len(self.at))
 
     # ------------------------------------------------------------ electron cycles
 

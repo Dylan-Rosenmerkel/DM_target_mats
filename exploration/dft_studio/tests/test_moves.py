@@ -2,6 +2,7 @@
 cells of the silicon test file at a low cutoff: every script runs from its first to its last line."""
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -13,12 +14,14 @@ from ase import Atoms
 from ase.build import bulk
 from ase.calculators.calculator import Calculator
 from ase.calculators.mixing import SumCalculator
+from ase.constraints import FixAtoms
 from pseudo_files import SOURCE
 
 from studio import adsorption, builders, config
 from studio import structures as S
 from studio.engines import builtin
 from studio.engines import gpaw_pieces as pieces
+from studio.engines.downhill import Downhill
 from studio.engines.learned_search import even
 from studio.planewave.atoms import Engine, found, maps, shared
 from studio.planewave.calculation import Calculation
@@ -84,6 +87,35 @@ def test_one_calculator_for_many_arrangements():
     other.calc, alone.calc = calc, Engine(kpts=(2, 2, 2), **{**LOW, 'cutoff': 220})
     assert other.get_potential_energy() == pytest.approx(alone.get_potential_energy(), abs=1e-5)
     assert calc.metal and calc.get_number_of_electrons() == 4 and third.calc.get_number_of_electrons() == 8
+
+
+def goals(capsys):
+    """How far each cycle of the engine was to converge, eV."""
+    return [float(x) for x in re.findall(r'goal (\S+) eV', capsys.readouterr().out)]
+
+
+@pytest.mark.parametrize('steps, rest', [(20, True), (1, False)])
+def test_less_exact_on_the_way_to_rest(capsys, steps, rest):
+    """Where the atoms only pass, the engine takes less time. Where they stop, at rest or because the steps are used up, everything is exact."""
+    at = moved(0.1, 0.03, -0.05)
+    at.calc = Engine(kpts=(2, 2, 2), **LOW)
+    assert bool(Downhill(at, logfile=None).run(fmax=0.02, steps=steps)) == rest
+    E, F = at.get_potential_energy(), at.get_forces()
+    asked = goals(capsys)
+    assert asked[-1] == LOW['accuracy'] and min(asked[:-1]) > 10 * LOW['accuracy']
+    again = at.copy()
+    again.calc = Engine(kpts=(2, 2, 2), **LOW)
+    assert pytest.approx(again.get_potential_energy(), abs=1e-6) == E
+    assert np.allclose(F, again.get_forces(), atol=1e-4) and (np.abs(F).max() < 0.02) == rest
+
+
+def test_held_atoms_are_no_reason_to_go_on(capsys):
+    at = moved(0.1, 0.03, -0.05)
+    at.set_constraint(FixAtoms([0, 1]))
+    at.calc = Engine(kpts=(2, 2, 2), **LOW)
+    assert Downhill(at, logfile=None).run(fmax=0.02)
+    loose, exact = goals(capsys)
+    assert loose > exact == LOW['accuracy'] and np.abs(at.get_forces(apply_constraint=False)).max() > 0.5
 
 
 @pytest.mark.parametrize('shift', [(0, 0, 0), (1, 1, 1)])

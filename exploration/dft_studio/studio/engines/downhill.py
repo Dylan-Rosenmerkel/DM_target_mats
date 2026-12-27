@@ -17,6 +17,17 @@ class Downhill(Optimizer):
         )
         self.walk = Walk(self.crystal, self.put, getattr(self.atoms, 'exp_cell_factor', None), self.held)
 
+    def run(self, fmax=0.05, **more):
+        # only our own engine can work less exactly on the way
+        towards = getattr(self.crystal.calc, 'towards', None)
+        if towards is None:
+            return super().run(fmax, **more)
+        towards(fmax)
+        try:
+            return super().run(fmax, **more)
+        finally:
+            towards(None)
+
     def put(self, x):
         world.broadcast(x, 0)  # in a parallel run all processes must place the atoms alike, to the last digit
         self.atoms.set_positions(x)

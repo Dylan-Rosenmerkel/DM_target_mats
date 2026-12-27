@@ -12,7 +12,7 @@ import math
 import numpy as np
 from ase.calculators.calculator import Calculator, all_changes
 
-from .calculation import LITTLE, Calculation, moments
+from .calculation import FIRST, LITTLE, Calculation, moments
 from .crystal import BOHR, HARTREE, symmetry_of
 from .forces import forces
 from .projectors import halves
@@ -32,8 +32,8 @@ class Program:
         """Frees the memory and ends the processes that help. The next question starts afresh."""
         self.run = self.last = None
 
-    def solve(self, symbols, cell, places, symmetry, start):
-        """start: the moments that the atoms start with, or None."""
+    def solve(self, symbols, cell, places, symmetry, start, force=None):
+        """start: the moments that the atoms start with, or None. force: see Calculation.enough(); None for full accuracy."""
         run = self.run
         known = run and run.symbols == symbols and np.array_equal(run.moments, start)
         # an arrangement in quite another cell has nothing to teach
@@ -44,8 +44,10 @@ class Program:
             settings['unpaired'] = round(sum(start)) if fixed else None
             self.run = Calculation(cell, atoms, moments=start, **settings)
         crystal = self.run.crystal(cell, places, like=symmetry)
-        self.last = crystal, self.run.solve(crystal)
+        accuracy = self.run.accuracy if force is None else self.run.enough(force)
+        self.last = crystal, self.run.solve(crystal, accuracy=accuracy)
         self.turn += 1
+        return accuracy == self.run.accuracy
 
 
 class Engine(Calculator):
@@ -61,6 +63,14 @@ class Engine(Calculator):
         settings.update(pseudos=pseudos, functional=functional, cutoff=cutoff, kpts=kpts)
         self.program, self.symmetry = Program(settings), symmetry
         self.turn, self.found = None, {}
+        self.goal = self.force = None  # see towards()
+
+    def towards(self, fmax):
+        """The atoms are on their way to rest, where no force is larger than fmax (eV/Angstrom). Until then every answer is only as exact as the next step
+        needs it, which takes about two thirds of the time. fmax=None: the way has ended, and all answers are exact again."""
+        if self.goal and not self.exact:
+            self.reset()
+        self.goal, self.force, self.exact = fmax, fmax and FIRST * fmax, True
 
     def twin(self):
         """Another calculator with the same settings, for other atoms. It uses the same program, so that each arrangement helps with the others and only
@@ -84,8 +94,19 @@ class Engine(Calculator):
         if system_changes or self.turn != program.turn or program.last is None:
             cell, places = self.atoms.cell[:], self.atoms.get_scaled_positions(wrap=False)
             start = self.atoms.get_initial_magnetic_moments()
-            start = start if start.any() else None
-            program.solve(self.atoms.get_chemical_symbols(), cell, places, self.symmetry, start)
+            question = (
+                self.atoms.get_chemical_symbols(),
+                cell,
+                places,
+                self.symmetry,
+                start if start.any() else None,
+            )
+            self.exact, self.results = program.solve(*question, force=self.force), {}
+            if self.goal:
+                self.force = self._largest()
+                if self.force < self.goal and not self.exact:  # is it really the end?
+                    self.exact = program.solve(*question)
+                    self.force = self._largest()
             self.turn = program.turn
             c, r = program.last
             grid, _, partner = c.grid_of(program.run.kpts, program.run.shift)
@@ -102,13 +123,22 @@ class Engine(Calculator):
                 partner=partner,
             )
             energy = r['energy'] * HARTREE
-            self.results = {'energy': energy, 'free_energy': energy}
+            self.results.update(energy=energy, free_energy=energy)
         c, r = program.last
-        if 'forces' in properties:
+        if 'forces' in properties and 'forces' not in self.results:
             self.results['forces'] = forces(c, r, program.run.each) * HARTREE / BOHR
         if 'stress' in properties:  # with the part that a finite cutoff would hide
             s = program.run.stress(c, r)[0]
             self.results['stress'] = s[[0, 1, 2, 1, 0, 0], [0, 1, 2, 2, 2, 1]]
+
+    def _largest(self):
+        """The largest force on an atom that is free to move, eV/Angstrom."""
+        c, r = self.program.last
+        self.results['forces'] = forces(c, r, self.program.run.each) * HARTREE / BOHR
+        free = self.results['forces'].copy()
+        for constraint in self.atoms.constraints:
+            constraint.adjust_forces(self.atoms, free)
+        return float(np.linalg.norm(free, axis=1).max())
 
     # ---- the electrons
     @property

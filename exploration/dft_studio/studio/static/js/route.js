@@ -32,7 +32,7 @@ export async function show() {
   const r = route();
   const f = S.pages[r.name] || S.pages.home;
   const m = document.getElementById('main');
-  S.cleanup.splice(0).forEach(x => x());
+  const leaving = S.cleanup.splice(0).map(x => x()); // a promise where something is still being saved
   document.querySelectorAll('dialog').forEach(d => d.close());
   S.at = [r.name, ...r.args].join('/');
   AROUND.forEach(draw => draw(r));
@@ -41,6 +41,8 @@ export async function show() {
   const box = h('div');
   m.append(box);
   try {
+    await Promise.all(leaving); // the new page may show what the old one saves
+    if (!box.isConnected) return;
     await f(box, r);
   } catch (e) {
     console.error(e);

@@ -446,6 +446,8 @@ The states of a crystal with an inversion centre are real functions, which halve
 
 When atoms move or a cell changes in small steps, the engine learns from the last eight arrangements. It predicts the electron density and the states of the next one, and it knows from the earlier cycles how the electrons answer to a change. In motion at 600 K, one solution of the electrons per step is then enough where five or six were needed. At equal accuracy a step takes 1.3 instead of 3.2 seconds for 8 atoms of silicon, and 1.5 instead of 4.4 seconds for 8 atoms of MgO. Relaxations, elastic constants and energies against the volume gain a quarter to a half. Vibrations gain little, because each displacement starts afresh from the crystal at rest.
 
+While atoms are still on their way to rest, the engine computes their forces only as exactly as the next step needs them, to about 5 percent. Once they have arrived, it computes everything in full. In ten relaxations of silicon, aluminium, MgO, TiO₂, water and three surfaces this saved between a tenth and a third of the time. The atoms came to rest within 0.002 Å of the same places.
+
 A very large cell or a molecule has only one or two momenta. The engine then divides the work on each of them among the cores. One ground state with forces:
 
 | Cell | Cores | Built-in engine | Quantum ESPRESSO |

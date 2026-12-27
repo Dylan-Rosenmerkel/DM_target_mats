@@ -35,7 +35,11 @@ const { chromium } = require('playwright');
   await mass(page).fill('25 MeV');
   await mass(page).press('Enter');
   await page.waitForSelector('text=mass 25 MeV');
-  await page.click('a:has-text("Settings")'); // leaving the page keeps what it showed
+  await page.route('**/api/keep_rate', async x => {
+    await new Promise(done => setTimeout(done, 1500));
+    await x.continue();
+  });
+  await page.click('a:has-text("Settings")'); // leaving the page keeps what it showed, and the next page waits for that
   await page.waitForFunction(() => document.querySelector('h1')?.innerText === 'Settings');
   await page.waitForSelector('text=1 result of the Rate Lab');
   await page.context().close();

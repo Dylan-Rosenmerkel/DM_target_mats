@@ -86,10 +86,10 @@ def test_parallel_spins():
 class Trapped(Calculation):
     """Without a moment, and with no way out but a fresh start: every cycle that knows the one before keeps as many electrons of each spin."""
 
-    def solve(self, crystal, kpts=None):
+    def solve(self, crystal, kpts=None, accuracy=None):
         fresh = self.cycles and not self.past.last
         self.unpaired = crystal.unpaired = None if fresh or self.unpaired is None else 0
-        return super().solve(crystal, kpts)
+        return super().solve(crystal, kpts, accuracy)
 
 
 def test_moments_come_back():
