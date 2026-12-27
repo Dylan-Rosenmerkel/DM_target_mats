@@ -313,6 +313,39 @@ def test_pyramid_through_its_base(tmp_path, monkeypatch, angle, shift):
     ) == pytest.approx(2 * x[0, 2] * math.sqrt(3 / 4), abs=0.01)
 
 
+class Rippled(Springs):
+    """The pyramid with an error of a coarse grid: the energy of every atom has ripples of 0.16 A length, 0.6 meV high."""
+
+    HEIGHT, LENGTH = 0.0006, 0.16
+    asked = 0
+
+    def calculate(self, atoms=None, properties=(), system_changes=()):
+        super().calculate(atoms, properties, system_changes)
+        Rippled.asked += 1
+        q = 2 * np.pi / self.LENGTH
+        self.results['energy'] += self.HEIGHT * np.cos(q * atoms.positions).sum()
+        self.results['forces'] += self.HEIGHT * q * np.sin(q * atoms.positions)
+
+
+@pytest.mark.parametrize('seed', [5, 8])
+def test_a_molecule_on_a_coarse_grid(seed, tmp_path, monkeypatch):
+    """Ripples of a grid turn a free molecule. The search followed them for a long time, then took the end for the pass (seed 5) or pushed the only
+    picture past the end, from where it climbed until the molecule was torn apart (seed 8)."""
+    monkeypatch.chdir(tmp_path)
+    s = Rippled
+    foot, turn = s.FEET / math.sqrt(3), 2 * np.pi * np.arange(3) / 3
+    height = math.sqrt(s.TOP**2 - foot**2)
+    x = np.vstack([[0, 0, height], np.c_[foot * np.cos(turn), foot * np.sin(turn), 0 * turn]])
+    x += np.random.default_rng(seed).normal(0, 0.03, x.shape) + [3.8, 3.7, 3.2]
+    s.asked = 0
+    at = Atoms('NH3', x, cell=[7.63, 7.41, 6.39], pbc=True)
+    r = search(at, {0: [0, 0, -2 * height]}, s, True, PICTURES=1, FMAX=0.03, MOLECULE=True, SHAKE=False)
+    R = (s.TOP + math.sqrt(3) * s.FEET) / 4  # as in the test before
+    flat = 1.5 * s.K * ((R - s.TOP) ** 2 + (math.sqrt(3) * R - s.FEET) ** 2)
+    assert r['settled'] and max(r['barrier']['E']) == pytest.approx(flat, abs=0.01)
+    assert s.asked <= 20
+
+
 # ---------------------------------------------------------------- the rate
 def test_rate_and_diffusion():
     """D = (number of equal hops) length^2 rate / 6 in a cubic crystal, the same in every direction."""

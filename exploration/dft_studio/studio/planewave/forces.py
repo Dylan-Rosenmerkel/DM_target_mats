@@ -13,6 +13,8 @@ def forces(crystal, result, each=ALONE):
     c = crystal
     weights = result['weights'][:, None] * result['occupations']
     out = _ions(c) + result['pull'] + _local(c, result, each)
+    if result['energy_of'].layer:
+        out += result['energy_of'].layer.forces(result['density'])
     out += sum(result['points'].every(_projectors, result['states'], weights))
     if c.shells:
         D = assembled(result['U'], c.spinor)
@@ -25,7 +27,7 @@ def forces(crystal, result, each=ALONE):
 def _local(c, result, each):
     """Those of the parts of an atom that move with it as a whole: dE/dx = sum f*(G) shape(G) (-iG) exp(-iGx)."""
     rho, parts_of = result['density'], result['energy_of']
-    potential_xc = result['V'] - parts_of.local - parts_of.coulomb * rho  # of exchange and correlation
+    potential_xc = result['V'] - parts_of.electrostatic(rho)
     # the density is not perfectly self-consistent: the free atoms carry the change of the potential with them
     late = result['V'] - result['V_used']
     pulls = {}  # for each element: the sum over its parts, but for the place of the atom

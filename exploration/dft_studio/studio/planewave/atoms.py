@@ -5,6 +5,8 @@
 
 It also answers the questions about the bands that GPAW answers under the same names, so that one script serves both programs."""
 
+import math
+
 import numpy as np
 from ase.calculators.calculator import Calculator, all_changes
 
@@ -68,7 +70,11 @@ class Engine(Calculator):
             grid, _, partner = c.grid_of(program.run.kpts, program.run.shift)
             self.found = {name: r[name] for name in ('k', 'weights', 'bands', 'occupations', 'fermi')}
             self.found.update(
-                metal=bool(program.run.metal), electrons=program.run.electrons, grid=grid, partner=partner
+                metal=bool(program.run.metal),
+                electrons=program.run.electrons,
+                holds=c.holds,
+                grid=grid,
+                partner=partner,
             )
             energy = r['energy'] * HARTREE
             self.results = {'energy': energy, 'free_energy': energy}
@@ -80,6 +86,11 @@ class Engine(Calculator):
             self.results['stress'] = s[[0, 1, 2, 1, 0, 0], [0, 1, 2, 2, 2, 1]]
 
     # ---- the electrons
+    @property
+    def holds(self):
+        """Electrons in a full state: two, or one with spin-orbit coupling."""
+        return self.found['holds']
+
     @property
     def metal(self):
         """Whether there was no gap on the grid. Without one, the states above the filled ones are known as well."""
@@ -104,9 +115,36 @@ class Engine(Calculator):
         """Energies of the states (eV)."""
         return self.found['bands'][kpt] * HARTREE
 
-    def get_occupation_numbers(self, kpt=0, spin=0):
-        """Electrons in each state, times the weight of the momentum."""
-        return self.found['weights'][kpt] * self.found['occupations'][kpt]
+    def get_occupation_numbers(self, kpt=0, spin=0, raw=False):
+        """Electrons in each state, times the weight of the momentum. raw: the part of each state that is filled, between 0 and 1."""
+        f = np.zeros(len(self.found['bands'][kpt]))
+        known = self.found['occupations'][kpt]
+        f[: len(known)] = known  # those of find_empty() hold none
+        return f / self.holds if raw else self.found['weights'][kpt] * f
+
+    def find_empty(self, count):
+        """Where there is a gap, only filled states were computed. This adds the lowest empty ones, so that there are `count` at every momentum."""
+        wanted = math.ceil(self.found['electrons'] / self.holds - 1e-9) + count
+        if len(self.found['bands'][0]) < wanted:
+            self._again()
+            c, r = self.program.last
+            if (known := r['bands'].shape[1]) < wanted:  # not after a cycle with a smearing
+                self.found['bands'] = np.hstack([r['bands'], self.program.run.empty(c, r, wanted - known)])
+
+    def get_electrostatic_potential(self):
+        """Energy (eV) of an electron in the field of the ions and of all electrons, without exchange and correlation, on a regular grid over the cell.
+        The zero is arbitrary, but the same as that of the band energies."""
+        self._again()
+        c, r = self.program.last
+        V = r['energy_of'].electrostatic(r['density'])
+        return (
+            c.real(V * np.exp(2j * np.pi * c.m @ c.moved)) * HARTREE
+        )  # with the origin where the atoms have it
+
+    def _again(self):
+        """The program may have gone on to other atoms."""
+        if self.turn != self.program.turn or self.program.last is None:
+            self.calculate(self.atoms, ('energy',), [])
 
     def get_number_of_spins(self):
         return 1
@@ -116,6 +154,10 @@ class Engine(Calculator):
 
     def get_fermi_level(self):
         return self.found['fermi'] * HARTREE
+
+    def get_magnetic_moment(self):
+        """Without spin polarisation there is none."""
+        return 0.0
 
 
 def found(atoms):

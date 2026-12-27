@@ -159,7 +159,9 @@ There are two kinds of error. The **functional** gives an error you must live wi
 
 The states are sums of plane waves up to a kinetic energy, the cutoff. Doubling it makes the calculation about three times slower. The element with the hardest pseudopotential decides: oxygen, nitrogen, fluorine and the 3d metals need more than silicon.
 
-Studio suggests a cutoff for each compound, from a table of what the pseudopotential of each element needs. The forces on the cell converge last: copper misses 17 GPa at a cutoff where its energy is right to 0.1 eV. When a cell is relaxed, Studio therefore measures the missing stress once with a much higher cutoff and adds it.
+Studio suggests a cutoff for each compound, from a table of what the pseudopotential of each element needs. In Quantum ESPRESSO and the built-in engine silicon and aluminium get 550 eV, lead sulfide 920, copper 1,150. SCAN changes quickly from point to point and keeps at least 1,090 eV: in silicon its forces are off by 1.6 meV/Å at 680 eV, those of PBE by less than 0.1 at 550.
+
+The forces on the cell converge last: copper misses 17 GPa at a cutoff where its energy is right to 0.1 eV. When a cell is relaxed, Studio therefore measures the missing stress once with a much higher cutoff and adds it.
 
 Too low a cutoff does not only shift energies. For cubic boron nitride with 680 eV we found the top of the valence band in the wrong place, 16 meV away from Γ; with 1220 eV it sat at Γ as it should.
 
@@ -313,6 +315,23 @@ The engine also drives the calculations in which atoms travel: [thermal expansio
 | Silicon instead of aluminium: heat conduction at 300 K, 26 × 26 × 26 momenta (W/(m K)) | 123.1 | 124.2 |
 
 The hop took 18 minutes on four cores, with GPAW 100 minutes on two. The heat took 8 minutes on four cores, with GPAW 5 on three. The engine gains most where one arrangement follows from the last, as in barriers and motion.
+
+## Surfaces, junctions and defects
+
+[Surfaces and interfaces](#/guide/interfaces) and [defects](#/guide/doping) work the same way as with the other programs. All results here with PBE:
+
+| Result | Built-in engine | Compared with |
+|---|---|---|
+| Silicon (111) covered with hydrogen: ionisation energy (eV) | 4.76 | 4.78, Quantum ESPRESSO |
+| The same surface: electron affinity (eV) | 4.05 | 4.07, Quantum ESPRESSO |
+| Aluminium (111), 7 layers: work function (eV) | 4.17 | 4.16, GPAW |
+| AlAs on GaAs: step of the filled bands (eV) | 0.486 | 0.492, GPAW |
+| AlAs on GaAs: step of the empty bands (eV) | 0.454 | 0.440, GPAW |
+| Phosphorus in a silicon cell of 8 atoms: level above the filled bands (eV) | 0.612 | 0.606, GPAW |
+
+When the two faces of a slab differ, a layer of dipoles in the empty space takes up the step between them, so that each face sees its own vacuum. With the same files and settings the total energy of the silicon slab agrees with Quantum ESPRESSO within 0.04 meV.
+
+**Time**: for silicon, aluminium and other light elements the engine is about as fast as the other programs. For elements with a filled d shell, such as gallium, its pseudopotentials need twice the cutoff of GPAW: the junction of AlAs and GaAs took 34 minutes on one core, with GPAW 3. Take GPAW there.
 
 ## Light
 
@@ -869,6 +888,7 @@ All with PBE, atomic orbitals and the atoms where the cut left them; the gap of 
 
 - Start from a dot of 30 atoms or more, and from two different ones if the result matters.
 - The model knows levels inside the dot only. Traps on the surface do not follow it.
+- Some dots do not behave like a box at all. In bare lead sulfide dots of 0.7 and 1.2 nm the gap opens by 2.19 and 1.25 eV, where the box asks for 3.6 and 3.3 eV. Studio then leaves the curve out and says so.
 - It follows the lowest valley of the bands. Where another one lies little higher, as in GaAs, a small dot can prefer that one, and the curve is then too high.
 
 ## What is left out

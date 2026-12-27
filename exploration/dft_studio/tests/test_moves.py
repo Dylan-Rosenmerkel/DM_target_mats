@@ -12,6 +12,7 @@ from ase import Atoms
 from ase.build import bulk
 from pseudo_files import SOURCE
 
+from studio import builders
 from studio import structures as S
 from studio.engines import builtin
 from studio.engines.learned_search import even
@@ -109,6 +110,65 @@ def test_charge():
         level.append(at.calc.get_fermi_level())
         assert at.calc.metal and at.calc.get_number_of_electrons() == pytest.approx(16 - charge)
     assert (E[0] - E[2]) / 0.2 == pytest.approx(level[1], abs=2e-3)
+
+
+@pytest.mark.parametrize('functional', ['PBE', 'HYB_GGA_XC_HSE06'])
+def test_lowest_empty_states(functional):
+    """A crystal with a gap is computed with its filled states alone. The empty ones come when somebody asks, whatever the program did since, and they
+    are those of the band structure."""
+    given = {**LOW, 'functional': functional, 'cutoff': 240}
+    at, other = bulk('Si', a=A), moved(0.1, 0, 0)
+    at.calc = calc = Engine(kpts=(2, 2, 2), **given)
+    at.get_potential_energy()
+    assert not calc.metal and len(calc.get_eigenvalues(0)) == 4 and calc.holds == 2
+    other.calc = calc.twin()
+    other.get_potential_energy()
+    calc.find_empty(3)
+    calc.find_empty(3)  # finds them there
+    k = calc.get_ibz_k_points()
+    for i in range(len(k)):
+        f = calc.get_occupation_numbers(i, raw=True)
+        assert len(f) >= 7 and np.allclose(f[:4], 1) and np.allclose(f[4:], 0)
+    own = Calculation(at.cell[:], [('Si', *x) for x in at.get_scaled_positions()], kpts=(2, 2, 2), **given)
+    own.bands(k, dos=False, masses=False)
+    energies = np.array([calc.get_eigenvalues(i)[:7] for i in range(len(k))])
+    assert np.allclose(energies, np.array(own.results['path'])[:, :7], atol=2e-3)
+
+
+def uneven(height, up=0.0, d=0.0):
+    """Three layers of silicon at unequal distances: one side holds more charge than the other."""
+    z = np.array([-1.2, 0, 1.9 + d]) + height / 2 + up
+    x = [[1 / 3, 2 / 3], [0, 0], [0, 0]]
+    at = Atoms('Si3', cell=[3.84, 3.84, height, 90, 90, 120], pbc=True)
+    at.set_scaled_positions([[*a, b / height] for a, b in zip(x, z)])
+    return at
+
+
+def test_dipole_layer():
+    """It makes the potential flat on both sides of a slab, so that nothing depends on the empty space, and the forces are the slopes of the energy."""
+    given = {**LOW, 'cutoff': 220, 'smearing': 0.2, 'accuracy': 1e-9, 'kpts': (2, 2, 1)}
+
+    def solve(at, layer=0.0, **more):
+        """Energy, forces, slopes of the potential on both sides (eV over 1.6 Angstrom), step from one side to the other."""
+        at.calc = Engine(layer=layer, **given, **more)
+        E, F = at.get_potential_energy(), at.get_forces()
+        v, top = at.calc.get_electrostatic_potential().mean(axis=(0, 1)), at.cell[2, 2]
+        v = np.interp([1.6, 3.2, top - 3.2, top - 1.6], np.arange(len(v)) * top / len(v), v)
+        return E, F, [v[1] - v[0], v[3] - v[2]], (v[2] + v[3] - v[0] - v[1]) / 2
+
+    E, F, slopes, step = solve(uneven(17.0))
+    assert np.abs(slopes).max() < 0.01 and step > 0.9
+    plain = solve(uneven(17.0), layer=None)
+    assert max(plain[2]) < -0.1 and abs(plain[0] - E) > 2e-3
+    wide = solve(uneven(22.0))
+    assert wide[0] == pytest.approx(E, abs=2e-3) and wide[3] == pytest.approx(step, abs=0.01)
+    energies = [solve(uneven(17.0, d=d))[0] for d in (-0.01, 0.01)]
+    assert (energies[0] - energies[1]) / 0.02 == pytest.approx(F[2, 2], abs=5e-3)
+    assert abs(F[:, 2].sum()) < 5e-3
+    with pytest.raises(ValueError, match='upright'):
+        solve(moved(0, 0, 0))
+    with pytest.raises(ValueError, match='without a charge'):
+        solve(uneven(17.0), charge=1)
 
 
 def test_symmetry_that_pictures_share():
@@ -230,3 +290,53 @@ def test_conduct(folder):
     x = np.load(folder / 'shaken.npz')
     assert r['conduct']['snapshots'] == 2 and x['forces'].shape == (2, 16, 3)
     assert np.allclose(x['forces'].sum(axis=1), 0) and (folder / 'phonopy.yaml').exists()
+
+
+@pytest.mark.parametrize('even', [True, False])
+def test_slab(folder, even):
+    """A surface with its crystal to compare with, and on the way the places of the atoms."""
+    crystal = Atoms('Si2', cell=[3.84, 3.84, 9.4, 90, 90, 120], pbc=True)
+    crystal.set_scaled_positions([[1 / 3, 2 / 3, 0.1], [2 / 3, 1 / 3, 0.35]])
+    at = uneven(15.0)
+    if even:
+        at = at[[1, 2]]
+        at.positions[:, 2] = 7.5 - 1.1, 7.5 + 1.1
+    extra = {
+        'bulk_reference': S.to_dict(crystal),
+        'kpts_bulk': [2, 2, 1],
+        'period': 9.4,
+        'info': {'even': even},
+    }
+    j = job('slab', at, {'relax': 'atoms' if even else None}, extra, kpts=[2, 2, 1], smearing=0.2, fmax=0.3)
+    text = builtin.build(j)['files']['calc.py']
+    assert ('layer=0.0' in text) != even and 'txt=' not in text
+    r = run(j, folder)
+    assert r['finished'] and r['bulk']['vbm_rel'] and len(r['profile']['z']) == len(r['profile']['v'])
+    assert r['profile']['even'] == even
+
+
+def test_interface(folder):
+    """Two pieces of silicon that differ by a little strain: the potential steps by next to nothing from one to the other."""
+    one, two = bulk('Si', a=A, cubic=True), bulk('Si', a=A, cubic=True)
+    at = one * (1, 1, 2)
+    info = {'nA': 8, 'nameA': 'A', 'nameB': 'B', 'zA': [0, A], 'zB': [A, 2 * A], 'periodA': A, 'periodB': A}
+    extra = {
+        'refA': S.to_dict(one),
+        'refB': S.to_dict(two),
+        'info': info,
+        'nameA': 'A',
+        'nameB': 'B',
+        'kA': [2, 2, 2],
+        'kB': [2, 2, 2],
+    }
+    r = run(job('interface', at, {}, extra, kpts=[2, 2, 1]), folder)
+    assert r['finished'] and r['bulk_a']['vbm_rel'] == pytest.approx(r['bulk_b']['vbm_rel'], abs=1e-3)
+
+
+def test_defect(folder):
+    """A vacancy with and without an extra electron, and the crystal of the atom that went."""
+    at, extra, k = builders.defect(
+        bulk('Si', a=A, cubic=True), 'vacancy', {'index': 0, 'n': [1, 1, 1], 'charges': [0, -1]}
+    )
+    r = run(job('defect', at, {}, extra, kpts=[2, 2, 2], smearing=0.1), folder)
+    assert r['finished'] and set(r['charges']) == {'0', '-1'} and len(r['host']) > 4

@@ -151,6 +151,10 @@ What was checked, and against what:
   recipes of the GPAW runs. Aluminium, built-in engine / GPAW: hop into a vacancy 0.573 / 0.583 eV, lattice constant at 300 K 4.054 / 4.050 Å, expansion
   21.8 / 21.5 ppm/K, bulk modulus 74.7 / 75.2 GPa, heat capacity 24.10 / 24.09 J/(K mol), longitudinal sound along an edge 5383 / 5732 m/s.
   Silicon: heat conduction at 300 K on 26 × 26 × 26 momenta 123.1 / 124.2 W/(m K).
+- Surfaces, interfaces and defects with the built-in engine use the recipes of the GPAW runs as well (`planewave/layer.py` lets the two faces of a slab
+  have their own vacuum). Si(111):H against pw.x with the same files and settings: total energy within 0.04 meV, forces of a polar layer within 0.04 meV/Å,
+  ionisation energy 4.76 / 4.78 eV, affinity 4.05 / 4.07 eV. Against GPAW: work function of Al(111) 4.17 / 4.16 eV, steps of the filled and empty bands of
+  AlAs on GaAs 0.486 / 0.492 and 0.454 / 0.440 eV, level of phosphorus in a silicon cell of 8 atoms 0.612 / 0.606 eV above the filled bands.
 - Large cells and molecules (`planewave/team.py`, `planewave/projectors.py`): a cell with one or two momenta divides the work on each of them among the
   processors, and projectors that find no room in memory are made when they are needed. Ground state and forces at zero momentum against pw.x with
   the same files and cutoffs, in seconds: 64 atoms of silicon 37 / 41 on one core and 16 / 13 on four, 54 atoms of MgO 71 / 71 and 30 / 26, benzene

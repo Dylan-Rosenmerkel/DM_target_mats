@@ -17,7 +17,7 @@ from studio.planewave.dispersion import ELEMENTS, attraction
 from studio.planewave.forces import forces
 from studio.planewave.pseudo import Pseudo
 from studio.planewave.reduced import Reduced
-from studio.planewave.scf import START, Energy, Momentum, ground_state, lowest
+from studio.planewave.scf import START, Energy, Momentum, even_gas, ground_state, lowest
 
 pytestmark = pytest.mark.skipif(library.path('xc') is None, reason='needs libxc')
 distant = pytest.mark.skipif(library.path('vdwxc') is None, reason='needs libvdwxc')
@@ -84,6 +84,56 @@ def test_derivatives(name):
         up, down = ([v * (1 + (j == i) * h) for j, v in enumerate(x)] for h in (1e-5, -1e-5))
         slope = (f(*up)[0] - f(*down)[0]) / (2e-5 * x[i])
         assert np.allclose(found[i + 1], slope, rtol=1e-5)
+
+
+PLACES = {
+    'next to no motion': (0.03, 1e-3, 1e-7),
+    'steeper than electrons can be': (0.03, 1e-2, 0.02),
+    'almost empty': (2e-6, 1e-12, 3e-9),
+    'almost empty and too steep': (2e-6, 1e-12, 1e-8),
+    'empty': (1e-8, 1e-13, 1e-9),
+}
+
+
+@pytest.mark.parametrize('name', [R2SCAN, TPSS, 'GGA_X_B88+GGA_C_LYP', 'GGA_X_AM05+GGA_C_AM05'])
+@pytest.mark.parametrize('place', PLACES)
+def test_derivatives_where_electrons_cannot_be(name, place):
+    """Rounding and the first guess ask a functional about such places. What it says there has to be the slope of its energy all the same."""
+    f = F.functional(name)
+    x = PLACES[place]
+    found = f(*(np.array([v]) for v in x))
+    for i in range(2 + f.tau):
+        up, down = (
+            f(*(np.array([v * (1 + (j == i) * h)]) for j, v in enumerate(x)))[0] for h in (1e-4, -1e-4)
+        )
+        slope = (up - down) / (2e-4 * x[i])
+        # a change of the energy by less than its rounding cannot be seen
+        assert np.allclose(found[i + 1], slope, rtol=1e-4, atol=1e-11 * abs(found[0]) / (1e-4 * x[i]))
+
+
+@pytest.mark.parametrize('name', ['GGA_X_B88+GGA_C_LYP', 'GGA_X_AM05+GGA_C_AM05'])
+def test_empty_space(silicon, name):
+    """Two atoms with much space around them. There the density is a small number with an error as large as itself, and these functionals made wells
+    of -85 and -51 eV of its slope, deeper than those of the atoms. Ammonia did not settle in 60 steps."""
+    c = Crystal(np.diag([18, 18, 23.0]), [[0, 0, 0], [0, 0, 4.2 / 23]], [silicon] * 2, 8.0)
+    rho = c.from_atoms('density')
+    rho *= c.electrons / (rho[0].real * c.volume)
+    empty = c.real(rho) < 1e-6
+    assert empty.mean() > 0.2
+    _, V, _ = Energy(c, name)(np.array([rho]))
+    assert c.real(V)[empty].min() > c.real(V)[~empty].min()
+    assert ground_state(c, (1, 1, 1), functional=name, tol=1e-7, width=0.02)['steps'] < 9
+
+
+def test_the_first_guess_of_the_kinetic_energy(silicon):
+    """Around two atoms the density also dips below zero. Dividing by next to nothing there gave electrons at any speed; now the guess is within 2 % of
+    what the cycle finds, which takes 8 steps instead of 20."""
+    c = Crystal(np.diag([18, 18, 23.0]), [[0, 0, 0], [0, 0, 4.2 / 23]], [silicon] * 2, 8.0)
+    rho = c.from_atoms('density')
+    assert c.real(rho).min() < 0
+    r = ground_state(c, (1, 1, 1), functional=TPSS, tol=1e-7, width=0.02)
+    assert np.isclose(c.real(even_gas(c, rho)).mean(), c.real(r['kinetic']).mean(), rtol=0.02)
+    assert r['steps'] < 12
 
 
 @pytest.mark.parametrize(

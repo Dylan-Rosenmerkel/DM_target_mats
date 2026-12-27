@@ -1,6 +1,7 @@
 """Vibrations by finite displacements, for the programs whose input files Studio writes itself: which atom to move in the supercell, and the force
 constants from the forces that come back. phonopy does both; symmetry spares most displacements."""
 
+import functools
 import os
 
 import numpy as np
@@ -28,6 +29,12 @@ def displaced(s, repeats, distance):
 
 def count(at, repeats):
     """How many crystals with one displaced atom give all vibrations; symmetry spares the others. Up to six for each atom."""
+    return _count(S.key(at), tuple(repeats))
+
+
+@functools.lru_cache(maxsize=512)
+def _count(crystal, repeats):
+    at = S.of_key(crystal)
     try:
         return len(displaced(S.to_dict(at), repeats, 0.01)[1])
     except ImportError:

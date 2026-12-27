@@ -174,6 +174,14 @@ def test_bands_at_any_momentum(files, coupled):
         assert np.abs(lowest(p, n, None, 1e-7)[0] - e).max() < 2 * MEV  # at this low cutoff
 
 
+def test_a_crystal_without_the_element(files):
+    """The crystals that a defect is compared with get the settings of the defect, and one of them can lack the element with the U."""
+    p, at = files[0], [[0, 0, 0], [0.25] * 3]
+    plain, other = (Crystal(DIAMOND, at, [p] * 2, 6.0, U=x) for x in (None, {'Cu': ('3D', U)}))
+    assert other.shells is None
+    assert ground_state(other, (1, 1, 1))['energy'] == ground_state(plain, (1, 1, 1))['energy']
+
+
 def test_a_shell_that_the_file_does_not_have(files):
     with pytest.raises(ValueError, match='no orbital 4f. It has 3S, 3P, 3D'):
         shape(files[0], '4f')

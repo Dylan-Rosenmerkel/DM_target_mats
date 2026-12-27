@@ -14,6 +14,7 @@ from . import structures as S
 from . import tools as T
 from .engines import gpaw_barrier, gpaw_conduct, gpaw_dynamics, gpaw_heat, supercells
 from .engines.gpaw_excited import states_below
+from .grids import reference_grid
 from .planewave.team import together
 
 NEAR = 0.7  # part of the time for a cycle that starts from the one before
@@ -26,7 +27,8 @@ class Work:
 
     def __init__(self, at, p, npw, nk, ne, extra=None):
         self.at, self.p, self.o, self.extra = at, p, p.get('options') or {}, extra
-        self.nk, self.soc = nk, bool(p.get('soc'))
+        self.nk, self.ne, self.soc = nk, ne, bool(p.get('soc'))
+        self.waves = npw
         self.npw = 2 * npw if self.soc else npw  # states of two components
         self.filled, self.spare = (ne, 16) if self.soc else (math.ceil(ne / 2), 8)
         self.real = S.inversion_centre(at) is not None and not self.soc
@@ -35,6 +37,18 @@ class Work:
         self.steps = 6 if self.soc else 8
         self.density = 1.5e-5 * self.npw  # seconds of a step for the potential and the mixing
         self.scf = self._cycle()
+
+    def of(self, structure, kpts):
+        """The run of another crystal of the same kinds of atoms, about as many electrons each, with the same settings."""
+        at = S.from_dict(structure)
+        npw = self.waves * at.get_volume() / self.at.get_volume()
+        ne = 2 * round(self.ne * len(at) / len(self.at) / 2)
+        return Work(at, {**self.p, 'kpts': list(kpts), 'options': {}}, npw, T.ibz(at, kpts), ne)
+
+    @property
+    def rest(self):
+        """Steps until the atoms are at rest, in runs of the cell."""
+        return PREPARED * min(40, 5 + 0.5 * len(self.at))
 
     # ------------------------------------------------------------ electron cycles
 
@@ -114,7 +128,7 @@ class Work:
 
 
 def _relax(w):
-    return w.scf * (1 + PREPARED * min(40, 5 + 0.5 * len(w.at)))
+    return w.scf * (1 + w.rest)
 
 
 def _elastic(w):
@@ -167,6 +181,37 @@ def _dynamics(w):
     return one * (1 + PREPARED * steps)
 
 
+def _compared(goal, p, structure, extra):
+    """[(structure, momenta)] of the crystals that a slab, an interface or a defect is compared with. structure: of its own cell."""
+    if goal == 'defect':
+        others = (extra.get('references') or {}).values()
+        return [(extra['host'], p['kpts']), *((x['structure'], x['kpts']) for x in others)]
+    job = {'goal': goal, 'params': p, 'structure': structure}
+    crystals = [extra[k] for k in ('bulk_reference', 'refA', 'refB') if k in extra]
+    return [(x, reference_grid(job, x['cell'])) for x in crystals]
+
+
+def _others(w, goal):
+    """Seconds for these crystals."""
+    return sum(w.of(*x).scf for x in _compared(goal, w.p, S.to_dict(w.at), w.extra))
+
+
+def _slab(w):
+    """With its long cell and two surfaces a slab takes twice the usual steps."""
+    return _others(w, 'slab') + w.scf * (2 + w.rest * bool(w.o.get('relax')))
+
+
+def _interface(w):
+    return _others(w, 'interface') + w.scf * (1.5 + w.rest * bool(w.o.get('relax')))
+
+
+def _defect(w):
+    """The perfect crystal, the defect in every charge, and the crystals of the atoms that came or went."""
+    charges = {0, *map(int, w.extra.get('charges') or [0])}
+    one = w.scf * (1 + w.rest * bool(w.o.get('relax')))
+    return _others(w, 'defect') + len(charges) * one
+
+
 def _optics(w):
     """Every empty band up to the highest energy."""
     volume, top, both = w.at.get_volume(), float(w.o.get('omegamax') or 60), 2 if w.soc else 1
@@ -205,6 +250,9 @@ WORK = {
     'conduct': _conduct,
     'barrier': _barrier,
     'dynamics': _dynamics,
+    'slab': _slab,
+    'interface': _interface,
+    'defect': _defect,
     'optics': _optics,
     'eos': lambda w: w.scf * 0.8 * int(w.o.get('npoints') or 7),
     'converge': lambda w: w.scf * 11,
@@ -226,18 +274,23 @@ def seconds(at, p, goal, npw, nk, ne, extra=None):
 # ---------------------------------------------------------------- memory
 
 
+def _projectors(z):
+    """Projectors of an atom in the PseudoDojo files. Those of aluminium and what follows have a d channel, even where no d state is filled."""
+    return 5 if z < 3 else 13 if z in (8, 9) else 8 if z < 13 else 18 if z < 55 or z > 80 else 32
+
+
 def _need(at, p, sizes, cores, grid, centre, cycles, n=1):
     """GB. sizes: (plane waves, electrons, momenta). grid: the momenta along each vector. centre: whether there is a centre of inversion. cycles:
     arrangements of the atoms whose states are kept. n: how often the crystal is repeated.
 
-    The projectors of all momenta are kept while there is room (see planewave.scf.kept), 8 for an atom and 18 where there are d electrons; the states of
-    the last arrangement and, in single precision, those of up to eight arrangements; the vectors of every search that runs, or the matrix of a small
-    crystal; the density and all that belongs to it. Real numbers take half: in a crystal with an inversion centre, and where all momenta are zero or
-    at a face, there for all but the states."""
+    The projectors of all momenta are kept while there is room (see planewave.scf.kept); the states of the last arrangement and, in single precision,
+    those of up to eight arrangements; the vectors of every search that runs, or the matrix of a small crystal; the density and all that belongs to
+    it. Real numbers take half: in a crystal with an inversion centre, there for all but the projectors, which have a column for the real and one for
+    the imaginary part; and where all momenta are zero or at a face, there for all but the states."""
     npw, ne, nk = sizes
     parts, filled = (2, ne) if p.get('soc') else (1, ne / 2)
     single = 8e-9 * npw * nk
-    projectors = single * n * sum(18 if z > 20 else 8 for z in at.numbers)
+    projectors = single * n * sum(map(_projectors, at.numbers))
     projectors *= 3 if 3 * projectors < 1 else 1 if projectors < 1 else 0
     states = single * parts * 1.25 * filled
     states = 2 * states + min(1.5, cycles * states)
@@ -245,11 +298,18 @@ def _need(at, p, sizes, cores, grid, centre, cycles, n=1):
     each = 24 * parts * npw if parts * npw < 1500 else 100 * parts * filled
     work = max(1, processes) * parts * npw * each * 1e-9
     if parts == 1 and centre:
-        projectors, states, work = projectors / 2, states / 2, work / 2
+        states, work = states / 2, work / 2
     elif parts == 1 and all(a <= 2 for a in grid):
         projectors, work = projectors / 2, work / 2
     # the factor is from runs of Si, MgO, GaAs, Al, Al2O3 and benzene, with up to 128 atoms
     return 0.3 + 0.08 * processes + 1.5 * (projectors + states + work + 4e-6 * npw)
+
+
+def _beside(at, p, sizes, cores, structure, grid):
+    """GB for a crystal that the cell `at` is compared with."""
+    x = S.from_dict(structure)
+    npw, ne = sizes[0] * x.get_volume() / at.get_volume(), sizes[1] * len(x) / len(at)
+    return _need(x, p, (npw, ne, T.ibz(x, grid)), cores, grid, S.inversion_centre(x) is not None, 1)
 
 
 def memory(job, at, sizes, by, cores):
@@ -260,7 +320,20 @@ def memory(job, at, sizes, by, cores):
         cycles = min(cycles, supercells.count(at, by))
     if goal != 'barrier':
         grid = [a / b for a, b in zip(p['kpts'], by)]
-        return _need(at, p, sizes, cores, grid, n == 1 and S.inversion_centre(at) is not None, cycles, n)
+        most = _need(at, p, sizes, cores, grid, n == 1 and S.inversion_centre(at) is not None, cycles, n)
+        if goal in (
+            'slab',
+            'interface',
+            'defect',
+        ):  # a small crystal with many momenta can need more than the cell itself
+            most = max(
+                most,
+                *(
+                    _beside(at, p, sizes, cores, *x)
+                    for x in _compared(goal, p, job['structure'], job['extra'])
+                ),
+            )
+        return most
     # nothing is left of the symmetry when an atom is pushed on the way, and little on the denser grid
     npw, ne, _ = sizes
     most = _need(at, p, (npw, ne, S.distinct(p['kpts'], True)), cores, p['kpts'], False, cycles)

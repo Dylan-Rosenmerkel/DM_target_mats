@@ -73,6 +73,7 @@ def view(job, r):
     out['traps'] = _traps(out['levels'], info)
     if not (gap['metal'] or crystal['metal']):
         out['wider'] = _wider(job, x, out['opening'], crystal['gap'])
+        out['boxed'] = _boxed(job, x)
     out['shift'] = _shift(x, crystal, gap)
     if r.get('positions'):
         out['bond'] = _bonds(job, r, info)
@@ -207,6 +208,15 @@ def cost(ring):
     # bands start as parabolas, so this ratio is smooth and has a limit at zero momentum
     curve = PchipInterpolator(q**2, y / q**2)
     return lambda x: np.square(x) * curve(np.maximum(np.square(x), q[0] ** 2))
+
+
+def _boxed(job, x):
+    """How far the gap would open (eV) if electrons moved as in the crystal and stopped at the outermost atoms, or None if its bands are not known."""
+    ring = x['crystal'].get('spheres')
+    if not ring:
+        return None
+    q = momentum(across(job), not job['extra']['info'].get('diameter'))
+    return float(cost(ring)(min(q, ring['momentum'][-1])))
 
 
 def _wider(job, x, opening, gap):
@@ -421,6 +431,12 @@ def trust(job, r, extra, add):
                 f'The {text} level sits on the surface',
                 f'{100 * share:.0f} % of it lies on the outer atoms, where an even spread would have {100 * x["traps"]["even"]:.0f} %. Such a trap follows the way the surface is closed more than the size.',
             )
+    if x.get('boxed') and not x.get('wider'):
+        add(
+            'info',
+            'No curve for wider dots',
+            f'The gap changes by {x["opening"]:+.2f} eV against the crystal. Electrons in a box as large as this dot would change it by {x["boxed"]:+.2f} eV, and no box that goes a little beyond the atoms explains the difference. So this dot says nothing about wider ones: compute those as well.',
+        )
     if way['levels'] == 'orbitals':
         add(
             'info',

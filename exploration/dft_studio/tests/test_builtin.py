@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+import weakref
 
 import numpy as np
 import pseudo_files
@@ -30,7 +31,7 @@ from studio import methods as M
 from studio import structures as S
 from studio.engines import builtin, builtin_moves, supercells
 from studio.files import one_line, read_json, read_text, write_json
-from studio.planewave import functionals
+from studio.planewave import calculation, functionals
 from studio.planewave.calculation import Calculation
 from studio.planewave.crystal import HARTREE
 from studio.planewave.reduced import Reduced
@@ -116,6 +117,23 @@ def test_atoms_move_back(folder, monkeypatch):
     assert run.results['relaxed'] and frames[-1]['fmax'] < 0.02 and frames[-1]['e'] < frames[0]['e']
     a, b = np.array(frames[-1]['pos'])
     assert np.allclose(b - a, 0.25, atol=1e-3)
+
+
+def test_the_first_cycle_of_a_metal_frees_its_memory(folder, monkeypatch):
+    """The projectors of all its momenta: 440 MB for black phosphorus, which has no gap with PBE."""
+    monkeypatch.chdir(folder)
+    seen, own = [], calculation.ground_state
+
+    def cycle(*given, **more):
+        assert [x() for x in seen] == [None] * len(seen)
+        r = own(*given, **more)
+        seen.append(weakref.ref(r['points']))
+        return r
+
+    monkeypatch.setattr(calculation, 'ground_state', cycle)
+    files = {'Si': pseudo_files.SOURCE}
+    Calculation(2.53 * np.eye(3), [('Si', 0, 0, 0)], files, **LOW).ground_state(with_forces=False)
+    assert len(seen) == 2
 
 
 def test_metals_are_noticed_and_filled_to_the_right_level(folder, monkeypatch):

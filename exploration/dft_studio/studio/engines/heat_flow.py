@@ -163,6 +163,24 @@ def corrected(simple, ratio):
     return simple * np.concatenate([ratio, s[:, [1, 0, 0]] * s[:, [2, 2, 1]]], axis=1)
 
 
+def usable(ratio):
+    """Whether an exact solution can be true. Collisions only ever slow the flow down, so it must be positive in every direction and at every
+    temperature. With few collisions on a coarse mesh the matrix of them can turn out otherwise, and the solution is worthless."""
+    ratio = np.asarray(ratio, float)
+    return bool(np.isfinite(ratio).all() and (ratio > 0).all())
+
+
+def conductivity(simple, ratios):
+    """[mesh, temperature, component], W/(m K): the simple solutions of all meshes with what the exact solutions of the first ones say. A mesh
+    without a usable one gets the ratio of the closest coarser mesh, or else of the next finer one. Without any the simple solution has to do."""
+    good = [i for i, r in enumerate(ratios) if usable(r)]
+    out = []
+    for i, s in enumerate(simple):
+        nearest = max((j for j in good if j <= i), default=good[0] if good else None)
+        out.append(np.array(s) if nearest is None else corrected(np.array(s), np.array(ratios[nearest])))
+    return np.array(out)
+
+
 def limit(meshes, kappa):
     """What the conductivity becomes on an infinitely fine mesh, and its error, from the last two meshes. kappa[mesh][temperature][component].
 
@@ -201,7 +219,7 @@ def main(reach, minutes):
     p = with_springs(ph, found)
 
     out.update(meshes=[], simple=[], ratio=[], kappa=[])
-    took, settled, ratio = {}, False, np.ones((len(T), 3))
+    took, settled = {}, False
 
     def affordable(exact):
         """Whether the time allows the next mesh. Collisions grow with the square of the number of momenta, the matrix of all of them faster."""
@@ -229,12 +247,14 @@ def main(reach, minutes):
         took[exact] = points, time.time() - begun
         simple = simple_solution(k, exact)[-len(T) :]
         if exact:
-            last, ratio = ratio, np.array(k.kappa)[0][:, :3] / simple[:, :3]
-            settled = bool(out['ratio']) and np.abs(ratio - last)[ROOM].max() < SAME
-            out['ratio'].append(ratio.tolist())
+            out['ratio'].append((np.array(k.kappa)[0][:, :3] / simple[:, :3]).tolist())
+            last = out['ratio'][-2:]
+            settled = (
+                len(last) == 2 and all(map(usable, last)) and np.abs(np.subtract(*last)[ROOM]).max() < SAME
+            )
         out['meshes'].append(mesh)
         out['simple'].append(simple.tolist())
-        out['kappa'].append(corrected(simple, ratio).tolist())
+        out['kappa'] = conductivity(out['simple'], out['ratio']).tolist()
         write(out)
         if len(out['kappa']) > 2:
             new, old = (

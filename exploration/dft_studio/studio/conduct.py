@@ -2,14 +2,13 @@
 says what follows: the conductivity along every direction, what small grains do to it, which vibrations carry the heat and how long they live."""
 
 import functools
-import json
 import math
 
 import numpy as np
 
 from . import heat
 from . import structures as S
-from .engines.heat_flow import limit
+from .engines.heat_flow import conductivity, limit, usable
 from .items import item
 from .symmetries import spglib
 
@@ -45,6 +44,18 @@ def reach(at, shell=3):
     return round(min(6.0, max(4.0, far + 0.1)), 2)
 
 
+def close_triples(at, far):
+    """Sets of three atoms, the first of them in the cell, of which no two are farther apart than this. An atom may stand in one of them twice."""
+    from ase.neighborlist import neighbor_list
+
+    i, d = neighbor_list('iD', at, far)
+    count = 0
+    for a in range(len(at)):
+        around = np.vstack([np.zeros((1, 3)), d[i == a]])
+        count += int((np.linalg.norm(around[:, None] - around[None], axis=2) < far).sum())
+    return count
+
+
 def widths(at):
     """Distances between opposite faces of the cell, A."""
     return 1 / np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
@@ -66,8 +77,7 @@ def silent(at, supercell):
 
 def unknowns(at, supercell, far):
     """How many numbers fix the forces between two and three atoms when all symmetries are used; None without the package symfc."""
-    key = (at.cell[:].round(6).tolist(), at.get_scaled_positions().round(6).tolist(), at.numbers.tolist())
-    return _unknowns(json.dumps(key), tuple(supercell), far)
+    return _unknowns(S.key(at), tuple(supercell), far)
 
 
 @functools.lru_cache(maxsize=256)
@@ -77,8 +87,7 @@ def _unknowns(crystal, supercell, far):
         from symfc.utils.utils import SymfcAtoms
     except ImportError:
         return None
-    cell, places, numbers = json.loads(crystal)
-    big = S.Atoms(numbers=numbers, cell=cell, scaled_positions=places, pbc=True).repeat(supercell)
+    big = S.of_key(crystal).repeat(supercell)
     x = Symfc(
         SymfcAtoms(cell=big.cell[:], scaled_positions=big.get_scaled_positions(), numbers=big.numbers),
         cutoff={3: far},
@@ -148,10 +157,11 @@ def summary(job, r):
         return out
     at = S.from_dict(job['structure'])
     T, room = x['T'], x['T'].index(300)
-    best, error = limit(x['meshes'], x['kappa'])
+    kappa = conductivity(x['simple'], x['ratio'])
+    best, error = limit(x['meshes'], kappa)
     m = {k: np.array(v) for k, v in x['modes'].items()}
     split = np.array(x['halves']) if x.get('halves') else None
-    on_mesh, last = np.array(x['kappa'][-1]), np.array(x['simple'][-1])
+    on_mesh, last = kappa[-1], np.array(x['simple'][-1])
     ways = []
     for name, k, w in directions(at, best, room):
         noise = None if split is None else float(abs(np.subtract(*(split @ w))) / (split @ w).sum())
@@ -183,7 +193,8 @@ def summary(job, r):
         known=min(known, default=None),
         grains=GRAINS.tolist(),
         meshes=x['meshes'],
-        exact=len(x['ratio']),
+        exact=sum(map(usable, x['ratio'])),
+        failed=sum(not usable(v) for v in x['ratio']),
         fit=x['fit'],
         minutes=x['seconds'] / 60,
         modes=_thinned(m, 1500),
@@ -411,7 +422,13 @@ def trust(job, r, extra, add):
             'params': {'options': dict(_options(job), reach=round(x['reach'] + 1, 2))},
         },
     )
-    if not x['exact']:
+    if x['failed'] and not x['exact']:
+        add(
+            'warn',
+            'No exact solution',
+            'The exact solution came out negative, which cannot be: too few vibrations found partners to collide with. The numbers here count every collision as a stop. A larger supercell or more shaken crystals often help.',
+        )
+    elif not x['exact']:
         add(
             'info',
             'Every collision counts as a stop',

@@ -383,6 +383,25 @@ def test_a_box_with_soft_walls_is_found_again(flat):
     assert dot_levels._wider(job, {'crystal': crystal}, 1.2 * pays(own), 1.0) is None
     assert dot_levels._wider(job, {'crystal': crystal}, pays(own + 10), 1.0) is None
     assert dot_levels._wider(job, {'crystal': {}}, 1.0, 1.0) is None
+    # a box without soft walls
+    assert dot_levels._boxed(job, {'crystal': crystal}) == pytest.approx(pays(own), rel=1e-6)
+    assert dot_levels._boxed(job, {'crystal': {}}) is None
+
+
+def test_a_dot_that_is_not_a_box_says_so():
+    """The gap of Pb16S16 opens by 1.25 eV, and the bands of the crystal ask for 3.28 eV."""
+    job = request()
+    r = result(job)
+    q = dot_levels.momentum(dot_levels.across(job)) * np.array([0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 1.0])
+    opening = dot_levels.view(job, r)['opening']
+    told_by = {}
+    for times in (1.5, 30):  # how much more than the opening a box as large as the dot would cost
+        e = times * opening * (q / q[-1]) ** 2 / 2
+        r['dots']['crystal']['spheres'] = {'momentum': q.tolist(), 'filled': e.tolist(), 'empty': e.tolist()}
+        told_by[times] = told(job, r).get('No curve for wider dots')
+    assert told_by[1.5] is None
+    level, text = told_by[30]
+    assert level == 'info' and f'{opening:+.2f} eV' in text and f'{30 * opening:+.2f} eV' in text
 
 
 def test_the_width_of_a_dot():

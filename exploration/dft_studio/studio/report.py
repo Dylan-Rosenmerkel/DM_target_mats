@@ -664,8 +664,13 @@ def _elastic(p, o, r, x, job):
 def _slab(p, o, r, x, job):
     face = ''.join(str(v) for v in (job.get('extra') or {}).get('hkl') or [])
     return (
-        f'The {"(" + face + ") " if face else ""}surface was modelled by a periodic slab with vacuum. Energies are measured from the '
-        'vacuum level, the band edges of the bulk placed by the average electrostatic potential.'
+        f'The {"(" + face + ") " if face else ""}surface was modelled by a periodic slab with vacuum. '
+        + (
+            ''
+            if (x.get('slab') or {}).get('even', True)
+            else 'Its two faces differ; a dipole layer in the vacuum lets each have its own vacuum level. '
+        )
+        + 'Energies are measured from the vacuum level, the band edges of the bulk placed by the average electrostatic potential.'
     )
 
 

@@ -224,6 +224,18 @@ def test_steps_keep_screw_axes():
     found.check_positions((quartz.positions + 0.05 * even_push) @ to_cell)
 
 
+def test_forces_that_turn_a_molecule_are_left_out():
+    x = np.array([[0.0, 0, 0.38], [0.94, 0, 0], [-0.47, 0.81, 0], [-0.47, -0.81, 0]])
+    inner = x - x.mean(axis=0)  # stretches it, without moving or turning it
+    turn = np.cross([0.3, -0.2, 0.5], inner) + [0.1, 0.2, 0.3]
+    assert np.allclose(learned_search.without_turn(x, turn), 0)
+    assert np.allclose(learned_search.without_turn(x + 5, inner + turn), inner)
+    # a molecule in a line has no turn about itself
+    line = np.array([[0, 0, 0.0], [0, 0, 1.1], [0, 0, 2.3]])
+    along = np.array([[0, 0, 1.0], [0, 0, 0], [0, 0, -1.0]])
+    assert np.allclose(learned_search.without_turn(line, along + [1, 0, 0]), along)
+
+
 def test_who_learns():
     job = lambda at, **p: {'params': p, 'structure': S.to_dict(at)}  # noqa: E731
     box = molecule('H2O', vacuum=4)

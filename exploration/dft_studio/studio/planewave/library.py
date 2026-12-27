@@ -75,6 +75,11 @@ def load():
 # functionals of their ratio have no value; its derivatives there can be 1e17. At points with less than this part of the kinetic energy of free electrons
 # of the same density the functional is taken as that of an even density.
 STILL = 1e-3
+FREE = 0.3 * (3 * np.pi**2) ** (2 / 3)  # kinetic energy of free electrons per volume: this times n^(5/3)
+# electrons per bohr^3. The empty space around a molecule or a layer holds fewer: there the density is a small number with an error as large as itself,
+# and many functionals make deep wells of its slope that catch electrons. So the functional turns into that of an even density from here down to a tenth
+# of it. pw.x drops the slope at once
+FAINT = 5e-6
 
 # Parts of libxc that change so quickly from point to point that the grid of the density is too coarse for them. With it their energy is off by more than
 # 0.15 meV per atom in h-BN (SCAN: 1.8), by an amount that jumps when the layers move; with twice the points along each direction by 0.04 (GX: 0.9).
@@ -85,6 +90,52 @@ ROUGH = set(
     MGGA_X_RMSPBEL MGGA_X_MSRPBEL MGGA_X_RMSRPBEL MGGA_X_M11_L MGGA_C_PI_M06_2X HYB_MGGA_X_SCAN0 HYB_MGGA_X_REVSCAN0 HYB_MGGA_X_MVSH
     HYB_MGGA_X_MS2H HYB_MGGA_X_M05_2X HYB_MGGA_X_M06_2X HYB_MGGA_X_PI_M06_2X HYB_MGGA_X_M06_HF HYB_MGGA_X_M08_HX HYB_MGGA_X_M08_SO""".split()
 )
+
+
+def fading(n):
+    """How much the slope and the motion of the electrons count at a density, between 0 and 1, and the derivative of that."""
+    t = np.clip(np.log10(np.minimum(n, FAINT) / FAINT) + 1, 0, 1)
+    return t * t * (3 - 2 * t), 6 * t * (1 - t) / (n * np.log(10))
+
+
+def sensible(n, sigma, tau=None):
+    """What a functional is asked instead of (n, sigma, tau), so that rounding and a rough first guess cannot lead it to places without electrons:
+    (sigma, tau, back). back turns the derivatives there by the density, sigma and tau into those by the values given here. Three cases:
+    - next to no kinetic energy: an even density (STILL);
+    - less kinetic energy than one orbital of this density and slope has, sigma / 8 n, which no electrons can have: the slope that fits;
+    - next to no electrons: an even density as well (FAINT)."""
+    s, t = sigma, np.zeros(len(n)) if tau is None else tau
+    if tau is not None:
+        free = FREE * n ** (5 / 3)
+        still = t < STILL * free
+        s, t = np.where(still, 1e-20, s), np.where(still, STILL * free, t)
+        steep = s > 8 * n * t
+        s, moving = np.where(steep, 8 * n * t, s), t
+    faint = np.flatnonzero(n < FAINT)
+    if len(faint):
+        counts, more = fading(n[faint])
+        by_slope, by_motion = s[faint] * more, 0
+        s = s.copy()
+        s[faint] = np.maximum(s[faint] * counts, 1e-20)
+        if tau is not None:
+            even, own = free[faint], t[faint]
+            by_motion = (own - even) * more + 5 / 3 * even / n[faint] * (1 - counts)
+            t = t.copy()
+            t[faint] = even + (own - even) * counts
+
+    def back(by_n, by_s, by_t):
+        if len(faint):
+            by_n[faint] += by_s[faint] * by_slope + by_t[faint] * by_motion
+            by_s[faint] *= counts
+            by_t[faint] *= counts
+        if tau is not None:
+            by_n += np.where(steep, 8 * moving * by_s, 0)
+            by_t += np.where(steep, 8 * n * by_s, 0)
+            by_n += np.where(still, 5 / 3 * STILL * free / n * by_t, 0)
+            by_s, by_t = np.where(steep | still, 0, by_s), np.where(still, 0, by_t)
+        return by_n, by_s, by_t
+
+    return s, t, back
 
 
 class Part:
@@ -217,13 +268,9 @@ class Library:
         """Energy per volume and its derivatives by the density, by sigma and by the kinetic energy (None without it), on arrays of any shape."""
         out = np.zeros((4, *rho.shape))
         use = rho > FEW
-        n, s = rho[use], np.maximum(sigma[use], 1e-20)
-        if self.tau:
-            least = STILL * 0.3 * (3 * np.pi**2) ** (2 / 3) * n ** (5 / 3)
-            still = tau[use] < least
-            t, s = np.maximum(tau[use], least), np.where(still, 1e-20, s)
-        else:
-            t = np.zeros(len(n))
+        n = rho[use]
+        s, t, back = sensible(n, np.maximum(sigma[use], 1e-20), tau[use] if self.tau else None)
+        local = np.zeros((4, len(n)))
         for weight, part in self.parts:
             if part.nonlocal_:
                 e, *v = part(np.maximum(rho, FEW), np.maximum(sigma, 1e-20), cell)
@@ -231,9 +278,8 @@ class Library:
                 out[1] += weight * v[0]
                 out[2] += weight * v[1]
                 continue
-            e, by_n, by_s, by_t = team.points(part, n, s, t)
-            if part.tau:
-                by_s, by_t = np.where(still, 0, by_s), np.where(still, 0, by_t)
-            for x, y in zip(out, (e, by_n, by_s, by_t)):
-                x[use] += weight * y
+            for x, y in zip(local, team.points(part, n, s, t)):
+                x += weight * y
+        for x, y in zip(out, (local[0], *back(*local[1:]))):
+            x[use] += y
         return (*out[:3], out[3] if self.tau else None)

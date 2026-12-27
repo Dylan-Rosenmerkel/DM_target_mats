@@ -87,6 +87,8 @@ def refusal(functional, engine, goal, p=None):
     if engine == 'builtin':
         from .engines import builtin
 
+        if f['id'] == 'M06-L' and goal in M.SLABS:
+            return 'Around empty space M06-L lets electrons gain energy without limit, so the cycle of a surface does not settle. Use r²SCAN.'
         return builtin.refusal(p or {})
     if engine == 'qe' and goal in FIXED_POTENTIAL and (hybrid or f['id'] == 'TB09'):
         return f'Quantum ESPRESSO cannot compute further states for {name} once the ground state is found. GPAW can.'

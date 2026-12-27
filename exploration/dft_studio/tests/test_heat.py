@@ -230,6 +230,9 @@ def test_the_page_of_a_run(run, expanded):
     assert x['spectrum'] and x['path'] and len(x['curves']['F']) == len(x['curves']['T'])
     assert all(np.diff(x['G']) < 1e-9)  # the free energy falls with temperature
     assert ' ppm/K' in heat.headline(x)
+    # a crystal that has no best size above 230 K
+    short = {**x, 'T': x['T'][:24], 'mean_alpha': x['mean_alpha'][:24]}
+    assert heat.headline(short).startswith(f'a = {x["lengths"]["a"][23]:.3f} A at 230 K, ')
     said = []
     heat.trust(job, r, extra, lambda *a: said.append(a[1]))
     assert 'Energy against size' in said

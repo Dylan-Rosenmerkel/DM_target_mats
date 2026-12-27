@@ -47,7 +47,7 @@ class Calculation:
     density, eV per cell. cores: processors to use. spin_orbit: with spin-orbit coupling; the files of the heavy atoms must then be fully
     relativistic. dispersion: ('d3bj' or 'd3zero', functional that it corrects) adds the attraction between distant atoms. hubbard: {element: (shell
     such as '3d', U in eV)}, see hubbard.py. charge: of the cell, in units of the elementary charge. shift: 1 along a direction puts the grid of momenta
-    half a step away from zero (not with exact exchange)."""
+    half a step away from zero (not with exact exchange). layer: for a slab with two different sides, where its dipole layer is, see layer.py."""
 
     def __init__(
         self,
@@ -66,6 +66,7 @@ class Calculation:
         hubbard=None,
         charge=0,
         shift=(0, 0, 0),
+        layer=None,
     ):
         self.cell, self.symbols = np.array(cell, float), [a[0] for a in atoms]
         self.places = np.array([a[1:4] for a in atoms], float)
@@ -83,7 +84,7 @@ class Calculation:
             raise ValueError('With exact exchange the momenta must include zero.')
         self.smearing, self.accuracy, self.dispersion = smearing / HARTREE, accuracy / HARTREE, dispersion
         self.hubbard = {e: (shell, U / HARTREE) for e, (shell, U) in (hubbard or {}).items() if U}
-        self.charge = charge
+        self.charge, self.layer = charge, layer
         self.electrons = sum(p.z for p in self.kinds) - charge
         self.holds = 1 if spin_orbit else 2  # electrons in a state
         self.filled = math.ceil(self.electrons / self.holds - 1e-9)
@@ -129,6 +130,7 @@ class Calculation:
             spinor=self.spin_orbit if spinor is None else spinor,
             U=self.hubbard,
             charge=self.charge,
+            layer=self.layer,
         )
 
     def solve(self, crystal, kpts=None):
@@ -139,7 +141,14 @@ class Calculation:
         if crystal.spinor and not self.past.last:
             c = crystal
             plain = Crystal(
-                c.cell, c.places - c.moved, c.kinds, c.cutoff, symmetry=c, U=c.U, charge=self.charge
+                c.cell,
+                c.places - c.moved,
+                c.kinds,
+                c.cutoff,
+                symmetry=c,
+                U=c.U,
+                charge=self.charge,
+                layer=c.layer,
             )
             self.say('first without spin-orbit coupling')
             self._solve(plain, kpts, max(self.accuracy, HEAD_START))
@@ -202,12 +211,19 @@ class Calculation:
                 raise ValueError('This material has no gap. It needs a smearing.')
         more = {'smearing': 'cold', 'bands': max(n + spare, int(1.2 * n), self.room // crystal.holds)}
         sure = min(self.tops.left(crystal, k) for k in crystal.kpoints(kpts or self.kpts, self.shift)[0]) > 0
+        r = None  # what the cycle without smearing left behind: its projectors would take up as much memory again
         r = cycle(before, last=False, look=not sure, width=self.smearing, **more)
         if not r['converged']:
             # a level that flips between full and empty. A wide smearing holds it still; from there it is a small step back
             self.say(f'once more by way of a smearing of {10 * self.smearing * HARTREE:g} eV')
+            r = None
             r = cycle(None, last=True, width=10 * self.smearing, **more)
-            r = cycle(r, last=True, width=self.smearing, **more)
+            r = cycle(r, last=False, width=self.smearing, **more)
+            if not r['converged']:
+                a, b = self.smearing * HARTREE, 10 * self.smearing * HARTREE
+                raise RuntimeError(
+                    f'convergence NOT achieved with a smearing of {a:g} eV, but with one of {b:g} eV'
+                )
         if (count := r['bands'].shape[1]) > more['bands']:
             self.say(f'the highest band held electrons: {count} bands instead of {more["bands"]}')
         self.room = count * crystal.holds
@@ -252,7 +268,7 @@ class Calculation:
         some = [r['starts'][i] if i in look else None for i in momenta]
         settings = {'V': r['V'], 'W': r['W'], 'U': r['U'], 'filled': filled, 'n': count - filled, 'tol': tol}
         found = r['points'].every(lowest_empty, some, fock, **settings)
-        level = np.array([found[i][0] for i in look])
+        level = np.array([found[i][0][0] for i in look])
         for i in look:  # good for the next search, too
             r['starts'][i] = np.hstack([r['starts'][i][:, :filled], found[i][1]])
         if self.hybrid:
@@ -274,6 +290,23 @@ class Calculation:
         for i in look:
             self.rooms.note(c, r['k'][i], rooms[i])
         return rooms.min()
+
+    def empty(self, c, r, count, tol=1e-4):
+        """The lowest empty states of an insulator, `count` at every momentum of the grid: energies [momentum, state]."""
+        filled, points = r['bands'].shape[1], r['points']
+        fock = r['fock'] or [None] * len(points)
+        settings = {'V': r['V'], 'W': r['W'], 'U': r['U'], 'filled': filled, 'n': count, 'tol': tol}
+        found = points.every(lowest_empty, r['starts'], fock, **settings)
+        if not self.hybrid:
+            return np.array([e for e, _ in found])
+        out = []  # that was in the exchange between the filled states alone
+        for p, F, x, (_, y) in zip(points, fock, r['states'], found):
+            p.set(r['V'], r['W'], F, r['U'])
+            start = np.hstack([p.own(x[:, :filled]), p.own(y)])
+            e = states_at(r['exchange'], p, filled + count, start, tol, known=(x[:, :filled], F))[0]
+            p.forget()
+            out.append(e[filled : filled + count])
+        return np.array(out)
 
     def _alone(self, *work):
         """Like self.each, for work that may contain an exact exchange. That one shares itself out among the workers, and a worker that waited for

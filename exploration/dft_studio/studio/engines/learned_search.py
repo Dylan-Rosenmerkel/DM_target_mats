@@ -24,12 +24,46 @@ KNOWN = 0.02  # an atom that is new by less than this counts as known (see Model
 ALLOWED = 0.1  # the search goes on by itself until an atom is newer than this
 PATIENCE = 20  # questions on the way to rest, before DFT takes every step itself
 QUESTIONS = 40  # along a path, before the search gives up
+BACK = (
+    -0.5
+)  # cosine of the angle between two steps along a path: below this, a picture has gone past the next one
+NEAR = 0.1  # a pass is no closer to an end than this share of the distance between the ends
 RIGHT = 0.02  # eV: how well the model must foresee the energy of a picture that DFT has not been near
 
 
 def largest(forces):
     """The largest force on an atom (or the longest step)."""
     return float(np.linalg.norm(forces, axis=1).max())
+
+
+def without_shift(positions, forces):  # noqa: ARG001
+    """Forces without what moves all atoms together."""
+    return forces - forces.mean(axis=0)
+
+
+def without_turn(positions, forces):
+    """Forces without what moves or turns all atoms together. Nothing pulls at a lone molecule in this way. What a calculation finds comes from its grid
+    and is small, but nothing resists it either: a search for rest would follow it for a long time."""
+    x = positions - positions.mean(axis=0)
+    ways = np.array(
+        [np.broadcast_to(e, x.shape).ravel() for e in np.eye(3)] + [np.cross(e, x).ravel() for e in np.eye(3)]
+    )
+    _, s, ways = np.linalg.svd(ways, full_matrices=False)
+    ways = ways[s > 1e-6 * s[0]]  # a molecule in a line has only two turns
+    f = forces.ravel()
+    return (f - (ways @ f) @ ways).reshape(-1, 3)
+
+
+class Chain(NEB):
+    """The chain of ASE, whose pictures do not shift or turn as a whole. free: without_shift or without_turn."""
+
+    def __init__(self, images, free, climb):
+        super().__init__(images, method='improvedtangent', climb=climb, k=0.1)
+        self.free = free
+
+    def get_forces(self):
+        forces = super().get_forces().reshape(self.nimages - 2, -1, 3)
+        return np.concatenate([self.free(at.positions, f) for at, f in zip(self.images[1:-1], forces)])
 
 
 class Correction:
@@ -75,13 +109,13 @@ class Correction:
 
 
 class Learned(Calculator):
-    """An ASE calculator: the model with its correction. tidy(forces) removes what symmetry forbids."""
+    """An ASE calculator: the model with its correction. tidy(forces) removes what symmetry forbids, free(positions, forces) what moves all atoms."""
 
     implemented_properties = ('energy', 'forces')
 
-    def __init__(self, model, correction, tidy):
+    def __init__(self, model, correction, tidy, free):
         super().__init__()
-        self.model, self.correction, self.tidy = model, correction, tidy or (lambda F: F)
+        self.model, self.correction, self.tidy, self.free = model, correction, tidy or (lambda F: F), free
 
     def calculate(self, atoms=None, properties=('energy',), system_changes=all_changes):
         super().calculate(atoms, properties, system_changes)
@@ -93,7 +127,7 @@ class Learned(Calculator):
         self.results = {
             'energy': energy,
             'free_energy': energy,
-            'forces': self.tidy(forces - forces.mean(axis=0)),
+            'forces': self.tidy(self.free(self.atoms.positions, forces)),
         }
 
     def new(self):
@@ -106,24 +140,26 @@ class Direct(Calculator):
 
     implemented_properties = ('energy', 'forces')
 
-    def __init__(self, ask):
+    def __init__(self, ask, free):
         super().__init__()
-        self.ask = ask
+        self.ask, self.free = ask, free
 
     def calculate(self, atoms=None, properties=('energy',), system_changes=all_changes):
         super().calculate(atoms, properties, system_changes)
         energy, forces = self.ask(self.atoms)
-        self.results = {'energy': energy, 'free_energy': energy, 'forces': forces - forces.mean(axis=0)}
+        forces = self.free(self.atoms.positions, forces)
+        self.results = {'energy': energy, 'free_energy': energy, 'forces': forces}
 
 
 class Search:
     """Asks DFT and learns from it. All arrangements have the same atoms in the same order and the same cell.
 
     ask(atoms) -> (energy, forces) runs DFT, on all processes together. first(f) -> f() computed by the first process and handed to all: only that
-    one has the model. report(text) is told what happens."""
+    one has the model. report(text) is told what happens. loose: the atoms are a lone molecule, which may turn as it likes."""
 
-    def __init__(self, ask, elements, fmax, first=lambda f: f(), report=lambda text: None):
+    def __init__(self, ask, elements, fmax, first=lambda f: f(), report=lambda text: None, *, loose=False):
         self.ask, self.first, self.report, self.calls = ask, first, report, 0
+        self.free = without_turn if loose else without_shift
         self.model = Model(elements, noise=fmax / 10, energy_noise=fmax / 100)
         self.correction = Correction(fmax / 25)
         self.answers = []  # (positions, energy, forces)
@@ -131,12 +167,12 @@ class Search:
 
     # ---- asking and learning
     def calculator(self, tidy):
-        return Learned(self.model, self.correction, tidy)
+        return Learned(self.model, self.correction, tidy, self.free)
 
     def question(self, atoms, tidy=None, around=None):
         """Energy and forces of DFT. The model learns them, and its correction is fitted to the answers nearest to `around`."""
         energy, forces = self.ask(atoms)
-        forces = forces - forces.mean(axis=0)
+        forces = self.free(atoms.positions, forces)
         self.calls += 1
         self.errors.append(self.first(lambda: self._learn(atoms.copy(), energy, forces, tidy)))
         self.answers.append((atoms.copy(), energy, forces))
@@ -219,7 +255,7 @@ class Search:
                 each(at.get_potential_energy(), forces)
 
         at = atoms.copy()
-        at.calc = Direct(ask)
+        at.calc = Direct(ask, self.free)
         mover = Downhill(at, logfile=None)
         mover.attach(show)
         done = bool(mover.run(fmax=fmax, steps=steps))
@@ -239,10 +275,13 @@ class Search:
 
     # ---- the way between two places
     def way(self, images, limit, tidy=None, each=None):
-        """Lead the pictures between images[0] and images[-1], both at rest, into the valley over the lowest pass. True when that worked: the largest
-        force of DFT on the highest picture is below `limit`, no atom of any picture is unfamiliar, and the energy of the picture farthest from all that
-        DFT has seen was foreseen correctly. each(top) is called after every question."""
+        """Lead the pictures between images[0] and images[-1], both at rest and with their energies, into the valley over the lowest pass.
+        True when that worked: the highest picture is above both ends and the largest force of DFT on it below `limit`, no atom of any picture is
+        unfamiliar, and the energy of the picture farthest from all that DFT has seen was foreseen correctly. each(top) is called after every
+        question."""
         before = self.calls
+        self.line = [at.positions.copy() for at in images]
+        ends = max(images[i].get_potential_energy() for i in (0, -1))
         self.question(images[len(images) // 2], tidy, images)
         while self.calls < before + QUESTIONS:
             X, pick, top, new = self.first(lambda: self._over(images, limit, tidy))
@@ -255,7 +294,7 @@ class Search:
             )
             if each:
                 each(top)
-            if pick == top and size < limit and new <= KNOWN:
+            if pick == top and size < limit and new <= KNOWN and energy > ends:
                 self.question(images[self.first(lambda: self._lonely(images))], tidy, images)[0]
                 self.report(
                     f'the pass is found. Elsewhere on the way the energy was foreseen to {1000 * abs(self.errors[-1][0]):.0f} meV'
@@ -277,25 +316,44 @@ class Search:
     def _over(self, images, limit, tidy):
         """One search with the model: where the pictures are then, the one to ask DFT about, the highest one, and how new the newest one is."""
         images = [at.copy() for at in images]
-        home = np.array([at.positions for at in images])
         for at in images:
             at.calc = self.calculator(tidy)
+        if not self._lead(
+            images, limit
+        ):  # a wrong turn: once more from the line, with all that is known by now
+            for at, x in zip(images, self.line):
+                at.positions = x
+            self._lead(images, limit)
         inner = images[1:-1]
-        for climb, fmax, steps in ((False, 2 * limit, 60), (True, 0.3 * limit, 200)):
-            chain = NEB(images, method='improvedtangent', climb=climb, k=0.1)
-            left = False
-            for _ in FIRE(chain, logfile=None, maxstep=0.1).irun(fmax=fmax, steps=steps):
-                far = max(np.abs(at.positions - x).max() for at, x in zip(images, home))
-                left = far > 0.5 or max(at.calc.new() for at in inner) > ALLOWED
-                if left:
-                    break
-            if left:
-                break
         E = [at.get_potential_energy() for at in inner]
         new = [at.calc.new() for at in inner]
         top = 1 + int(np.argmax(E))
         pick = 1 + int(np.argmax(new)) if max(new) > KNOWN else top
         return [at.positions for at in images], pick, top, max(new)
+
+    def _lead(self, images, limit):
+        """Moves the pictures with the model until they rest or leave what it knows. False if the way got lost: a picture turned back behind one of its
+        neighbours, and then all stand where they were just before, or the highest one ended up at one of the ends. The highest picture climbs
+        away from its neighbours. Between them that leads to the pass, but behind one of the ends it would lead up without end."""
+        home = np.array([at.positions for at in images])
+        inner = images[1:-1]
+        for climb, fmax, steps in ((False, 2 * limit, 60), (True, 0.3 * limit, 200)):
+            chain, last = Chain(images, self.free, climb), home
+            for _ in FIRE(chain, logfile=None, maxstep=0.1).irun(fmax=fmax, steps=steps):
+                X = np.array([at.positions for at in images])
+                step = np.diff(X, axis=0).reshape(len(X) - 1, -1)
+                size = np.linalg.norm(step, axis=1)
+                if ((step[1:] * step[:-1]).sum(axis=1) < BACK * size[1:] * size[:-1]).any():
+                    for at, x in zip(images, last):
+                        at.positions = x
+                    return False
+                last = X
+                if np.abs(X - home).max() > 0.5 or max(at.calc.new() for at in inner) > ALLOWED:
+                    return True
+        E = [at.get_potential_energy() for at in images]
+        top, ends = 1 + int(np.argmax(E[1:-1])), (images[0].positions, images[-1].positions)
+        near = min(np.linalg.norm(images[top].positions - x) for x in ends)
+        return E[top] > max(E[0], E[-1]) and near > NEAR * np.linalg.norm(ends[1] - ends[0])
 
     # ---- afterwards
     def guess(self, atoms, tidy=None):

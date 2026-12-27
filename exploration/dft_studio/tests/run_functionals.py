@@ -90,6 +90,7 @@ def silicon():
 
 def subject(goal, functional):
     """(structure, more for the job) of a test: silicon where that is possible. A Hubbard U needs d electrons: copper chloride."""
+    solid = functional.get('needs_U') or functional['id'] == 'M06-L'  # M06-L has no bottom around a molecule
     si = bulk('CuCl', 'zincblende', a=5.41) if functional.get('needs_U') else silicon()
     if goal == 'relax':
         si.positions[1] += [0.08, 0.03, 0]
@@ -103,11 +104,12 @@ def subject(goal, functional):
             two = [(0, 0, 0), (0.5, 0.5, 0.5)]
             return Atoms('Al2', scaled_positions=two, cell=[a, a, 4.05], pbc=True), {}
         return bulk('Al', 'fcc', a=4.05), {}
-    # Ammonia turns inside out; with a Hubbard U a copper atom hops into a hole beside it
+    # Ammonia turns inside out; in a solid an atom hops into a hole beside it
     if goal == 'barrier':
-        if functional.get('needs_U'):
+        if solid:
             hole = {'kind': 'vacancy', 'index': 0, 'n': [1, 1, 1]}
-            at, extra, kpts, _ = barrier.hop(bulk('Cu', cubic=True), hole)
+            metal = 'Cu' if functional.get('needs_U') else 'Al'
+            at, extra, kpts, _ = barrier.hop(bulk(metal, cubic=True), hole)
         else:
             at, extra, kpts, _ = barrier.inside_out(molecule('NH3', vacuum=3, pbc=True))
         return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts]}
@@ -142,7 +144,9 @@ def subject(goal, functional):
         return s, {'extra': extra, 'kpts': [2, 2, 1], 'spin': True}
     if goal == 'slab':
         at, extra, kpts = builders.surface(si, (1, 1, 1), thickness=5, vacuum=8)
-        return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts]}
+        # the bare faces of copper chloride conduct, one with electrons and one with holes: levels right at the Fermi level
+        more = {'smearing': 0.1} if functional.get('needs_U') else {}
+        return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts], **more}
     if goal == 'interface':
         at, extra, _, _ = builders.junction(
             bulk('Si', 'diamond', a=5.43),
@@ -179,11 +183,14 @@ def trial(functional, engine, goal, timeout):
         'ecut': ecut,
         'U': hubbard,
     }
-    if 'kpts' in more:
-        params['kpts'] = more.pop('kpts')
+    params |= {k: more.pop(k) for k in ('kpts', 'smearing') if k in more}
     if goal == 'barrier':
         # nitrogen: at 300 eV the hill of ammonia comes out three times as high
         params['ecut'] = max(ecut, 500)
+        if (
+            'N' not in at.symbols
+        ):  # the last check of a metal, with thousands of momenta, takes longer than all the rest
+            params['options'] = {**params['options'], 'dense': 'never'}
     if f.get('hybrid') and goal == 'relax':
         # Exact exchange over 64 points without symmetry takes the better part of an hour
         params['kpts'] = [2, 2, 2]

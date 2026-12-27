@@ -41,7 +41,7 @@ for n, (at, name) in enumerate([(atoms, 'start'), (final, 'end')]):
 '''
 
 LEARNED_ENDS = """
-search = Search(None, sorted(set(atoms.get_chemical_symbols())), FMAX, first)
+search = Search(None, sorted(set(atoms.get_chemical_symbols())), FMAX, first, loose=MOLECULE)
 for n, (at, name) in enumerate([(atoms, 'start'), (final, 'end')]):
     progress(5 * n, 100, f'Relaxing the {name}')
     real = at.copy()

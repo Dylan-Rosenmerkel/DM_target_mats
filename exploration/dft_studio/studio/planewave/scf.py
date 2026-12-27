@@ -15,6 +15,7 @@ from scipy.special import erfc
 
 from . import functionals
 from .lapack import divide_right, lowest_eigenpairs
+from .layer import Layer
 from .projectors import BOTH, Projectors, halves, joined
 from .team import ALONE, SMALL
 from .transform import Transform, Twins, pairs, turned
@@ -35,6 +36,11 @@ UTMOST = 1 / 8  # of the first CARE: if that does not help, the errors of the st
 SHARE = 0.7  # of the change of the density that a step of the cycle takes over
 # The same as long as there are no earlier steps: with d electrons 0.7 can throw the density far off
 FIRST = 0.3
+# In a metal the electrons screen long waves of charge, so less is taken over of those (screening, 1 / bohr). The empty part of a cell screens nothing:
+# with the numbers for a full cell, slabs take up to twice as many steps, and with those for a slab long cells of a metal take half as many again
+FULL_METAL = {'screening': 0.8, 'memory': 6, 'forget': 300}
+METAL_AND_SPACE = {'screening': 0.3, 'memory': 12}
+THIN = 5e-4  # electrons per bohr^3: no solid is thinner than that anywhere near its atoms, not even caesium with 0.0013 on average
 NEAR = 3  # a first search as loose as this can already be the last one, if the density turns out to be right
 EDGE = 3  # widths of the smearing above the Fermi level: a state there holds fewer than 3e-5 electrons
 PAIRS = 8  # that a mixing passes on to that of a similar crystal
@@ -388,14 +394,14 @@ def above(point, held, start, n, tol):
 
 
 def lowest_empty(point, states, fock, *, V, W, U, filled, n, tol):
-    """(energy of the lowest one, plane waves of the lowest) of the n states above the filled ones, which are the first of `states`. Nothing for states
-    None: not every momentum has to be looked at."""
+    """(energies, plane waves of the lowest) of the n states above the filled ones, which are the first of `states`. Nothing for states None: not every
+    momentum has to be looked at."""
     if states is None:
         return None
     point.set(V, W, fock, U)
     e, x = above(point, states[:, :filled], states[:, filled:], n, tol)
     point.forget()
-    return e[0], point.waves(x)
+    return e[:n], point.waves(x)
 
 
 class Space:
@@ -504,6 +510,11 @@ def search(product, point, n, start, limit, rounds, held=None):
     return e, space.states(y[:, : n + spare(n)]), products, False
 
 
+def filled(crystal):
+    """The part of the cell where there are electrons: 1 in a crystal, less with empty space around a molecule or a layer."""
+    return max(np.mean(crystal.real(crystal.from_atoms('density')) > THIN), 1e-3)
+
+
 class Mixer:
     """Pulay mixing of the density, with the error measured by its electrostatic energy. rho: [1, plane wave], or [2, plane wave] with the density of
     the kinetic energy, whose error is that of the density it would have in an even gas, times the exchange energy between two such errors. packed()
@@ -514,8 +525,8 @@ class Mixer:
 
     def __init__(self, crystal, share=0.7, screening=0.0, memory=8, forget=None, rows=1):
         g2, self.rows, self.count = crystal.g2, rows, rows * len(crystal.g2)
-        # Fermi momentum squared of an even gas
-        flat = (3 * np.pi**2 * crystal.electrons / crystal.volume) ** (2 / 3)
+        # Fermi momentum squared of an even gas that fills the part of the cell where there are electrons
+        flat = (3 * np.pi**2 * crystal.electrons / crystal.volume / filled(crystal)) ** (2 / 3)
         self.weight = np.array(
             [
                 np.where(g2 > 1e-10, 1 / np.maximum(g2, 1e-10), 0),
@@ -595,6 +606,7 @@ class Energy:
         self.local = c.from_atoms('local')
         self.core = c.from_atoms('core')
         self.coulomb = np.where(c.g2 > 1e-10, 4 * np.pi / np.maximum(c.g2, 1e-10), 0)
+        self.layer = None if c.layer is None else Layer(c, c.layer)
         self.core_kinetic = c.from_atoms('kinetic') if self.functional.tau else None
         self.pieces = [(f, c.finer(x) if x > 1 else c.grid) for x, f in self.functional.by_grid()]
 
@@ -621,12 +633,21 @@ class Energy:
         c = self.crystal
         hartree = self.coulomb * rho[0]
         E, xc, W = self._exchange_correlation(rho)
+        V = self.local + hartree + xc
         energies = {
             'local': c.volume * np.vdot(rho[0], self.local).real,
             'hartree': c.volume * np.vdot(rho[0], hartree).real / 2,
             'xc': E,
         }
-        return energies, self.local + hartree + xc, W
+        if self.layer:
+            energies['layer'], step = self.layer(rho[0])
+            V += step
+        return energies, V, W
+
+    def electrostatic(self, rho):
+        """The part of V(G) without exchange and correlation, for a density rho(G): what ions and electrons do to an electron."""
+        V = self.local + self.coulomb * rho
+        return V + self.layer(rho)[1] if self.layer else V
 
 
 def density_of(point, states, weights):
@@ -758,11 +779,19 @@ def carried(crystal, points, before):
 
 
 def even_gas(crystal, rho):
-    """The density of the kinetic energy of electrons that are spread out almost evenly, with the first correction for the slope of the density."""
+    """The density of the kinetic energy of electrons that are spread out almost evenly, with the first correction for the slope of the density. Where the
+    density falls off steeply, as around a molecule, it is that of one orbital: no electrons can have less."""
     c = crystal
-    n = np.maximum(c.real(rho), 1e-12)
+    n = c.real(rho)
+    some = (
+        n > 1e-6
+    )  # a rough density also dips below zero, and dividing by next to nothing would give electrons at any speed
+    n = np.where(some, n, 1e-6)
     slopes = sum(c.real(1j * g * rho) ** 2 for g in c.G.T)
-    return c.waves(0.3 * (3 * np.pi**2) ** (2 / 3) * n ** (5 / 3) + slopes / (72 * n))
+    return c.waves(
+        np.maximum(0.3 * (3 * np.pi**2) ** (2 / 3) * n ** (5 / 3) + slopes / (72 * n), slopes / (8 * n))
+        * some
+    )
 
 
 def kept(crystal, count):
@@ -831,7 +860,8 @@ class Cycle:
         rho *= c.electrons / (rho[0].real * c.volume)
         rows = [rho, even_gas(c, rho) if tau is None else c.symmetrise(tau)] if kinetic else [rho]
         self.rho, self.kinetic = np.array(rows), kinetic
-        self.mix = Mixer(c, SHARE, 0.8, 6, 300, len(rows)) if self.width else Mixer(c, SHARE, rows=len(rows))
+        more = {} if not self.width else FULL_METAL if filled(c) > 0.95 else METAL_AND_SPACE
+        self.mix = Mixer(c, SHARE, rows=len(rows), **more)
         if before is not None and not isinstance(before, dict):
             self.mix.learn(before.pairs_for(c))
         self.now = self.potentials(self.rho, self.held)

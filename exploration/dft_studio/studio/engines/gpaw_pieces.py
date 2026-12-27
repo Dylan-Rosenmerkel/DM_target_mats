@@ -94,7 +94,10 @@ def fermi_level(calc):
         return calc.get_fermi_level()
     except ValueError:
         return calc.get_fermi_levels()
+'''
 
+
+EDGES = '''
 
 def edges(e, k, nel, ef, per_band):
     """Band edges. per_band: electrons a band can hold (2, or 1 for one spin channel or with spin-orbit).
@@ -114,7 +117,10 @@ def edges(e, k, nel, ef, per_band):
     direct = float((c.min(axis=2).min(axis=0) - v.max(axis=2).max(axis=0)).min())
     return {'metal': bool(c[ic] - v[iv] < 1e-3), 'gap': float(c[ic] - v[iv]), 'direct_gap': direct, 'vbm': float(v[iv]), 'cbm': float(c[ic]), 'k_vbm': np.round(k[iv[1]], 5).tolist(),
             'k_cbm': np.round(k[ic[1]], 5).tolist(), 'direct': bool(np.allclose(k[iv[1]], k[ic[1]], atol=1e-4)), 'fermi': float(ef.max())}
+'''
 
+
+IS_METAL = '''
 
 def is_metal(calc):
     """Whether a finished calculation found a metal. Metals need more k-points, and the results page checks that."""
@@ -122,7 +128,7 @@ def is_metal(calc):
 '''
 
 
-COMMON = KEEP + CALCULATOR + LEVELS
+COMMON = KEEP + CALCULATOR + LEVELS + EDGES + IS_METAL
 
 
 SOC = '''

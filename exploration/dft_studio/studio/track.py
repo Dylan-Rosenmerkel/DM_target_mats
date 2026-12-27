@@ -259,6 +259,13 @@ def _smear(job):
     return {'label': f'Repeat with a smearing of {wider:g} eV', 'params': {'smearing': wider}}
 
 
+def _wide(job):
+    width = 10 * float((job.get('params') or {}).get('smearing') or 0)
+    return (
+        {'label': f'Repeat with a smearing of {width:g} eV', 'params': {'smearing': width}} if width else None
+    )
+
+
 def _cores(job):
     n = int(job.get('cores') or 1)
     return {'label': f'Repeat on {n // 2} of {n} cores', 'cores': n // 2} if n > 1 else None
@@ -280,6 +287,7 @@ def _with_gpaw(job):
 REMEDIES = {
     'careful': _careful,
     'smear': _smear,
+    'wide': _wide,
     'cores': _cores,
     'gpaw': _with_gpaw,
     'settings': lambda job: {'label': 'Open Settings', 'to': 'settings'},
@@ -309,6 +317,13 @@ KNOWN = [
         'Empty bands far above the gap are the hardest to find.',
         'Ask for a few more bands than you need, or fewer in total, and run again. The number of bands stands under Options.',
         (),
+    ),
+    (
+        r'convergence NOT achieved with a smearing of [\d.e-]+ eV, but with',
+        'The smearing is too narrow',
+        'With ten times this smearing the density settled, with the chosen one it did not: levels at the Fermi level flip between full and empty. Two bare faces of a slab that both conduct do that, for example.',
+        'Repeat with the wider smearing. The energy extrapolated to no smearing changes little.',
+        ('wide', 'structure'),
     ),
     (
         r'convergence NOT achieved|Did not converge|KohnShamConvergenceError|SCF did not converge|not enough SCF cycles to converge|did not settle',

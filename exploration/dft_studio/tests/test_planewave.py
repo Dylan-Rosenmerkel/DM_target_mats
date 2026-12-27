@@ -12,7 +12,7 @@ from studio.planewave.crystal import HARTREE, Crystal
 from studio.planewave.forces import forces
 from studio.planewave.pseudo import Pseudo, harmonics, simpson
 from studio.planewave.reduced import Reduced, Wedge, powers
-from studio.planewave.scf import FULL, Momentum, above, fill, ground_state, lowest
+from studio.planewave.scf import FULL, Energy, Momentum, above, fill, ground_state, lowest
 from studio.planewave.transform import Transform, Twins, pairs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -82,6 +82,23 @@ def test_forces_are_the_slope_of_the_energy(silicon):
 
     slope = (at(h)[1]['energy'] - at(-h)[1]['energy']) / (2 * h)
     assert forces(*at(0))[1] @ direction == pytest.approx(-slope, abs=2e-6)
+
+
+def test_an_inversion_centre_that_is_not_quite_there(silicon):
+    """Symmetries are found with a tolerance. Atoms a little off must not make the states, which are multiplied in pairs, leak into each other."""
+    cell, at = 5.13 * (1 - np.eye(3)), np.array([[0.1, 0.2, 0.3], [0.35, 0.45, 0.55]])
+    c = Crystal(cell, at + [[0, 0, 0], [7e-7, -5e-7, 4e-7]], [silicon] * 2, 12.5)
+    assert c.real_matrix
+    assert np.abs(c.places.sum(axis=0) - np.rint(c.places.sum(axis=0))).max() < 1e-15
+    assert np.abs(48 * c.shifts - np.rint(48 * c.shifts)).max() < 1e-13
+    _, V, _ = Energy(c)(c.symmetrise(c.from_atoms('density'))[None])
+    assert np.abs(V.imag).max() < 1e-15
+    p = Momentum(c, [0.25, 0, 0])
+    p.set(V)
+    p.exact = None  # as in larger crystals, which multiply on the grid
+    x = np.random.default_rng(0).normal(size=(p.dimension, 6))
+    H = x.T @ p.double(x)
+    assert np.abs(H - H.T).max() < 1e-13 * np.abs(H).max()
 
 
 def test_symmetry_changes_nothing(silicon, solved):

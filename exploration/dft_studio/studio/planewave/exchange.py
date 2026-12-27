@@ -420,7 +420,7 @@ def ground_state_with_exchange(
     functional,
     *,
     tol=5e-10,
-    rounds=20,
+    rounds=60,
     log=None,
     tell=None,
     before=None,

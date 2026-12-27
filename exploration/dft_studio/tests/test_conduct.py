@@ -14,7 +14,7 @@ from ase import Atoms
 from ase.build import bulk, mx2
 from ase.calculators.tersoff import Tersoff, TersoffParameters
 
-from studio import advisor, conduct, heat, importer, library, runner
+from studio import advisor, conduct, estimates, heat, importer, library, runner
 from studio import structures as S
 from studio.engines import gpaw_conduct, heat_flow, supercells
 
@@ -297,6 +297,64 @@ def test_the_corrected_tensor_stays_a_tensor():
     assert heat_flow.corrected(simple, np.full((1, 3), 1.1)) == pytest.approx(1.1 * simple)
     out = heat_flow.corrected(simple, np.array([[1.0, 1.21, 1.44]]))[0]
     assert out == pytest.approx([2.0, 3.63, 5.76, 0.5 * 1.1 * 1.2, -0.4 * 1.2, 0.3 * 1.1])
+
+
+def test_exact_solutions_that_cannot_be_true():
+    """A flow of heat that is negative or undefined is not used: the next mesh with a sound solution lends its ratio, and without any the simple
+    solution stands."""
+    simple = [[[10.0, 10, 20, 0, 0, 0]] * 2, [[20.0, 20, 40, 0, 0, 0]] * 2, [[30.0, 30, 60, 0, 0, 0]] * 2]
+    good, negative = [[1.1, 1.1, 1.5]] * 2, [[1.1, 1.1, 1.5], [-0.2, 1.1, 1.5]]
+    undefined = [[1.1, 1.1, 1.5], [float('nan'), 1.1, 1.5]]
+    usual = np.array(simple) * [1.1, 1.1, 1.5, 1, 1, 1]
+    for ratios in (
+        [good],
+        [good, negative],
+        [negative, good],
+        [undefined, good],
+        [good, undefined, negative],
+    ):
+        assert np.allclose(heat_flow.conductivity(simple, ratios), usual)
+    for ratios in ([], [negative], [undefined, negative]):
+        assert np.allclose(heat_flow.conductivity(simple, ratios), simple)
+    own = heat_flow.conductivity(simple, [good, [[1.2, 1.2, 1.2]] * 2])[:, 0, 0]
+    assert own == pytest.approx([11, 24, 36])
+
+
+def test_the_page_after_exact_solutions_that_cannot_be_true(run):
+    """Also for runs from before this was looked at, whose stored conductivity is negative."""
+    r = json.loads(json.dumps(run[1]))
+    x = r['conduct']
+    x['ratio'] = (-np.array(x['ratio'])).tolist()
+    x['kappa'] = (-np.array(x['kappa'])).tolist()
+    found, notes = conduct.summary(run[0], r), {}
+    conduct.trust(
+        run[0], r, {'conduct': found}, lambda level, title, text, fix=None: notes.update({title: level})
+    )
+    assert notes['No exact solution'] == 'warn' and 'Every collision counts as a stop' not in notes
+    for w in found['ways']:
+        assert w['kappa'] == pytest.approx(w['simple']) and min(w['kappa']) > 0 and min(w['missed']) > 0
+
+
+def test_atoms_that_collide():
+    """Three atoms of which no two are farther apart than the reach, counted one by one in a large piece of the crystal."""
+    at = bulk('Si', a=5.43)
+    piece, far = at * (5, 5, 5), 4.0
+    middle = 2 * (2 * 25 + 2 * 5 + 2)
+    x = piece.positions
+    count = 0
+    for a in (middle, middle + 1):
+        close = [p for p in x if np.linalg.norm(p - x[a]) < far]
+        count += sum(np.linalg.norm(p - q) < far for p in close for q in close)
+    assert conduct.close_triples(at, far) == count
+
+
+def test_the_time_for_the_collisions():
+    """Silicon with a reach of 4.6 A: 1,162 s were measured for the meshes up to 26 x 26 x 26 on three cores."""
+    at = S.primitive(S.from_dict(library.get('cur-Si-diamond')))
+    seconds = [estimates.collisions(at, {'reach': 4.6, 'minutes': 60}, cores) for cores in (1, 3)]
+    assert 0.6 * 1162 < seconds[1] < 1.7 * 1162
+    assert seconds[0] > 2 * seconds[1]
+    assert estimates.collisions(at, {'reach': 4.6, 'minutes': 2}, 3) < 120 < seconds[1]
 
 
 def test_plans():

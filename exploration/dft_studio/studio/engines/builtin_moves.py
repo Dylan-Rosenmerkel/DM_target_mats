@@ -1,19 +1,23 @@
-"""Job scripts of the built-in engine for the goals in which a script of Studio moves the atoms: motion, barriers, heat and the conduction of heat.
+"""Job scripts of the built-in engine for the goals in which a script of Studio moves the atoms or compares several crystals: motion, barriers, heat
+and the conduction of heat, surfaces, interfaces and defects.
 
-The scripts for GPAW ask for energies and forces through ASE, and planewave/atoms.py answers in the same way. So both programs run the same text
-(gpaw_dynamics.py, gpaw_barrier.py, gpaw_heat.py, gpaw_conduct.py). What differs stands here: the lines at the start, how the atoms get their
+The scripts for GPAW ask for energies, forces and potentials through ASE, and planewave/atoms.py answers in the same way. So both programs run the same
+text (gpaw_dynamics.py, gpaw_barrier.py, gpaw_heat.py, gpaw_conduct.py, gpaw_goals.py). What differs stands here: the lines at the start, how the atoms get their
 calculator, and how the symmetry is found."""
 
 import math
+import re
+from types import SimpleNamespace
 
-from . import gpaw_barrier, gpaw_conduct, gpaw_dynamics, gpaw_heat, import_lines
+from . import gpaw_barrier, gpaw_conduct, gpaw_dynamics, gpaw_goals, gpaw_heat, import_lines
 from . import gpaw_pieces as pieces
 
 ELSEWHERE = {  # names that come from another module than in the scripts for GPAW
     'world': 'ase.parallel',
     **dict.fromkeys(('Engine', 'found', 'maps', 'shared'), 'planewave.atoms'),
 }
-GOALS = ('barrier', 'dynamics', 'heat', 'conduct')
+CELLS = {'slab': gpaw_goals.slab, 'interface': gpaw_goals.interface, 'defect': gpaw_goals.defect}
+GOALS = ('barrier', 'dynamics', 'heat', 'conduct', *CELLS)
 # electrostatic energy of the last change of the density, eV for each atom, where atoms walk. The largest error of a force was then 1.5 meV/Angstrom, in
 # five arrangements each of Si, MgO, Al and water. Vibrations need smaller ones and take the accuracy that was asked for
 ACCURACY = {'dynamics': 1e-7, 'barrier': 1e-7}
@@ -52,14 +56,14 @@ ATTACH = '''
 ENGINES = {}  # the last one, and for what kind of question it was made
 
 
-def attach(at, kpts=None, symmetry=True, charge=0):
+def attach(at, kpts=None, symmetry=True, charge=0, **more):
     """Give `at` the engine as its calculator, and return it. Arrangements of the same atoms with the same momenta share one program, which learns from
     each of them for the next.
-    kpts: size, and gamma: whether zero is one of the momenta. symmetry: True, False or what planewave.atoms.shared() found."""
+    kpts: size, and gamma: whether zero is one of the momenta. symmetry: True, False or what planewave.atoms.shared() found. more: other settings."""
     kpts = kpts or {'size': KPTS, 'gamma': True}
     {half}
-    settings = dict(PROGRAM, kpts=tuple(kpts['size']), shift=half, charge=charge, symmetry=symmetry)
-    kind = at.get_chemical_symbols(), tuple(kpts['size']), half, charge, id(symmetry)
+    settings = dict(PROGRAM, kpts=tuple(kpts['size']), shift=half, charge=charge, symmetry=symmetry, **more)
+    kind = at.get_chemical_symbols(), tuple(kpts['size']), half, charge, id(symmetry), more
     if ENGINES.get('kind') != kind:
         if ENGINES:
             ENGINES['calc'].rest()                            # its memory is needed
@@ -77,6 +81,19 @@ LEVELS = '''
 
 def eigenvalues(calc):
     """Band energies e[spin, momentum, band] (eV) and the momenta (fractions of the reciprocal vectors)."""
+    k = calc.get_ibz_k_points()
+    return np.array([[calc.get_eigenvalues(i) for i in range(len(k))]]), k
+
+
+def fermi_level(calc):
+    return calc.get_fermi_level()
+'''
+
+LEVELS_AND_EMPTY = '''
+
+def eigenvalues(calc):
+    """Band energies e[spin, momentum, band] (eV), some empty bands included, and the momenta (fractions of the reciprocal vectors)."""
+    calc.find_empty(4)
     k = calc.get_ibz_k_points()
     return np.array([[calc.get_eigenvalues(i) for i in range(len(k))]]), k
 
@@ -114,14 +131,34 @@ WORDS = {  # of GPAW, and of the built-in engine
         "txt=f'swing_{name}.txt', ": '',
         "txt=f'dense_{name}.txt', ": '',
     },
+    **dict.fromkeys(
+        CELLS,
+        {
+            'def bulk_reference(at, kpts, txt)': 'def bulk_reference(at, kpts)',
+            ", 'bulk.txt')": ')',
+            ", 'bulk_a.txt')": ')',
+            ", 'bulk_b.txt')": ')',
+            "poissonsolver={'dipolelayer': 'xy'}": 'layer=0.0',
+            '3 - calc.get_number_of_spins()': 'calc.holds',
+        },
+    ),
     'any': {"{'point_group': False}": 'False'},
 }
+LOG = re.compile(r", txt=(f?'[^']*'|txt)")  # GPAW writes a text file for each crystal
+WIDTH = re.compile(r'occupations=FermiDirac\(([^)]*)\)')
 
 
 def translated(text, goal):
     for old, new in {**WORDS.get(goal, {}), **WORDS['any']}.items():
         text = text.replace(old, new)
-    return text
+    return WIDTH.sub(r'smearing=\1', LOG.sub('', text)) if goal in CELLS else text
+
+
+def elements(job):
+    """Of all crystals that the run computes: a defect is compared with the crystals of the atoms that were added or removed."""
+    extra = job.get('extra') or {}
+    others = [extra.get('host'), *(x['structure'] for x in (extra.get('references') or {}).values())]
+    return list(dict.fromkeys(a[0] for s in (job['structure'], *filter(None, others)) for a in s['atoms']))
 
 
 def body(job):
@@ -136,6 +173,9 @@ def body(job):
     if g == 'heat':
         text = gpaw_heat.compose(p, s, o, pieces.SAME_SYMMETRY, SHAPE)
         return LEVELS + '\n\n' + text, p['kpts']
+    if g in CELLS:
+        text = CELLS[g](p, s, o, None, SimpleNamespace(job=job))
+        return LEVELS_AND_EMPTY + pieces.EDGES + '\n\n' + text, p['kpts']
     return gpaw_conduct.conduct(p, s, o, None, None), p['kpts']
 
 

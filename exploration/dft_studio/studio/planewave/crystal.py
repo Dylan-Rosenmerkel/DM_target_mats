@@ -48,6 +48,28 @@ class Symmetry(NamedTuple):
     moved: np.ndarray
 
 
+def exact(shifts):
+    """Shifts of symmetries as the fractions that they are. They are found with small errors, like the places of the atoms."""
+    for n in range(1, 49):
+        whole = np.rint(n * shifts)
+        if np.abs(n * shifts - whole).max() < 1e-4:
+            return whole / n
+    return shifts
+
+
+def evened(places, kinds):
+    """The places of the atoms, exactly opposite to each other as an inversion centre at the origin wants them. Symmetries are found with a small
+    tolerance. But states are multiplied by the potential in pairs, as the real and the imaginary part of one function, and unless V(G) is real to the
+    last digit, a little of each state gets into the other. The search for the states then cannot finish."""
+    out = np.array(places)
+    for i, x in enumerate(places):
+        apart = places + x
+        apart -= np.rint(apart)
+        far = np.abs(apart).sum(axis=1) + [0 if kind is kinds[i] else np.inf for kind in kinds]
+        out[i] -= apart[np.argmin(far)] / 2
+    return out
+
+
 NONE = Symmetry(np.eye(3, dtype=int)[None], np.zeros((1, 3)), np.zeros(3))
 
 
@@ -62,7 +84,7 @@ def symmetry_of(cell, places, numbers):
     else:
         moved = -usual_origin(cell, places, numbers)
     shifts = shifts + moved - rotations @ moved
-    return Symmetry(rotations, shifts - np.rint(shifts), moved)
+    return Symmetry(rotations, exact(shifts - np.rint(shifts)), moved)
 
 
 class Crystal:
@@ -70,10 +92,13 @@ class Crystal:
     symmetry: whether to look for symmetry operations. A Symmetry, or another Crystal, lends its own, and its origin.
     spinor: with spin-orbit coupling. Every state then has a part with spin up and one with spin down and holds one electron, not two.
     U: {element: (shell such as '3D', Hubbard U in Hartree)}, see hubbard.py.
-    charge: of the cell, in units of the elementary charge. It sits in a uniform background that makes the whole neutral."""
+    charge: of the cell, in units of the elementary charge. It sits in a uniform background that makes the whole neutral.
+    layer: for a slab with two different sides, where its dipole layer is (a fraction of the third side of the cell), see layer.py."""
 
-    def __init__(self, cell, places, kinds, cutoff, symmetry=True, spinor=False, U=None, charge=0):
-        self.spinor, self.holds = spinor, 1 if spinor else 2
+    def __init__(
+        self, cell, places, kinds, cutoff, symmetry=True, *, spinor=False, U=None, charge=0, layer=None
+    ):
+        self.spinor, self.holds, self.layer = spinor, 1 if spinor else 2, layer
         self.cell, self.places, self.kinds, self.cutoff = (
             np.array(cell, float),
             np.array(places, float),
@@ -89,6 +114,12 @@ class Crystal:
             symmetry = symmetry_of(self.cell, self.places, numbers) if symmetry else NONE
         self.rotations, self.shifts, self.moved = symmetry.rotations, symmetry.shifts, symmetry.moved
         self.places = self.places + self.moved
+        inversion = any(
+            (-np.eye(3) == R).all() and np.abs(t - np.rint(t)).max() < 1e-6
+            for R, t in zip(self.rotations, self.shifts)
+        )
+        if inversion:
+            self.places = evened(self.places, self.kinds)
         # plane waves of the density: |G|^2 / 2 < 4 cutoff
         top = np.sqrt(8 * cutoff)
         reach = (top * np.linalg.norm(self.cell, axis=1) / (2 * np.pi)).astype(int) + 1
@@ -113,13 +144,11 @@ class Crystal:
             for p in self.species
         }
         # with an inversion centre at the origin V(G) and the whole Hamiltonian are real, but for the spin-orbit coupling
-        self.real_matrix = not spinor and any(
-            (-np.eye(3) == R).all() and np.abs(t - np.rint(t)).max() < 1e-6
-            for R, t in zip(self.rotations, self.shifts)
-        )
+        self.real_matrix = not spinor and inversion
         self.ewald = self._ewald()
-        self.U = U
-        self.shells = Shells(self, U) if U else None
+        # a crystal to compare with may lack the element that has a U
+        self.U = {e: x for e, x in (U or {}).items() if any(p.element == e for p in self.species)}
+        self.shells = Shells(self, self.U) if self.U else None
 
     def phases(self, x, some=slice(None)):
         """exp(-iGx) for the plane waves of the density, or some of them, and a place x (fractions of the cell)."""

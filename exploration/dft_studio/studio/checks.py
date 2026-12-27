@@ -429,10 +429,15 @@ def _spin(r):
         r.warn(
             f'{" and ".join(may)} can carry a magnetic moment, which this goal leaves out. Run "Ground state" first: the numbers here only hold if the moments vanish there.'
         )
+    # Its energy falls with the kinetic energy of the electrons where they are thin: dE/dtau reaches -2 at 0.1 electrons per bohr^3 and -50 at 1e-5,
+    # and below -1/2 the mass of an electron is negative. GPAW gets around that without spin
     m06 = 'M06' in f'{f.get("gpaw")} {p.get("xc")}'
-    if r.engine == 'gpaw' and p.get('spin') and m06 and hollow(r.at, r.goal):
+    # what holds for every slab stands in support.py already
+    deep = r.engine == 'builtin' and r.goal not in M.SLABS or r.engine == 'gpaw' and p.get('spin')
+    if m06 and deep and hollow(r.at, r.goal):
+        who = ' with two spin directions' if r.engine == 'gpaw' else ''
         r.error(
-            'M06-L with two spin directions does not settle around empty space: at some points it lets electrons gain energy without limit. Use r²SCAN.'
+            f'M06-L{who} does not settle around empty space: at some points it lets electrons gain energy without limit. Use r²SCAN.'
         )
 
 

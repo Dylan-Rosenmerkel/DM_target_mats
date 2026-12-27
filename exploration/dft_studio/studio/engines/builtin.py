@@ -93,7 +93,7 @@ def build(job):
         raise ValueError(f'The built-in engine does not support the goal {g}')
     if why := refusal(p):
         raise ValueError(why)
-    els, soc = list(dict.fromkeys(a[0] for a in s['atoms'])), bool(p.get('soc'))
+    els, soc = builtin_moves.elements(job), bool(p.get('soc'))
     pp, missing = choose_pseudos(els, soc, p.get('pseudos'))
     for e, q in pp.items():
         if q['type'] not in ('NC', 'SL'):

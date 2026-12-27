@@ -3,6 +3,7 @@
 The unit is one self-consistent run of the cell. Every question has a function here that says how many of these, and what else, it needs. The
 built-in engine has laws of its own (estimates_builtin.py)."""
 
+import functools
 import math
 import os
 
@@ -11,6 +12,7 @@ import numpy as np
 from . import (
     ROOT,
     advisor,
+    conduct,
     estimates_builtin,
     facets,
     heat,
@@ -34,6 +36,7 @@ from .engines import (
     gpaw_migdal,
     gpaw_plasmon,
     gpaw_transport,
+    heat_flow,
     qe_coupling,
     qe_input,
     supercells,
@@ -170,6 +173,42 @@ def _conduct(w):
     rest = w.scf * (1 + AGAIN * 6) if x['inner'] else 0
     m = math.prod(x['shaken'])
     return rest + w.repeated(x['supercell']) + x['snapshots'] * w.solve(x['points'], m * w.npw, m * w.nb)
+
+
+def collisions(at, o, cores):
+    """Seconds that engines/heat_flow.py takes for the flow of heat: mesh after mesh, until the answer settles or its time is over. From crystals with
+    one to six atoms in the cell and 12 to 48 turns, meshes of 112 to 2197 momenta."""
+    far, minutes = float(o.get('reach') or conduct.reach(at)), float(o.get('minutes') or conduct.MINUTES)
+    return _collisions(S.key(at), far, minutes, cores)
+
+
+@functools.lru_cache(maxsize=512)
+def _collisions(crystal, far, minutes, cores):
+    at, limit = S.of_key(crystal), 60 * minutes
+    near, modes = conduct.close_triples(at, far), 3 * len(at)
+    turns, cores = len(S.rotations(at)), cores / (1 + 0.1 * (cores - 1))
+    spent, seen, faces = 0.0, None, 1.0
+    for n, length in enumerate(heat_flow.LENGTHS[:-1]):  # few crystals need the last one
+        mesh = [max(1, round(float(b * length))) for b in np.linalg.norm(at.cell.reciprocal(), axis=1)]
+        if mesh == seen:
+            continue
+        seen, points = mesh, math.prod(mesh)
+        # of the momenta one in every so many turns is computed, and more on the faces between them, which some turns leave where they are
+        if points < 3000:
+            some = T.ibz(at, mesh)
+            faces = (some - points / turns) / points ** (2 / 3)
+        else:
+            some = points / turns + faces * points ** (2 / 3)
+        t = some * (points * (3.2e-8 * near + 4e-8 * modes**3 + 9e-6) + 6e-5 * modes**2)
+        # the exact solution, until its ratio to the simple one is known
+        size = 3 * modes * some
+        if n < 3 and size**2 * 8 * len(heat_flow.T) < heat_flow.MEMORY:
+            t += 4.8e-6 * size**2 + 8e-9 * size**3
+            t += some * modes * (2.2e-8 * points * modes * turns + 5e-3)
+        if spent and spent + t / cores > limit:
+            break
+        spent += t / cores
+    return spent
 
 
 def _stm(w):
@@ -418,6 +457,13 @@ def kernel_response(p, npw):
 # ---------------------------------------------------------------- the whole run
 
 
+@functools.lru_cache(maxsize=512)
+def _most_momenta(crystal, by, grid):
+    """Of all supercells with one atom displaced, as many as phonopy asks for."""
+    cell, moves = supercells.displaced(S.to_dict(S.of_key(crystal)), by, 0.02)
+    return max(T.ibz(S.from_dict(supercells.moved(cell, x)), grid) for x in moves)
+
+
 def largest_cell(job, at):
     """(how often the crystal is repeated in the largest cell of a run, the number of momenta there)."""
     p, g, o = job['params'], job['goal'], job['params'].get('options') or {}
@@ -437,11 +483,9 @@ def largest_cell(job, at):
     grid = [max(1, math.ceil(k / x - 1e-9)) for k, x in zip(p['kpts'], by)]
     if g == 'phonons' and math.prod(by) * len(at) < 500:
         try:
-            cell, moves = supercells.displaced(job['structure'], by, 0.02)
+            return by, _most_momenta(S.key(at), tuple(by), tuple(grid))
         except ImportError:
             pass
-        else:
-            return by, max(T.ibz(S.from_dict(supercells.moved(cell, x)), grid) for x in moves)
     # atoms that move freely leave no symmetry but that of k and -k
     return by, (math.prod(grid) + math.prod(1 if v % 2 else 2 for v in grid)) // 2
 
@@ -489,6 +533,8 @@ def estimate(job, cores=None):
     if p.get('careful') and engine != 'builtin':
         t *= 1.5  # 1.1 to 2.3 times as many steps for Si, Al and Fe
     sec = START.get(engine, 4.0) + t / speedup(job, at, npw, nk, ne, c)
+    if job['goal'] == 'conduct':
+        sec += collisions(at, p.get('options') or {}, c)
     mem = memory(job, at, npw, nb, ne, c)
     if job['goal'] == 'relax' and p.get('relax_cell') and engine == 'gpaw':
         mem *= 3.3  # one calculation with a much higher cutoff

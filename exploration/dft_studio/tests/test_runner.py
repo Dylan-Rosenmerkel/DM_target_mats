@@ -466,6 +466,11 @@ def test_a_failed_run_offers_what_helps(tmp_path):
         'Repeat with a smearing of 0.1 eV',
         'Look at the structure',
     ]
+    narrow = 'RuntimeError: convergence NOT achieved with a smearing of 0.01 eV, but with one of 0.1 eV\n'
+    assert buttons(narrow, engine='builtin', smearing=0.01)[0] == {
+        'label': 'Repeat with a smearing of 0.1 eV',
+        'params': {'smearing': 0.1},
+    }
     assert buttons('Cannot allocate memory\n')[0] == {'label': 'Repeat on 2 of 4 cores', 'cores': 2}
     assert buttons('Cannot allocate memory\n', cores=1) == []
     no_libxc = 'libxc needed for this functional\n'

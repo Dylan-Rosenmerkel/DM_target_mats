@@ -462,8 +462,11 @@ def headline(x):
     """What the card of the run says."""
     if 'T' not in x:
         return 'falls out of its shape'
-    a = at(x, 'mean_alpha')
-    return '' if a is None else f'a = {x["lengths"]["a"][30]:.3f} A at 300 K, {1e6 * a:+.1f} ppm/K'
+    # some crystals have no best size any more at 300 K: then the warmest temperature that has one
+    i = min(30, len(x['T']) - 1)
+    a = x['mean_alpha'][i]
+    size = f'a = {x["lengths"]["a"][i]:.3f} A at {x["T"][i]:.0f} K'
+    return size if a is None else f'{size}, {1e6 * a:+.1f} ppm/K'
 
 
 def sections(job, r, folder, extra):

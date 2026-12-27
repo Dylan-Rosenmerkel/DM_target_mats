@@ -5,6 +5,7 @@ A "structure" on the wire is {cell: 3x3 (A), atoms: [[El, x, y, z] fractional, .
 
 import io
 import itertools
+import json
 import math
 import re
 import warnings
@@ -407,6 +408,18 @@ def bonded_units(at):
     from .tools import molecules
 
     return [m['dim'] for m in molecules(at)]
+
+
+def key(at):
+    """A text that stands for the crystal, for functions that remember their answers. of_key() makes a crystal of it again."""
+    return json.dumps(
+        [at.cell[:].round(6).tolist(), at.get_scaled_positions().round(6).tolist(), at.numbers.tolist()]
+    )
+
+
+def of_key(text):
+    cell, places, numbers = json.loads(text)
+    return Atoms(numbers=numbers, cell=cell, scaled_positions=places, pbc=True)
 
 
 def rotations(at):

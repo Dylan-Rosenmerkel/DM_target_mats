@@ -151,8 +151,8 @@ def test_which_jobs_get_the_rules():
 def test_a_functional_without_a_bottom_is_refused():
     """CH3 with M06-L reaches -91311 eV in its fourth step. Closed shells and crystals settle."""
 
-    def refused(at, **params):
-        p = request(at, 'scf', 'gpaw', functional='M06-L', **params)['params']
+    def refused(at, engine='gpaw', **params):
+        p = request(at, 'scf', engine, functional='M06-L', **params)['params']
         return [x['text'] for x in advisor.validate(at, p, 'scf') if x['level'] == 'error']
 
     radical = molecule('CH3', vacuum=4.0)
@@ -160,3 +160,5 @@ def test_a_functional_without_a_bottom_is_refused():
     assert any('r²SCAN' in x for x in refused(radical, spin=True))
     assert not refused(radical, spin=False)
     assert not refused(bulk('Si', a=5.431), spin=True)
+    assert any('r²SCAN' in x for x in refused(radical, 'builtin'))
+    assert not refused(bulk('Si', a=5.431), 'builtin')
