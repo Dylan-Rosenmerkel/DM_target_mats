@@ -42,3 +42,24 @@ def test_charged_interstitial_reference_and_share():
     assert 0.10 < S.E_IMAGE < 0.12
     f = [S.acceptor_share(r, lev, 'Zn', ef, 1550., 0.319) for ef in (0., .3, .6)]
     assert 0 < f[0] < f[1] < f[2] < 1
+
+
+def test_far_potential_does_not_depend_on_the_grid_position():
+    """The exact average follows an atom that moves off the grid; the far shell of the interstitial cell has more than one atom."""
+    L, n = 6., 60
+    x = np.stack(np.meshgrid(*[np.arange(n) * L / n] * 3, indexing='ij'), -1)
+    def v(p):
+        d = x - p; d -= L * np.round(d / L)
+        return -80 * np.exp(-(d ** 2).sum(-1) / 0.5)
+    out = [S.site_potentials(v(np.array(p)), S.Atoms('Si', positions=[p], cell=[L] * 3, pbc=True), r=1.0)[0] for p in ((3., 3., 3.), (3.003, 3., 3.), (3.04, 2.97, 3.02))]
+    assert np.ptp(out) < 1e-3
+    s = S.A.cell('Si')
+    assert len(S.far_sites(s)) == 1
+    s = S.Atoms('Zn', positions=[np.full(3, S.A.A_SI / 2)], cell=s.cell, pbc=True) + s
+    assert len(S.far_sites(s)) > 1
+
+
+def test_vapour_pressure():
+    assert S.vapour_pressure('Zn', 1180.) == pytest.approx(1.0) and S.vapour_pressure('In', 1550.) == 0
+    assert S.vapour_pressure('Zn', 692.7) == pytest.approx(2.0e-4, rel=0.5)                 # at the melting point: 0.2 mbar
+    assert S.vapour_pressure('Hg', 1350.) > S.vapour_pressure('Cd', 1350.) > S.vapour_pressure('Zn', 1350.) > 1

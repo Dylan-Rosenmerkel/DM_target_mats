@@ -207,7 +207,12 @@ Coulomb table is cut off in momentum, so do not use that corner).
    Cd 2e15, Mg 1e15 cm-3. The three levels near 0.46 eV come with ~100 times fewer atoms than In; **Zn (0.319 eV) is the best compromise so far.**
    Queue 95 is complete (`results/solubility.md`). Neutral X between the silicon atoms, relative to X on silicon sites at 1550 K: In 6e-10, Hg 1e-6, Cd 4e-5, Au 5e-5, Be 0.04, Zn 0.05, Ag 0.13,
    **Mg 2.4 and Cu 20: most Mg and Cu does not act as an acceptor** (as known for Cu, and Mg is known as an interstitial donor): Mg is out. Zn (E_int - E_sub = 0.41 eV) is close enough that the
-   charged state decides (Zn 2+ between the atoms, `--charged`, queue 96; Cu is the test case, known to sit there as a donor).
+   charged state decides: **with Zn 2+ included 98 % of the zinc is on silicon sites at 1550 K (intrinsic Fermi level; >= 97 % with the charged energy 0.3 eV lower).** Reference: exact potential average
+   (`far_potential`; the grid average of `v_far` was off by 0.25-0.4 eV for relaxed atoms), agrees with the shift of the silicon bands to 0.05 eV.
+   **Zn, Cd and Hg boil below the doping temperature**, so the solubility next to the metal needs a sealed tube: at 1350 K and 1 atm Zn 3e16 (1.5e17 at 4.4 atm), Cd 8e13, Hg 7e12 cm-3.
+   **Zinc is the best of the deep dopants; Cd and Hg are out in practice.** What zinc buys is temperature, not sensitivity (`results/reach.md`, dark photon at 0.5 eV, one CCD-year, known background):
+   Si:In 1.5e-12 at 23 K, Si:Tl 3.5e-12 at 37 K, Si:Zn 6.5e-12 at 49 K (3e16 cm-3; ~3e-12 with 1.5e17 from a sealed tube) against 2.9e-12 for the best existing limit. The optical cross section of Zn is
+   assumed (mean of In and Tl). **Indium stays the first choice wherever 23 K is possible.**
    A ~0.46 eV acceptor is no longer required; mid-depth levels would allow warmer, simpler cryogenics.
 3. 2D device model: pixel wells during warm-up, charge sharing, bias sequence through freeze-out.
 4. Proper novelty search (INSPIRE, patents) before any claim.

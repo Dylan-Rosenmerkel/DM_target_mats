@@ -29,6 +29,8 @@ from ase.data import atomic_masses, atomic_numbers
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import acceptor_levels as A                                    # noqa: E402
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'interfaces', 'dft'))
+from qe_offset import site_potentials                          # noqa: E402
 Q = A.Q
 
 RES = os.path.join(HERE, '..', 'results', 'solubility.json')
@@ -39,6 +41,13 @@ ODD = ('Cu', 'Ag', 'Au', 'Al', 'Ga', 'In', 'Tl')              # odd electron num
 
 DONOR = {'Be': 2, 'Mg': 2, 'Zn': 2, 'Cd': 2, 'Hg': 2, 'Cu': 1, 'Ag': 1, 'Au': 1}      # electrons given away between the atoms
 E_IMAGE = 14.4 * 2.837 / (2 * 11.7 * 2 * A.A_SI) * (1 - (1 - 1 / 11.7) / 3)             # Lany-Zunger correction for charge 1 (eV)
+
+BOIL = {'Zn': (115.3e3, 1180.), 'Cd': (99.9e3, 1040.), 'Hg': (59.1e3, 629.9), 'Mg': (128.0e3, 1363.)}      # heat of vaporisation (J/mol), boiling point (K)
+
+
+def vapour_pressure(el, T):
+    """Pressure (atm) of X vapour over the liquid (Clausius-Clapeyron from the boiling point); 0 for the metals that do not boil below 1700 K."""
+    return float(np.exp(BOIL[el][0] / 8.314 * (1 / BOIL[el][1] - 1 / T))) if el in BOIL else 0.
 
 
 def bct(el, a, c):
@@ -119,9 +128,42 @@ def interstitial(el, np_):
     save('int_' + el, dict(E=A.energy(txt), bond=float(np.sort(f.get_distances(0, range(1, len(f)), mic=True))[:4].mean()))); Q.clean(WORK, t); Q.clean(WORK, t + '_90')
 
 
+def far_sites(s):
+    """Atoms farthest from atom 0 (one symmetry shell)."""
+    d = s.get_distances(0, range(len(s)), mic=True)
+    return s[[int(i) for i in np.where(d > d.max() - 0.02)[0]]]
+
+
+def far_potential(tag, s):
+    """Potential (eV) averaged over 1 A around the farthest atoms, exact in Fourier space. A.v_far averages grid points, which is only good for an atom exactly on
+    a grid point (always so for the acceptors, not for the relaxed atoms here: 0.39 eV wrong for Zn)."""
+    from ase.io.cube import read_cube_data
+    cache = os.path.join(WORK, f'vexact_{tag}.json')
+    if not os.path.exists(cache):
+        Q.run(f'pp_{tag}', f"&inputpp\n prefix='{tag}', outdir='./tmp_{tag}', filplot='{tag}.pot', plot_num=11\n/\n"
+              f"&plot\n iflag=3, output_format=6, fileout='{tag}.cube'\n/\n", 1, WORK, 'pp.x')
+        v, _ = read_cube_data(os.path.join(WORK, f'{tag}.cube'))
+        json.dump(float(site_potentials(v * A.RY, far_sites(s), r=1.0).mean()), open(cache, 'w'))
+    return json.load(open(cache))
+
+
+def reference(np_):
+    """Exact minus grid average for an atom on a grid point (Si64): puts far_potential on the scale of the acceptor runs."""
+    if 'V_offset' in load():
+        return
+    Q.NK = 1; s = A.cell('Si'); t = 'si64_v'
+    sp = f" Si {atomic_masses[14]:.3f} Si.upf\n"
+    Q.run(t, A.text(t, s, 'Si', 0, 'scf', ECUT).replace('ntyp=2', 'ntyp=1').replace(sp + sp, sp), np_, WORK)
+    exact = far_potential(t, s)
+    os.remove(os.path.join(WORK, f'pp_{t}.done'))                                         # v_far writes the same cube again and deletes it
+    grid = A.v_far(WORK, t, s)
+    save('V_Si64', grid); save('V_offset', exact - grid); Q.clean(WORK, t)
+
+
 def charged(el, np_):
     if 'intq_' + el in load():
         return
+    reference(np_)
     Q.NK = 1; q = DONOR[el]
     s = A.cell('Si')
     s = Atoms(el, positions=[np.full(3, A.A_SI / 2)], cell=s.cell, pbc=True) + s
@@ -130,9 +172,12 @@ def charged(el, np_):
     spin = A.SPIN
     try:
         A.SPIN = ODD
-        t0 = f'iq0_{el}'
+        t0 = f'iqv_{el}'
         Q.run(t0, A.text(t0, f0, el, 0, 'scf', ECUT), np_, WORK)
-        v = A.v_far(WORK, t0, f0)
+        v = far_potential(t0, f0) - load()['V_offset']
+        for x in ('cube', 'pot'):
+            if os.path.exists(os.path.join(WORK, f'{t0}.{x}')):
+                os.remove(os.path.join(WORK, f'{t0}.{x}'))
         A.SPIN = ()                                                                       # closed shells
         t = f'iq_{el}'
         f = A.relaxed(Q.run(t, A.text(t, Q.resume_positions(WORK, t, f0), el, q, 'relax'), np_, WORK), s)
@@ -177,10 +222,12 @@ def summary():
     L = ['# Solubility of acceptors in Si from formation energies (PBE, 64 atoms, relative to indium)', '',
          '`dft/solubility.py`. N = 2.7e17 cm-3 (In) x exp(-(E_sub - E_sub(In)) / kT); a factor ~10 uncertainty. Interstitial atoms are fast diffusers and '
          'not acceptors: E_int below E_sub means that most of X does not act as an acceptor.', '',
-         '| X | substitutional (eV) | interstitial (eV) | N at 1350 K (cm-3) | N at 1550 K (cm-3) |', '|---|---|---|---|---|']
+         'N is the value next to the liquid metal. Zn, Cd, Hg and Mg boil below 1550 K: N needs the vapour pressure p in a sealed tube, and falls to N / p at 1 atm.', '',
+         '| X | substitutional (eV) | interstitial (eV) | N at 1350 K (cm-3) | N at 1550 K (cm-3) | p at 1350 K (atm) | N at 1350 K and 1 atm |', '|---|---|---|---|---|---|---|']
     for el in sorted(t, key=lambda e: t[e][0]):
         es, ei, n = t[el]
-        L.append('| %s | %.2f | %s | %.1e | %.1e |' % (el, es, '-' if ei is None else '%.2f' % ei, *n))
+        p = vapour_pressure(el, 1350.)
+        L.append('| %s | %.2f | %s | %.1e | %.1e | %s | %.1e |' % (el, es, '-' if ei is None else '%.2f' % ei, *n, '%.1f' % p if p else '-', n[0] / max(p, 1.)))
     r = load()
     if any(k.startswith('intq_') for k in r):
         L += ['', '## Interstitial X as a donor', '',
