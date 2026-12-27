@@ -57,7 +57,8 @@ calculations) is described on the page "Add your own".
 | `summaries.py` | the one number that a list shows of each run |
 | `importer.py`, `readers.py` | results computed elsewhere |
 | `archive.py`, `files.py`, `config.py` | all work in one file; JSON files; where things are |
-| `engines/` | one module per program. GPAW: `gpaw.py` puts a script together, with a module for each group of questions (`gpaw_heat.py`, `gpaw_gw.py`, …) |
+| `engines/` | one module per program. GPAW: `gpaw.py` lists which function answers which question, `gpaw_script.py` puts the script together, `gpaw_pieces.py` holds the text that many scripts share, `gpaw_goals.py` the simple questions; the others have a module each (`gpaw_heat.py`, `gpaw_gw.py`, …) |
+| `engines/import_lines.py` | the import lines of a script, from the names that it uses; a script with an unknown name is refused |
 | `planewave/` | the built-in engine. It imports nothing from the rest of Studio, because a run gets a copy of it |
 
 ### Results

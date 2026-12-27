@@ -11,6 +11,7 @@ from ase import Atoms
 from ase.build import bulk
 from ase.io.cube import read_cube, write_cube
 from ase.units import Bohr
+from job_text import with_imports
 from scipy.integrate import trapezoid
 
 from studio import charges as C
@@ -332,8 +333,8 @@ def test_true_orbitals_inside_the_spheres_of_gpaw(tmp_path, monkeypatch):
     at = Atoms('He', cell=[4.0, 4.2, 4.4], pbc=True, scaled_positions=[(0.1, 0.5, 0.95)])
     at.calc = gpaw.GPAW(mode=gpaw.PW(500), xc='PBE', txt=None)
     at.get_potential_energy()
-    space = {'np': np, 'Bohr': Bohr, 'atoms': at, 'calc': at.calc, 'world': gpaw.mpi.world}
-    exec('\n'.join(gpaw_charges.IMPORTS) + gpaw_charges.SCRIPT, space)
+    space = {'np': np, 'Bohr': Bohr, 'atoms': at, 'calc': at.calc, 'world': gpaw.mpi.world, 'save': dict}
+    exec(with_imports(gpaw_charges.SCRIPT, space), space)
     with np.load('density.npz') as z:
         n, elf = z['n'], z['elf']
     assert n.sum() * at.get_volume() / n.size == pytest.approx(2, abs=1e-3)

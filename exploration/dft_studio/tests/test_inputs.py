@@ -366,7 +366,7 @@ def test_relaxation_of_the_scripts(tmp_path):
     from ase.calculators.emt import EMT
 
     from studio.engines.downhill import Downhill
-    from studio.engines.gpaw import DOWNHILL
+    from studio.engines.gpaw_pieces import DOWNHILL
 
     labels = []
     scope = {'np': np, 'progress': lambda *a: labels.append(a), 'Downhill': Downhill}
@@ -506,10 +506,10 @@ def test_moments_may_stretch_a_crystal():
     becomes a rectangle. The rule that keeps the symmetry of a relaxation must allow that, and must still hold the square without moments."""
     from ase.constraints import FixSymmetry
 
-    from studio.engines import gpaw
+    from studio.engines import gpaw_pieces
 
     space = {'np': np, 'FixSymmetry': FixSymmetry, 'Calculator': object, 'all_changes': None}
-    exec(gpaw.CELL[: gpaw.CELL.index('# ---- the stress')], space)  # noqa: S102  (the functions of the script)
+    exec(gpaw_pieces.CELL[: gpaw_pieces.CELL.index('# ---- the stress')], space)  # noqa: S102  (the functions of the script)
     at = Atoms('Fe4', cell=[5.6, 5.6, 6.5], pbc=True)
     at.set_scaled_positions([[0, 0, 0], [0.5, 0, 0], [0, 0.5, 0], [0.5, 0.5, 0]])
     pull = np.diag([1.0, -1.0, 0.0])  # a stress that makes one edge longer and the other one shorter
@@ -1079,7 +1079,7 @@ def test_a_relaxed_layer_ignores_a_pull_across_it(turn):
     from ase.optimize import BFGS
     from ase.stress import full_3x3_to_voigt_6_stress, voigt_6_to_full_3x3_stress
 
-    from studio.engines import gpaw
+    from studio.engines import gpaw_goals
 
     way = np.array([0.3, 1, 0.2])
 
@@ -1120,7 +1120,7 @@ def test_a_relaxed_layer_ignores_a_pull_across_it(turn):
         'voigt_6_to_full_3x3_stress': voigt_6_to_full_3x3_stress,
         'atoms': atoms,
     }
-    exec(gpaw.EMPTY.replace('REPEATS', '[0, 1]'), names)  # noqa: S102
+    exec(gpaw_goals.EMPTY.replace('REPEATS', '[0, 1]'), names)  # noqa: S102
     BFGS(FrechetCellFilter(atoms), logfile=None).run(fmax=1e-4, steps=100)
     assert np.allclose(atoms.cell[2], before[2], atol=1e-9)
     assert np.linalg.norm(atoms.cell[0]) == pytest.approx(best, abs=1e-3)

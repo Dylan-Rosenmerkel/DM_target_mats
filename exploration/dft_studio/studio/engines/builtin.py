@@ -14,7 +14,7 @@ from .. import structures as S
 from ..files import read_json
 from ..planewave import functionals, library
 from . import builtin_moves, gpaw, supercells
-from .gpaw import _axes_cubic, _cubic, _lit, patterns
+from .gpaw_pieces import rows_text
 from .qe import WIDTH, bandpath, choose_pseudos, edges, hubbard, smooth
 
 REACH = 8.0  # 1/Angstrom: largest momentum of the loss function, unless told otherwise
@@ -154,7 +154,7 @@ for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
 from planewave.calculation import Calculation
 
 run = Calculation(
-    cell={_lit(s['cell'], ' ' * 10)},  # Angstrom
+    cell={rows_text(s['cell'], ' ' * 10)},  # Angstrom
     atoms=[
         {atoms},
     ],
@@ -186,8 +186,8 @@ def _task(g, p, o, K, meta, s):
         return f'run.relax(largest_force={float(p["fmax"]):g}, steps={int(o.get("max_steps", 60))}{more})  # eV/Angstrom'
     if g == 'elastic':
         at = S.from_dict(s)
-        meta['cubic'] = bool(_cubic(s) and _axes_cubic(at))
-        meta['patterns'], meta['delta'] = patterns(at, meta['cubic']), float(o.get('strain', 0.006))
+        meta['patterns'], meta['delta'] = S.strains(at), float(o.get('strain', 0.006))
+        meta['cubic'] = len(meta['patterns']) == 2
         return (
             f'run.elastic(strains={meta["patterns"]}, amplitude={meta["delta"]:g}, largest_force={min(0.001, float(p["fmax"])):g})'
             '  # numbers of xx yy zz yz xz xy'
@@ -234,7 +234,9 @@ def _task(g, p, o, K, meta, s):
 
 def _optics(p, o, meta, s):
     """The line for the answer to light. What is left out there is chosen by the program."""
-    more = [f"directions='{'x' if _cubic(s) else 'xyz'}'"]  # in a cubic crystal all directions are equal
+    more = [
+        f"directions='{'x' if S.is_cubic(S.from_dict(s)) else 'xyz'}'"
+    ]  # in a cubic crystal all directions are equal
     more += [f'highest={float(o.get("omegamax") or 60):g}', f'broadening={float(o.get("eta") or 0.1):g}']
     if o.get('nbands'):  # counted like in the other programs, with two electrons in a band
         holds = 1 if p.get('soc') else 2

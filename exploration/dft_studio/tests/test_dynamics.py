@@ -13,6 +13,7 @@ import pytest
 from ase import Atoms
 from ase.build import bulk, molecule
 from ase.calculators.emt import EMT
+from job_text import with_imports
 from phonopy.structure.atoms import PhonopyAtoms
 
 from studio import advisor, analysis, dynamics, result_sections, workflow
@@ -177,7 +178,7 @@ def moved(at, folder, monkeypatch, **options):
         'progress': lambda *a: None,
     }
     text = gpaw_dynamics.dynamics(params, structure, options, None, None)
-    exec('\n'.join([*gpaw_dynamics.IMPORTS, 'from learned_forces import Model, OnTheFly', text]), space)
+    exec(with_imports(text, space), space)
     job = {
         'goal': 'dynamics',
         'structure': structure,

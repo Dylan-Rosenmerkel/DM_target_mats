@@ -5,6 +5,7 @@ facets() returns the part of calc.py that follows the shared header (see gpaw.py
 
 from .. import facets as F
 from .. import methods as M
+from .gpaw_pieces import DOWNHILL, atoms_text
 
 CELLS = """
 # ---- for every face: the crystal cut parallel to it, and a slab made of whole cells of that crystal with empty space on both sides
@@ -58,12 +59,10 @@ RELAX = """        x['unrelaxed'] = energy
 
 
 def facets(p, s, o, f, c):
-    from .gpaw import DOWNHILL, _atoms
-
     cells, rows = [], []
     for i, x in enumerate(F.plan(s, p), 1):
         for kind in ('bulk', 'slab'):
-            cells.append(_atoms(f'{kind}_{i}', x[kind], M.initial_moments(x[kind], p)).rstrip())
+            cells.append(atoms_text(f'{kind}_{i}', x[kind], M.initial_moments(x[kind], p)).rstrip())
         facts = {k: x[k] for k in F.FACTS}
         rows.append(
             f'    ({x["name"]!r}, bulk_{i}, slab_{i}, {tuple(x["kbulk"])}, {tuple(x["kslab"])},\n     {facts!r}),'

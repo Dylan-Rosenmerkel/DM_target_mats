@@ -16,6 +16,7 @@ import math
 from . import gpaw_inner
 from .gpaw_excited import PLANE
 from .gpaw_full import FULL, HYBRID
+from .gpaw_pieces import gap_shift
 
 TOP, SCREEN, ETA = (
     40,
@@ -190,7 +191,6 @@ def migdal(p, s, o, f, c):
     import numpy as np
 
     from .. import dm
-    from .gpaw import gap_shift
 
     charge = {e: dm.outer_electrons(e) for e in dict.fromkeys(a[0] for a in s['atoms'])}
     volume = abs(np.linalg.det(np.array(s['cell'], float)))
@@ -204,7 +204,7 @@ def migdal(p, s, o, f, c):
         + gap_shift(o)
     )
     body = BODY
-    if c['hyb']:  # the filled states on the full grid first: the exchange with them makes the empty ones
+    if c.hybrid:  # the filled states on the full grid first: the exchange with them makes the empty ones
         settings = FULL + HYBRID + settings
         body = body.replace(ALL_BANDS, FILLED_FIRST)
-    return c['ground']('100', forces=False) + settings + body
+    return c.ground('100', forces=False) + settings + body

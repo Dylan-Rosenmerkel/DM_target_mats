@@ -5,6 +5,7 @@ stm() returns the part of calc.py that follows the shared header (see gpaw.py)."
 
 from .. import methods as M
 from .. import stm as T
+from .gpaw_pieces import DOWNHILL, atoms_text
 
 SCRIPT = """
 # ---- the slab, in the middle of a cell with empty space above and below
@@ -59,10 +60,8 @@ energy = float(atoms.get_potential_energy())
 
 
 def stm(p, s, o, f, c):
-    from .gpaw import DOWNHILL, _atoms
-
     x, relax = T.plan(s, p), bool(o.get('relax', True))
-    atoms = _atoms('atoms', x['slab'], M.initial_moments(x['slab'], p))
+    atoms = atoms_text('atoms', x['slab'], M.initial_moments(x['slab'], p))
     more = ''
     if not x['even']:
         atoms += 'atoms.pbc = (True, True, False)                               # two different sides: a dipole layer keeps them from feeling each other\n'

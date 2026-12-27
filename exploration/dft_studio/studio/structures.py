@@ -453,6 +453,31 @@ def vacuum_axis(at, width=7.0):
     return empty[0] if len(empty) == 1 else None
 
 
+def is_cubic(at):
+    """Whether the crystal has cubic symmetry, so that one direction stands for all. Moments that point both ways can lower it."""
+    if spglib is None:
+        return False
+    d = spglib.get_symmetry_dataset((at.cell[:], at.get_scaled_positions(), kinds(at)), symprec=1e-3)
+    return d is not None and d.number >= 195
+
+
+def cubic_axes(at):
+    """Whether x, y and z of the given cell are the axes of the cube: turning them into each other leaves the crystal as it is."""
+    found = spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
+    C = at.cell[:].T
+    turn = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]])
+    return found is not None and any(
+        np.allclose(np.abs(C @ r @ np.linalg.inv(C)), turn, atol=1e-3) for r in found['rotations']
+    )
+
+
+def strains(at):
+    """The strains that elastic constants need, as Voigt numbers: two in a cube along x, y and z, three within the plane of a layer."""
+    if is_cubic(at) and cubic_axes(at):
+        return [0, 3]
+    return [0, 1, 5] if layer_height(at) else [0, 1, 2, 3, 4, 5]
+
+
 def layer_height(at):
     """Height (A) of the cell of a single layer that lies flat, with the empty space along z; None for everything else. What a program gives for each
     unit of volume times this height is the value for each unit of area."""

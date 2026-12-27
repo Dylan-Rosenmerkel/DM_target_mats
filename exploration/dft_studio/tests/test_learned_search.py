@@ -11,7 +11,7 @@ from ase.spacegroup import crystal
 from ase.spacegroup.symmetrize import check_symmetry
 
 from studio import structures as S
-from studio.engines import gpaw, learned_search
+from studio.engines import gpaw, gpaw_goals, gpaw_pieces, learned_search
 from studio.engines.downhill import Downhill
 from studio.engines.learned_search import Correction, Search, even, largest
 
@@ -157,8 +157,10 @@ def test_the_script_of_a_relaxation(learn, crowded, tmp_path, monkeypatch):
         'params': {'fmax': 0.05, 'options': {'learn': learn}},
         'structure': S.to_dict(crowded),
     }
-    assert gpaw.learns(job) is learn
-    text = gpaw._relax(job['params'], job['structure'], job['params']['options'], None, {'job': job})
+    assert gpaw_goals.learns(job) is learn
+    text = gpaw_goals.relax(
+        job['params'], job['structure'], job['params']['options'], None, SimpleNamespace(job=job)
+    )
     out, calcs = {}, []
 
     class Counted(EMT):
@@ -215,7 +217,7 @@ def test_steps_keep_screw_axes():
     quartz.calc = with_symmetries(EMT(), found)
     quartz.calc.get_potential_energy = lambda at: 0.0
     space = {'even': even}
-    exec(gpaw.TIDY, space)
+    exec(gpaw_pieces.TIDY, space)
     push = np.random.default_rng(1).normal(size=(len(quartz), 3))
     to_cell = np.linalg.inv(quartz.cell[:])
     with pytest.raises(symmetry.SymmetryBrokenError):
@@ -229,5 +231,5 @@ def test_who_learns():
     job = lambda at, **p: {'params': p, 'structure': S.to_dict(at)}  # noqa: E731
     box = molecule('H2O', vacuum=4)
     box.pbc = True
-    assert gpaw.learns(job(bulk('Si'))) and not gpaw.learns(job(bulk('Si'), relax_cell=True))
-    assert not gpaw.learns(job(box)) and gpaw.learns(job(box, options={'learn': True}))
+    assert gpaw_goals.learns(job(bulk('Si'))) and not gpaw_goals.learns(job(bulk('Si'), relax_cell=True))
+    assert not gpaw_goals.learns(job(box)) and gpaw_goals.learns(job(box, options={'learn': True}))

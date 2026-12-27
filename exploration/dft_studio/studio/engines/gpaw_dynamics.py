@@ -147,16 +147,6 @@ if world.rank == 0:
         save(phonons_ready=True, phonons_from='learned', supercell=list(REPEAT))
 """
 
-IMPORTS = [
-    'from ase import units',
-    'from ase.calculators.calculator import Calculator, all_changes',
-    'from ase.constraints import FixCom',
-    'from ase.md.bussi import Bussi',
-    'from ase.md.velocitydistribution import Stationary',
-    'from ase.md.verlet import VelocityVerlet',
-    'from ase.parallel import broadcast',
-]
-
 
 def repeat(s, o):
     """How often the cell is repeated: as asked, or until every edge is EDGE long, within MOST atoms."""

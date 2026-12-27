@@ -7,6 +7,7 @@ from .. import methods as M
 from .. import ribbons
 from .. import structures as S
 from ..grids import reference_grid
+from .gpaw_pieces import DOWNHILL, atoms_text
 
 CASES = """
 # ---- what the ribbon consists of: the endless layer it was cut from, and hydrogen gas
@@ -142,9 +143,7 @@ progress(STEPS, STEPS, 'Done')
 
 
 def ribbon(p, s, o, f, c):
-    from .gpaw import DOWNHILL, _atoms
-
-    x = c['job'].get('extra') or {}
+    x = c.job.get('extra') or {}
     if not x.get('layer'):
         raise ValueError('a ribbon needs the layer it was cut from (use the ribbon builder)')
     info = x['info']
@@ -168,8 +167,8 @@ def ribbon(p, s, o, f, c):
     gas = info['hydrogen'] > 0
     different = info['rims'][0] != info['rims'][1]
     text = (DOWNHILL.strip('\n') + '\n\n' if relax or gas else '') + CASES.format(
-        layer=_atoms('layer', x['layer'], M.initial_moments(x['layer'], p)),
-        kpts=reference_grid(c['job'], x['layer']['cell'], S.vacuum_axis(S.from_dict(x['layer']))),
+        layer=atoms_text('layer', x['layer'], M.initial_moments(x['layer'], p)),
+        kpts=reference_grid(c.job, x['layer']['cell'], S.vacuum_axis(S.from_dict(x['layer']))),
         gas=(
             "gas = Atoms(['H'] * 2, pbc=True, cell=[8.0, 8.5, 9.0], positions=[[4.0, 4.25, 4.125], [4.0, 4.25, 4.875]])\n"
             if gas

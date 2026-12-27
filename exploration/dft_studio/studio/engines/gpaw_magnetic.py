@@ -13,6 +13,7 @@ import numpy as np
 from .. import magnetism
 from .. import structures as S
 from ..grids import kgrid
+from .gpaw_pieces import atoms_text
 
 CASES = """
 # ---- the arrangements: name, crystal, starting moments (Bohr magnetons), k-points
@@ -102,12 +103,10 @@ def cases(s, p):
 
 
 def magnetic(p, s, o, f, c):
-    from .gpaw import _atoms
-
-    axis = o.get('axis', True) and not c['hyb']
+    axis = o.get('axis', True) and not c.hybrid
     cells, rows, ways = [], [], []
     for i, (at, k, L) in enumerate(cases(s, p), 1):
-        cells.append(_atoms(f'cell_{i}', S.to_dict(at)).rstrip())
+        cells.append(atoms_text(f'cell_{i}', S.to_dict(at)).rstrip())
         large = [magnetism.MOMENT.get(e, 0) for e in at.get_chemical_symbols()]
         for x in L:
             start = ', '.join(f'{np.sign(a) * b + 0.0:g}' for a, b in zip(x['spins'], large))

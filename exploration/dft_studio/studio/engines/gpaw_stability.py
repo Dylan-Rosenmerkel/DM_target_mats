@@ -4,6 +4,7 @@ functional, one cutoff and the same distance between k-points. stability.py choo
 stability() returns the part of calc.py that follows the shared header (see gpaw.py)."""
 
 from .. import stability as phases_of
+from .gpaw_pieces import DOWNHILL, atoms_text
 
 CASES = """
 # ---- the crystals: name, formula, role, structure, k-points, width of the filling (eV), what else is known
@@ -57,12 +58,10 @@ WHEN = {
 
 
 def stability(p, s, o, f, c):
-    from .gpaw import DOWNHILL, _atoms
-
-    P, left = phases_of.phases(s, p, c['job'].get('material_id'))
+    P, left = phases_of.phases(s, p, c.job.get('material_id'))
     cells, rows = [], []
     for i, x in enumerate(P, 1):
-        cells.append(_atoms(f'crystal_{i}', x['structure'], x.get('moments')).rstrip())
+        cells.append(atoms_text(f'crystal_{i}', x['structure'], x.get('moments')).rstrip())
         width = 0.1 if x['metal'] else min(0.05, float(p['smearing']))
         facts = {k: x[k] for k in ('gas', 'note', 'unpaired', 'id', 'finer') if x.get(k)}
         name = x['name'] if x['role'] != 'material' else 'This material'

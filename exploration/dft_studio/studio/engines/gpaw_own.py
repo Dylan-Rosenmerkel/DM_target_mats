@@ -94,8 +94,6 @@ def use_share(fraction):
 use_share({fraction})
 """
 
-IMPORTS = ('from gpaw.xc.kernel import XCKernel', 'from gpaw.xc.libxc import LibXC')
-
 
 def preamble(f):
     """The part of the script that defines the functional. f: record of own_functionals."""

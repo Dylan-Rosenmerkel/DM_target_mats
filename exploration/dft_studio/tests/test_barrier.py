@@ -19,7 +19,7 @@ from scipy.special import expit
 
 from studio import barrier as b
 from studio import structures as S
-from studio.engines import gpaw, gpaw_barrier, learned_search
+from studio.engines import gpaw_barrier, gpaw_pieces, learned_search
 
 KB = 8.617333262e-5
 
@@ -132,8 +132,8 @@ def symmetries(at, magmoms=None):
 def functions(text, **known):
     """What the text of a job defines, with the helpers that every job has."""
     space = {'np': np, 'brentq': brentq, 'expit': expit, **known}
-    start = gpaw.COMMON.index('def eigenvalues(')
-    exec(gpaw.COMMON[start : gpaw.COMMON.index('def ', start + 4)] + text, space)
+    start = gpaw_pieces.COMMON.index('def eigenvalues(')
+    exec(gpaw_pieces.COMMON[start : gpaw_pieces.COMMON.index('def ', start + 4)] + text, space)
     return space
 
 
@@ -186,7 +186,7 @@ def search(at, moves, model, learn=False, **settings):
     }
     space |= functions('')
     g = gpaw_barrier
-    tools = gpaw.QUESTIONS + gpaw.TIDY if learn else ''
+    tools = gpaw_pieces.QUESTIONS + gpaw_pieces.TIDY if learn else ''
     exec(tools + g.search(learn, space['SHAKE'], g.SHARED) + g.RISE + g.DENSER, space)
     return out
 

@@ -11,6 +11,8 @@ stop when the forces of DFT on the pass are small.
 
 barrier() returns the part of calc.py that follows the shared header (see gpaw.py)."""
 
+from .gpaw_pieces import DOWNHILL, QUESTIONS, TIDY
+
 START = """
 
 # ---- both ends, each at rest
@@ -271,16 +273,6 @@ def learned(job):
     return defaults(job)[3]
 
 
-def imports(job):
-    learn = learned(job)
-    return [
-        'from ase.build import minimize_rotation_and_translation',
-        'from ase.calculators.singlepoint import SinglePointCalculator',
-        'from ase.mep import NEB',
-        'from ase.parallel import broadcast' if learn else 'from ase.mep.neb import NEBOptimizer',
-    ]
-
-
 def dense_grid(job):
     """The k-points for the last look at the heights: as dense as metals need. A molecule has none."""
     from .. import structures as S
@@ -295,16 +287,14 @@ def dense_grid(job):
 
 
 def barrier(p, s, o, f, c):
-    from .gpaw import DOWNHILL, QUESTIONS, TIDY
-
     return compose(
         p,
         s,
         o,
-        c['job'],
-        QUESTIONS + TIDY if learned(c['job']) else DOWNHILL,
+        c.job,
+        QUESTIONS + TIDY if learned(c.job) else DOWNHILL,
         SHARED,
-        RISE_AGAIN if c['hyb'] else RISE,
+        RISE_AGAIN if c.hybrid else RISE,
     )
 
 

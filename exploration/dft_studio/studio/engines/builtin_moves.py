@@ -5,10 +5,14 @@ The scripts for GPAW ask for energies and forces through ASE, and planewave/atom
 calculator, and how the symmetry is found."""
 
 import math
-import re
 
-from . import gpaw, gpaw_barrier, gpaw_conduct, gpaw_dynamics, gpaw_heat
+from . import gpaw_barrier, gpaw_conduct, gpaw_dynamics, gpaw_heat, import_lines
+from . import gpaw_pieces as pieces
 
+ELSEWHERE = {  # names that come from another module than in the scripts for GPAW
+    'world': 'ase.parallel',
+    **dict.fromkeys(('Engine', 'found', 'maps', 'shared'), 'planewave.atoms'),
+}
 GOALS = ('barrier', 'dynamics', 'heat', 'conduct')
 # electrostatic energy of the last change of the density, eV for each atom, where atoms walk. The largest error of a force was then 1.5 meV/Angstrom, in
 # five arrangements each of Si, MgO, Al and water. Vibrations need smaller ones and take the accuracy that was asked for
@@ -120,85 +124,55 @@ def translated(text, goal):
     return text
 
 
-def imports(lines, text):
-    """Import lines in the usual order, each module once, with those names only that the text uses."""
-    whole, names = {}, {}
-    for line in lines:
-        line, _, note = line.partition('  #')
-        if line.startswith('import '):
-            whole[line] = '  #' + note if note else ''
-        else:
-            module, _, some = line[5:].partition(' import ')
-            names.setdefault(module, set()).update(x.strip() for x in some.split(','))
-    out = [x + note for x, note in sorted(whole.items())]
-    for module in sorted(
-        names, key=lambda m: (not m.startswith(('ase', 'phonopy')), m)
-    ):  # those in the folder come last
-        if used := sorted(x for x in names[module] if re.search(rf'\b{x}[(.,):]', text)):
-            out.append(f'from {module} import {", ".join(used)}')
-    return '\n'.join(out)
-
-
-def parts(job):
-    """(import lines, the script after its header, grid of momenta) of a job."""
+def body(job):
+    """(the script after its header, grid of momenta) of a job."""
     g, p, s = job['goal'], job['params'], job['structure']
     o = p.get('options') or {}
-    lines, kpts = ['import numpy as np', 'from ase import Atoms', 'from ase.parallel import world'], p['kpts']
-    lines.append('from planewave.atoms import Engine')
     if g == 'dynamics':
-        lines += [*gpaw_dynamics.IMPORTS, 'from learned_forces import Model, OnTheFly']
-        return (
-            lines,
-            gpaw_dynamics.dynamics(p, s, o, None, None),
-            gpaw_dynamics.grid(p, gpaw_dynamics.repeat(s, o)),
-        )
+        return gpaw_dynamics.dynamics(p, s, o, None, None), gpaw_dynamics.grid(p, gpaw_dynamics.repeat(s, o))
     if g == 'barrier':
-        lines += [*gpaw_barrier.imports(job), 'from learned_search import Search, even, largest']
-        learned = gpaw_barrier.learned(job)
-        lines.append('from planewave.atoms import ' + ('found, maps, shared' if learned else 'shared'))
-        tools = gpaw.QUESTIONS + TIDY if learned else gpaw.DOWNHILL
-        return lines, gpaw_barrier.compose(p, s, o, job, tools, SHARED, gpaw_barrier.RISE_AGAIN), kpts
+        tools = pieces.QUESTIONS + TIDY if gpaw_barrier.learned(job) else pieces.DOWNHILL
+        return gpaw_barrier.compose(p, s, o, job, tools, SHARED, gpaw_barrier.RISE_AGAIN), p['kpts']
     if g == 'heat':
-        gpaw_heat.imports(lines, job)
-        return lines, LEVELS + '\n\n' + gpaw_heat.compose(p, s, o, gpaw.SAME_SYMMETRY, SHAPE), kpts
-    gpaw_conduct.imports(lines)
-    return lines, gpaw_conduct.conduct(p, s, o, None, None), kpts
+        text = gpaw_heat.compose(p, s, o, pieces.SAME_SYMMETRY, SHAPE)
+        return LEVELS + '\n\n' + text, p['kpts']
+    return gpaw_conduct.conduct(p, s, o, None, None), p['kpts']
 
 
 def script(job, goal, functional, program, hybrid):
     """calc.py. goal, functional: their usual names. program: the settings of the engine that belong to the crystal, as lines of a dictionary."""
     g, p, s = job['goal'], job['params'], job['structure']
-    lines, body, kpts = parts(job)
-    body = translated(body, g)
+    main, kpts = body(job)
     half = (
         '(0, 0, 0)                                        # the exact exchange needs zero among the momenta'
         if hybrid
         else "tuple(int(n % 2 == 0 and not kpts['gamma']) for n in kpts['size'])        # half a step away from zero"
     )
-    text = gpaw.KEEP + ATTACH.replace('{half}', f'half = {half}') + '\n\n' + body.lstrip('\n')
+    text = (
+        pieces.KEEP + ATTACH.replace('{half}', f'half = {half}') + '\n\n' + translated(main, g).lstrip('\n')
+    )
     last = "save(finished=True, wall_s=time.time() - T0)\nprogress(1, 1, 'Finished')\n"
     if g == 'conduct':  # heat_flow.py follows
         last = "progress(TOTAL - 1, TOTAL, 'Collisions of the vibrations')\n"
-    if 'Downhill(' in body:
-        lines.append('from downhill import Downhill')
     atoms = len(s['atoms'])
     if g == 'dynamics':
         atoms *= math.prod(gpaw_dynamics.repeat(s, p.get('options') or {}))
-    structure = gpaw._atoms('atoms', s)
-    head = HEADER.format(
-        name=job['name'],
-        goal=goal,
-        functional=functional,
-        more={'heat': ', and phonopy', 'conduct': ', phonopy and phono3py'}.get(g, ''),
-        imports=imports(lines, structure + text),
-        ecut=float(p['ecut']),
-        kpts=tuple(int(k) for k in kpts),
-        smearing=float(p['smearing']),
-        accuracy=ACCURACY[g] * atoms if g in ACCURACY else 0.1 * float(p['conv']),
-        settings=program,
-        atoms=structure,
-    )
-    return head + '\n' + text.strip('\n') + '\n\n' + last
+    head = {
+        'name': job['name'],
+        'goal': goal,
+        'functional': functional,
+        'more': {'heat': ', and phonopy', 'conduct': ', phonopy and phono3py'}.get(g, ''),
+        'ecut': float(p['ecut']),
+        'kpts': tuple(int(k) for k in kpts),
+        'smearing': float(p['smearing']),
+        'accuracy': ACCURACY[g] * atoms if g in ACCURACY else 0.1 * float(p['conv']),
+        'settings': program,
+        'atoms': pieces.atoms_text('atoms', s),
+    }
+    text = f'\n{text.strip(chr(10))}\n\n{last}'
+    also = gpaw_conduct.ALSO if g == 'conduct' else ()
+    imports = import_lines.lines(HEADER.format(imports='', **head) + text, ELSEWHERE, also)
+    return HEADER.format(imports=imports, **head) + text
 
 
 def second(job):

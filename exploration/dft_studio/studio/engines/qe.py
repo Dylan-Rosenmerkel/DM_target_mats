@@ -574,12 +574,9 @@ def build(job):
         for i, v in enumerate(xs):
             D.pw(f'vol{i}', f'Lattice scaled by {v:.3f}', s=_scaled(s, v), prefix=f'v{i}')
     elif g == 'elastic':
-        from .gpaw import _axes_cubic, _cubic, patterns
-
-        cub = _cubic(s) and _axes_cubic(S.from_dict(s))
-        pat = patterns(S.from_dict(s), cub)
+        pat = S.strains(S.from_dict(s))
         d = float(o.get('strain', 0.006))
-        meta.update(patterns=pat, delta=d, cubic=bool(cub))
+        meta.update(patterns=pat, delta=d, cubic=len(pat) == 2)
         for j in pat:
             for sg in (1, -1):
                 e = np.zeros((3, 3))

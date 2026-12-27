@@ -9,6 +9,7 @@ from .. import structures as S
 from ..kinds import character
 from . import gpaw_inner
 from . import wannier as W
+from .gpaw_pieces import gap_shift
 
 PLANE = 3.80998212  # hbar^2 / 2m, eV A^2
 
@@ -305,8 +306,6 @@ def attraction_cutoff(s):
 
 
 def tddft(p, s, o, f, c):
-    from .gpaw import _cubic, gap_shift
-
     mol = is_molecule(s)
     kernels = [
         k for k in o.get('kernels') or ['RPA', 'ALDA'] if not (mol and k in ('LR', 'Bootstrap', 'BSE'))
@@ -317,7 +316,7 @@ def tddft(p, s, o, f, c):
     states = int(o.get('states') or 0) if mol else 0
     eta, top = float(o.get('eta') or 0.1), float(o.get('omegamax') or (40 if mol else 60))
     ecut, omega2, memory = response_size(s, o, eta, top, mol)
-    axes = ['x', 'y', 'z'] if mol or not _cubic(s) else ['x']
+    axes = ['x', 'y', 'z'] if mol or not S.is_cubic(S.from_dict(s)) else ['x']
     q = math.sqrt(ecut / PLANE)
     steps = f'2 + {"len(calc.get_ibz_k_points())" if full else 0} + {int(bse) + (states > 0)}'
     flat = S.vacuum_axis(S.from_dict(s)) if bse else None
@@ -326,7 +325,7 @@ def tddft(p, s, o, f, c):
         if flat is None
         else f'atoms.pbc = {[i != flat for i in range(3)]}   # one layer: the electron-hole attraction must not reach the copies of it above and below\n'
     )
-    text += c['ground']('1', forces=False) + f'\n\nNBANDS, STEPS = {c["nbands"]}, {steps}\n'
+    text += c.ground('1', forces=False) + f'\n\nNBANDS, STEPS = {c.nbands}, {steps}\n'
     text += RESPONSE.format(
         kernels=kernels,
         scissor=gap_shift({k: v for k, v in o.items() if not (mol and k == 'gap_target')}),
@@ -559,14 +558,14 @@ print('overlaps written:', len(pairs), 'pairs of k-points,', NUM_BANDS, 'bands, 
 
 def wannier(p, s, o, f, c):
     valence = gpaw_inner.valence(f)
-    n = W.plan(c['job'], sum(valence[a[0]] for a in s['atoms']), valence)
-    c['plan'].update(n)
+    n = W.plan(c.job, sum(valence[a[0]] for a in s['atoms']), valence)
+    c.plan.update(n)
     head = (
         f'\n\n# ---- Wannier functions: what goes in\nNUM_WANN, NUM_BANDS = {n["num_wann"]}, {n["num_bands"]}\nFIRST, NOCC = {n["first"]}, {n["nocc"]}                      # lowest bands left out, filled bands\n'
         f'GRID = {tuple(n["grid"])}                       # k-points for the Bloch states (no symmetry used)\nFROZ_MAX = {n["froz_max"]}                      # eV above the valence band top; None: chosen from the bands\nORBITALS = {n["orbitals"]}\nKEEP = {n["keep"]}                      # leave the orbitals on their atoms instead of making them as small as possible\n'
     )
     return (
-        c['ground']('3')
+        c.ground('3')
         + head
         + W.WINDOWS
         + WANNIER_BANDS.format(

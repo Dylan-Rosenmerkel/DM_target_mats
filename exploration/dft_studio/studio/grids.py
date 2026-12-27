@@ -132,3 +132,8 @@ def own_grids(at, k, dk, flat, metal, goal):
     plain = 'For the ground state, which needs no more. The spectrum is then summed on a much finer mesh of its own.'
     exact = 'Coarser than usual: with exact exchange the time grows with the square of the number of k-points, and the gap of silicon is already right to about 0.01 eV with HSE06 and 0.04 eV with PBE0.'
     return {'plain': grid(dk, plain), 'exact': None if metal else grid(WIDE * dk, exact)}
+
+
+def coarse(grid):
+    """The grid on which a hybrid finds its density before a run that needs a dense one."""
+    return [(int(n) + 1) // 2 for n in grid]

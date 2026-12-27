@@ -12,6 +12,7 @@ from .. import methods as M
 from .. import structures as S
 from ..grids import WIDE, kgrid
 from . import gpaw_full
+from .gpaw_pieces import DOWNHILL, SITE_POTENTIALS, atoms_text
 
 CASES = """
 # ---- the crystal that the dot was cut from, and the atoms of the dot: 0 inside, 1 at its surface, 2 those that close the surface
@@ -82,10 +83,7 @@ if not edge['metal']:
         parts.append(np.bincount(which, share))
         points += [centre] + [centre + q * d for q in radius for d in away[first]]
     ball = calc.fixed_density(kpts=points, symmetry='off', nbands=show + 6, convergence={{'bands': show, 'eigenstates': SETTLED}}, txt='crystal_spheres.txt')
-    if 'gap_soc' in reference:
-        states, holds = spin_orbit(ball)[0], 1
-    else:
-        states, holds = np.sort(np.concatenate(eigenvalues(ball)[0], axis=1), axis=1), 3 - spins
+    states, holds = {states}
     n = round(count / holds)
     below, above = np.split(states, [1 + len(radius) * len(parts[0])])
     top, bottom = below[0, n - 1], above[0, n]
@@ -411,6 +409,9 @@ def spheres(job, crystal, turns):
         far=dot_levels.momentum(dot_levels.across(job), flat is not None),
         steps=[0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 1.0],
         turns=np.array(turns).tolist(),
+        states='spin_orbit(ball)[0], 1'
+        if job['params'].get('soc')
+        else 'np.sort(np.concatenate(eigenvalues(ball)[0], axis=1), axis=1), 3 - spins',
     )
 
 
@@ -420,35 +421,8 @@ def crystal_grid(crystal, p):
     return tuple(kgrid(crystal, 0.25 * (WIDE if exact else 1), S.vacuum_axis(crystal)))
 
 
-# the module moved in GPAW 26
-ANGLES = [
-    'try:',
-    '    from gpaw.sphere.gaunt import gaunt',
-    '    from gpaw.sphere.spherical_harmonics import Y',
-    'except ImportError:',
-    '    from gpaw.gaunt import gaunt',
-    '    from gpaw.spherical_harmonics import Y',
-]
-
-
-def imports(imp, job):
-    imp.insert(1, 'import itertools')
-    imp.insert(1, 'import functools')
-    imp.insert(imp.index('from ase import Atoms') + 1, 'from ase.data import covalent_radii')
-    imp.append('from scipy.spatial import cKDTree')
-    if job['extra']['info']['film'] == 'single':
-        imp += [
-            'from scipy.spatial.transform import Rotation',
-            'from scipy.special import spherical_jn',
-            'from ase.units import Bohr',
-            *ANGLES,
-        ]
-
-
 def dots(p, s, o, f, c):
-    from .gpaw import DOWNHILL, SITE_POTENTIALS, _atoms
-
-    job = c['job']
+    job = c.job
     x = job.get('extra') or {}
     if not x.get('crystal'):
         raise ValueError('a dot needs the crystal it was cut from (use the builder of the Interfaces page)')
@@ -464,7 +438,7 @@ def dots(p, s, o, f, c):
     spare = max(16, len(job['structure']['atoms']) * 2 // 5) if way['levels'] == 'waves' else 4
     names = {'below': 40, 'above': way['empty'], 'unsure': spare}
     text = (DOWNHILL.strip('\n') + '\n\n' if way['relax'] else '') + CASES.format(
-        crystal=_atoms('crystal', x['crystal'], moments),
+        crystal=atoms_text('crystal', x['crystal'], moments),
         kpts=crystal_grid(crystal, p),
         zones=info['zones'],
         relax=way['relax'],

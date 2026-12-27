@@ -7,7 +7,7 @@ import pytest
 
 from studio import fermi_surface as F
 from studio import workflow
-from studio.engines import gpaw
+from studio.engines import gpaw_pieces
 
 FREE = 3.80998212  # hbar^2 / 2 m_e, eV A^2
 A = 4.05
@@ -122,7 +122,7 @@ def test_an_insulator_has_none():
 def test_the_script_keeps_the_same_numbers():
     """calc.py runs without Studio, so it has its own copy of keep()."""
     space = {'np': np, 'KPTS': (6, 6, 6)}
-    exec(gpaw.FERMI, space)  # noqa: S102
+    exec(gpaw_pieces.FERMI, space)  # noqa: S102
     k = mesh((6, 6, 6))
     e = np.stack([wave(k, 0, 1, 2) + 4 * i for i in range(4)], 1)[None]
     a, b = space['near_fermi'](e, k, 4.5, 3, 2), F.keep(k, e, 4.5, (6, 6, 6), 2, 3)

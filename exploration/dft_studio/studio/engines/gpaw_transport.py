@@ -586,4 +586,4 @@ def transport(p, s, o, f, c):
         f'FLAT = {S.vacuum_axis(at)!r}                                    # the axis with vacuum, for a single layer\n'
         f'SOC = {bool(p.get("soc"))}\n'
     )
-    return c['ground']('100', forces=False) + settings + FULL + BODY
+    return c.ground('100', forces=False) + settings + FULL + BODY

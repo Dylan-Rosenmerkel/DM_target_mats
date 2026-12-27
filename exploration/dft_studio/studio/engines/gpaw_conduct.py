@@ -9,6 +9,7 @@ import os
 from .. import conduct as C
 from .. import config
 from .. import structures as S
+from .gpaw_pieces import DOWNHILL
 
 SET = """
 # ---- which atoms move how far
@@ -91,22 +92,10 @@ def plan(p, s, o):
     }
 
 
-def imports(lines):
-    """Add to the import lines of calc.py those that conduct() needs."""
-    at = lines.index('from ase import Atoms')
-    lines[at:at] = [
-        'import phono3py  # noqa: F401 (heat_flow.py needs it: better to miss it now than after hours)',
-        'import phonopy',
-    ]
-    lines += [
-        'from phonopy.structure.atoms import PhonopyAtoms',
-        'from phonopy.structure.cells import get_supercell',
-    ]
+ALSO = ('import phono3py  # noqa: F401 (heat_flow.py needs it: better to miss it now than after hours)',)
 
 
 def conduct(p, s, o, f, c):
-    from .gpaw import DOWNHILL
-
     x = plan(p, s, o)
     rest = (
         DOWNHILL.strip('\n')

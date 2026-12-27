@@ -15,7 +15,7 @@ from dmtargets import constants as C
 from dmtargets.halo import eta
 from studio import dm, dot_response
 from studio import structures as S
-from studio.engines import gpaw, gpaw_dots
+from studio.engines import gpaw, gpaw_dots, import_lines
 
 WORLD = types.SimpleNamespace(rank=0, size=1, sum=lambda x: None)
 
@@ -32,7 +32,7 @@ def parts(**more):
         and x.name in ('missing', 'thinned', 'Steps', 'Mixtures')
     ]
     space = {'np': np, 'itertools': itertools, 'world': WORLD, 'Bohr': units.Bohr, **more}
-    exec('\n'.join(['from scipy.special import spherical_jn', *gpaw_dots.ANGLES]), space)
+    exec(import_lines.lines('gaunt, Y, spherical_jn'), space)
     exec(compile(tree, 'calc.py', 'exec'), space)
     return space
 

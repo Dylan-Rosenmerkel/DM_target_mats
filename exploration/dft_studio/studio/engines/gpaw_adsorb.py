@@ -5,6 +5,7 @@ adsorb() returns the part of calc.py that follows the shared header (see gpaw.py
 
 from .. import adsorption as A
 from .. import methods as M
+from .gpaw_pieces import DOWNHILL, atoms_text
 
 PARTS = """
 # ---- the free guest{gas}, the clean surface, and the places where the guest starts
@@ -87,23 +88,21 @@ def plain(name):
 
 
 def adsorb(p, s, o, f, c):
-    from .gpaw import DOWNHILL, _atoms
-
-    job = c['job']
+    job = c.job
     x, relax, spin = job['extra']['adsorb'], bool(o.get('relax', True)), bool(p.get('spin'))
     q = A.parts(job)
     n = x['bare']
     unpaired = x['unpaired']
     names = [a[0] for a in q['free']['structure']['atoms']]
     own = A.shares(unpaired, names) if unpaired else None
-    cells = [_atoms('free', q['free']['structure'], own).rstrip()]
+    cells = [atoms_text('free', q['free']['structure'], own).rstrip()]
     free = [f"('free', free, {unpaired})"]
     if q['pair']:
         e = q['pair']['unpaired']
-        cells.append(_atoms('pair', q['pair']['structure'], [e / 2] * 2 if e else None).rstrip())
+        cells.append(atoms_text('pair', q['pair']['structure'], [e / 2] * 2 if e else None).rstrip())
         free.append(f"('pair', pair, {e})")
     all_ = M.initial_moments(s, p) or [0.0] * len(s['atoms'])
-    cells.append(_atoms('clean', q['clean'], all_[:n] if spin and x['magnetic'] else None).rstrip())
+    cells.append(atoms_text('clean', q['clean'], all_[:n] if spin and x['magnetic'] else None).rstrip())
     cells.append(f'ALONE = [{", ".join(free)}]' + ' ' * 20 + '# with the number of unpaired electrons')
     moments = f', magmoms={[round(float(m), 4) for m in all_[n:]]}' if spin and any(all_[n:]) else ''
     if spin:

@@ -56,8 +56,6 @@ def plan(p, s, o):
 
 
 def plasmon(p, s, o, f, c):
-    from .gpaw import _cubic
-
     flat = S.vacuum_axis(S.from_dict(s))
     eta, top = float(o.get('eta') or 0.2), float(o.get('omegamax') or 60)
     ecut, omega2, memory = X.response_size(s, o, eta, top, False)
@@ -74,8 +72,8 @@ def plasmon(p, s, o, f, c):
         if flat is None
         else f'atoms.pbc = {[i != flat for i in range(3)]}   # one layer: at finite momentum it must not feel the copies of it above and below\n'
     )
-    text += c['ground']('1', forces=False)
-    text += f'\n\nNBANDS, STEPS = {c["nbands"]}, {2 + sum(n // 2 for _, _, n in lines)}\n'
+    text += c.ground('1', forces=False)
+    text += f'\n\nNBANDS, STEPS = {c.nbands}, {2 + sum(n // 2 for _, _, n in lines)}\n'
     text += X.RESPONSE.format(
         kernels=['RPA', 'ALDA'],
         scissor='SCISSOR = 0',
@@ -89,7 +87,7 @@ def plasmon(p, s, o, f, c):
         qkev=q * 1.97327,
         molecule=False,
         alpha=0.0,
-        axes=['x'] if _cubic(s) else ['x', 'y', 'z'],
+        axes=['x'] if S.is_cubic(S.from_dict(s)) else ['x', 'y', 'z'],
     )
     return text + LINES.format(
         lines=lines, qmax=min(QMAX, q), truncation=None if flat is None else '2D', height=height

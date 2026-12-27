@@ -4,16 +4,6 @@ GPAW stores smooth stand-ins for the orbitals inside the sphere of every atom. F
 electrons. The electron localisation function needs the true orbitals there: the sphere of a large atom reaches over the place where it meets its
 neighbour, and with the smooth ones alone GaN would have 0.48 between its atoms instead of 0.32 (0.28 with norm-conserving pseudopotentials)."""
 
-IMPORTS = [
-    'from gpaw.core.atom_arrays import AtomArraysLayout',
-    'from scipy.interpolate import CubicSpline',
-    """
-try:
-    from gpaw.sphere.spherical_harmonics import Y, nablarlYL
-except ImportError:                       # GPAW 25
-    from gpaw.spherical_harmonics import Y, nablarlYL""",
-]
-
 SCRIPT = '''
 # ---- density.npz, for bonds and charges: what the interface makes its pictures and the charge of every atom from
 def free_atom(setup):

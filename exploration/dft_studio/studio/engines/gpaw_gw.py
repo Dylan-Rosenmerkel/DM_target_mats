@@ -174,7 +174,7 @@ def gw(p, s, o, f, c):
     nv, nc = int(o.get('nv') or 4), int(o.get('nc') or 4)
     soc = bool(p.get('soc'))
     full = o.get('frequencies') == 'full'
-    more, converged = (c['nsoc'], c['nsoc'] - 6) if soc else (8, 2)
+    more, converged = (c.nsoc, c.nsoc - 6) if soc else (8, 2)
     settings = (
         f'\n\n# ---- GW settings\nNV, NC = {nv}, {nc}                                # filled and empty bands to correct\n'
         f'ECUT_GW = {cut:g}                              # plane waves in the screened interaction, eV\n'
@@ -189,14 +189,14 @@ def gw(p, s, o, f, c):
     )
     path = S.path_arguments(S.from_dict(s), o.get('path'))
     text = (
-        c['ground']('100', forces=False)
+        c.ground('100', forces=False)
         + settings
         + (SPIN_ORBIT if soc else '')
         + FULL
-        + (HYBRID if c['hyb'] else '')
+        + (HYBRID if c.hybrid else '')
         + LOCAL
     )
-    many = GW.replace('FULLBANDS', 'full_bands_of_hybrid' if c['hyb'] else 'full_bands')
+    many = GW.replace('FULLBANDS', 'full_bands_of_hybrid' if c.hybrid else 'full_bands')
     if nonlocal_potential(f, p):
         text += LIGHT
         many = many.replace('LIGHT\n', "light(calc, energies_in(calc, 'PBE'))\n")

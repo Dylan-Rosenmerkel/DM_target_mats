@@ -5,15 +5,7 @@ heat() returns the part of calc.py that follows the shared header (see gpaw.py).
 
 from .. import heat as H
 from .. import structures as S
-
-SHAPE_IMPORTS = [
-    'from ase.calculators.calculator import Calculator, all_changes',
-    'from ase.calculators.mixing import SumCalculator',
-    'from ase.constraints import FixSymmetry',
-    'from ase.filters import FrechetCellFilter',
-    'from ase.optimize import BFGS',
-]
-PHONON_IMPORTS = ['from phonopy.structure.atoms import PhonopyAtoms', 'from states import density']
+from .gpaw_pieces import CELL, DOWNHILL
 
 SET = """
 # ---- a size is a factor on the length of every edge that repeats
@@ -154,25 +146,12 @@ def plan(p, s, o):
     }
 
 
-def imports(lines, job):
-    """Add to the import lines of calc.py those that the parts chosen by heat() need."""
-    x = plan(job['params'], job['structure'], job['params'].get('options') or {})
-    at = lines.index('from ase import Atoms') + 1
-    lines[at:at] = SHAPE_IMPORTS if x['shape'] else []
-    lines.insert(lines.index('from ase import Atoms'), 'import phonopy')
-    lines += PHONON_IMPORTS
-
-
 def heat(p, s, o, f, c):
-    from .gpaw import CELL
-
     return compose(p, s, o, CELL, SHAPE)
 
 
 def compose(p, s, o, cell, shape):
     """The script from its parts. cell, shape: what a relaxation of the shape needs, and the relaxation itself, which depend on the program."""
-    from .gpaw import DOWNHILL
-
     x = plan(p, s, o)
     way = shape if x['shape'] else INNER if x['inner'] else STILL
     what = (

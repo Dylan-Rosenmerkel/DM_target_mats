@@ -188,14 +188,12 @@ def test_an_interface_keeps_the_order_of_the_moments(nickel_oxide):
 
 
 def test_moments_can_break_the_cubic_symmetry(nickel_oxide):
-    from studio.engines import gpaw
-
-    assert not gpaw._cubic(S.to_dict(nickel_oxide))
+    assert not S.is_cubic(nickel_oxide)
     nickel_oxide.set_initial_magnetic_moments(None)
-    assert gpaw._cubic(S.to_dict(nickel_oxide))
+    assert S.is_cubic(nickel_oxide)
     nickel = bulk('Ni')
     nickel.set_initial_magnetic_moments([0.8])
-    assert gpaw._cubic(S.to_dict(nickel))
+    assert S.is_cubic(nickel)
 
 
 @pytest.mark.parametrize('raises', [False, True])

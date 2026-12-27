@@ -335,10 +335,8 @@ def keep_definition(p):
 
 
 def at_cubic(at):
-    from .engines import gpaw
-
     try:
-        return gpaw._cubic(S.to_dict(at)) and gpaw._axes_cubic(at)
+        return S.is_cubic(at) and S.cubic_axes(at)
     except Exception:  # noqa: BLE001
         return False
 
@@ -1153,10 +1151,8 @@ def gw_time(at, p, npw, nv, nk):
 
 def strained(at):
     """The crystal in every strain that its elastic constants need, one direction each."""
-    from .engines import gpaw
-
     out = []
-    for way in gpaw.patterns(at, gpaw._cubic(S.to_dict(at)) and gpaw._axes_cubic(at)):
+    for way in S.strains(at):
         a, b = S.VOIGT[way]
         e = np.eye(3)
         e[a, b] += 0.01
@@ -1386,14 +1382,14 @@ def workload(job, at, npw, nb, nk, ne):
     scf = solve(nk)
     nv = max(1, ne // 2)
     if g == 'relax':
-        from .engines import gpaw
+        from .engines import gpaw_goals
 
         first = 0
         if (
             p.get('relax_cell') and en == 'gpaw'
-        ):  # the stress at this cutoff and at a much higher one, see gpaw.CELL
+        ):  # the stress at this cutoff and at a much higher one, see gpaw_pieces.CELL
             first = scf + solve(nk, npw * 3.3)
-        if en == 'gpaw' and gpaw.learns(job):
+        if en == 'gpaw' and gpaw_goals.learns(job):
             return first + scf * (1 + min(12, 3 + na * 0.1) * 0.6)
         steps = min(20, 6 + 0.1 * na) if en in ('gpaw', 'builtin') else min(30, 5 + 0.5 * na)
         return first + scf * (1 + 0.6 * steps)

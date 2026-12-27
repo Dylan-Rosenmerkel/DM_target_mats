@@ -210,12 +210,12 @@ def topology(p, s, o, f, c):
     steps = 1 + parity + flow * (1 if layer is not None else 4)
     settings = (
         f'\n\n# ---- topology settings\nLAYER = {layer}                                 # direction with empty space of a single layer; None: a crystal\n'
-        f'STEPS = {steps}\nNUSE = int(np.ceil(nel / 2)) + {c["nsoc"] - 6}                   # bands that take part in the spin-orbit coupling\n'
+        f'STEPS = {steps}\nNUSE = int(np.ceil(nel / 2)) + {c.nsoc - 6}                   # bands that take part in the spin-orbit coupling\n'
     )
     if flow:
         settings += (
-            f'NFLOW = int(np.ceil(nel / 2)) + {max(16, c["nsoc"] // 2)}                  # the same for the lines of k-points\n'
+            f'NFLOW = int(np.ceil(nel / 2)) + {max(16, c.nsoc // 2)}                  # the same for the lines of k-points\n'
             f'SPACING = {float(o.get("spacing") or 0.15):g}                             # largest step along a line, 1/Angstrom\n'
         )
-    text = c['ground'](str(steps), forces=False) + settings + SPIN_ORBIT + SETUP
+    text = c.ground(str(steps), forces=False) + settings + SPIN_ORBIT + SETUP
     return text + (PARITY if parity else '') + (FLOW if flow else '')
