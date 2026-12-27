@@ -57,3 +57,9 @@ def test_far_potential_does_not_depend_on_the_grid_position():
     assert len(S.far_sites(s)) == 1
     s = S.Atoms('Zn', positions=[np.full(3, S.A.A_SI / 2)], cell=s.cell, pbc=True) + s
     assert len(S.far_sites(s)) > 1
+
+
+def test_vapour_pressure():
+    assert S.vapour_pressure('Zn', 1180.) == pytest.approx(1.0) and S.vapour_pressure('In', 1550.) == 0
+    assert S.vapour_pressure('Zn', 692.7) == pytest.approx(2.0e-4, rel=0.5)                 # at the melting point: 0.2 mbar
+    assert S.vapour_pressure('Hg', 1350.) > S.vapour_pressure('Cd', 1350.) > S.vapour_pressure('Zn', 1350.) > 1

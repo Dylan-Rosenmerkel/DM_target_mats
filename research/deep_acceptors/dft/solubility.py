@@ -42,6 +42,13 @@ ODD = ('Cu', 'Ag', 'Au', 'Al', 'Ga', 'In', 'Tl')              # odd electron num
 DONOR = {'Be': 2, 'Mg': 2, 'Zn': 2, 'Cd': 2, 'Hg': 2, 'Cu': 1, 'Ag': 1, 'Au': 1}      # electrons given away between the atoms
 E_IMAGE = 14.4 * 2.837 / (2 * 11.7 * 2 * A.A_SI) * (1 - (1 - 1 / 11.7) / 3)             # Lany-Zunger correction for charge 1 (eV)
 
+BOIL = {'Zn': (115.3e3, 1180.), 'Cd': (99.9e3, 1040.), 'Hg': (59.1e3, 629.9), 'Mg': (128.0e3, 1363.)}      # heat of vaporisation (J/mol), boiling point (K)
+
+
+def vapour_pressure(el, T):
+    """Pressure (atm) of X vapour over the liquid (Clausius-Clapeyron from the boiling point); 0 for the metals that do not boil below 1700 K."""
+    return float(np.exp(BOIL[el][0] / 8.314 * (1 / BOIL[el][1] - 1 / T))) if el in BOIL else 0.
+
 
 def bct(el, a, c):
     return Atoms(el, scaled_positions=[(0, 0, 0)], cell=[[-a / 2, a / 2, c / 2], [a / 2, -a / 2, c / 2], [a / 2, a / 2, -c / 2]], pbc=True)
@@ -215,10 +222,12 @@ def summary():
     L = ['# Solubility of acceptors in Si from formation energies (PBE, 64 atoms, relative to indium)', '',
          '`dft/solubility.py`. N = 2.7e17 cm-3 (In) x exp(-(E_sub - E_sub(In)) / kT); a factor ~10 uncertainty. Interstitial atoms are fast diffusers and '
          'not acceptors: E_int below E_sub means that most of X does not act as an acceptor.', '',
-         '| X | substitutional (eV) | interstitial (eV) | N at 1350 K (cm-3) | N at 1550 K (cm-3) |', '|---|---|---|---|---|']
+         'N is the value next to the liquid metal. Zn, Cd, Hg and Mg boil below 1550 K: N needs the vapour pressure p in a sealed tube, and falls to N / p at 1 atm.', '',
+         '| X | substitutional (eV) | interstitial (eV) | N at 1350 K (cm-3) | N at 1550 K (cm-3) | p at 1350 K (atm) | N at 1350 K and 1 atm |', '|---|---|---|---|---|---|---|']
     for el in sorted(t, key=lambda e: t[e][0]):
         es, ei, n = t[el]
-        L.append('| %s | %.2f | %s | %.1e | %.1e |' % (el, es, '-' if ei is None else '%.2f' % ei, *n))
+        p = vapour_pressure(el, 1350.)
+        L.append('| %s | %.2f | %s | %.1e | %.1e | %s | %.1e |' % (el, es, '-' if ei is None else '%.2f' % ei, *n, '%.1f' % p if p else '-', n[0] / max(p, 1.)))
     r = load()
     if any(k.startswith('intq_') for k in r):
         L += ['', '## Interstitial X as a donor', '',

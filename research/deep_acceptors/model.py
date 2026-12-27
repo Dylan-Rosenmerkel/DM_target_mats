@@ -44,7 +44,7 @@ ACCEPTORS = {
     'Ga': dict(E=0.072, sig=[], N=1e17, note='standard 17 um extrinsic detector'),
     'In': dict(E=0.156, sig=[3.3e-17, 1.55e-16], N=2.7e17, note='standard 3-7 um extrinsic detector and CCD substrate'),
     'Tl': dict(E=0.246, sig=[2.6e-17], N=1.0e17, note='grown to 1.3e17 from a Sn-Tl melt'),
-    'Zn': dict(E=0.319, sig=[], N=1e16, note='double acceptor; first level'),
+    'Zn': dict(E=0.319, sig=[], N=3e16, note='double acceptor; first level; N from DFT at 1350 K and 1 atm of Zn (1.5e17 in a sealed tube at 4 atm), factor ~10'),
     'Cu': dict(E=0.430, sig=[], N=1e14, note='substitutional Cu(0/-); fast interstitial diffuser, low solubility'),
     'Au': dict(E=0.620, sig=[], N=1e16, note='amphoteric; the (0/-) level; recombination centre'),
 }
