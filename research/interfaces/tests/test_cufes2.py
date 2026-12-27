@@ -64,3 +64,12 @@ def test_site_potentials_match_the_orthorhombic_version_and_a_skewed_cell():
     r = f(c2, n); pot2 = np.cos(2 * np.pi * r[..., 0] / 4) + .3 * np.sin(2 * np.pi * (r[..., 1] / 5 + r[..., 2] / 6))
     at2 = Atoms('Si2', positions=at.positions, cell=c2, pbc=True)
     assert np.allclose(C.site_potentials(pot2, at2), C.site_potentials(pot, at), atol=1e-6)
+
+
+def test_resume_keeps_the_last_positions(tmp_path):
+    out = tmp_path / 'x.out'
+    assert C.resume('x', str(tmp_path), 2, 'start') == 'start'
+    out.write_text('ATOMIC_POSITIONS (crystal)\nCu 0.1 0.2 0.3\nS 0.4 0.5 0.6\n\n')
+    assert C.resume('x', str(tmp_path), 2, 'start') == [[.1, .2, .3], [.4, .5, .6]]
+    out.write_text('restarted, no positions yet')
+    assert C.resume('x', str(tmp_path), 2, 'start') == [[.1, .2, .3], [.4, .5, .6]]

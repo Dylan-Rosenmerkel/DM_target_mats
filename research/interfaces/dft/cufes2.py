@@ -144,6 +144,16 @@ def reference(tag, cell, sym, frac, k, U, np_, wd):
     return dict(Ev=Ev, gap=Ec - Ev, Vcat=float(v[~an].mean()), Van=float(v[an].mean()), mag=moment(os.path.join(wd, tag + '.out')))
 
 
+def resume(tag, wd, nat, start):
+    """Last positions of an interrupted relaxation (kept in <tag>.pos across several restarts), else start."""
+    keep, out = os.path.join(wd, tag + '.pos'), os.path.join(wd, tag + '.out')
+    if os.path.exists(out) and not os.path.exists(os.path.join(wd, tag + '.done')):
+        p = Q.last_positions(open(out).read(), nat)
+        if p and len(p) == nat:
+            json.dump(p, open(keep, 'w'))
+    return json.load(open(keep)) if os.path.exists(keep) else start
+
+
 def stage_own(np_, wd):
     r = load(); cell, sym, frac = own_cell()
     for U in (3.0, 2.0, 4.0):
@@ -157,12 +167,13 @@ def stage_own(np_, wd):
 def stage_str(np_, wd):
     r = load(); U = r['U']; t3 = np.array([.5, .5, 1.])
     sym, frac, _ = zincblende(t3, lambda p: True)
-    E = r.setdefault('str_E', {})
+    E = r.setdefault('str_E', {}); start = frac                # each spacing starts from the relaxed atoms of the one before
     for s in (0.94, 0.965, 0.99):
         if str(s) not in E:
             t = 'str_%g' % s
-            out = Q.run_pw(t, text(t, A_SI * np.array([T1, T2, squeeze(t3, s)]), sym, frac, (4, 4, 4), 90, U, 'relax'), np_, wd)
+            out = Q.run_pw(t, text(t, A_SI * np.array([T1, T2, squeeze(t3, s)]), sym, resume(t, wd, len(sym), start), (3, 3, 3), 90, U, 'relax'), np_, wd)
             E[str(s)] = [Q.energy(out), np.array(Q.last_positions(out, len(sym))).tolist()]; save(r); print(t, E[str(s)][0], flush=True)
+        start = E[str(s)][1]
     s = sorted(E, key=float); c = np.polyfit([float(x) for x in s], [E[x][0] for x in s], 2)
     r['squeeze'] = float(np.clip(-c[1] / 2 / c[0], .92, 1.01))
     near = min(s, key=lambda x: abs(float(x) - r['squeeze']))
@@ -193,11 +204,9 @@ def stage_sl(np_, wd):
     r = load(); U = r['U']; nf, ng = 4, 4
     cell, sym, frac, plane = superlattice(r['squeeze'], nf, ng)
     if 'sl' not in r:
-        prev = os.path.join(wd, 'sl_rlx.out')                   # restart: continue from the last positions
-        start = Q.last_positions(open(prev).read(), len(sym)) if os.path.exists(prev) and not os.path.exists(prev.replace('.out', '.done')) else None
-        out = Q.run_pw('sl_rlx', text('sl_rlx', cell, sym, start if start else frac, (3, 3, 2), 60, U, 'relax'), np_, wd)
+        out = Q.run_pw('sl_rlx', text('sl_rlx', cell, sym, resume('sl_rlx', wd, len(sym), frac), (2, 2, 1), 60, U, 'relax'), np_, wd)
         pos = np.array(Q.last_positions(out, len(sym)))
-        Q.run_pw('sl_ref', text('sl_ref', cell, sym, pos, (3, 3, 2), 90, U), np_, wd)
+        Q.run_pw('sl_ref', text('sl_ref', cell, sym, pos, (3, 3, 1), 90, U), np_, wd)
         Ev, Ec = edges('sl_ref', wd)
         pot, at = Q.potential_and_atoms('sl_ref', wd)
         v = site_potentials(pot, at)
