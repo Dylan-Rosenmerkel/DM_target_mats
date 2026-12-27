@@ -85,19 +85,21 @@ def own_cell():
     return c.cell.array, sym, c.get_scaled_positions()
 
 
-def text(tag, cell, sym, frac, k, ecut, U, calc='scf', nstep=30, from_file=False):
+def text(tag, cell, sym, frac, k, ecut, U, calc='scf', nstep=30, from_file=False, gentle=False):
     els = sorted(set(sym), key=sym.index)
     nel = sum(ZVAL[s] for s in sym)
     fe = [e for e in els if e.startswith('Fe')]
     mag = ''.join(f' starting_magnetization({els.index(e) + 1})={v},' for e, v in (('Fe1', .5), ('Fe2', -.5)) if e in els)
     # equal numbers of up and down Fe: no net moment. Left free, it drifted to 0.2 muB in the stack and the SCF crept for 60 iterations
     spin = f' nspin=2, tot_magnetization=0,{mag}' if fe else ''
-    conv = '1d-6' if calc == 'relax' else '1d-8'
+    conv = '1d-6' if calc == 'relax' or gentle else '1d-8'
+    # gentle: the stack has no gap in PBE; with 3x3x1 k points and local-TF mixing the SCF stalled at 1e-4 Ry and turned back up
+    mix = 'mixing_beta=0.15, mixing_ndim=8' if gentle else f"mixing_beta={.2 if from_file else .3}, mixing_ndim=12, mixing_mode='local-TF'"
     hub = 'HUBBARD {ortho-atomic}\n' + ''.join(f' U {e}-3d {U}\n' for e in fe) if fe and U else ''
     return (f"&control\n calculation='{calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{Q.env()[2]}', tprnfor=.true., disk_io='low',\n"
             f" forc_conv_thr=2d-3, etot_conv_thr=1d-4, nstep={nstep}\n/\n&system\n ibrav=0, nat={len(sym)}, ntyp={len(els)}, ecutwfc={ecut},{spin}\n"
-            f" nbnd={nel // 2 + 12}, occupations='smearing', smearing='gauss', degauss=0.002\n/\n"
-            f"&electrons\n conv_thr={conv}, mixing_beta={.2 if from_file else .3}, mixing_ndim=12, mixing_mode='local-TF', electron_maxstep=200{", startingpot='file'" if from_file else ''}\n/\n&ions\n{' upscale=10' if calc == 'relax' else ''}\n/\n"
+            f" nbnd={nel // 2 + 12}, occupations='smearing', smearing='gauss', degauss={0.005 if gentle else 0.002}\n/\n"
+            f"&electrons\n conv_thr={conv}, {mix}, electron_maxstep=200{", startingpot='file'" if from_file else ''}\n/\n&ions\n{' upscale=10' if calc == 'relax' else ''}\n/\n"
             'ATOMIC_SPECIES\n' + ''.join(f" {e} {MASS[e]} {e.rstrip('12')}.upf\n" for e in els) +
             'CELL_PARAMETERS angstrom\n' + ''.join(' %.9f %.9f %.9f\n' % tuple(v) for v in cell) +
             'ATOMIC_POSITIONS crystal\n' + ''.join(' %s %.9f %.9f %.9f\n' % (s, *p) for s, p in zip(sym, frac)) +
@@ -230,7 +232,7 @@ def stage_sl(np_, wd):
     if 'sl' not in r:
         a, b = (os.path.join(wd, f'tmp_{t}', f'{t}.save') for t in ('sl_rlx', 'sl_ref'))
         shutil.rmtree(b, ignore_errors=True); shutil.copytree(a, b)                       # from atomic densities the 90 Ry run left the right state
-        Q.run_pw('sl_ref', text('sl_ref', cell, sym, pos, (3, 3, 1), 90, U, from_file=True), np_, wd)
+        Q.run_pw('sl_ref', text('sl_ref', cell, sym, pos, (3, 3, 1), 90, U, from_file=True, gentle=True), np_, wd)
         r['sl'] = stack('sl_ref', sym, pos, plane, wd); save(r)
     r['offset'] = offset(r, nf, ng); save(r); print(r['offset'], flush=True)
 
