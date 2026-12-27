@@ -11,7 +11,7 @@ from ase.constraints import FixAtoms
 from ase.data import covalent_radii
 
 from studio import adsorption as A
-from studio import library, stability, workflow
+from studio import builders, estimates, library, stability, workflow
 from studio import structures as S
 from studio.engines.downhill import Downhill
 
@@ -28,7 +28,7 @@ def layer(at):
 # ---------------------------------------------------------------- places
 def test_places_of_close_packed_copper():
     """The four classic places, at the heights and with the names of the literature: fcc continues the stacking, hcp lies above the second layer."""
-    slab = workflow.surface(crystal('cur-Cu-fcc'), (1, 1, 1), 8, 12)[0]
+    slab = builders.surface(crystal('cur-Cu-fcc'), (1, 1, 1), 8, 12)[0]
     found = {x['name']: x for x in A.places(slab)}
     assert list(found) == ['On top of Cu', 'Bridge Cu–Cu', 'Hollow (fcc)', 'Hollow (hcp)']
     z = np.sort(np.unique(slab.positions[:, 2].round(3)))[::-1]
@@ -57,14 +57,14 @@ def test_places_of_close_packed_copper():
     ],
 )
 def test_every_kind_of_place_once(name, hkl, kinds):
-    L = A.places(workflow.surface(crystal(name), hkl, 8, 12)[0])
+    L = A.places(builders.surface(crystal(name), hkl, 8, 12)[0])
     assert {k: sum(x['kind'] == k for x in L) for k in kinds} == kinds
     assert len({x['name'] for x in L}) == len(L)
 
 
 def test_open_atoms_of_rutile_are_told_apart():
     """On (110) one titanium atom has lost a neighbour and takes guests, the other lies under the outer oxygen atoms."""
-    L = A.places(workflow.surface(crystal('cur-TiO2-rutile'), (1, 1, 0), 8, 12)[0])
+    L = A.places(builders.surface(crystal('cur-TiO2-rutile'), (1, 1, 0), 8, 12)[0])
     assert sorted(x['what'][:27] for x in L if 'above Ti with' in x['what']) == [
         'above Ti with 5 neighbours,',
         'above Ti with 6 neighbours,',
@@ -104,7 +104,7 @@ def test_places_do_not_depend_on_the_cell():
 )
 def test_the_first_face_is_the_natural_one(name, hkl):
     """The faces along which these crystals cleave or whose energy is the lowest."""
-    assert workflow.first_face(crystal(name)) == hkl
+    assert builders.first_face(crystal(name)) == hkl
 
 
 # ---------------------------------------------------------------- guests
@@ -161,10 +161,10 @@ def test_what_is_held():
     copper, bismuth = crystal('cur-Cu-fcc'), crystal('cur-Bi2Se3-tetradymite')
     assert held(copper, hkl=[1, 1, 1], thickness=5) == pytest.approx(1 / 3)
     assert held(bismuth, layer=True) == 0
-    slab = workflow.surface(copper, (1, 1, 1), 5, 14)[0]
+    slab = builders.surface(copper, (1, 1, 1), 5, 14)[0]
     slab.info.clear()
     assert (held(slab), held(slab, hold=True)) == (0, pytest.approx(1 / 3))
-    slab = workflow.surface(copper, (1, 1, 1), 9, 14)[0]
+    slab = builders.surface(copper, (1, 1, 1), 9, 14)[0]
     assert (held(slab), held(slab, hold=False)) == (0.5, 0)
 
 
@@ -205,7 +205,7 @@ def test_a_guest_starts_at_the_length_of_a_bond():
 def test_a_guest_starts_outside_the_crystal(name, guest):
     """Also above a hollow so wide that it could fall in, as between the layers of graphite."""
     at = crystal(name)
-    s, extra, places = A.landing(at, {'guest': guest, 'hkl': workflow.first_face(at), 'thickness': 7})
+    s, extra, places = A.landing(at, {'guest': guest, 'hkl': builders.first_face(at), 'thickness': 7})
     n = extra['adsorb']['bare']
     clean, top = s[:n], s.positions[:n, 2].max()
     for p in places:
@@ -479,5 +479,5 @@ def test_the_time_grows_with_the_number_of_places():
     job, _ = job_for('gpaw')
     one = json.loads(json.dumps(job))
     one['extra']['adsorb']['places'] = one['extra']['adsorb']['places'][:1]
-    assert 1.5 < workflow.estimate(job, 1)['seconds'] / workflow.estimate(one, 1)['seconds'] < 4
+    assert 1.5 < estimates.estimate(job, 1)['seconds'] / estimates.estimate(one, 1)['seconds'] < 4
     assert [o['name'] for o in workflow.orders(job)][:3] == ['H alone', 'H2', 'Clean surface']

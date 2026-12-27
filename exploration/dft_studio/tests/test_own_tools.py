@@ -25,6 +25,7 @@ from studio import (
     report,
     response,
     result_tables,
+    run_pages,
     runner,
     server,
     workflow,
@@ -475,7 +476,7 @@ def test_its_page_repeats_the_warnings_of_the_run_it_reads():
     assert job['name'] == 'Si: vibrations with other isotopes' and job['cores'] == 1
     L = own_calculations.trust(job)
     assert L[-1]['title'] == 'Builds on an earlier run' and all('fix' not in x for x in L)
-    old = workflow.results('example-Si-phonons')
+    old = run_pages.results('example-Si-phonons')
     assert len(L) - 1 == len([x for x in old['trust'] if x['level'] in ('warn', 'bad')])
     text = report.methods(job, {}, {}, d)
     assert (

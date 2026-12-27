@@ -62,6 +62,12 @@ def one_line(text):
     return ' '.join(str(text).split()).translate({ord('\\'): '/', ord('"'): '”', ord("'"): '’'})
 
 
+def sentence(name):
+    """A title inside a sentence: 'Band structure' -> 'band structure', but 'TDDFT ...' and names of people stay."""
+    keep = not name[1:2].islower() or name.startswith('Migdal')
+    return name if keep else name[:1].lower() + name[1:]
+
+
 def read_text(path):
     """The content of a text file, or an empty string when it does not exist."""
     try:

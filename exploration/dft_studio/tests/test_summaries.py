@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from studio import config, summaries, workflow
+from studio import config, headlines, run_list, summaries
 
 
 @pytest.fixture
@@ -71,9 +71,9 @@ def test_runs_that_are_gone_are_forgotten(run, work):
 
 
 def test_the_examples_keep_their_headlines(work):
-    first = {j['id']: j['headline'] for j in workflow.listing(examples=True)}
+    first = {j['id']: j['headline'] for j in run_list.listing(examples=True)}
     t = time.time()
-    again = {j['id']: j['headline'] for j in workflow.listing(examples=True)}
+    again = {j['id']: j['headline'] for j in run_list.listing(examples=True)}
     assert first == again and time.time() - t < 0.5
     assert first['example-Bi2Se3-topology'].startswith('strong topological insulator')
 
@@ -113,11 +113,9 @@ def test_an_error_reaches_whoever_asked_and_is_not_remembered(run):
 
 
 def test_the_page_opens_while_the_examples_are_worked_out(work, monkeypatch):
-    monkeypatch.setattr(
-        workflow, '_summary', lambda *a: time.sleep(0.15) or {'headline': 'x', 'picture': None}
-    )
+    monkeypatch.setattr(headlines, 'made', lambda *a: time.sleep(0.15) or {'headline': 'x', 'picture': None})
     t = time.monotonic()
-    L = workflow.listing(True, 0.2)
+    L = run_list.listing(True, 0.2)
     assert time.monotonic() - t < 1.5 and any(j.get('pending') for j in L)
-    L = workflow.listing(True)
+    L = run_list.listing(True)
     assert all(j['headline'] == 'x' and 'pending' not in j for j in L)

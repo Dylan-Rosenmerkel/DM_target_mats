@@ -9,7 +9,7 @@ import math
 import os
 import re
 
-from . import conduct, config, dot_levels, heat, library, own_functionals, runner, stability
+from . import conduct, config, dot_levels, heat, library, own_functionals, run_pages, runner, stability
 from . import methods as M
 from . import structures as S
 from .engines import gpaw_dots
@@ -1318,9 +1318,7 @@ def number(texts):
 
 def collect(ids):
     """The report of one run or several: {runs: [{id, methods}], references: [{text, doi}], bibtex}."""
-    from . import workflow
-
-    found = [workflow.results(i) for i in ids]
+    found = [run_pages.results(i) for i in ids]
     texts = [
         methods(d['job'], d['results'], d.get('extra') or {}, runner.folder(d['job']['id'])) for d in found
     ]

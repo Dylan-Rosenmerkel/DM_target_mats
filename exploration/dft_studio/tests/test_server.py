@@ -19,7 +19,7 @@ import ase.io
 import pytest
 
 import studio
-from studio import advisor, app, config, providers, runner, server, workflow
+from studio import advisor, app, builders, config, providers, runner, server, workflow
 from studio import structures as S
 from studio.files import read_json, write_json
 
@@ -111,7 +111,7 @@ def test_everything_can_be_taken_away(base):
     assert names and sorted(z.namelist()) == [f'{run}-tables/{n}.csv' for n in names]
     for n in names:
         assert z.read(f'{run}-tables/{n}.csv') == call(base, f'/api/csv?id={run}&table={n}')[1], n
-    relaxed = S.from_dict(workflow.last_structure(runner.folder('example-Si-relax')))
+    relaxed = S.from_dict(builders.last_structure(runner.folder('example-Si-relax')))
     for form, reader in (('cif', 'cif'), ('vasp', 'vasp'), ('xyz', 'extxyz')):
         code, text = call(base, f'/api/crystal?id=example-Si-relax&format={form}')
         at = ase.io.read(io.StringIO(text.decode()), format=reader)

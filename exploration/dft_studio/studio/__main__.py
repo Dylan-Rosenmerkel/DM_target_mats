@@ -8,7 +8,7 @@ import sys
 
 
 def open_results(argv):
-    from . import importer, workflow
+    from . import headlines, importer, run_pages, runner
 
     a = argparse.ArgumentParser(
         prog='python -m studio open',
@@ -23,8 +23,8 @@ def open_results(argv):
     except ValueError as e:
         sys.exit(str(e))
     for i in r['ids']:
-        d = workflow.results(i)
-        line = workflow.headline(workflow.runner.folder(i), d['job']) or d['state']['status']
+        d = run_pages.results(i)
+        line = headlines.headline(runner.folder(i), d['job']) or d['state']['status']
         print(f'{i}  {d["job"]["name"]}: {line}')
     for t in r['skipped']:
         print('left out:', t, file=sys.stderr)

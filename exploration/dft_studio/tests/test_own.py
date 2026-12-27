@@ -10,6 +10,7 @@ from studio import (
     advisor,
     config,
     dm,
+    estimates,
     interactions,
     own,
     own_calculations,
@@ -392,8 +393,8 @@ def test_a_calculation_becomes_a_question():
     )
     compile(b['files']['calc.py'], 'calc.py', 'exec')
     assert "OPTIONS = {'points': 3, 'largest': 2.0}" in b['files']['calc.py']
-    one = workflow.estimate({**job, 'goal': 'scf'}, 1)['seconds']
-    assert 2.5 * one < workflow.estimate(job, 1)['seconds'] < 5 * one
+    one = estimates.estimate({**job, 'goal': 'scf'}, 1)['seconds']
+    assert 2.5 * one < estimates.estimate(job, 1)['seconds'] < 5 * one
     own.remove('calculation', i, '.py')
     assert M.goal(i)['name'] == 'Your calculation'
     again, _ = workflow.prepare({**r, 'extra': job['extra']})  # the run brings its file along

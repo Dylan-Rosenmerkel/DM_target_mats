@@ -17,11 +17,15 @@ from studio import (
     advisor,
     analysis,
     barrier,
+    builders,
     config,
     dots,
+    estimates,
     library,
+    recipes,
     result_trust,
     ribbons,
+    run_pages,
     runner,
     server,
     support,
@@ -63,11 +67,11 @@ def request(at, goal, engine, **params):
         p['ecut'] = 700
     q = {'goal': goal, 'structure': S.to_dict(at), 'params': p, 'cores': 1, 'expert': True}
     if goal == 'slab':
-        s, extra, k = workflow.surface(at, (1, 1, 1), 8, 10, True)
+        s, extra, k = builders.surface(at, (1, 1, 1), 8, 10, True)
         q.update(structure=S.to_dict(s), extra=extra)
         p['kpts'] = k
     if goal == 'stm':
-        s, extra, k = workflow.surface(at, (1, 1, 1), 8, 12, 'auto', tip=True)
+        s, extra, k = builders.surface(at, (1, 1, 1), 8, 12, 'auto', tip=True)
         q.update(structure=S.to_dict(s), extra=extra)
         p['kpts'] = k
     if goal == 'adsorb':
@@ -75,11 +79,11 @@ def request(at, goal, engine, **params):
         q.update(structure=S.to_dict(s), extra=extra)
         p.update(kpts=[2, 2, 1], spin=engine != 'gpaw' or not params.get('functional'))
     if goal == 'interface':
-        s, extra, k, _ = workflow.junction(at, at, (0, 0, 1), (0, 0, 1), 'A', 'B', tA=6, tB=6)
+        s, extra, k, _ = builders.junction(at, at, (0, 0, 1), (0, 0, 1), 'A', 'B', tA=6, tB=6)
         q.update(structure=S.to_dict(s), extra=extra)
         p['kpts'] = k
     if goal == 'defect':
-        s, extra, k = workflow.defect(at, 'substitute', {'index': 0, 'element': 'P'}, 8)[:3]
+        s, extra, k = builders.defect(at, 'substitute', {'index': 0, 'element': 'P'}, 8)[:3]
         q.update(structure=S.to_dict(s), extra=extra)
         p['kpts'] = k
     if goal == 'barrier':
@@ -231,7 +235,7 @@ def test_smaller_steps_reach_the_program(si, monkeypatch):
         assert len(number(engine, share, careful=True)) == 1
         assert number(engine, steps, careful=True)[0] > max([100, *number(engine, steps)])
         seconds = [
-            workflow.estimate(request(si, 'scf', engine, careful=c), 1)['seconds'] for c in (False, True)
+            estimates.estimate(request(si, 'scf', engine, careful=c), 1)['seconds'] for c in (False, True)
         ]
         assert seconds[1] > seconds[0]
     beta = [number('gpaw', r"'beta': ([\d.]+)", functional='TB09', careful=c)[0] for c in (True, False)]
@@ -239,9 +243,9 @@ def test_smaller_steps_reach_the_program(si, monkeypatch):
 
 
 def test_recipes_fit_the_material(si, benzene):
-    for r in workflow.RECIPES:
+    for r in recipes.RECIPES:
         at = benzene if 'molecule' in r.get('for', ()) else si
-        plan = workflow.recipe(r['id'], {'structure': S.to_dict(at), 'quality': 'quick', 'gap': 1.1})
+        plan = recipes.recipe(r['id'], {'structure': S.to_dict(at), 'quality': 'quick', 'gap': 1.1})
         assert plan and all(s['label'] and s['params'] and s['seconds'] > 0 for s in plan)
         assert any(not s['skip'] for s in plan), r['id']
 
@@ -249,7 +253,7 @@ def test_recipes_fit_the_material(si, benzene):
 def test_estimates_grow_with_the_system(si):
     def seconds(at, **p):
         q = request(at, 'scf', 'gpaw', **p)
-        return workflow.estimate(workflow.prepare(q)[0])['seconds']
+        return estimates.estimate(workflow.prepare(q)[0])['seconds']
 
     small = seconds(si, kpts=[4, 4, 4])
     assert seconds(si, kpts=[8, 8, 8]) > small
@@ -436,7 +440,7 @@ def test_parts_from_libxc(si):
     q['params']['xc'] = ['GGA_C_LYP', 'GGA_X_B88']
     d = server.preview(q)
     assert not d['problems'] and "XC = 'GGA_X_B88+GGA_C_LYP'" in d['files']['calc.py']
-    assert workflow.settings(q['params']).startswith('GGA_C_LYP + GGA_X_B88')
+    assert run_pages.settings(q['params']).startswith('GGA_C_LYP + GGA_X_B88')
     q['params']['xc'] = [
         'GGA_X_LB',
         'GGA_C_PBE',
@@ -454,7 +458,7 @@ def test_meta_ggas_with_pseudopotentials_come_with_a_warning(si, engine):
 
 def test_one_question_for_many_materials(si, benzene, work, monkeypatch):
     """One method for all, a grid for each; what makes no sense is left out; with relaxations, each run waits for its own."""
-    from studio import workflow
+    from studio import recipes, workflow
 
     mine = {'name': 'my silicon', 'structure': S.to_dict(si), 'gap': 1.17}
     others = [
@@ -467,7 +471,7 @@ def test_one_question_for_many_materials(si, benzene, work, monkeypatch):
         'materials': [mine, *others],
         'fixed': {'functional': 'PBE+U', 'engine': 'gpaw', 'kpts': [1, 1, 1], 'ecut': 432},
     }
-    plan = {s['name']: s for s in workflow.screen(q)}
+    plan = {s['name']: s for s in recipes.screen(q)}
     assert 'molecule' in plan['benzene']['skip']
     assert {(s['params']['functional'], s['params']['ecut']) for s in plan.values()} == {('PBE+U', 432)}
     grids = [plan[n]['params']['kpts'] for n in ('my silicon', 'Al')]
@@ -476,12 +480,12 @@ def test_one_question_for_many_materials(si, benzene, work, monkeypatch):
 
     q['fixed'] = {'functional': 'PBE', 'engine': 'gpaw'}
     q['materials'] = [mine, others[0], others[2]]
-    alone = sum(s['seconds'] for s in workflow.screen(q))
+    alone = sum(s['seconds'] for s in recipes.screen(q))
     q['relax'] = True
-    assert sum(s['seconds'] for s in workflow.screen(q)) > alone
+    assert sum(s['seconds'] for s in recipes.screen(q)) > alone
     sent = []
     monkeypatch.setattr(workflow.runner, 'create', lambda job, build: sent.append(job) or f'run{len(sent)}')
-    group, ids = workflow.launch_screen(q)
+    group, ids = recipes.launch_screen(q)
     assert [r['step_label'] for r in sent] == ['my silicon, relaxation', 'my silicon', 'Al, relaxation', 'Al']
     assert [r.get('after') for r in sent] == [None, 'run1', None, 'run3'] and len(ids) == 4
     assert {r['group'] for r in sent} == {group} and sent[0]['group_name'] == 'Band structure of 2 materials'
@@ -489,9 +493,9 @@ def test_one_question_for_many_materials(si, benzene, work, monkeypatch):
 
 def test_magnetic_elements_are_magnetic_as_references(si):
     """Iron without its moments is 0.58 eV per atom too high, and so would be the energy to put it into a crystal."""
-    from studio import workflow
+    from studio import builders, workflow
 
-    at, extra, k = workflow.defect(si, 'substitute', {'index': 0, 'element': 'Fe', 'n': [1, 1, 1]})
+    at, extra, k = builders.defect(si, 'substitute', {'index': 0, 'element': 'Fe', 'n': [1, 1, 1]})
     text = {}
     for spin in (True, False):
         q = {'goal': 'defect', 'structure': S.to_dict(at), 'extra': extra, 'expert': True}
@@ -526,14 +530,14 @@ def test_moments_may_stretch_a_crystal():
 
 def test_a_recipe_runs_whole_or_not_at_all(si, monkeypatch):
     """Its last step needs pseudopotentials. Without them the first steps must not start either."""
-    from studio import workflow
+    from studio import recipes, workflow
 
     sent = []
     monkeypatch.setattr(workflow.runner, 'create', lambda job, build: sent.append(job) or f'run{len(sent)}')
     q = {'name': 'silicon', 'structure': S.to_dict(si), 'quality': 'quick', 'gap': 1.1}
     build = workflow.build
     monkeypatch.setattr(workflow, 'build', lambda job: {**build(job), 'missing': []})
-    _, ids = workflow.launch_recipe('target_full', q)
+    _, ids = recipes.launch_recipe('target_full', q)
     assert [(j['goal'], j.get('after')) for j in sent] == [
         ('relax', None),
         ('scf', 'run1'),
@@ -546,7 +550,7 @@ def test_a_recipe_runs_whole_or_not_at_all(si, monkeypatch):
         workflow, 'build', lambda job: {**build(job), 'missing': ['Si'] if job['goal'] == 'dfpt' else []}
     )
     with pytest.raises(ValueError, match='No pseudopotential file for Si'):
-        workflow.launch_recipe('target_full', q)
+        recipes.launch_recipe('target_full', q)
     assert not sent
 
 
@@ -572,7 +576,7 @@ def test_symmetry_is_off_for_functionals_of_the_kinetic_energy(si, functional, o
         _, build = workflow.prepare(q)
         texts = [t for t in build['files'].values() if '&control' in t.lower()]
         assert texts and all(('nosym = .true.' in t) == off for t in texts)
-    assert workflow.momenta(si, q['params']) == (32 if off else 8)  # for the estimate of the time
+    assert estimates.momenta(si, q['params']) == (32 if off else 8)  # for the estimate of the time
 
 
 def test_functionals_of_the_kinetic_energy():
@@ -1196,9 +1200,9 @@ def test_one_atom_has_no_vibrations(goal):
 def test_electrons_that_a_program_computes():
     """All programs keep the 3d shell of gallium. That of arsenic is in the files of Quantum ESPRESSO and of the built-in engine, not in those of GPAW."""
     gaas = bulk('GaAs', 'zincblende', 5.65)
-    assert [workflow.electrons(gaas, e) for e in ('gpaw', 'qe', 'builtin')] == [18, 28, 28]
+    assert [estimates.electrons(gaas, e) for e in ('gpaw', 'qe', 'builtin')] == [18, 28, 28]
     si = bulk('Si')
-    assert {workflow.electrons(si, e) for e in ('gpaw', 'qe', 'builtin')} == {8}
+    assert {estimates.electrons(si, e) for e in ('gpaw', 'qe', 'builtin')} == {8}
 
 
 @pytest.mark.parametrize('goal', ['scf', 'elastic', 'phonons', 'heat'])

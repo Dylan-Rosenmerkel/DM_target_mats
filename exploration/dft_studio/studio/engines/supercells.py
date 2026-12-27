@@ -26,6 +26,14 @@ def displaced(s, repeats, distance):
     return cell, [(int(a), *map(float, x)) for a, *x in ph.displacements]
 
 
+def count(at, repeats):
+    """How many crystals with one displaced atom give all vibrations; symmetry spares the others. Up to six for each atom."""
+    try:
+        return len(displaced(S.to_dict(at), repeats, 0.01)[1])
+    except ImportError:
+        return min(6 * len(at), 2 * len(at) + 4)
+
+
 def moved(cell, move):
     """The supercell with one atom moved: (its number, x, y, z) in A."""
     atoms, by = [list(a) for a in cell['atoms']], np.array(move[1:]) @ np.linalg.inv(cell['cell'])

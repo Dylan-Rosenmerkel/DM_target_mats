@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from ase.spacegroup import crystal
 
-from studio import library, pictures, workflow
+from studio import library, pictures, run_list
 from studio import structures as S
 
 
@@ -65,7 +65,7 @@ def test_diamond_has_an_atom_at_the_corner():
 
 
 def test_every_example_has_a_result_picture():
-    L = workflow.listing(examples=True)
+    L = run_list.listing(examples=True)
     assert L
     for j in L:
         p = j['picture']

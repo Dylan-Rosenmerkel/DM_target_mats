@@ -187,6 +187,17 @@ def sizes(p, volume, electrons, atoms):
     return bands, int(free * float(o.get('k_screen') or SCREEN) ** 3) + 3 * atoms, int(1.6 * top / 0.25)
 
 
+def seconds(at, p, npw, nv, nk):
+    """Time on one core after the ground state: the bands on the full grid, every pair of k-points, the screening at every energy."""
+    many, n, bins = sizes(p, at.get_volume(), 2 * nv, len(at))
+    K = math.prod(p['kpts'])
+    pairs = nk * K * nv * max(1, many - nv)
+    wave = npw * math.log2(max(npw, 2))
+    t = 2100 * K * many * wave
+    t += pairs * (35 * wave + 8 * n**2) + nk * bins * (3 * n**3 + 2.5 * n**2 * bins)
+    return t * 1e-9
+
+
 def migdal(p, s, o, f, c):
     import numpy as np
 

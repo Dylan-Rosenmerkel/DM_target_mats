@@ -39,6 +39,7 @@ from . import (
     archive,
     barrier,
     berry,
+    builders,
     charges,
     cluster,
     config,
@@ -47,6 +48,7 @@ from . import (
     dots,
     dynamics,
     edges,
+    estimates,
     excitons,
     facets,
     fermi_surface,
@@ -64,10 +66,13 @@ from . import (
     providers,
     pseudofiles,
     rate_book,
+    recipes,
     report,
     result_sections,
     result_tables,
     ribbons,
+    run_list,
+    run_pages,
     runner,
     stiffness,
     stm,
@@ -153,7 +158,7 @@ def structure(q):
         r = {}
     elif q.get('job'):
         r = {}
-        at = S.from_dict(workflow.last_structure(runner.folder(q['job'])))
+        at = S.from_dict(builders.last_structure(runner.folder(q['job'])))
     else:
         at = S.from_dict(q['structure'])
         r = {}
@@ -218,7 +223,7 @@ def tool(name, q):
             'here': T.shockley_queisser(float(q['gap'])) if q.get('gap') else None,
         }
     if name == 'slab':
-        s, x, k = workflow.surface(
+        s, x, k = builders.surface(
             at,
             q['hkl'],
             float(q.get('thickness', 12)),
@@ -229,7 +234,7 @@ def tool(name, q):
         )
         return dict(describe(s), extra=x, kpts=k)
     if name == 'face':
-        return {'hkl': workflow.first_face(at)}
+        return {'hkl': builders.first_face(at)}
     if name == 'poses':
         return {'poses': adsorption.poses(adsorption.guest(q['guest'])[0])}
     if name == 'adsorb':
@@ -289,7 +294,7 @@ def tool(name, q):
             kw['gap'] = float(q['gap'])
         if q.get('shift'):
             kw['shift'] = [float(x) for x in q['shift']]
-        s, x, k, C = workflow.junction(
+        s, x, k, C = builders.junction(
             S.conventional(at),
             S.conventional(B),
             q['hklA'],
@@ -301,7 +306,7 @@ def tool(name, q):
         )
         return dict(describe(s), extra=x, kpts=k, matches=C)
     if name == 'defect':
-        s, x, k = workflow.defect(at, q['kind'], q, float(q.get('length', 10)))
+        s, x, k = builders.defect(at, q['kind'], q, float(q.get('length', 10)))
         return dict(describe(s), extra=x, kpts=k)
     if name == 'hop':
         return hop(at, q)
@@ -363,8 +368,8 @@ def boot():
             ],
         },
         'status': app.explain(config.engines()),
-        'recipes': workflow.RECIPES,
-        'examples': workflow.listing(True, PATIENCE),
+        'recipes': recipes.RECIPES,
+        'examples': run_list.listing(True, PATIENCE),
         'accuracy': M.accuracy_table(),
         'tests': read_json(tst, {}),
         'quality': {k: {'name': v['name'], 'note': v['note']} for k, v in advisor.QUALITY.items()},
@@ -568,7 +573,7 @@ def proposals(q):
         if r.get('source') != 'prototype' and _composition(r.get('formula')) == want
     ]
     if found:
-        plan = workflow.screen(propose.request({'formula': formula, 'candidates': found}))
+        plan = recipes.screen(propose.request({'formula': formula, 'candidates': found}))
         for c, s in zip(found, plan):
             usual = S.conventional(S.from_dict(c['structure']))
             c.update(seconds=s['seconds'], skip=s['skip'], picture=pictures.crystal(usual))
@@ -598,15 +603,15 @@ POST = {
     'times': lambda q: times(q),
     'preview': lambda q: preview(q),
     'launch': lambda q: {'id': workflow.launch(q, q.get('start', True), q.get('files'))},
-    'recipe': lambda q: {'steps': workflow.recipe(q['recipe'], q)},
-    'launch_recipe': lambda q: dict(zip(('group', 'ids'), workflow.launch_recipe(q['recipe'], q))),
+    'recipe': lambda q: {'steps': recipes.recipe(q['recipe'], q)},
+    'launch_recipe': lambda q: dict(zip(('group', 'ids'), recipes.launch_recipe(q['recipe'], q))),
     'screen': lambda q: {
-        'plan': [{k: v for k, v in s.items() if k != 'structure'} for s in workflow.screen(q)]
+        'plan': [{k: v for k, v in s.items() if k != 'structure'} for s in recipes.screen(q)]
     },
-    'launch_screen': lambda q: dict(zip(('group', 'ids'), workflow.launch_screen(q))),
+    'launch_screen': lambda q: dict(zip(('group', 'ids'), recipes.launch_screen(q))),
     'propose': proposals,
     'get_pseudos': lambda q: {'files': pseudofiles.fetch()},
-    'launch_proposals': lambda q: dict(zip(('group', 'ids'), workflow.launch_screen(propose.request(q)))),
+    'launch_proposals': lambda q: dict(zip(('group', 'ids'), recipes.launch_screen(propose.request(q)))),
     'job': job_action,
     'open': open_results,
     'save_material': lambda q: {
@@ -661,7 +666,7 @@ def times(q):
             'params': {**p, 'options': q.get('options') or {}},
             'extra': q.get('extra') or {},
         }
-        out[name] = float(workflow.estimate(job, q.get('cores') or config.cores())['seconds'])
+        out[name] = float(estimates.estimate(job, q.get('cores') or config.cores())['seconds'])
     return {'times': out}
 
 
@@ -670,7 +675,7 @@ def preview(q):
     prob = advisor.validate(at, q['params'], q['goal'])
     try:
         job, b = workflow.prepare(dict(q, expert=True))
-        e = workflow.estimate(job)
+        e = estimates.estimate(job)
         try:
             ram = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 1e9
         except (ValueError, OSError):
@@ -713,7 +718,7 @@ def preview(q):
 
 def speed():
     """Constants of the cost law and the measurements of exploration/speed (whatever is there)."""
-    d = {'cost': {'gpaw': {**workflow.STEP, 'runs': 0, **workflow.COST.get('gpaw', {})}}}
+    d = {'cost': {'gpaw': {**estimates.STEP, 'runs': 0, **estimates.COST.get('gpaw', {})}}}
     folder = os.path.join(os.path.dirname(ROOT), 'speed', 'results')
     for name in (
         'qe_scf_large',
@@ -731,10 +736,10 @@ def speed():
 
 GET = {
     'boot': lambda q: boot(),
-    'jobs': lambda q: {'jobs': workflow.listing(seconds=PATIENCE), 'time': time.time()},
-    'examples': lambda q: {'examples': workflow.listing(True, PATIENCE)},
-    'job': lambda q: {**workflow.results(q['id']), 'folder': app.visible(runner.folder(q['id']))},
-    'sheet': lambda q: workflow.sheet(q['group']),
+    'jobs': lambda q: {'jobs': run_list.listing(seconds=PATIENCE), 'time': time.time()},
+    'examples': lambda q: {'examples': run_list.listing(True, PATIENCE)},
+    'job': lambda q: {**run_pages.results(q['id']), 'folder': app.visible(runner.folder(q['id']))},
+    'sheet': lambda q: run_pages.sheet(q['group']),
     'datasheet': lambda q: datasheet.sheet(q['material']),
     'fermi': lambda q: fermi_surface.view(runner.folder(q['id'])),
     'landscape': lambda q: valleys.landscape(runner.folder(q['id']), q.get('axis'), float(q.get('at') or 0)),
@@ -781,7 +786,7 @@ def tables(d):
     """{name: csv text} of a run, without those of its charges, which take longer and are made when they are asked for."""
     job = read_json(os.path.join(d, 'job.json'))
     r = read_json(os.path.join(d, 'results.json'), {})
-    with workflow.turn():
+    with run_pages.turn():
         return result_tables.tables(job, r, result_sections.sections(job, r, d)['extra'])
 
 
@@ -845,7 +850,7 @@ def bundle(q):
 
 def structure(q):
     """The crystal of a run as it is at its end, as a file for other programs."""
-    text = S.write(S.from_dict(workflow.last_structure(runner.folder(q['id']))), q['format'])
+    text = S.write(S.from_dict(builders.last_structure(runner.folder(q['id']))), q['format'])
     ending = {'vasp': 'vasp', 'espresso': 'in'}.get(q['format'], q['format'])
     return text.encode(), 'text/plain; charset=utf-8', f'{q["id"]}.{ending}'
 
@@ -1055,8 +1060,8 @@ def follower(stop):
 def warm():
     """Reads the tables and the runs once, so that the first page opens at once."""
     boot()
-    workflow.listing(examples=True)
-    workflow.listing()
+    run_list.listing(examples=True)
+    run_list.listing()
 
 
 def main(argv=None):

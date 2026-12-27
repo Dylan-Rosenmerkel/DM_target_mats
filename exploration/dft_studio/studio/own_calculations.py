@@ -25,7 +25,7 @@ import shutil
 import numpy as np
 
 from . import ROOT, charges, config, own, own_tools, runner
-from .files import one_line, read_json, read_text
+from .files import one_line, read_json, read_text, sentence
 from .items import item
 
 GROUP = 'own'
@@ -371,7 +371,7 @@ def with_dft(q):
 
 def prepare(q):
     """The job and its files for a calculation on a finished run: {goal, extra: {source, base}, params: {options}, name, cores, cluster}."""
-    from . import workflow
+    from . import builders
 
     x = q.get('extra') or {}
     source = current(q['goal']) or x.get('source') or ''
@@ -381,7 +381,7 @@ def prepare(q):
     options = chosen(about['options'], (q.get('params') or {}).get('options'))
     kept = ('functional', 'xc', 'own', 'ecut', 'kpts', 'U', 'soc', 'spin')
     job = {
-        'name': (q.get('name') or f'{old.get("formula")}: {workflow.sentence(about["name"])}')[:100],
+        'name': (q.get('name') or f'{old.get("formula")}: {sentence(about["name"])}')[:100],
         'title': about['name'],
         'goal': q['goal'],
         'engine': ENGINE,
@@ -390,7 +390,7 @@ def prepare(q):
             'engine': ENGINE,
             'options': options,
         },
-        'structure': workflow.last_structure(runner.folder(base)),
+        'structure': builders.last_structure(runner.folder(base)),
         'extra': {
             'source': source,
             'options': options,

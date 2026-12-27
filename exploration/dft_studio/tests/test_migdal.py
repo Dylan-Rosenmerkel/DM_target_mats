@@ -15,13 +15,13 @@ from studio import (
     REPO,
     advisor,
     dm,
+    estimates,
     migdal,
     report,
     result_sections,
     result_tables,
     result_trust,
     runner,
-    workflow,
 )
 from studio import structures as S
 
@@ -144,4 +144,4 @@ def test_suggestions_and_checks():
     p = advisor.advise(metal, 'migdal', 'quick', 0.0)['params']
     assert [x for x in advisor.validate(metal, p, 'migdal') if x['level'] == 'error']
     job = {'goal': 'migdal', 'structure': S.to_dict(at), 'params': a['params']}
-    assert 10 < workflow.estimate(job, 4)['seconds'] < 600
+    assert 10 < estimates.estimate(job, 4)['seconds'] < 600

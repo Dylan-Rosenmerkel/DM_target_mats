@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from studio import fermi_surface as F
-from studio import workflow
+from studio import run_pages
 from studio.engines import gpaw_pieces
 
 FREE = 3.80998212  # hbar^2 / 2 m_e, eV A^2
@@ -132,7 +132,7 @@ def test_the_script_keeps_the_same_numbers():
 def test_an_example_has_the_known_surface():
     """MgB2: two hole-like cylinders and two networks. Plasma frequency along the layers and across them in local-density calculations: about
     7 eV for both (Mazin and Antropov, Physica C 385, 49 (2003))."""
-    d = workflow.results('example-MgB2-tc')
+    d = run_pages.results('example-MgB2-tc')
     x = d['extra']['fermi']
     assert [s['kind'] for s in x['sheets']] == ['holes', 'holes', 'electrons']
     assert x['plasma_eV'] == pytest.approx([7.1, 7.1, 6.8], abs=0.3)
@@ -141,7 +141,7 @@ def test_an_example_has_the_known_surface():
 
 
 def test_file_for_other_programs():
-    d = workflow.results('example-MgB2-tc')
+    d = run_pages.results('example-MgB2-tc')
     L = F.bxsf(d['job'], d['results']).split('\n')
     i = next(i for i, l in enumerate(L) if 'BEGIN_BANDGRID_3D' in l)
     bands, shape = int(L[i + 1]), [int(v) for v in L[i + 2].split()]

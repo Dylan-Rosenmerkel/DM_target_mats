@@ -22,6 +22,7 @@ from studio import (
     analysis,
     config,
     edges,
+    headlines,
     heat,
     items,
     library,
@@ -29,16 +30,17 @@ from studio import (
     result_sections,
     result_tables,
     result_trust,
+    run_list,
+    run_pages,
     runner,
     server,
     states,
-    workflow,
 )
 from studio import structures as S
 from studio.engines import qe
 from studio.files import fingerprint, read_json, stored, write_json
 
-EXAMPLES = [j['id'] for j in workflow.listing(examples=True)]
+EXAMPLES = [j['id'] for j in run_list.listing(examples=True)]
 
 
 def item(r, label):
@@ -47,7 +49,7 @@ def item(r, label):
 
 @pytest.mark.parametrize('jid', EXAMPLES)
 def test_example_opens(jid):
-    r = workflow.results(jid)
+    r = run_pages.results(jid)
     assert not r.get('analysis_error')
     assert r['sections'] or r['results'].get('converge')
     assert r['trust']
@@ -58,11 +60,11 @@ def test_example_opens(jid):
 
 
 def test_silicon_numbers():
-    gap = workflow.results('example-Si-bands')
+    gap = run_pages.results('example-Si-bands')
     assert item(gap, 'Band gap') == pytest.approx(0.58, abs=0.05)  # PBE; measured 1.17
-    stiff = workflow.results('example-Si-elastic')
+    stiff = run_pages.results('example-Si-elastic')
     assert item(stiff, 'Bulk modulus') == pytest.approx(94, abs=4)  # measured 98
-    top = workflow.results('example-Si-phonons')
+    top = run_pages.results('example-Si-phonons')
     assert item(top, 'Highest frequency') == pytest.approx(63.5, abs=1.5)  # measured 64.4
 
 
@@ -71,7 +73,7 @@ WITH_DOS = [n for n in sorted(os.listdir(config.EXAMPLES)) if n.endswith(('-dos'
 
 @pytest.mark.parametrize('name', WITH_DOS)
 def test_density_of_states_holds_every_electron(name):
-    r = workflow.results(name)['results']
+    r = run_pages.results(name)['results']
     check_dos(r, r['nelectrons'])
 
 
@@ -107,7 +109,7 @@ def test_unstable_crystal_has_a_headline(tmp_path):
     params = {'functional': 'PBE', 'engine': 'gpaw', 'ecut': 350, 'kpts': [4, 4, 4], 'options': {}}
     job = {'goal': 'elastic', 'engine': 'gpaw', 'params': params, 'structure': S.to_dict(at)}
     write_json(tmp_path / 'results.json', {'elastic_raw': raw, 'finished': True})
-    assert workflow.headline(str(tmp_path), job).startswith('not stable')
+    assert headlines.headline(str(tmp_path), job).startswith('not stable')
 
 
 def check_dos(r, electrons):
@@ -123,14 +125,14 @@ def check_dos(r, electrons):
 
 def test_polar_crystal_obeys_lyddane_sachs_teller():
     """eps(0) / eps(infinity) = (LO / TO)^2, two numbers that the analysis obtains in different ways."""
-    r = workflow.results('example-BN-dfpt')
+    r = run_pages.results('example-BN-dfpt')
     ratio = item(r, 'Static dielectric constant') / item(r, 'Electronic dielectric constant')
     split = item(r, 'Highest longitudinal mode') / item(r, 'Strongest infrared line')
     assert ratio == pytest.approx(split**2, rel=2e-3)
 
 
 def test_property_sheet():
-    s = workflow.sheet('example-silicon')
+    s = run_pages.sheet('example-silicon')
     assert len(s['jobs']) == 8 and len(s['sections']) >= 10
 
 
@@ -164,7 +166,7 @@ def test_no_machine_paths_in_examples():
 
 def test_missing_job():
     with pytest.raises(ValueError):
-        workflow.results('example-nothing')
+        run_pages.results('example-nothing')
     assert read_json('/nonexistent.json') is None
 
 
@@ -211,7 +213,7 @@ def test_progress_of_a_relaxation(tmp_path):
 
 
 def test_gw_warns_when_the_gap_is_small_enough_for_inverted_bands():
-    r = workflow.results('example-Si-gw')
+    r = run_pages.results('example-Si-gw')
 
     def warned(gap):
         results = {**r['results'], 'gap_dft': {**r['results']['gap_dft'], 'gap': gap}}
@@ -223,7 +225,7 @@ def test_gw_warns_when_the_gap_is_small_enough_for_inverted_bands():
 
 
 def test_equation_of_state_gives_the_lattice_constant_of_the_usual_cell():
-    r = workflow.results('example-GaAs-eos')
+    r = run_pages.results('example-GaAs-eos')
     assert item(r, 'Lattice constant a') == pytest.approx(
         5.69, abs=0.01
     )  # the cell that was computed has 4.02
@@ -310,9 +312,9 @@ def test_examples_come_with_their_answers():
 
 
 def test_a_sheet_looks_at_its_own_runs_only(monkeypatch):
-    seen, real = [], workflow.results
-    monkeypatch.setattr(workflow, 'results', lambda i, *a, **k: seen.append(i) or real(i, *a, **k))
-    x = workflow.sheet('example-silicon')
+    seen, real = [], run_pages.results
+    monkeypatch.setattr(run_pages, 'results', lambda i, *a, **k: seen.append(i) or real(i, *a, **k))
+    x = run_pages.sheet('example-silicon')
     assert len(x['jobs']) > 5 and set(seen) <= {j['id'] for j in x['jobs']}
 
 
@@ -449,7 +451,7 @@ def test_two_requests_do_not_read_the_vibrations_of_each_other():
 
 @pytest.mark.parametrize('part', ['trust', 'tables'])
 def test_an_error_in_the_checks_or_the_tables_leaves_the_results(monkeypatch, part):
-    whole = workflow.results('example-Si-phonons')
+    whole = run_pages.results('example-Si-phonons')
     assert whole['sections'] and whole['trust'] and whole['tables']
 
     def broken(*_):
@@ -459,7 +461,7 @@ def test_an_error_in_the_checks_or_the_tables_leaves_the_results(monkeypatch, pa
     broken.__module__ = module.__name__
     monkeypatch.setattr(items, 'STRICT', False)
     monkeypatch.setattr(module, part, broken)
-    r = workflow.results('example-Si-phonons')
+    r = run_pages.results('example-Si-phonons')
     assert r['sections'] == whole['sections'] and 'analysis_error' not in r
     assert f'result_{part}: ZeroDivisionError: no reason' in ' '.join(x['text'] for x in r['trust'])
     assert r['tables'] == ([] if part == 'tables' else whole['tables'])
@@ -474,9 +476,9 @@ def test_a_run_that_could_not_be_read_says_so(tmp_path, monkeypatch):
     job = dict(read_json(str(d / 'job.json')), id=d.name)
     write_json(str(d / 'job.json'), job)
     write_json(str(d / 'state.json'), {'status': 'done', 'finished': 1.0, 'collect_error': 'KeyError: 1'})
-    row = next(x for x in workflow.listing() if x['id'] == d.name)
+    row = next(x for x in run_list.listing() if x['id'] == d.name)
     assert row['error'] == 'The results could not be read'
-    assert workflow.results(d.name)['state']['collect_error'] == 'KeyError: 1'
+    assert run_pages.results(d.name)['state']['collect_error'] == 'KeyError: 1'
 
 
 def test_evaluations_take_turns():
@@ -484,7 +486,7 @@ def test_evaluations_take_turns():
     inside, most, seen = [0], [0], []
 
     def work(seconds, patience):
-        with workflow.turn(patience):
+        with run_pages.turn(patience):
             inside[0] += 1
             most[0] = max(most[0], inside[0])
             seen.append(time.time())
@@ -505,7 +507,7 @@ def test_evaluations_take_turns():
     assert 0.05 < seen[-1] - start < 0.6 and long.is_alive()
     long.join()
     work(0, 5)  # the place is free again
-    assert not workflow._TURN.locked()
+    assert not run_pages._TURN.locked()
 
 
 def test_a_gap_where_the_crystal_has_none():

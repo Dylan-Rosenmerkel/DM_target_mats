@@ -8,7 +8,7 @@ gw() returns the part of calc.py that follows the shared header (see gpaw.py). S
 import math
 
 from .. import structures as S
-from .gpaw_excited import PLANE
+from .gpaw_excited import PLANE, states_below
 from .gpaw_full import FULL, HYBRID, LIGHT, LOCAL, nonlocal_potential
 
 SPIN_ORBIT = '''
@@ -165,6 +165,31 @@ def plan(p, volume):
     cut = float(o.get('ecut_gw') or {'quick': 80, 'standard': 150, 'tight': 250}.get(p.get('quality'), 150))
     waves = volume * (cut / PLANE) ** 1.5 / (6 * math.pi**2)
     return cut, math.ceil(1.15 * waves) + 8
+
+
+def size(at, p):
+    """Plane waves in the screened interaction; a run uses as many bands."""
+    return states_below(at.get_volume(), plan(p, at.get_volume())[0])
+
+
+def seconds(at, p, npw, nv, nk):
+    """Time on one core after the ground state: all bands, the screened interaction at every momentum, and the self-energy of the chosen states, which
+    sums over all k-points and bands. The constants (ns) come from runs on Si and GaAs."""
+    o, ng, K = p.get('options') or {}, size(at, p), math.prod(p['kpts'])
+    pair = 35 * npw * math.log2(max(npw, 2))
+    states = int(o.get('nv') or 4) + int(o.get('nc') or 4)
+    points = min(nk, 3) if o.get('points') == 'edges' else nk
+    cutoffs = 2 if o.get('extrapolate', True) else 1
+    t = 3 * nk * npw**3  # diagonalisation
+    t += nk * K / 4 * nv * ng * (pair + 2 * ng**2)  # response, with symmetry
+    t += points * K * states * ng * (pair + 10 * cutoffs * ng**2)  # self-energy
+    return t * 1e-9 * (10 if o.get('frequencies') == 'full' else 1)
+
+
+def memory(at, p, npw, nk, cores):
+    """GB that GW needs besides the ground state."""
+    ng, full = size(at, p), (p.get('options') or {}).get('frequencies') == 'full'
+    return (nk * ng * npw * 16 + (150 if full else 6) * ng**2 * 16 * cores) / 1e9
 
 
 def gw(p, s, o, f, c):

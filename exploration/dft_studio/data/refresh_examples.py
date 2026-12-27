@@ -8,14 +8,14 @@ import shutil
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from studio import charges, config, workflow  # noqa: E402
+from studio import charges, config, run_pages  # noqa: E402
 
 
 def main():
     for name in sorted(os.listdir(config.EXAMPLES)):
         new = os.path.join(config.WORK, 'examples', name)
         shutil.rmtree(new, ignore_errors=True)
-        if workflow.results(name)['has_charges']:
+        if run_pages.results(name)['has_charges']:
             charges.view(os.path.join(config.EXAMPLES, name))
         for f in sorted(os.listdir(new)) if os.path.isdir(new) else ():
             shutil.move(os.path.join(new, f), os.path.join(config.EXAMPLES, name, f))

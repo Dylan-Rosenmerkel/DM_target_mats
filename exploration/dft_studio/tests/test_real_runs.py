@@ -10,7 +10,7 @@ import pytest
 from ase.build import bulk, graphene, molecule
 from test_results import check_dos
 
-from studio import config, library, runner, superconductivity, workflow
+from studio import config, library, run_list, run_pages, runner, superconductivity, workflow
 from studio import structures as S
 from studio.engines.wannier import around_origin
 
@@ -42,7 +42,7 @@ def run(at, goal, engine, cores=1, **params):
         cwd=os.path.dirname(config.EXAMPLES),
         timeout=300,
     )
-    r = workflow.results(jid)
+    r = run_pages.results(jid)
     assert r['state']['status'] == 'done', r['state']
     return r
 
@@ -86,7 +86,7 @@ def test_gpaw_finds_every_symmetry_of_the_written_cell(work, quartz):
 
     at = S.primitive(quartz)
     calculate(at, 'scf', 'gpaw', kpts=[2, 2, 2])
-    d = runner.folder(workflow.listing()[0]['id'])
+    d = runner.folder(run_list.listing()[0]['id'])
     with open(os.path.join(d, 'gpaw.txt')) as f:
         assert re.search(r'Number of symmetries: 6\n', f.read())
 

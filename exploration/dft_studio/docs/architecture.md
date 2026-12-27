@@ -51,10 +51,14 @@ calculations) is described on the page "Add your own".
 
 | Module | What it does |
 |---|---|
-| `workflow.py` | a request becomes a checked run; recipes of several steps; time and memory estimates; lists |
+| `workflow.py` | a request becomes a checked run with its files |
+| `builders.py` | crystals for special questions: surfaces, junctions, defects, the crystal at the end of a finished run |
+| `recipes.py` | several runs at once: a series of questions for one crystal, one question for many crystals |
+| `estimates.py`, `estimates_builtin.py` | time and memory of a run before it starts; the second for the built-in engine |
 | `runner.py`, `cluster.py` | queue, start, stop, restart; the same on a cluster over ssh |
 | `track.py` | progress, remaining time, explained errors |
-| `summaries.py` | the one number that a list shows of each run |
+| `run_list.py`, `headlines.py` | the list of all runs; the number and the small picture that it shows of each |
+| `summaries.py` | keeps these numbers, so that a list opens at once |
 | `importer.py`, `readers.py` | results computed elsewhere |
 | `archive.py`, `files.py`, `config.py` | all work in one file; JSON files; where things are |
 | `engines/` | one module per program. GPAW: `gpaw.py` lists which function answers which question, `gpaw_script.py` puts the script together, `gpaw_pieces.py` holds the text that many scripts share, `gpaw_goals.py` the simple questions; the others have a module each (`gpaw_heat.py`, `gpaw_gw.py`, …) |
@@ -65,6 +69,7 @@ calculations) is described on the page "Add your own".
 
 | Module | What it does |
 |---|---|
+| `run_pages.py` | all that the page of a run or of a group of runs asks for |
 | `result_sections.py` | the numbers, sentences and tables of the page of a run |
 | `result_trust.py` | the checks of a run |
 | `result_tables.py` | the files for other programs |

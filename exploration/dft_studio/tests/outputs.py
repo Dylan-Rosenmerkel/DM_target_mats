@@ -16,7 +16,7 @@ import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
-from studio import REPO, advisor, config, library, runner, workflow
+from studio import REPO, advisor, config, estimates, headlines, library, run_pages, runner, workflow
 from studio import methods as M
 from studio import structures as S
 from studio.files import read_json
@@ -104,7 +104,7 @@ def of_crystal(name):
                     refused = isinstance(said, str) or any(x['level'] == 'error' for x in said)
                     if refused or goal in BUILT or not some(key, 2):
                         continue
-                    out[key + ': time'] = told(workflow.estimate, job, 4)
+                    out[key + ': time'] = told(estimates.estimate, job, 4)
                     out[key + ': files'] = told(files, job)
     return {k: text(v) for k, v in out.items()}
 
@@ -115,11 +115,11 @@ def files(job):
 
 
 def of_run(name):
-    r = told(workflow.results, name)
+    r = told(run_pages.results, name)
     if isinstance(r, dict):
         r.pop('progress', None)  # says how long ago something was
     folder = runner.folder(name)
-    short = told(workflow.summary, folder, read_json(os.path.join(folder, 'job.json')))
+    short = told(headlines.summary, folder, read_json(os.path.join(folder, 'job.json')))
     return {f'run {name}': text(r), f'run {name}: in a list': text(short)}
 
 

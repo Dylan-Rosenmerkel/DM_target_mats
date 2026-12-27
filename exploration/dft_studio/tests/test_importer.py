@@ -13,7 +13,7 @@ import zipfile
 import numpy as np
 import pytest
 
-from studio import dm, importer, readers, runner, workflow
+from studio import dm, importer, readers, run_list, run_pages, runner, workflow
 from studio import methods as M
 from studio import structures as S
 
@@ -107,7 +107,7 @@ def test_vasp_scf_and_bands_become_one_run(work, si, path_k, tmp_path):
     )
     r = importer.add([str(a), str(b)])
     assert len(r['ids']) == 1 and not r['skipped']
-    d = workflow.results(r['ids'][0])
+    d = run_pages.results(r['ids'][0])
     q, p = d['results'], d['job']['params']
     assert d['job']['goal'] == 'bands' and d['state']['status'] == 'done' and 'analysis_error' not in d
     assert (p['functional'], p['ecut'], p['kpts'], p['smearing']) == ('PBE', 400, [4, 4, 4], 0.05)
@@ -145,7 +145,7 @@ def test_vasp_relaxation_dos_and_optics(work, si, tmp_path):
     p.write_bytes(
         gzip.compress(vasprun(si, k, *bands(k), 0.3, incar, MESH, dos, steps=3, partial=optics).encode())
     )
-    d = workflow.results(importer.add([str(p)], name='From the cluster')['ids'][0])
+    d = run_pages.results(importer.add([str(p)], name='From the cluster')['ids'][0])
     q = d['results']
     assert 'analysis_error' not in d, d['analysis_error']
     assert d['job']['goal'] == 'optics' and d['job']['name'] == 'From the cluster'
@@ -175,7 +175,7 @@ def test_vasp_relaxation_dos_and_optics(work, si, tmp_path):
 def test_rates_from_a_vasp_dielectric_function(work, tmp_path, top):
     """The dielectric function of the silicon example, written the way VASP does, must give the rates of the example itself.
     A file that stops below the plasmon at 17 eV cannot do that, and the Rate Lab has to say so."""
-    r, j = (workflow.results('example-Si-optics')[k] for k in ('results', 'job'))
+    r, j = (run_pages.results('example-Si-optics')[k] for k in ('results', 'job'))
     w, x = np.array(r['optics']['w']), r['optics']['directions']['x']
     part = w <= top
 
@@ -228,7 +228,7 @@ def test_vasp_file_that_breaks_off(work, si, tmp_path):
     )
     p = tmp_path / 'vasprun.xml'
     p.write_text(t[: t.index('<calculation>', t.index('<calculation>') + 1) + 500])
-    d = workflow.results(importer.add([str(p)])['ids'][0])
+    d = run_pages.results(importer.add([str(p)])['ids'][0])
     assert d['state']['status'] == 'failed' and d['results']['energy_eV'] == pytest.approx(-10.0)
     p.write_text(t[:300])
     with pytest.raises(importer.ImportProblem, match='breaks off'):
@@ -424,7 +424,7 @@ def test_line_axis_with_a_jump(si):
 # ---------------------------------------------------------------- Quantum ESPRESSO, on outputs of this project
 def test_qe_text_output(work):
     r = importer.add([SOC, FINE])
-    d = workflow.results(r['ids'][0])
+    d = run_pages.results(r['ids'][0])
     q, p = d['results'], d['job']['params']
     assert len(r['ids']) == 1 and d['job']['goal'] == 'bands'
     assert (p['functional'], p['kpts'], p['soc'], d['job']['formula']) == ('PBE', [8, 8, 8], True, 'SrSn2As2')
@@ -441,16 +441,16 @@ def test_qe_relaxation_that_was_cut_off(work):
     assert np.allclose(r['at'].get_scaled_positions(wrap=False), r['frames'][-1]['pos'])
     e = [f['e'] for f in r['frames']]
     assert e[-1] < e[0] and r['frames'][-1]['fmax'] < r['frames'][0]['fmax']
-    d = workflow.results(importer.add([RELAX])['ids'][0])
+    d = run_pages.results(importer.add([RELAX])['ids'][0])
     assert d['job']['goal'] == 'relax' and d['state']['status'] == 'failed' and d['sections']
 
 
 def test_a_folder_of_calculations(work):
     r = importer.add([os.path.join(DFT, 'SrSn2As2', 'runs', 'sensitivity')], name='Sensitivity')
-    J = workflow.listing()
+    J = run_list.listing()
     assert len(r['ids']) == len(J) == 5 and len({j['group'] for j in J}) == 1
     assert {j['group_name'] for j in J} == {'Sensitivity'}
-    text = workflow.sheet(J[0]['group'])
+    text = run_pages.sheet(J[0]['group'])
     assert len(text['jobs']) == 5 and 'PBE, 1088.46 eV, 6x6x6 k' in {s['by'] for s in text['sections']}
 
 
@@ -466,15 +466,15 @@ def test_any_program_that_ase_reads(work, si, tmp_path):
         a.calc = SinglePointCalculator(a, energy=-10.0 - i, forces=[[0.2 - 0.1 * i, 0, 0], [0, 0, 0]])
         L.append(a)
     write(tmp_path / 'steps.extxyz', L)
-    d = workflow.results(importer.add([str(tmp_path / 'steps.extxyz')])['ids'][0])
+    d = run_pages.results(importer.add([str(tmp_path / 'steps.extxyz')])['ids'][0])
     p = d['job']['params']
     assert d['job']['goal'] == 'relax' and d['job']['imported']['program'] == 'Extended XYZ file'
     assert p['kpts'] is None and p['ecut'] is None and p['functional'] == 'unknown'
     titles = {t['title'] for t in d['trust']}
     assert {'k-points not known', 'Functional not recognised', 'Computed elsewhere'} <= titles
     assert 'Run finished' not in titles  # nobody knows
-    assert workflow.listing()[0]['headline'] == 'atoms moved by 0.040 A'
-    workflow.sheet(None)
+    assert run_list.listing()[0]['headline'] == 'atoms moved by 0.040 A'
+    run_pages.sheet(None)
 
 
 def test_files_without_results(work, tmp_path, si):
@@ -490,7 +490,7 @@ def test_files_without_results(work, tmp_path, si):
         importer.add([str(tmp_path)])
     with pytest.raises(importer.ImportProblem, match='no file or folder'):
         importer.add([str(tmp_path / 'missing')])
-    assert workflow.listing() == []
+    assert run_list.listing() == []
 
 
 # ---------------------------------------------------------------- Studio runs that come back
@@ -543,7 +543,7 @@ def test_several_runs_come_back_at_once(work, si, tmp_path):
     (tmp_path / 'notes.txt').write_text('not a result')
     r = importer.add([*folders, str(tmp_path / 'notes.txt')])
     assert r['ids'] == ids and [x.split(':')[0] for x in r['skipped']] == ['notes.txt']
-    assert [workflow.results(i)['results']['energy_eV'] for i in ids] == [-10.0, -11.0]
+    assert [run_pages.results(i)['results']['energy_eV'] for i in ids] == [-10.0, -11.0]
 
 
 def test_a_run_comes_back(work, si, tmp_path):
@@ -558,13 +558,13 @@ def test_a_run_comes_back(work, si, tmp_path):
     script = pathlib.Path(runner.folder(jid), 'calc.py')
     mine = script.read_text()
     assert importer.add([f])['ids'] == [jid]
-    d = workflow.results(jid)
+    d = run_pages.results(jid)
     assert d['state']['status'] == 'done' and d['results']['energy_eV'] == -10.5
     assert script.read_text() == mine  # inputs are never replaced
     # in a Studio that does not know the run it becomes a new one, which cannot be started
     shutil.rmtree(runner.folder(jid))
     new = importer.add([f])['ids'][0]
-    d = workflow.results(new)
+    d = run_pages.results(new)
     assert d['job']['name'] == 'Si scf' and d['job']['imported'] and d['state']['status'] == 'done'
     s = os.path.join(runner.folder(new), 'state.json')
     with open(s, 'w') as h:
@@ -602,7 +602,7 @@ def test_vasp_results_for_an_exported_run(work, si, gaas, tmp_path):
         importer.add([str(p)], into=jid)
     p.write_text(vasprun(si, k, *bands(k), 0.3, kpoints=MESH))
     assert importer.add([str(p)], into=jid)['ids'] == [jid]
-    d = workflow.results(jid)
+    d = run_pages.results(jid)
     note = next(t for t in d['trust'] if t['title'] == 'Settings were changed before it ran')
     assert 'cutoff 400 instead of 520 eV' in note['text'] and '4x4x4 instead of 2x2x2' in note['text']
     assert d['state']['status'] == 'done' and d['job']['params']['ecut'] == 400
@@ -678,7 +678,7 @@ def test_upload_and_open(base, si, tmp_path):
     held = [os.path.join(r, f) for r, _, fs in os.walk(server.uploads(a)) for f in fs]
     assert len(held) == 2 and all(f.startswith(server.uploads(a) + os.sep) for f in held)
     r = post('/api/open', json.dumps({'session': a, 'name': 'Up'}).encode())
-    assert len(r['ids']) == 1 and workflow.results(r['ids'][0])['job']['goal'] == 'bands'
+    assert len(r['ids']) == 1 and run_pages.results(r['ids'][0])['job']['goal'] == 'bands'
     assert not os.path.exists(server.uploads(a))
     for bad in ({'session': a}, {'session': '../..'}, {}, {'path': '/nowhere'}):
         with pytest.raises(urllib.error.HTTPError) as e:

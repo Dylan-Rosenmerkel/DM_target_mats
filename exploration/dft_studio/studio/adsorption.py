@@ -380,7 +380,7 @@ def lay(slab, at, xy, how, on_atom=False):
 
 
 def build(surface, name, pose=None, turn=0.0, apart=APART, chosen=None, how=None, hold=False):
-    """The run for a guest on a slab or a layer. surface: from workflow.surface() or a single layer, smallest cell, empty space along the third edge.
+    """The run for a guest on a slab or a layer. surface: from builders.surface() or a single layer, smallest cell, empty space along the third edge.
     chosen: names of places, None for the first MOST. hold: the lower half stands for a crystal and stays where it is.
     -> structure with the guest at the first place, extra, all places."""
     if not stm.upright(surface.cell[:]):
@@ -450,7 +450,7 @@ def magnetic(slab):
 
 def landing(at, q):
     """The answer to the builder on the Interfaces page. q: guest, pose, turn, apart, chosen, hold; and layer, or hkl, thickness and cut."""
-    from . import workflow
+    from . import builders
     from .tools import monolayer
 
     if S.vacuum_axis(at) is not None:
@@ -458,7 +458,7 @@ def landing(at, q):
     elif q.get('layer'):
         surface, more = monolayer(at), {}
     else:
-        surface, more, _ = workflow.surface(
+        surface, more, _ = builders.surface(
             at,
             q['hkl'],
             float(q.get('thickness') or THICK),

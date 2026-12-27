@@ -171,7 +171,7 @@ def method(candidates, engine='gpaw'):
 
 
 def request(q):
-    """The question for workflow.screen: relax atoms and cell of every candidate with the same method."""
+    """The question for recipes.screen: relax atoms and cell of every candidate with the same method."""
     found = q['candidates']
     return {
         'goal': 'relax',

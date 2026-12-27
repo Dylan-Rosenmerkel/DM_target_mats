@@ -6,7 +6,7 @@ import os
 import numpy as np
 import pytest
 
-from studio import config, library, workflow
+from studio import config, library, run_pages
 from studio import datasheet as D
 from studio import structures as S
 
@@ -67,7 +67,7 @@ def test_the_numbers_are_those_of_the_runs(no_runs):
         for g in x['groups']:
             for r in g['rows']:
                 for v in r['values']:
-                    page = workflow.results(v['run'])
+                    page = run_pages.results(v['run'])
                     shown = [(i['value'], i['unit']) for s in page['sections'] for i in s['items']]
                     assert (v['value'], v['unit']) in shown, (material, r['name'])
 
@@ -122,7 +122,7 @@ def test_every_label_exists():
     seen = set()
     for i in os.listdir(config.EXAMPLES):
         seen |= {
-            (s['id'].split('-')[0], x['label']) for s in workflow.results(i)['sections'] for x in s['items']
+            (s['id'].split('-')[0], x['label']) for s in run_pages.results(i)['sections'] for x in s['items']
         }
     missing = []
     for _, group in D.ROWS:

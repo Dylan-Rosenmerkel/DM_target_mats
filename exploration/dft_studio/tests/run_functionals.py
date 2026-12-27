@@ -21,7 +21,19 @@ from ase.build import bulk, graphene, molecule, mx2
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from studio import adsorption, barrier, config, dots, ribbons, runner, support, workflow
+from studio import (
+    adsorption,
+    barrier,
+    builders,
+    config,
+    dots,
+    headlines,
+    ribbons,
+    run_pages,
+    runner,
+    support,
+    workflow,
+)
 from studio import methods as M
 from studio import structures as S
 from studio.files import data, read_json, write_json
@@ -133,10 +145,10 @@ def subject(goal, functional):
         )
         return s, {'extra': extra, 'kpts': [2, 2, 1], 'spin': True}
     if goal == 'slab':
-        at, extra, kpts = workflow.surface(si, (1, 1, 1), thickness=5, vacuum=8)
+        at, extra, kpts = builders.surface(si, (1, 1, 1), thickness=5, vacuum=8)
         return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts]}
     if goal == 'interface':
-        at, extra, _, _ = workflow.junction(
+        at, extra, _, _ = builders.junction(
             bulk('Si', 'diamond', a=5.43),
             bulk('Ge', 'diamond', a=5.6),
             (0, 0, 1),
@@ -148,7 +160,7 @@ def subject(goal, functional):
         )
         return at, {'extra': extra}
     if goal == 'defect':
-        at, extra, _ = workflow.defect(si, 'substitute', {'index': 0, 'element': 'Ge', 'n': [1, 1, 1]})
+        at, extra, _ = builders.defect(si, 'substitute', {'index': 0, 'element': 'Ge', 'n': [1, 1, 1]})
         return at, {'extra': extra}
     return si, {}
 
@@ -200,8 +212,8 @@ def trial(functional, engine, goal, timeout):
         )
         run.wait(timeout)
         state = read_json(os.path.join(folder, 'state.json'))
-        result = workflow.results(os.path.basename(folder))
-        text = workflow.headline(folder, read_json(os.path.join(folder, 'job.json')))
+        result = run_pages.results(os.path.basename(folder))
+        text = headlines.headline(folder, read_json(os.path.join(folder, 'job.json')))
     except subprocess.TimeoutExpired:
         runner.stop(os.path.basename(folder))  # with the program that it started
         run.wait()

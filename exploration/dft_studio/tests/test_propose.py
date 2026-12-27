@@ -2,7 +2,7 @@
 
 import pytest
 
-from studio import propose, workflow
+from studio import propose, recipes
 from studio import structures as S
 
 
@@ -38,7 +38,7 @@ def list_of(formula):
 def test_energies_of_one_method_only():
     """Every candidate is relaxed, atoms and cell, with the same functional, program and cutoff."""
     found = propose.propose('BN', 4)
-    plan = workflow.screen(propose.request({'formula': 'BN', 'candidates': found}))
+    plan = recipes.screen(propose.request({'formula': 'BN', 'candidates': found}))
     way = {
         (s['params']['functional'], s['params']['engine'], s['params']['ecut']) for s in plan if not s['skip']
     }

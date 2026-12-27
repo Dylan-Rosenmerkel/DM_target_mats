@@ -9,6 +9,7 @@ from ase.build import bulk
 
 from studio import (
     advisor,
+    estimates,
     items,
     library,
     methods,
@@ -244,7 +245,7 @@ def test_advice_and_checks():
 
 def test_time_grows_with_the_competitors():
     few, many = job('cur-SrTiO3-perovskite', most=0), job('cur-SrTiO3-perovskite')
-    assert 0 < workflow.estimate(few)['seconds'] < workflow.estimate(many)['seconds']
+    assert 0 < estimates.estimate(few)['seconds'] < estimates.estimate(many)['seconds']
     names = [o['name'] for o in workflow.orders(many)]
     assert names[0] == 'This material' and 'O2 molecule' in names
 

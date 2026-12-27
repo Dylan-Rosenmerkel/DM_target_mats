@@ -10,7 +10,7 @@ from ase import Atoms
 from ase.build import bulk, graphene, molecule, mx2
 from ase.io import read
 
-from studio import REPO, advisor, library, workflow
+from studio import REPO, advisor, builders, library
 from studio import structures as S
 from studio import tools as T
 from studio.files import read_json
@@ -205,24 +205,24 @@ def test_atoms_on_top_of_each_other_have_no_symmetry(monkeypatch, raises):
     assert np.array_equal(S.rotations(at), [np.eye(3), -np.eye(3)])
     assert S.inversion_centre(at) is None
     assert S.analyse(at)['warnings']
-    assert workflow.surface(at, (0, 0, 1), 6, 10)[0]
+    assert builders.surface(at, (0, 0, 1), 6, 10)[0]
 
 
 def test_where_hydrogen_ends_a_surface():
     """Silicon gets it, metals and salts do not. On a face with one kind of ion alone whole hydrogen atoms leave charge behind."""
     si, gaas = bulk('Si', 'diamond', a=5.43), bulk('GaAs', 'zincblende', a=5.65)
-    s, extra, _ = workflow.surface(si, (1, 1, 1), 10, 12, 'auto')
+    s, extra, _ = builders.surface(si, (1, 1, 1), 10, 12, 'auto')
     assert (
         extra['capped'] == 'both' and extra['surplus'] == pytest.approx([0, 0]) and s.symbols.count('H') == 2
     )
-    s, extra, _ = workflow.surface(si, (1, 1, 1), 10, 12, 'auto', tip=True)
+    s, extra, _ = builders.surface(si, (1, 1, 1), 10, 12, 'auto', tip=True)
     assert extra['capped'] == 'below' and s.symbols.count('H') == 1
     assert s.symbols[int(s.positions[:, 2].argmin())] == 'H'
     for at in (bulk('Cu'), bulk('MgO', 'rocksalt', a=4.21)):
-        assert workflow.surface(at, (1, 0, 0), 10, 12, 'auto')[1]['capped'] == 'no'
-    assert workflow.surface(gaas, (1, 1, 0), 10, 12, 'auto')[1]['capped'] == 'both'
-    assert workflow.surface(gaas, (1, 1, 0), 10, 12, 'auto', tip=True)[1]['capped'] == 'no'
-    _, extra, _ = workflow.surface(gaas, (1, 1, 1), 10, 12, 'auto')
+        assert builders.surface(at, (1, 0, 0), 10, 12, 'auto')[1]['capped'] == 'no'
+    assert builders.surface(gaas, (1, 1, 0), 10, 12, 'auto')[1]['capped'] == 'both'
+    assert builders.surface(gaas, (1, 1, 0), 10, 12, 'auto', tip=True)[1]['capped'] == 'no'
+    _, extra, _ = builders.surface(gaas, (1, 1, 1), 10, 12, 'auto')
     assert extra['capped'] == 'no' and sorted(extra['surplus']) == pytest.approx([-0.25, 0.25])
     assert extra['cuts'][0] in ('Ga on top, As below', 'As on top, Ga below')
 
@@ -281,7 +281,7 @@ def test_copies_are_far_apart_in_skewed_cells_too(name):
     p = advisor.advise(at, 'phonons')['params']
     assert p['options']['supercell'] == n
     big = S.primitive(at)
-    defect = workflow.defect(big, 'vacancy', {'index': 0, 'conventional': False})[0]
+    defect = builders.defect(big, 'vacancy', {'index': 0, 'conventional': False})[0]
     assert S.apart(defect.cell[:]) > 7.5
 
 

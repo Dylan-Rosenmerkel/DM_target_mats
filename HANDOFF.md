@@ -14,7 +14,9 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
   suggestions, warnings, input files, times, every finished run). Step 2: the GPAW scripts
   are put together by one class (`engines/gpaw_script.py`), shared text stands in `gpaw_pieces.py`, the simple questions in `gpaw_goals.py`; the import
   lines follow from the names that a script uses (`engines/import_lines.py`), and a script with an unknown name is refused. Compared: 9,056 scripts, old
-  against new; 24 real calculations. NEXT: `workflow.py`, then the JavaScript (655 names in one scope).
+  against new; 24 real calculations. Step 3:
+  `workflow.py` (1,740 lines) keeps what turns a request into a run; the rest became `builders, recipes, estimates, estimates_builtin, run_pages,
+  run_list, headlines`. Compared: 17,849 answers and 2,826 estimates, old against new. NEXT: `engines/qe.py`, then the JavaScript (656 names in one scope).
 - 2026-12-26 24:00 UTC: DFT STUDIO, NEW NAVIGATION (user: "not very user friendly to actually do calculations and navigate", also "without having AI
   assistance"). A new calculation goes in three steps, each a page of its own (`calc.js`: `stepper`, `materialStep`, `questionStep`, `CalcPage`); all
   runs are one table (`runlist.js`); an open run has a list of contents and shows one part at a time (`runs.js`: `RunPage.contents`); special pages

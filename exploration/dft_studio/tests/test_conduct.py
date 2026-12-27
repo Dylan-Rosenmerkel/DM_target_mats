@@ -14,9 +14,9 @@ from ase import Atoms
 from ase.build import bulk, mx2
 from ase.calculators.tersoff import Tersoff, TersoffParameters
 
-from studio import advisor, conduct, heat, importer, library, runner, workflow
+from studio import advisor, conduct, heat, importer, library, runner
 from studio import structures as S
-from studio.engines import gpaw_conduct, heat_flow
+from studio.engines import gpaw_conduct, heat_flow, supercells
 
 pytest.importorskip('phono3py')
 SILICON = {
@@ -336,7 +336,7 @@ def test_atoms_come_to_rest_first():
             }
         )[0]
     )
-    assert workflow.displaced(bulk('Si'), [3, 3, 3]) == 1
+    assert supercells.count(bulk('Si'), [3, 3, 3]) == 1
 
 
 def test_a_vibration_without_a_partner_does_not_conduct_forever():

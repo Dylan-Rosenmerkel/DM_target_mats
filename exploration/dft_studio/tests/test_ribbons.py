@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from ase.build import bulk, graphene, mx2
 
-from studio import advisor, edges, report, result_sections, ribbons, workflow
+from studio import advisor, edges, estimates, report, result_sections, ribbons, workflow
 from studio import structures as S
 
 
@@ -121,7 +121,7 @@ def test_the_script(at, name, options):
     assert ("'dipolelayer': 'xz'" in text) == (at is BN and name == 'zigzag')
     assert text.count("order('") == (3 if options.get('edge_moments') else 1)
     assert ("'relax.log'" in text) == options.get('relax', True)
-    assert workflow.estimate(j)['seconds'] > 0
+    assert estimates.estimate(j)['seconds'] > 0
 
 
 def test_a_ribbon_is_no_crystal_of_molecules():

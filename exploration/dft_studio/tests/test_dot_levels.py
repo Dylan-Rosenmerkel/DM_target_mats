@@ -11,7 +11,7 @@ from ase.build import bulk, graphene
 from ase.data import covalent_radii
 from scipy.spatial import cKDTree
 
-from studio import advisor, config, dot_levels, dots, report, server, workflow
+from studio import advisor, config, dot_levels, dots, estimates, report, run_pages, server
 from studio import structures as S
 from studio.engines import gpaw, gpaw_dots
 
@@ -293,7 +293,7 @@ def test_the_methods_paragraph():
 
 def test_times_grow_with_the_dot():
     def seconds(**kw):
-        return workflow.estimate(request(**kw), 4)['seconds']
+        return estimates.estimate(request(**kw), 4)['seconds']
 
     small = seconds()
     assert 40 < small < 600
@@ -428,10 +428,10 @@ def test_other_dots_of_the_same_crystal(monkeypatch, tmp_path):
         keep(name, job, result(job))
     keep('stopped', wide, result(wide), 'stopped')
     keep('metal', small, result(small, e=(-6.0, -5.0, -5.0, 0.0)))
-    found = workflow.other_dots({**small, 'id': 'this one'})
+    found = run_pages.other_dots({**small, 'id': 'this one'})
     assert [(x['id'], x['gap']) for x in found] == [('small', 4.0), ('wide', 3.0)]
     assert found[1]['width'] == pytest.approx(dot_levels.across(wide))
-    assert [x['id'] for x in workflow.other_dots({**small, 'id': 'small'})] == ['wide']
+    assert [x['id'] for x in run_pages.other_dots({**small, 'id': 'small'})] == ['wide']
 
 
 def test_the_script_looks_around_the_edges():

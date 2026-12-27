@@ -478,6 +478,19 @@ def strains(at):
     return [0, 1, 5] if layer_height(at) else [0, 1, 2, 3, 4, 5]
 
 
+def strained(at, by):
+    """The crystal in every strain that its elastic constants need, one direction each."""
+    out = []
+    for way in strains(at):
+        a, b = VOIGT[way]
+        e = np.eye(3)
+        e[a, b] += by
+        x = at.copy()
+        x.set_cell(at.cell[:] @ (e + e.T) / 2, scale_atoms=True)
+        out.append(x)
+    return out
+
+
 def layer_height(at):
     """Height (A) of the cell of a single layer that lies flat, with the empty space along z; None for everything else. What a program gives for each
     unit of volume times this height is the value for each unit of area."""

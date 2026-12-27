@@ -17,6 +17,7 @@ from studio import (
     analysis,
     config,
     dm,
+    estimates,
     report,
     response,
     result_sections,
@@ -24,7 +25,6 @@ from studio import (
     squeeze,
     support,
     track,
-    workflow,
 )
 from studio import methods as M
 from studio import structures as S
@@ -220,7 +220,7 @@ def test_exact_exchange_gets_a_grid_of_its_own():
 
     def seconds(q):
         job = {'goal': 'bands', 'engine': 'builtin', 'structure': S.to_dict(at), 'params': q, 'extra': {}}
-        return workflow.estimate(job, 4)['seconds']
+        return estimates.estimate(job, 4)['seconds']
 
     assert seconds(exact) > 5 * seconds(plain)
     assert seconds({**exact, 'kpts': [11, 11, 11]}) > 15 * seconds(exact)
@@ -273,7 +273,7 @@ def test_a_run_from_start_to_page(files, tmp_path, monkeypatch):
     assert -25 < found['Gap for each GPa of pressure'] < -10  # measured: -14 meV/GPa
     text = report.methods(j, r, page['extra'], d)
     assert 'part of DFT Studio, which' in text and 'bounds the error' in text and 'smearing' not in text
-    assert workflow.estimate(j)['seconds'] > 0
+    assert estimates.estimate(j)['seconds'] > 0
 
 
 def test_the_loss_function_at_every_momentum(files, tmp_path, monkeypatch):
@@ -431,7 +431,7 @@ def test_the_memory_of_vibrations_is_that_of_the_large_cell(tmp_path, monkeypatc
             'params': {**params, 'options': {'supercell': repeats}},
             'structure': S.to_dict(at),
         }
-        return workflow.largest_cell(job, at)[1], workflow.estimate(job, 1)['memory_GB']
+        return estimates.largest_cell(job, at)[1], estimates.estimate(job, 1)['memory_GB']
 
     one, two, three = (needs([n] * 3) for n in (1, 2, 3))
     assert one[1] < 0.5 < two[1] < three[1]

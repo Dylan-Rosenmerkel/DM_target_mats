@@ -212,7 +212,7 @@ def test_a_hot_crystal(tmp_path, monkeypatch):
     T = {}
     dynamics.tables(r, lambda *v: ','.join(map(str, v)), T, {'dynamics': x})
     assert len(T) == 4 and all('\n' in t for t in T.values())
-    assert workflow.dynamics.headline(r).startswith(f'{items["Temperature"]["value"]:.0f} K for 1.5 ps')
+    assert dynamics.headline(r).startswith(f'{items["Temperature"]["value"]:.0f} K for 1.5 ps')
     # its vibrations from the learned forces, against the forces they were learned from
     ph = phonopy.load(tmp_path / 'phonopy.yaml', log_level=0)
     learned_ = np.array([ph.get_frequencies(q) for q in ([0.5, 0.5, 0], [0.5, 0, 0], [0.25, 0.25, 0.5])])

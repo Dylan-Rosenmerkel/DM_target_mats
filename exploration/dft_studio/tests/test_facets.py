@@ -9,7 +9,7 @@ from ase import Atoms
 from ase.build import bulk
 from ase.calculators.emt import EMT
 
-from studio import advisor, analysis, facets, library, pictures, support, workflow
+from studio import advisor, analysis, builders, estimates, facets, library, pictures, support, workflow
 from studio import structures as S
 
 
@@ -305,7 +305,7 @@ def test_inputs(engine):
     p = dict(params(GALLIUM, faces='001 100'), engine=engine)
     job, b = workflow.prepare({'goal': 'facets', 'structure': S.to_dict(GALLIUM), 'params': p})
     assert [o['name'] for o in workflow.orders(job)] == ['(001)', '(100)']
-    assert workflow.estimate(job, 1)['seconds'] > 10
+    assert estimates.estimate(job, 1)['seconds'] > 10
     if engine == 'gpaw':
         text = b['files']['calc.py']
         compile(text, 'calc.py', 'exec')
@@ -329,7 +329,7 @@ def test_price_of_one_slab(hkl, measure):
     at = S.primitive(S.from_dict(library.get('cur-Al-fcc')))
 
     def run(thickness):
-        s, extra, _ = workflow.surface(at, hkl, thickness, 14)
+        s, extra, _ = builders.surface(at, hkl, thickness, 14)
         job = {'structure': S.to_dict(s), 'extra': extra}
         return job, {
             'energy_eV': energy(job['structure']),
@@ -347,7 +347,7 @@ def test_price_of_one_slab(hkl, measure):
 def test_no_price_with_hydrogen_or_without_the_crystal():
     at = S.primitive(S.from_dict(library.get('cur-Si-diamond')))
     for cap in (True, 'below'):
-        s, extra, _ = workflow.surface(at, (1, 1, 1), 8, 12, cap)
+        s, extra, _ = builders.surface(at, (1, 1, 1), 8, 12, cap)
         assert extra['info']['even'] is (cap is True)
         assert (
             facets.price(
@@ -355,7 +355,7 @@ def test_no_price_with_hydrogen_or_without_the_crystal():
             )
             is None
         )
-    s, extra, _ = workflow.surface(at, (1, 1, 1), 8, 12, False)
+    s, extra, _ = builders.surface(at, (1, 1, 1), 8, 12, False)
     job = {'structure': S.to_dict(s), 'extra': extra}
     assert (
         facets.price(job, {'energy_eV': -1.0, 'bulk': {'gap': 0.6}}) is None
@@ -368,7 +368,7 @@ def test_two_different_sides_get_a_dipole_layer(engine):
 
     at = S.primitive(S.from_dict(library.get('cur-Si-diamond')))
     for cap, even in ((True, True), ('below', False)):
-        s, extra, k = workflow.surface(at, (1, 1, 1), 8, 12, cap)
+        s, extra, k = builders.surface(at, (1, 1, 1), 8, 12, cap)
         p = advisor.advise(s, 'slab', 'quick')['params']
         p.update(engine=engine, kpts=k, ecut=800 if engine == 'qe' else p['ecut'])
         _, b = workflow.prepare({'goal': 'slab', 'structure': S.to_dict(s), 'extra': extra, 'params': p})
