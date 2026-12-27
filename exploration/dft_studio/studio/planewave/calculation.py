@@ -182,8 +182,11 @@ class Calculation:
                 pull=pull,
                 **more,
             )
-            self.say('converged' if r['converged'] else 'not converged')
-            if last and not r['converged']:
+            torn = 'torn' in r
+            self.say(
+                'converged' if r['converged'] else 'no gap: a level is half full' if torn else 'not converged'
+            )
+            if last and not r['converged'] and not torn:
                 took = (
                     f'{r["rounds"]} rounds of the exact exchange' if 'rounds' in r else f'{r["steps"]} steps'
                 )

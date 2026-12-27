@@ -397,6 +397,34 @@ def test_forces_and_stress_are_slopes_of_the_energy(silicon):
     assert (S * e).sum() * UNIT == pytest.approx((ends[0] - ends[1]) / 2 / c.volume * UNIT, abs=2e-5)
 
 
+HIGH = 10.26  # bohr
+SIDE = HIGH / np.sqrt(2)
+CELLS = {
+    # two and three primitive cells of silicon, whose symmetries shift the crystal by quarters and sixths of the cell
+    'quarters': (np.diag([SIDE, SIDE, HIGH]), [[0.5, 0.5, 0], [0, 0.5, 0.25], [0, 0, 0.5], [0.5, 0, 0.75]]),
+    'sixths': (
+        [[SIDE, 0, 0], [-SIDE / 2, SIDE * np.sqrt(3) / 2, 0], [0, 0, HIGH * np.sqrt(3)]],
+        [np.array([2, 1, 1]) * i / 3 + [0, 0, z] for i in range(3) for z in (-0.125, 0.125)],
+    ),
+}
+
+
+@pytest.mark.parametrize('name', CELLS)
+def test_a_cell_of_several_primitive_ones(silicon, name):
+    """The symmetries must not change anything. They once lost every wave that such a shift multiplies with i."""
+    cell, places = CELLS[name]
+    ends = []
+    for symmetry in (True, False):
+        c = Crystal(cell, places, [silicon] * len(places), 12.0, symmetry=symmetry)
+        ends.append(ground_state_with_exchange(c, (2, 2, 1), PBE0, tol=1e-9, each=Team(2)))
+        if symmetry:
+            assert c.real_matrix and np.abs(2 * c.shifts - np.rint(2 * c.shifts)).max() > 0.1
+    a, b = ends
+    assert a['converged'] and b['converged']
+    assert a['energy'] == pytest.approx(b['energy'], abs=0.01 * MEV)
+    assert a['bands'][0] == pytest.approx(b['bands'][0], abs=0.1 * MEV)
+
+
 # ---------------------------------------------------------------- a whole run
 def test_a_finished_run_is_a_good_start(silicon):
     """The states of a similar crystal are taken over with their exchange. Few steps are left, and none is wasted."""
@@ -441,6 +469,27 @@ def test_bands_and_gap(crystal):
         assert not q['metal'] and q['basis']['error_meV'] < 1
         assert np.array(q['path'])[0, 1:4] == pytest.approx(q['path'][0][1], abs=2e-3)  # three equal states
     assert 0.8 < gaps['PBE0'] - gaps['PBE'] < 2.0
+
+
+def test_a_level_of_the_first_cycle_that_belongs_above_the_gap(crystal, monkeypatch):
+    """In stretched silicon, as in germanium, a single level lies below the threefold one at the top at k = 0 without exact exchange. If the first four states
+    stayed filled, the threefold level would be cut in two, and exact exchange would hold it like that."""
+    wide = {'functional': 'EXX', 'cutoff': 200, 'accuracy': 1e-6, 'cores': 1}
+
+    def run():
+        q = crystal(**wide)
+        q.cell = 6.2 / 2 * CUBIC
+        c = q.crystal()
+        r = q.solve(c)
+        return q, r, r['exchange'].torn(r['points'][0], r['states'][0])
+
+    q, r, torn = run()
+    assert torn < 1e-6 and np.ptp(r['bands'][0][1:4]) * HARTREE < 1e-3
+    assert q._gap(r) * HARTREE > 5
+    # that is what this test would miss without the first step
+    monkeypatch.setattr('studio.planewave.levels.whole', lambda X, r, search: r)
+    with pytest.raises(ValueError, match='smearing'):
+        run()
 
 
 def test_the_gap_on_the_grid(crystal):

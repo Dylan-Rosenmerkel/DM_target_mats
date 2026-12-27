@@ -379,6 +379,12 @@ def whole(point, n):
     return lowest_eigenpairs(point.matrix(), n)
 
 
+def outside(held, x):
+    """The states that x has more than `held`, whose space it contains. They are not simply the last ones of x: an empty state may have come down under a
+    filled one, or states of the same energy may be mixed differently."""
+    return x @ np.linalg.qr(x.conj().T @ held, 'complete')[0][:, held.shape[1] :]
+
+
 def above(point, held, start, n, tol):
     """The n lowest states above the filled ones, `held`, which must be converged: (energies, states and some spare ones). Only the few new states are
     multiplied with H. start: states that may be close to them. tol: the largest residual, but not below ROUGH."""
@@ -390,7 +396,10 @@ def above(point, held, start, n, tol):
         if done:
             return e[:n].astype(float), x
     e, x = whole(point, filled + n)
-    return e[filled:], x[:, filled:].astype(point.thin_kind)
+    new = outside(held, x)
+    part = x.conj().T @ new
+    e, turn = np.linalg.eigh(part.conj().T @ (e[:, None] * part))
+    return e, (new @ turn).astype(point.thin_kind)
 
 
 def lowest_empty(point, states, fock, *, V, W, U, filled, n, tol):

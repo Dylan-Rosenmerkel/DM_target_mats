@@ -8,7 +8,7 @@ For the states x that matter at a momentum, V x is computed once and packed into
     V -> - F F^+ ,    F = V x L^-1+ ,    - x^+ V x = L L^+
 
 which gives exactly V x for these states, and costs as little as a few more projectors. The cycle runs to its end with fixed vectors, then they are
-computed anew from its states, until the energy stands still.
+computed anew from its states, until the energy stands still. rounds.py says how the next vectors follow from the last ones.
 
 v is averaged over the cell of the grid around each q. The sum over the grid then approaches the integral much faster, and the point K = 0, where v can
 be infinite, needs no special treatment."""
@@ -19,11 +19,12 @@ import math
 import numpy as np
 from scipy.special import dawsn
 
-from . import anywhere, scf
+from . import anywhere, levels, scf
 from .crystal import good_size
 from .lapack import divide_right
 from .products import Grid, overlap
 from .pseudo import spin_turn
+from .rounds import Rounds
 from .team import ALONE
 
 FINE = 7  # odd: points along each direction of the cell over which v is averaged
@@ -239,10 +240,17 @@ class Exchange:
         return scf.joined(x * self._phase(m, turn).conj(), x.shape[1] // self.parts)
 
     def _phase(self, m, turn):
-        """What the translation that belongs to a rotation does to the plane waves m. In a crystal with an inversion centre at the origin it is half a
-        lattice vector, or none."""
-        phase = np.exp(2j * np.pi * m @ self.crystal.shifts[turn])[:, None]
-        return np.rint(phase.real) if self.crystal.real_matrix else phase
+        """What the translation that belongs to a rotation does to the plane waves m.
+
+        In a crystal with an inversion centre at the origin the states are real, and the translation t is half a lattice vector or none, so the phase is 1 or
+        -1. In a cell of several primitive ones t can also be half of a translation T = 2t of the primitive lattice. The phase is then a root of what T does
+        to the wave. The root itself, taken for all waves in the same way, says nothing: T changes neither the exchange nor the space of the filled
+        states. What counts is its sign."""
+        turns = (m @ self.crystal.shifts[turn])[:, None]
+        if not self.crystal.real_matrix:
+            return np.exp(2j * np.pi * turns)
+        turns = turns - np.rint(turns)
+        return np.where((turns > 1e-6 - 0.25) & (turns < 1e-6 + 0.25), 1.0, -1.0)
 
     def _spun(self, x, turn, s, back=False):
         """The part of a symmetry that acts on the spin, for halves of states."""
@@ -384,6 +392,16 @@ class Exchange:
         order = np.lexsort(m.T[::-1])  # as in Momentum
         return scf.joined(scf.halves(y, len(m))[order], x.shape[1])
 
+    def torn(self, point, x):
+        """The largest part (squared) of a state that a symmetry of the momentum brings out of the space of the states x."""
+        c, worst = self.crystal, 0.0
+        for h in itertools.product(range(len(c.rotations)), (1, -1)):
+            away = h[1] * point.k @ c.rotations[h[0]] - point.k
+            if np.abs(away - np.rint(away)).max() < 1e-6:
+                U = x.conj().T @ self._at_home(point, x, *h)
+                worst = max(worst, float(np.linalg.eigvalsh(np.eye(len(U)) - U.conj().T @ U)[-1]))
+        return worst
+
     def _own(self, point, x, group):
         """The symmetries of a momentum, out of a group of them: [((rotation, 1 or -1 for time reversal), E)] with h^-1 x = x E. Only the first one, which
         does nothing, if there is no such E: then the last states belong to a level that is not complete."""
@@ -459,7 +477,8 @@ def ground_state_with_exchange(
     **more,
 ):
     """As scf.ground_state, for a functional with a share of exact exchange. tell: called with a line of text after each of the outer steps.
-    before: a result of this function for a similar crystal. The result also holds 'exchange', the Exchange of its states.
+    before: a result of this function for a similar crystal. The result also holds 'exchange', the Exchange of its states, and 'torn' if there is no gap,
+    because the highest filled level is not full (without smearing only).
 
     The sum of the exchange always runs over the whole grid of the states. With half as many momenta along each direction it takes an eighth of the
     time, but the gap of silicon (HSE06, 6 x 6 x 6) is then 1.43 instead of 1.31 eV."""
@@ -490,34 +509,42 @@ def ground_state_with_exchange(
                 f = f.repeat(2, axis=1) / 2
             states = [scf.orthonormal(x[:, : f.shape[1]].astype(p.kind)) for p, x in zip(points, states)]
             r = {**before, 'points': points, 'states': states, 'weights': weights, 'occupations': f}
-    r = r or cycle('PBE', max(tol, COARSE), before)
-    fock, was = None, 0.0
+    if not r:
+        r = cycle('PBE', max(tol, COARSE), before)
+        if not more.get('smearing'):
+            r = levels.whole(X, r, scf.lowest_empty)
+    fock, was, past, stiff = None, 0.0, Rounds(), None
     for step in range(rounds):
+        if not more.get('smearing') and levels.cut(X, r['points'], r['states']):
+            return {**r, 'converged': False, 'torn': True}
         X.take(r['points'], r['states'], r['occupations'])
         found = X.everywhere(r['points'], r['states'], r['occupations'])
         weights = r['weights'][:, None] * r['occupations']
         energy = float(sum(w @ e for w, (_, e) in zip(weights, found))) / 2
-        goal = max(tol, COARSE)
+        vectors, goal = [F for F, _ in found], max(tol, COARSE)
+        past.add(r['states'], r['occupations'], r['weights'], vectors)
         if fock:
             # the energy of the new states in the exchange of the old ones is right to first order. This is the rest
             felt = [-(np.abs(F.conj().T @ x) ** 2).sum(axis=0) for F, x in zip(fock, r['states'])]
             rest = energy - (sum(w @ e for w, e in zip(weights, felt)) - was)
             if tell:
                 tell(f'exchange {step}: energy {r["energy"] + rest:.8f} Ha, change {rest:.1e}')
-            if abs(rest) < max(10 * tol, NOISE * abs(energy)) and r['converged']:
+            # In a mixture it can pass through zero by chance, so the size of the step counts as well, in the measure that the first round gave
+            stiff = stiff or abs(rest) / past.step()
+            left = max(abs(rest), stiff * past.step())
+            if left < max(10 * tol, NOISE * abs(energy)) and r['converged']:
                 # The bands in the exchange of their own states
                 own = np.array([e - f for (_, e), f in zip(found, felt)])
-                fock = [F for F, _ in found]
                 return {
                     **r,
                     'energy': r['energy'] + rest,
                     'bands': r['bands'] + own,
                     'exchange': X,
-                    'fock': fock,
+                    'fock': vectors,
                 }
             # steps in a fixed exchange cost little. Going far in them keeps the bands exact, whose error is of first order in that of the density
-            goal = max(tol, min(COARSE, abs(rest) / 1000))
-        fock, was = [F for F, _ in found], energy
+            goal = max(tol, min(COARSE, left / 1000))
+        fock, was = past.go_on(r['states'], vectors, X.shaped, goal)
         r = cycle(functional, goal, r, fock=fock, add=-was)
     X.take(r['points'], r['states'], r['occupations'])
     return {**r, 'converged': False, 'exchange': X, 'rounds': rounds}
@@ -533,7 +560,7 @@ def states_at(X, point, n, start, tol=1e-6, rounds=12, known=None):
         e, x, _ = scf.lowest(point, n, x, tol)
     for _ in range(rounds):
         if count:
-            new = x[:, count:]
+            new = scf.outside(below, x)
             y = np.hstack([felt, point.of_kind(X(point.k, point.m, new))])
             point.feel(X.shaped(np.hstack([below, new]), y)[0])
         else:
