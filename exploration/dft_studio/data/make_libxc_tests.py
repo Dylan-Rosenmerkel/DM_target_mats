@@ -81,7 +81,7 @@ def plain(error):
 
 def run(row):
     from studio.engines import gpaw as engine
-    from studio.engines.qe import choose_pseudos
+    from studio.engines.upf import choose_pseudos
 
     xc = '+'.join(sorted(partner(row), key=lambda x: '_C_' in x))
     if row['only']:

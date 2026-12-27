@@ -10,9 +10,12 @@ from ase.data import atomic_numbers
 from .. import methods as M
 from .. import structures as S
 from ..files import read_text
-from .qe import HA, _f, bandpath, choose_pseudos, edges  # noqa: F401
+from ..units import BOHR
+from ..units import HARTREE as HA
+from .qe_input import bandpath
+from .qe_output import band_edges
+from .upf import choose_pseudos
 
-BOHR = 0.529177210903
 GPA = 29421.02648438959  # of one hartree / bohr^3
 
 
@@ -211,7 +214,7 @@ def collect(folder, job):
                 'nel': m['nel'],
                 'fermi': float(ef[0]) * HA if ef else 0.0,
             }
-            gp = edges(x)
+            gp = band_edges(x)
             if tag.endswith('DS2_EIG'):
                 R['gap_path'] = gp
                 R['bands'] = {

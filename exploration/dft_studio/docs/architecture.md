@@ -60,8 +60,9 @@ calculations) is described on the page "Add your own".
 | `run_list.py`, `headlines.py` | the list of all runs; the number and the small picture that it shows of each |
 | `summaries.py` | keeps these numbers, so that a list opens at once |
 | `importer.py`, `readers.py` | results computed elsewhere |
-| `archive.py`, `files.py`, `config.py` | all work in one file; JSON files; where things are |
-| `engines/` | one module per program. GPAW: `gpaw.py` lists which function answers which question, `gpaw_script.py` puts the script together, `gpaw_pieces.py` holds the text that many scripts share, `gpaw_goals.py` the simple questions; the others have a module each (`gpaw_heat.py`, `gpaw_gw.py`, …) |
+| `archive.py`, `files.py`, `config.py`, `units.py` | all work in one file; JSON files; where things are; constants of nature |
+| `engines/` | one module per program. GPAW: `gpaw.py` lists which function answers which question, `gpaw_script.py` puts the script together, `gpaw_pieces.py` holds the text that many scripts share, `gpaw_goals.py` the simple questions; the others have a module each (`gpaw_heat.py`, `gpaw_gw.py`, …). Quantum ESPRESSO: `qe.py` lists which function writes and which reads the answer to a question, `qe_input.py` writes the input files, `qe_output.py` reads what the programs wrote, `qe_goals.py` holds the simple questions, writer and reader side by side |
+| `engines/upf.py` | pseudopotential files, for Quantum ESPRESSO, ABINIT and the built-in engine |
 | `engines/import_lines.py` | the import lines of a script, from the names that it uses; a script with an unknown name is refused |
 | `planewave/` | the built-in engine. It imports nothing from the rest of Studio, because a run gets a copy of it |
 

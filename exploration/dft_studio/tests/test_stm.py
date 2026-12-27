@@ -465,7 +465,7 @@ def test_seen_from_below(folder):
 
 def test_the_force_that_is_left_in_espresso():
     """pw.x lists the parts of the forces below the forces themselves, in lines of the same shape, and does so at every step of a relaxation."""
-    from studio.engines import qe
+    from studio.engines import qe_output
 
     def lines(rows):
         return ''.join(
@@ -484,6 +484,6 @@ def test_the_force_that_is_left_in_espresso():
         )
 
     text = step([[0.5, 0, 0], [-0.5, 0, 0]]) + step([[0, 0, -0.03], [0, 0.01, 0.03]])
-    found = qe.last_forces(text, 2)
+    found = qe_output.last_forces(text, 2)
     assert np.allclose(found, np.array([[0, 0, -0.03], [0, 0.01, 0.03]]) * 25.711043, rtol=1e-6)
-    assert qe.last_forces('no forces here', 2) is None
+    assert qe_output.last_forces('no forces here', 2) is None

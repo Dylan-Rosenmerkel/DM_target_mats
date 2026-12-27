@@ -1,7 +1,7 @@
 """Quantum ESPRESSO jobs that need several programs in a row: Wannier functions (pw2wannier90 + wannier90), vibrations and dielectric response from
 perturbation theory (ph.x + q2r.x), and the loss function at finite momentum from time-dependent perturbation theory (turbo_eels.x).
 
-The build functions add steps to a qe.Deck and return the metadata that the matching collect function needs."""
+The build functions add steps to a Deck (qe_input.py) and return the metadata that the matching collect function needs."""
 
 import glob
 import json
@@ -13,16 +13,12 @@ import numpy as np
 
 from ..files import read_text
 from ..structures import for_phonopy
+from ..units import BOHR
+from ..units import RYDBERG as RY
 from . import wannier as W
-
-RY, BOHR = 13.605693123, 0.529177210903
-
-
-def _namelist(name, d):
-    from .qe import _nl
-
-    return _nl(name, d)
-
+from .qe_input import bandpath, kp_list, namelist, script_step
+from .qe_output import band_edges, stored
+from .upf import atomic_shells
 
 # ---------------------------------------------------------------- Wannier functions
 PREPARE = '''"""{title}: chooses the energy windows from the band energies and writes the inputs of wannier90 and pw2wannier90. Written by DFT Studio.
@@ -96,26 +92,16 @@ print('window', window)
 '''
 
 
-def _script(name, label):
-    return {
-        'name': name,
-        'label': label,
-        'cmd': ['@studio', name + '.py'],
-        'out': name + '.out',
-        'kind': 'script',
-    }
-
-
-def build_wannier(D, job, nel, bands):
-    """`bands` is qe.bandpath(...): k-points, distances and labels of the comparison path."""
+def build_wannier(D, job):
+    if D.missing:  # the numbers of bands and orbitals follow from the electrons of every element
+        return {}
+    nel = D.nel(job['structure']['atoms'])
     electrons = {e: q['z_valence'] for e, q in D.pp.items()}
     s = job['structure']
     n = W.plan(job, nel, electrons, spinors=D.soc)
     total = max(n['first'] + n['num_bands'], n['nocc'] + 4)
     leave = None
     if n['start'] == 'atoms' and not n['projections']:
-        from .qe import atomic_shells
-
         shells = [q for a in s['atoms'] for q in atomic_shells(D.pp[a[0]]['path'], D.soc)]
         chosen = W.choose(shells, n['num_wann'])
         if chosen is not None:
@@ -150,7 +136,7 @@ def build_wannier(D, job, nel, bands):
         windows=W.WINDOWS.strip('\n'),
         **{k: n[k] for k in keep},
     )
-    D.steps.append(_script('prepare', 'Choosing the energy window'))
+    D.steps.append(script_step('prepare', 'Choosing the energy window'))
     D.steps.append(W.step('neighbours', 'Neighbours of every k-point', ['-pp']))
     D.steps.append(
         {
@@ -166,17 +152,15 @@ def build_wannier(D, job, nel, bands):
         D.files['window.py'] = WINDOW.format(
             title=job['name'], settle=W.SETTLE.strip('\n'), fixed=n['froz_max'] is not None
         )
-        D.steps.append(_script('window', 'Choosing the states that take part'))
+        D.steps.append(script_step('window', 'Choosing the states that take part'))
     D.steps.append(W.step('wannier', 'Localising the orbitals'))
     if n['keep']:
         D.files['symmetry.py'], again = W.symmetry(job, n['grid'])
         D.steps.append(again)
     if D.soc:
         D.files['spin.py'] = W.SPIN.replace('{title}', job['name'])
-        D.steps.append(_script('spin', 'Spin of the orbitals'))
-    K, x, ticks = bands
-    from .qe import kp_list
-
+        D.steps.append(script_step('spin', 'Spin of the orbitals'))
+    K, x, ticks = bandpath(s, D.o.get('npoints', 100), D.o.get('path'))  # for comparison
     D.pw(
         'bands',
         'Bands along the path, for comparison',
@@ -188,19 +172,17 @@ def build_wannier(D, job, nel, bands):
 
 
 def collect_wannier(folder, job):
-    from .qe import _xml, edges
-
     m, R = job['meta'], {}
     window = None
     with_window = read_text(os.path.join(folder, 'window.json'))
     if with_window:
         window = json.loads(with_window)
-    x, dft = _xml(folder, 'studio'), None
+    x, dft = stored(folder, 'studio'), None
     if x and len(x['kfrac']) == len(m['x']) and 'JOB DONE' in read_text(os.path.join(folder, 'bands.out')):
         e = re.findall(r'!\s+total energy\s+=\s+(-?[\d.]+)', read_text(os.path.join(folder, 'scf.out')))
         if e:
             R['energy_eV'] = float(e[-1]) * RY
-        R['gap_path'] = edges(x)
+        R['gap_path'] = band_edges(x)
         dft = {'x': m['x'], 'ticks': m['ticks'], 'kpts': m['kpts'], 'e': x['e'][0].tolist()}
         R['bands_soc' if m['soc'] else 'bands'] = dict(
             dft, e=x['e'].tolist(), electrons_per_band=1 if x['noncolin'] else 2
@@ -229,7 +211,8 @@ print('done')
 '''
 
 
-def build_dfpt(D, job, nel):
+def build_dfpt(D, job):
+    nel = D.nel(job['structure']['atoms'])
     o = job['params'].get('options') or {}
     q = [max(1, int(v)) for v in o.get('qgrid') or [2, 2, 2]]
     fields = bool(o.get('fields', True))
@@ -254,7 +237,7 @@ def build_dfpt(D, job, nel):
     }
     if fields:
         ph['epsil'] = True
-    D.files['ph.in'] = f'{job["name"]}\n' + _namelist('INPUTPH', ph)
+    D.files['ph.in'] = f'{job["name"]}\n' + namelist('INPUTPH', ph)
     D.steps.append(
         {
             'name': 'ph',
@@ -267,12 +250,12 @@ def build_dfpt(D, job, nel):
         }
     )
     D.files['strip.py'] = STRIP
-    D.steps.append(_script('strip', 'Separating the electric part'))
+    D.steps.append(script_step('strip', 'Separating the electric part'))
     D.tool(
         'q2r.x',
         'q2r',
         'Force constants between atoms',
-        _namelist('INPUT', {'fildyn': 'plain.dyn', 'zasr': 'no', 'flfrc': 'studio.fc'}),
+        namelist('INPUT', {'fildyn': 'plain.dyn', 'zasr': 'no', 'flfrc': 'studio.fc'}),
     )
     return {'qgrid': q, 'fields': fields}
 
@@ -371,7 +354,7 @@ print('done')
 '''
 
 
-def build_tddft(D, job, nel):
+def build_tddft(D, job):
     """One turbo_eels.x run per momentum (units 2 pi / a, along a direction) and theory level. No empty bands are needed: the Lanczos chain sums them."""
     o = job['params'].get('options') or {}
     q = [float(v) for v in o.get('q_list') or [0.1, 0.3, 0.6]]
@@ -395,8 +378,8 @@ def build_tddft(D, job, nel):
                 'turbo_eels.x',
                 f'eels{i}',
                 tag,
-                _namelist('LR_INPUT', {'prefix': 'studio', 'outdir': './tmp', 'restart': False})
-                + _namelist(
+                namelist('LR_INPUT', {'prefix': 'studio', 'outdir': './tmp', 'restart': False})
+                + namelist(
                     'LR_CONTROL',
                     {
                         'itermax': steps,
@@ -410,7 +393,7 @@ def build_tddft(D, job, nel):
                 'turbo_spectrum.x',
                 f'spectrum{i}',
                 f'Spectrum: {tag}',
-                _namelist(
+                namelist(
                     'LR_INPUT',
                     {
                         'prefix': 'studio',
@@ -427,7 +410,7 @@ def build_tddft(D, job, nel):
                     },
                 ),
             )
-            keep = _script('keep', 'Storing it')
+            keep = script_step('keep', 'Storing it')
             keep['cmd'] = [*keep['cmd'], str(i)]
             keep['out'] = f'keep{i}.out'
             D.steps.append(keep)

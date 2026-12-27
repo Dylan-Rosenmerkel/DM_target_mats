@@ -8,12 +8,12 @@ import numpy as np
 from .. import adsorption as A
 from ..stm import dipole
 from ..structures import from_dict
+from ..units import RYDBERG as RY
+from .qe_output import band_edges, cube_profile, stored
 
-RY = 13.605693122990
 
-
-def build(D, job, bands, cloud):
-    """Adds the steps to a Deck and returns what collect() needs. bands(extra, crystal): number of bands; cloud: input of pp.x."""
+def build(D, job):
+    """Adds the steps to a Deck and returns what collect() needs."""
     p, x = job['params'], job['extra']['adsorb']
     relax, spin = bool((p.get('options') or {}).get('relax', True)), bool(p.get('spin')) and not D.soc
     q, n = A.parts(job), x['bare']
@@ -33,7 +33,7 @@ def build(D, job, bands, cloud):
         if not y:
             continue
         s = y['structure']
-        system = {'nbnd': bands(4, s), 'smearing': 'gauss', 'degauss': round(0.01 / RY, 8)}
+        system = {'nbnd': D.bands(4, s), 'smearing': 'gauss', 'degauss': round(0.01 / RY, 8)}
         if y['unpaired'] and not D.soc:  # a free guest keeps its number of unpaired electrons
             system.update(start(s, True), tot_magnetization=float(y['unpaired']))
             system['nbnd'] = (
@@ -69,29 +69,27 @@ def build(D, job, bands, cloud):
             s=dict(s, held=x['held']),
             kpts=p['kpts'],
             prefix=name,
-            system={'nbnd': bands(8, s), **system},
+            system={'nbnd': D.bands(8, s), **system},
             control=control,
             spin=spin and (guest or x['magnetic']),
         )
-        D.tool('pp.x', f'{name}_v', f'{label}: average potential', cloud(name, 11, name))
+        D.picture(f'{name}_v', 11, f'{label}: average potential', name, name)
     return {'relax': relax}
 
 
 def collect(folder, job):
-    from .qe import _xml, cube_profile, edges
-
     x = job['extra']['adsorb']
     out = {'relaxed': bool(job.get('meta', {}).get('relax')), 'places': []}
     for name in ('free', 'pair'):
-        r = _xml(folder, name)
+        r = stored(folder, name)
         if r is not None:
             out[name] = {'energy': r['energy']}
 
     def read(name):
-        r = _xml(folder, name)
+        r = stored(folder, name)
         if r is None:
             return None
-        gap = edges(r)
+        gap = band_edges(r)
         y = {'energy': r['energy'], 'gap': gap, 'symbols': r['symbols'], 'positions': r['positions'].tolist()}
         if 'forces' in r:
             free = [i for i in range(len(r['symbols'])) if i not in x['held']]

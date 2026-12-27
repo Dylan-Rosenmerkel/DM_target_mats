@@ -34,7 +34,7 @@ from studio import (
 )
 from studio import methods as M
 from studio import structures as S
-from studio.engines import qe, qe_coupling
+from studio.engines import qe_coupling, qe_goals, qe_output, upf
 
 PSEUDO_ERROR = 'No pseudopotential file'
 
@@ -308,7 +308,7 @@ def test_soft_atoms_lower_the_cutoff(monkeypatch, name, soft):
     """Silicon is within 0.01 eV of its converged energy at 20 Ry, sulphur at 36 and lead at 48. This was measured for the files of PseudoDojo, so
     others get the usual cutoff."""
     monkeypatch.setattr(
-        qe,
+        upf,
         'choose_pseudos',
         lambda els, soc, chosen=None: ({e: {'path': '/files/' + name.format(e)} for e in els}, []),
     )
@@ -718,7 +718,7 @@ def test_too_few_momenta_of_the_exchange_are_noticed(si, tmp_path):
     """Also in runs that an older version prepared: the grid is read from what pw.x printed, not from what was asked for."""
     job, _ = workflow.prepare(request(si, 'elastic', 'qe', functional='HSE06', kpts=[4, 4, 4]))
     (tmp_path / 'strain0p.out').write_text('     EXX: q-point mesh:     1    1    1\n')
-    results = {'exchange_grid': qe.exchange_grid(str(tmp_path)), 'gap': {'gap': 2.8, 'metal': False}}
+    results = {'exchange_grid': qe_output.exchange_grid(str(tmp_path)), 'gap': {'gap': 2.8, 'metal': False}}
     assert results['exchange_grid'] == [1, 1, 1]
 
     def check(r):
@@ -734,7 +734,7 @@ def test_too_few_momenta_of_the_exchange_are_noticed(si, tmp_path):
     assert all('nqx1 = 4' in t for n, t in text.items() if n.endswith('.in'))
     assert check({**results, 'exchange_grid': [4, 4, 4]})['level'] == 'ok'
     (tmp_path / 'strain0p.out').write_text('no exact exchange here')
-    assert qe.exchange_grid(str(tmp_path)) is None
+    assert qe_output.exchange_grid(str(tmp_path)) is None
 
 
 def test_dispersion_and_one_atom():
@@ -927,7 +927,7 @@ def test_elements_that_gpaw_does_not_have():
 
 
 def test_a_missing_pseudopotential_is_named_for_wannier_functions(monkeypatch):
-    monkeypatch.setattr(qe, 'pseudos', list)
+    monkeypatch.setattr(upf, 'pseudos', list)
     at = bulk('Si')
     p = dict(advisor.advise(at, 'wannier', 'quick', 1.1)['params'], engine='qe')
     _, b = workflow.prepare({'goal': 'wannier', 'structure': S.to_dict(at), 'params': p, 'expert': True})
@@ -1175,7 +1175,7 @@ def test_vibrations_are_read_from_quantum_espresso(tmp_path, monkeypatch):
         level = {'e': np.zeros((1, 1, 1)), 'kfrac': np.zeros((1, 3)), 'f': np.ones((1, 1, 1)), 'fermi': 0.0}
         forces[f'd{i}'] = {'forces': x.get_forces(), 'noncolin': False, 'lsda': False, 'nel': 3, **level}
         p.with_suffix('.out').write_text('JOB DONE')
-    monkeypatch.setattr(qe, '_xml', lambda folder, prefix, turn=None: forces.get(prefix))
+    monkeypatch.setattr(qe_goals, 'stored', lambda folder, prefix, turn=None: forces.get(prefix))
     r = runner.collected(str(tmp_path), job)
     assert r['phonons_ready'] and r['supercell'] == [3, 3, 3]
 

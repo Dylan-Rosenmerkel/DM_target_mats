@@ -428,12 +428,12 @@ def build(job):
 
 def _pseudopotentials(job, programs):
     """The files that Quantum ESPRESSO needs for this crystal, if the calculation starts one of its programs."""
-    from .engines import qe
+    from .engines import upf
 
     if not any(x in ('pw.x', 'ph.x', 'cp.x', 'pwscf.x') for x in programs):
         return {}
     elements = dict.fromkeys(a[0] for a in job['structure']['atoms'])
-    found, lacking = qe.choose_pseudos(list(elements), bool(job['params'].get('soc')))
+    found, lacking = upf.choose_pseudos(list(elements), bool(job['params'].get('soc')))
     if lacking:
         raise ValueError(
             f'No pseudopotential file for {", ".join(lacking)}. Add a folder with UPF files in Settings.'

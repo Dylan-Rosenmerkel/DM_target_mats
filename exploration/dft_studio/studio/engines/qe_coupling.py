@@ -15,7 +15,9 @@ from scipy.ndimage import gaussian_filter1d
 
 from .. import fermi_surface, phase_space
 from ..files import read_text
-from .qe_response import RY, _namelist, _write_phonopy
+from ..units import RYDBERG as RY
+from .qe_input import namelist
+from .qe_response import _write_phonopy
 
 FERMI = 3  # the dense grid has this many times more k-points in each direction; it costs little next to the vibrations
 WIDTH, WIDTHS = 0.005, 10  # Ry: 0.005, 0.010, ... 0.050
@@ -67,7 +69,7 @@ def build(D, job):
         'el_ph_sigma': WIDTH,
         'el_ph_nsigma': WIDTHS,
     }
-    D.files['ph.in'] = f'{job["name"]}\n' + _namelist('INPUTPH', ph)
+    D.files['ph.in'] = f'{job["name"]}\n' + namelist('INPUTPH', ph)
     D.steps.append(
         {
             'name': 'ph',
@@ -83,7 +85,7 @@ def build(D, job):
         'q2r.x',
         'q2r',
         'Force constants between atoms',
-        _namelist('INPUT', {'fildyn': 'studio.dyn', 'zasr': 'simple', 'flfrc': 'studio.fc', 'la2F': True}),
+        namelist('INPUT', {'fildyn': 'studio.dyn', 'zasr': 'simple', 'flfrc': 'studio.fc', 'la2F': True}),
     )
     mesh = interpolated(q)
     points = [' '.join(f'{v:.8f}' for v in x) for x in half(mesh)]
@@ -91,7 +93,7 @@ def build(D, job):
         'matdyn.x',
         'matdyn',
         'Coupling between the computed momenta',
-        _namelist(
+        namelist(
             'INPUT',
             {
                 'asr': 'simple',

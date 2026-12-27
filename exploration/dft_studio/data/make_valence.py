@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
 from studio.engines.gpaw_inner import INNER  # noqa: E402
-from studio.engines.qe import pseudos  # noqa: E402
+from studio.engines.upf import pseudos  # noqa: E402
 
 
 def valence(element):

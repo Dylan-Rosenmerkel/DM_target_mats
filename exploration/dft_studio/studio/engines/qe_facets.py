@@ -7,12 +7,12 @@ import re
 import numpy as np
 
 from .. import facets as F
+from ..units import RYDBERG as RY
+from .qe_output import band_edges, cube_profile, stored
 
-RY = 13.605693122990
 
-
-def build(D, job, bands, cloud):
-    """Adds the steps to a Deck and returns what collect() needs. bands(extra, crystal): number of bands; cloud: input of pp.x."""
+def build(D, job):
+    """Adds the steps to a Deck and returns what collect() needs."""
     o, faces = job['params'].get('options') or {}, F.plan(job['structure'], job['params'])
     relax = bool(o.get('relax', True))
     for i, x in enumerate(faces, 1):
@@ -22,9 +22,9 @@ def build(D, job, bands, cloud):
             s=x['bulk'],
             kpts=x['kbulk'],
             prefix=f'bulk_{i}',
-            system={'nbnd': bands(4, x['bulk'])},
+            system={'nbnd': D.bands(4, x['bulk'])},
         )
-        more = {'system': {'nbnd': bands(8, x['slab'])}, 'control': {}}
+        more = {'system': {'nbnd': D.bands(8, x['slab'])}, 'control': {}}
         if not x['even']:
             # two different sides: a dipole layer in the empty space keeps them from feeling each other through the edge of the cell
             height = x['slab']['cell'][2][2]
@@ -40,19 +40,17 @@ def build(D, job, bands, cloud):
             prefix=f'slab_{i}',
             **more,
         )
-        D.tool('pp.x', f'slab_{i}_v', f'{x["name"]}: average potential', cloud(f'slab_{i}', 11, f'slab_{i}'))
+        D.picture(f'slab_{i}_v', 11, f'{x["name"]}: average potential', f'slab_{i}', f'slab_{i}')
     return {'relax': relax, 'faces': [dict({k: x[k] for k in F.FACTS}, name=x['name']) for x in faces]}
 
 
 def collect(folder, job):
-    from .qe import _xml, cube_profile, edges
-
     found, m = [], job.get('meta', {})
     for i, facts in enumerate(m.get('faces') or [], 1):
-        bulk, slab = _xml(folder, f'bulk_{i}'), _xml(folder, f'slab_{i}')
+        bulk, slab = stored(folder, f'bulk_{i}'), stored(folder, f'slab_{i}')
         if bulk is None or slab is None:
             break
-        gap = edges(slab)
+        gap = band_edges(slab)
         x = dict(
             facts,
             bulk_energy=bulk['energy'],

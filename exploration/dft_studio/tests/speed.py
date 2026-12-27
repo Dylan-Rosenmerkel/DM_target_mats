@@ -27,7 +27,7 @@ from ase.calculators.emt import EMT  # noqa: E402
 
 from studio import advisor, barrier  # noqa: E402
 from studio.engines.learned_search import Search  # noqa: E402
-from studio.engines.qe import choose_pseudos  # noqa: E402
+from studio.engines.upf import choose_pseudos  # noqa: E402
 from studio.planewave import calculation, scf  # noqa: E402
 
 REFERENCE = os.path.join(HERE, 'speed_reference.json')

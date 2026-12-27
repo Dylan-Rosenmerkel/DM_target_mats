@@ -6,7 +6,7 @@ from ase.data import atomic_numbers
 
 from studio import advisor, library, phase_space
 from studio import structures as S
-from studio.engines import qe, qe_cell
+from studio.engines import qe, qe_cell, qe_input, qe_output
 
 LONG = [
     'cur-Bi2Te3-tetradymite',
@@ -116,14 +116,14 @@ def test_a_relaxation_is_followed_in_the_cell_of_the_job():
         for i in range(5)
     )
     text += (
-        qe.cell_text(1.01 * np.array(c['cell']), c['atoms'])
+        qe_input.cell_text(1.01 * np.array(c['cell']), c['atoms'])
         .replace(' angstrom', ' (angstrom)')
         .replace(' crystal', ' (crystal)')
     )
     text += '\n!    total energy              =    -100.10000000 Ry\n'
     text += '     atom    1 type  1   force =     0.00000000    0.00000000    0.00000000\n' * 5
     j['params'].update(fmax=0.02)
-    F = qe.relaxation({**j, 'meta': {'turn': T.tolist()}}, text)['frames']
+    F = qe_output.relaxation({**j, 'meta': {'turn': T.tolist()}}, text)['frames']
     want = [a[1:] for a in s['atoms']]
     assert len(F) == 2 and F[0]['cell'] == pytest.approx(np.array(s['cell']), abs=1e-7)
     assert F[1]['cell'] == pytest.approx(1.01 * np.array(s['cell']), abs=1e-7)

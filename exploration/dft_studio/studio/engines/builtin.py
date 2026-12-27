@@ -15,7 +15,9 @@ from ..files import read_json
 from ..planewave import functionals, library
 from . import builtin_moves, gpaw, supercells
 from .gpaw_pieces import rows_text
-from .qe import WIDTH, bandpath, choose_pseudos, edges, hubbard, smooth
+from .qe_input import bandpath
+from .qe_output import WIDTH, smooth
+from .upf import choose_pseudos, hubbard
 
 REACH = 8.0  # 1/Angstrom: largest momentum of the loss function, unless told otherwise
 GOALS = (
@@ -367,6 +369,3 @@ def collect(folder, job):
             )
             R['energy_eV'] = float(e0)
     return R
-
-
-__all__ = ['GOALS', 'build', 'collect', 'edges', 'refusal']

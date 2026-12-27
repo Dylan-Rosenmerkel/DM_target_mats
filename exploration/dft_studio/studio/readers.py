@@ -16,7 +16,8 @@ import numpy as np
 
 from . import methods as M
 from . import tools as T
-from .engines import qe
+from .engines import qe_output
+from .units import BOHR, HARTREE, RYDBERG
 
 
 class ImportProblem(ValueError):
@@ -176,7 +177,7 @@ def band_edges(x):
     ef = x['fermi']
     if not x['lsda']:
         if x.get('nel'):
-            return qe.edges(dict(x, e=e))
+            return qe_output.band_edges(dict(x, e=e))
         if ef is None:
             return None
     full = np.asarray(x['occ']) > 0.5 if x.get('occ') is not None else e < ef
@@ -190,7 +191,7 @@ def band_edges(x):
     if low <= top:
         return {'metal': True, 'gap': float(low - top), 'fermi': ef}
     # a level in the middle of the gap separates filled and empty states safely
-    return dict(qe.edges(dict(x, e=e, nel=0.5, fermi=(low + top) / 2)), fermi=ef)
+    return dict(qe_output.band_edges(dict(x, e=e, nel=0.5, fermi=(low + top) / 2)), fermi=ef)
 
 
 # ---------------------------------------------------------------- VASP
@@ -641,7 +642,7 @@ def _added_xml(out):
             D3_KIND.get(version, 'D3 of version ' + version) if vdw in QE_D3 else QE_VDW.get(vdw, vdw)
         )
     for u in out.findall('dft/dftU/Hubbard_U'):
-        if value := float(u.text) * qe.HA:
+        if value := float(u.text) * HARTREE:
             U[_element(u.get('specie', ''))] = round(value, 6)
     return '+'.join(added), U
 
@@ -675,7 +676,7 @@ def _usual_hybrid(r, fraction, screening=None):
 def _qe_xml(path):
     """data-file-schema.xml, which has every number in full precision."""
     root = ET.parse(path).getroot()
-    x = qe.read_xml(path)
+    x = qe_output.read_xml(path)
     inp, out = root.find('input'), root.find('output')
     kind = (inp.findtext('control_variables/calculation') or 'scf').strip()
     r = record('Quantum ESPRESSO', path, engine='qe')
@@ -685,7 +686,7 @@ def _qe_xml(path):
 
     symbols = [_element(s) for s in x['symbols']]
     r['at'] = Atoms(symbols, cell=x['cell'], positions=x['positions'], pbc=True)
-    r['ecut'] = float(out.findtext('basis_set/ecutwfc')) * qe.HA
+    r['ecut'] = float(out.findtext('basis_set/ecutwfc')) * HARTREE
     extra, r['U'] = _added_xml(out)
     r['functional'], r['functional_text'] = qe_functional(out.findtext('dft/functional') or '?', extra)
     share, reach = (out.findtext('dft/hybrid/' + k) for k in ('exx_fraction', 'screening_parameter'))
@@ -694,7 +695,7 @@ def _qe_xml(path):
     r['soc'] = (out.findtext('magnetization/spinorbit') or b.findtext('spinorbit') or '').strip() == 'true'
     r['spin'] = x['lsda']
     s = b.find('smearing')
-    r['smearing'] = float(s.get('degauss')) * qe.HA if s is not None else 0.0
+    r['smearing'] = float(s.get('degauss')) * HARTREE if s is not None else 0.0
     occ = np.array([[float(v) for v in k.findtext('occupations').split()] for k in b.findall('ks_energies')])
     if x['lsda']:
         n = occ.shape[1] // 2
@@ -735,22 +736,22 @@ def _qe_xml(path):
 
         for step in root.findall('step') + [out]:
             st = step.find('atomic_structure')
-            cell = np.array([vec(st.find('cell/' + a)) for a in ('a1', 'a2', 'a3')]) * qe.BOHR
-            pos = np.array([vec(a) for a in st.find('atomic_positions')]) * qe.BOHR
+            cell = np.array([vec(st.find('cell/' + a)) for a in ('a1', 'a2', 'a3')]) * BOHR
+            pos = np.array([vec(a) for a in st.find('atomic_positions')]) * BOHR
             f = step.find('forces')
             r['frames'].append(
                 {
                     'cell': cell.tolist(),
                     'pos': (pos @ np.linalg.inv(cell)).tolist(),
-                    'e': float(step.findtext('total_energy/etot')) * qe.HA,
-                    'fmax': float(np.linalg.norm(vec(f).reshape(-1, 3), axis=1).max()) * qe.HA / qe.BOHR
+                    'e': float(step.findtext('total_energy/etot')) * HARTREE,
+                    'fmax': float(np.linalg.norm(vec(f).reshape(-1, 3), axis=1).max()) * HARTREE / BOHR
                     if f is not None
                     else None,
                 }
             )
         r['cell_relax'] = kind == 'vc-relax'
         t = inp.findtext('control_variables/forc_conv_thr')
-        r['fmax'] = float(t) * qe.HA / qe.BOHR if t else None
+        r['fmax'] = float(t) * HARTREE / BOHR if t else None
         c = out.findtext('convergence_info/opt_conv/convergence_achieved')
         r['converged'] = None if c is None else c.strip() == 'true'
     t = root.find('timing_info/total/wall')
@@ -783,17 +784,17 @@ def qe_out(path):
     sites = re.search(r'site n\.\s+atom\s+positions \(alat units\)\n((?:.*tau\(.*\n)+)', t)
     if not (alat and axes and sites):
         raise ImportProblem('This Quantum ESPRESSO output breaks off before the crystal is described.')
-    cell = np.array(re.findall(r'-?\d+\.\d+', axes[1]), float).reshape(3, 3) * alat * qe.BOHR
+    cell = np.array(re.findall(r'-?\d+\.\d+', axes[1]), float).reshape(3, 3) * alat * BOHR
     names, pos = [], []
     for line in sites[1].splitlines():
         names.append(_element(line.split()[1]))
         pos.append([float(v) for v in re.findall(r'-?\d+\.\d+', line.split('=')[-1])[:3]])
     from ase import Atoms
 
-    at = Atoms(names, cell=cell, positions=np.array(pos) * alat * qe.BOHR, pbc=True)
+    at = Atoms(names, cell=cell, positions=np.array(pos) * alat * BOHR, pbc=True)
     r['ecut'] = (
         last(r'kinetic-energy cutoff\s*=\s*([\d.]+)', None)
-        and last(r'kinetic-energy cutoff\s*=\s*([\d.]+)') * qe.RY
+        and last(r'kinetic-energy cutoff\s*=\s*([\d.]+)') * RYDBERG
     )
     extra, r['U'] = _added_text(t)
     r['functional'], r['functional_text'] = qe_functional(
@@ -803,10 +804,10 @@ def qe_out(path):
     r['soc'] = 'with spin-orbit' in t
     noncol = r['soc'] or 'Noncollinear calculation' in t or 'Non-collinear' in t
     r['spin'] = 'SPIN UP' in t or bool(re.search(r'Starting magnetic structure', t)) and not noncol
-    r['smearing'] = last(r'smearing, width \(Ry\)=\s*([\d.]+)', 0.0) * qe.RY
+    r['smearing'] = last(r'smearing, width \(Ry\)=\s*([\d.]+)', 0.0) * RYDBERG
     moving = 'BFGS Geometry Optimization' in t
     fixed = 'Band Structure Calculation' in t  # nscf or bands: no energy, no forces
-    E = [float(v) * qe.RY for v in re.findall(r'!\s+total energy\s+=\s+(-?[\d.]+)', t)]
+    E = [float(v) * RYDBERG for v in re.findall(r'!\s+total energy\s+=\s+(-?[\d.]+)', t)]
     if E and not fixed:
         r['energy'] = E[-1]
         r['scf_ok'] = 'convergence NOT achieved' not in t
@@ -815,8 +816,8 @@ def qe_out(path):
         r['cell_relax'] = 'CELL_PARAMETERS' in t
         r['converged'] = 'bfgs converged' in t if r['finished'] else False
         v = last(r'force convergence thresh\.\s*=\s*([\d.E+-]+)')
-        r['fmax'] = v * qe.RY / qe.BOHR if v else None
-    f = qe.last_forces(t, len(at))
+        r['fmax'] = v * RYDBERG / BOHR if v else None
+    f = qe_output.last_forces(t, len(at))
     if f is not None and not fixed:
         r['forces'] = f.tolist()
     if r['spin']:
@@ -845,8 +846,8 @@ def _qe_frames(t, at):
             {
                 'cell': cell.tolist(),
                 'pos': pos.tolist(),
-                'e': float(re.search(r'!\s+total energy\s+=\s+(-?[\d.]+)', b)[1]) * qe.RY,
-                'fmax': float(np.linalg.norm(np.array(f, float), axis=1).max()) * qe.RY / qe.BOHR
+                'e': float(re.search(r'!\s+total energy\s+=\s+(-?[\d.]+)', b)[1]) * RYDBERG,
+                'fmax': float(np.linalg.norm(np.array(f, float), axis=1).max()) * RYDBERG / BOHR
                 if f
                 else None,
                 **({'pressure_GPa': float(p[1]) / 10} if p else {}),
@@ -901,7 +902,7 @@ def _qe_states(t, r, noncol, last):
                 }
             )
         return
-    alat = last(r'lattice parameter \(alat\)\s*=\s*([\d.]+)') * qe.BOHR
+    alat = last(r'lattice parameter \(alat\)\s*=\s*([\d.]+)') * BOHR
     k = np.array([[float(v) for v in number.findall(m[1])[:3]] for m in hits]) / alat
     e = [[float(v) for v in number.findall(m[2])] for m in hits]
     n = min(map(len, e))

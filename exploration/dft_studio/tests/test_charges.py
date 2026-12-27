@@ -17,7 +17,7 @@ from scipy.integrate import trapezoid
 from studio import charges as C
 from studio import report
 from studio import structures as S
-from studio.engines import gpaw_charges, gpaw_inner, qe
+from studio.engines import gpaw_charges, gpaw_inner, qe_output
 from studio.planewave.calculation import Calculation
 from studio.planewave.crystal import Crystal
 from studio.planewave.pseudo import Pseudo
@@ -229,7 +229,7 @@ def test_from_the_files_of_quantum_espresso(tmp_path):
             for t, x in (('PP_R', r), ('PP_RHOATOM', d))
         ]
         (tmp_path / 'pseudo' / f'{e}_test.upf').write_text('\n'.join(text))
-    qe.keep_density(str(tmp_path), S.to_dict(at))
+    qe_output.keep_density(str(tmp_path), S.to_dict(at))
     with np.load(tmp_path / 'density.npz') as z:
         assert z['n'] == pytest.approx(n, abs=1e-4) and z['elf'].mean() == pytest.approx(0.25)
         assert trapezoid(4 * np.pi * z['r_O'] ** 2 * z['n_O'], z['r_O']) == pytest.approx(6, abs=1e-3)

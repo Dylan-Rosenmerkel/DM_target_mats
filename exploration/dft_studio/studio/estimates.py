@@ -34,8 +34,8 @@ from .engines import (
     gpaw_migdal,
     gpaw_plasmon,
     gpaw_transport,
-    qe,
     qe_coupling,
+    qe_input,
     supercells,
 )
 from .engines.gpaw_excited import states_below
@@ -479,7 +479,7 @@ def estimate(job, cores=None):
     at, p = S.from_dict(job['structure']), job['params']
     engine = p['engine']
     npw, nb, nk, ne = size(at, p)
-    if engine == 'qe' and qe.real_waves(job):
+    if engine == 'qe' and qe_input.real_waves(job):
         npw /= 2
     c = max(1, int(cores or job.get('cores') or 1))
     t = workload(job, at, npw, nb, nk, ne)

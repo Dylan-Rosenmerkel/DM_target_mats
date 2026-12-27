@@ -82,10 +82,10 @@ def rough(functional):
 
 def is_soft(elements, soc, goal, chosen=None):
     """Whether the cutoffs SOFT hold for the files that a run would take. chosen: {element: file} if the user has picked some."""
-    from .engines import qe
+    from .engines import upf
 
     return goal not in RESPONSE and from_dojo(
-        x['path'] for x in qe.choose_pseudos(elements, soc, chosen)[0].values()
+        x['path'] for x in upf.choose_pseudos(elements, soc, chosen)[0].values()
     )
 
 

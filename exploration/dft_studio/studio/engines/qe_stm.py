@@ -2,14 +2,15 @@
 above the surface (tunnel.py). stm.py turns that into pictures."""
 
 import os
-import re
 
 import numpy as np
 
 from .. import stm
 from ..files import read_json, read_text
-
-RY, BOHR = 13.605693122990, 0.529177210903
+from ..units import BOHR
+from ..units import RYDBERG as RY
+from .qe_input import script_step
+from .qe_output import band_edges, last_energy, last_forces, stored
 
 SCRIPT = '''"""{title}: adds up the states near the Fermi energy at the place of a microscope's tip. Written by DFT Studio.
 
@@ -52,10 +53,8 @@ with open('tip.json', 'w') as f:
 '''
 
 
-def build(D, job, bands, cloud):
-    """Adds the steps to a Deck. bands(extra): number of bands for the cell; cloud: input of pp.x."""
-    from .qe_response import _script
-
+def build(D, job):
+    """Adds the steps to a Deck."""
     x, o = stm.plan(job['structure'], job['params']), job['params'].get('options') or {}
     control, system = stm.dipole(x) if not x['even'] else ({}, {})
     relax = bool(o.get('relax', True))
@@ -65,7 +64,7 @@ def build(D, job, bands, cloud):
         'relax' if relax else 'scf',
         s=x['slab'],
         kpts=job['params']['kpts'],
-        system={'nbnd': bands(8), **system},
+        system={'nbnd': D.bands(8), **system},
         control=control,
     )
     D.pw(
@@ -74,28 +73,26 @@ def build(D, job, bands, cloud):
         'nscf',
         s=x['slab'],
         kpts=x['dense'],
-        system={'nbnd': bands(x['empty']), **system},
+        system={'nbnd': D.bands(x['empty']), **system},
         control=control,
         electrons={'diago_full_acc': True},
     )
-    D.tool('pp.x', 'v', 'Potential', cloud('v', 11))
-    D.tool('pp.x', 'n', 'Density', cloud('n', 0))
+    D.picture('v', 11, 'Potential')
+    D.picture('n', 0, 'Density')
     D.files['tip.py'] = SCRIPT.format(title=job['name'], settings=stm.settings(x), ry=RY, bohr=BOHR)
     for name in ('tunnel', 'qe_waves'):
         with open(os.path.join(os.path.dirname(__file__), name + '.py'), encoding='utf-8') as f:
             D.files[name + '.py'] = f.read()
-    D.steps.append(_script('tip', 'The states at the tip'))
+    D.steps.append(script_step('tip', 'The states at the tip'))
     return {'relax': relax}
 
 
 def collect(folder, job):
-    from .qe import _xml, edges, last_forces
-
-    x, tip = _xml(folder, 'studio'), read_json(os.path.join(folder, 'tip.json'), None)
+    x, tip = stored(folder, 'studio'), read_json(os.path.join(folder, 'tip.json'), None)
     if x is None or not tip:
         return {}
     out = {
-        'gap': edges(x),
+        'gap': band_edges(x),
         'stm': tip,
         'symbols': x['symbols'],
         'positions': x['positions'].tolist(),
@@ -104,10 +101,9 @@ def collect(folder, job):
     }
     # the states on the dense grid came last and left no energy and no forces, so those are read from the text of the first step
     text = read_text(os.path.join(folder, 'scf.out'))
-    energy = re.findall(r'^!\s+total energy\s+=\s+(\S+) Ry', text, re.M)
-    force = last_forces(text, len(x['symbols']))
-    if energy:
-        out['energy_eV'] = float(energy[-1]) * RY
+    energy, force = last_energy(text), last_forces(text, len(x['symbols']))
+    if energy is not None:
+        out['energy_eV'] = energy
     if force is not None:
         out['fmax'] = float(np.linalg.norm(force, axis=1).max())
     out['pictures'] = stm.summary(out, folder)
