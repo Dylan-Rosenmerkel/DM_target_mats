@@ -244,98 +244,178 @@ def progress(d, job, st):
 
 
 # ---------------------------------------------------------------- error messages in plain words
+def _careful(job):
+    p = job.get('params') or {}
+    if p.get('engine') in ('gpaw', 'qe', 'abinit') and not p.get('careful'):
+        return {'label': 'Repeat with smaller steps', 'params': {'careful': True}}
+    return None
+
+
+def _smear(job):
+    width = float((job.get('params') or {}).get('smearing') or 0)
+    if not 0 < width < 0.1:
+        return None
+    wider = 0.1 if width >= 0.05 else 0.05
+    return {'label': f'Repeat with a smearing of {wider:g} eV', 'params': {'smearing': wider}}
+
+
+def _cores(job):
+    n = int(job.get('cores') or 1)
+    return {'label': f'Repeat on {n // 2} of {n} cores', 'cores': n // 2} if n > 1 else None
+
+
+def _with_gpaw(job):
+    p = job.get('params') or {}
+    f = M.functional_of(p) if p.get('functional') else {}
+    if (
+        p.get('engine') != 'qe'
+        or not f.get('gpaw')
+        or not M.answers(M.get(M.ENGINES, 'gpaw'), job.get('goal'))
+    ):
+        return None
+    return {'label': 'Repeat with GPAW', 'params': {'engine': 'gpaw', 'ecut': None, 'pseudos': None}}
+
+
+# what a button under the message does: repeat the run with something changed, or open the place where it can be put right
+REMEDIES = {
+    'careful': _careful,
+    'smear': _smear,
+    'cores': _cores,
+    'gpaw': _with_gpaw,
+    'settings': lambda job: {'label': 'Open Settings', 'to': 'settings'},
+    'runs': lambda job: {'label': 'Go to the runs', 'to': 'runs'},
+    'structure': lambda job: {'label': 'Look at the structure', 'to': 'structure'},
+    'files': lambda job: {'label': 'Open the files', 'to': 'files'},
+}
+
+
+def remedies(names, job):
+    """The buttons under a message: what the names in REMEDIES stand for in this run. Some do not apply."""
+    return [x for x in (REMEDIES[k](job) for k in names) if x]
+
+
+# (what the program said, title, reason, what to try, buttons)
 KNOWN = [
     (
         r'libxc needed for this functional|Libxc is not linked|not linked.*libxc',
         'This Quantum ESPRESSO was built without libxc',
         'SCAN, r2SCAN, TB09 and everything from the libxc list need that library inside pw.x.',
         'Use GPAW for this functional, or point Settings to a Quantum ESPRESSO compiled with --with-libxc.',
+        ('gpaw', 'settings'),
     ),
     (
         r'too many bands are not converged',
         'The highest bands did not converge',
         'Empty bands far above the gap are the hardest to find.',
-        'Ask for a few more bands than you need, or fewer in total, and run again.',
+        'Ask for a few more bands than you need, or fewer in total, and run again. The number of bands stands under Options.',
+        (),
     ),
     (
         r'convergence NOT achieved|Did not converge|KohnShamConvergenceError|SCF did not converge|not enough SCF cycles to converge|did not settle',
         'The self-consistent cycle did not settle',
         'The density kept changing after the maximum number of iterations.',
-        'Lower the mixing (Advanced options, mixing 0.2), raise the smearing to 0.05-0.1 eV, or relax the geometry first. For metals use more k-points.',
+        'Let the density move in smaller steps. For a metal, a wider smearing or more k-points help too. If nothing does, look at the structure: atoms at odd distances are a frequent reason.',
+        ('careful', 'smear', 'structure'),
     ),
     (
         r'too few (spin up |spin down )?bands',
         'Not enough bands for all the electrons',
         'Every electron needs a place. A magnet fills more bands in one spin direction than in the other.',
-        'Raise the number of bands in the options, or leave it empty: Studio then counts them.',
+        'Raise the number of bands under Options, or leave it empty: Studio then counts them.',
+        (),
     ),
     (
         r'charge is wrong',
         'The electron count went wrong',
         'The smearing or the number of bands does not fit this material.',
         'Raise the smearing, add empty bands, and check whether the material is a metal.',
+        ('smear',),
     ),
     (
         r'Error in routine \w*(bands|diaghg|diaghg_gpu)\b|S matrix not positive|problems computing cholesky',
         'The band solver lost its footing',
         'Usually a cutoff that is too low, two atoms too close together, or a pseudopotential with a ghost state.',
-        'Check the structure first, then raise the cutoff. Fewer cores per k-point group also helps.',
+        'Check the structure first, then raise the cutoff. Fewer cores can also help.',
+        ('structure', 'cores'),
     ),
     (
         r'some nodes have no k-?points|invalid number of pools|too many pools',
         'More k-point groups than k-points',
         'The cores could not be divided over the k-points.',
         'Use fewer cores.',
+        ('cores',),
     ),
     (
         r'read_upf|readpp|file .*\.upf.* not found|Error in routine read_?ps|opening of pseudo',
         'A pseudopotential file is missing or unreadable',
         'Quantum ESPRESSO needs one file per element.',
-        'Put the UPF file into a pseudopotential folder listed in Settings.',
+        'Settings gets the PseudoDojo set, one file for nearly every element, with one press. Files of your own go into a folder listed there.',
+        ('settings', 'gpaw'),
     ),
     (
         r'Unknown.*functional|unknown.*dft|funct.*not.*(avail|found|implement)|Error in routine (set_dft|matching|get_inlc)',
         'This build does not know the functional',
         'Quantum ESPRESSO was built without libxc, or the name is not available in this version.',
         'Use GPAW for this functional, or install a Quantum ESPRESSO build with libxc.',
+        ('gpaw', 'settings'),
     ),
     (
         r'(dataset|setup)\w* .*not found|Could not find required PAW',
         'A GPAW dataset is missing',
         'GPAW has no dataset for this element with this functional.',
-        'Run: gpaw install-data, or use PBE, for which nearly all elements are included.',
+        'Use PBE, for which nearly all elements are included, or install more datasets with the command: gpaw install-data',
+        (),
     ),
     (
         r'atoms? too close|atomic positions.*overlap|atoms #.*overlap|Atoms are too close',
         'Two atoms are on top of each other',
         'The structure has overlapping atoms.',
-        'Open the structure in the viewer and remove the duplicate atom.',
+        'Look at the structure and remove the atom that is there twice.',
+        ('structure',),
     ),
     (
         r'No space left on device',
         'The disk is full',
         'Wavefunction files are large.',
-        'Delete old runs (Runs page), then start again.',
+        'Delete old runs, then start this one again.',
+        ('runs',),
     ),
     (
         r'Cannot allocate|bad_alloc|MemoryError|out of memory|Out of memory',
         'Not enough memory',
         'The calculation asked for more memory than this computer has.',
-        'Use fewer cores (each keeps its own copy of some arrays), a lower cutoff, or the primitive cell. The time and memory estimate on the New calculation page shows what to expect.',
+        'Use fewer cores (each keeps its own copy of some arrays), a lower cutoff, or the primitive cell. The settings page says how much memory a calculation takes, before you start it.',
+        ('cores',),
     ),
     (
         r'orte_init|opal_init|PMIX ERROR|MPI_ERR_|mpirun.*\b(not found|unable)\b|There are not enough slots',
         'MPI could not start',
         'The mpirun that was used does not belong to this program, or more processes than cores were requested.',
         'In Settings, set mpirun to the one installed next to the program, or run on one core.',
+        ('settings', 'cores'),
     ),
     (
         r'No module named',
         'A Python package is missing',
         'The job needs a package that is not installed in the GPAW Python.',
         'Install the package named in the message (dftd3-python for D3, phonopy for phonons, phono3py for heat conduction).',
+        ('settings',),
     ),
 ]
+
+
+def python_error(text):
+    """The last error that Python reported: its message, then the line of code it comes from. '' without one.
+    GPAW on several processes writes 'rank=2 L07: ' in front of every line."""
+    L = [re.sub(r'^rank=\d+ L\d+: ', '', x).rstrip() for x in text.splitlines()]
+    at = [
+        i for i, x in enumerate(L) if re.match(r'(\w+\.)*\w*(Error|Exception|Failed)\b(?!.* occurred\.)', x)
+    ]
+    if not at:
+        return ''
+    places = [i for i in range(max(0, at[-1] - 60), at[-1]) if re.match(r'\s+File ".*", line \d+', L[i])]
+    where = [L[places[-1]].strip(), L[places[-1] + 1].strip()] if places else []
+    return '\n'.join([L[at[-1]], *where])
 
 
 def explain(d, job, step, rc):
@@ -344,42 +424,48 @@ def explain(d, job, step, rc):
     f = ['wrapper.log', step['out'], 'stderr.txt', 'stdout.txt', 'CRASH']
     t = '\n'.join(_tail(os.path.join(d, x), 20000) for x in f)
     m = re.search(r'Error in routine.*?\n.*?\n', t)
-    py = [
-        x
-        for x in _tail(os.path.join(d, 'stderr.txt'), 6000).splitlines()
-        if re.match(r'\w*(Error|Exception|Failed)\b.*', x.split('.')[-1])
-        or re.match(r'^[\w.]+(Error|Exception):', x)
-    ]
-    raw = (m[0].strip() if m else py[-1] if py else '\n'.join(x for x in t.strip().splitlines()[-4:]))[:700]
+    abi = re.findall(r'^--- !(?:\w*ERROR|\w*Error|BUG)\n.*?^message: \|\n(.*?)^\.\.\.', t, re.M | re.S)
+    py = python_error(_tail(os.path.join(d, 'stderr.txt'), 40000))
+    if m:
+        raw = m[0].strip()
+    elif abi:  # ABINIT names the reason once and then only says that it stops
+        raw = '\n'.join(x.strip() for x in abi[0].strip().splitlines())
+    else:
+        raw = py or '\n'.join(t.strip().splitlines()[-4:])
+    raw = raw[:700]
     if rc in (137, -9) or 'signal 9' in t or 'oom-kill' in t:
         k = next(x for x in KNOWN if x[1] == 'Not enough memory')
         return {
             'title': k[1],
             'text': 'The operating system stopped the run because memory ran out. ' + k[2],
             'fix': k[3],
+            'do': remedies(k[4], job),
             'raw': raw,
         }
     for src in (raw, t):
         for k in KNOWN:
             if re.search(k[0], src, re.I):
-                fix = k[3]
+                fix, ways = k[3], k[4]
                 if (
                     job.get('engine') == 'qe'
                     and 'Meta' in M.functional_of(job['params']).get('group', '')
                     and 'converge' in k[1]
                 ):
                     fix = f'Quantum ESPRESSO often fails to converge {job["params"]["functional"]}, above all with d electrons. Run it with GPAW.'
-                return {'title': k[1], 'text': k[2], 'fix': fix, 'raw': raw}
+                    ways = ('gpaw', 'careful')
+                return {'title': k[1], 'text': k[2], 'fix': fix, 'do': remedies(ways, job), 'raw': raw}
     if rc in (139, -11):
         return {
             'title': 'The program crashed',
             'text': 'Segmentation fault, usually too small a stack or mixed MPI libraries.',
             'fix': 'Run "ulimit -s unlimited" before starting Studio, and check mpirun in Settings.',
+            'do': remedies(('settings', 'cores'), job),
             'raw': raw,
         }
     return {
         'title': f'{step["label"]} failed',
-        'text': 'Studio does not recognise this message; it is shown below.',
-        'fix': 'Read the end of the output file (Files tab).',
+        'text': 'Studio does not know this message.',
+        'fix': 'Read the message below and the end of the output file. Often a smaller case tells more: the same question with the accuracy "Quick look".',
+        'do': remedies(('files', 'structure'), job),
         'raw': raw,
     }

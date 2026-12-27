@@ -100,15 +100,19 @@ const ARTICLES = [
     text: `
 You choose a **material** and a **question**. Studio suggests everything else and says why.
 
-1. On the [first page](#/) type a material, for example silicon, and look at it in 3D.
-2. Click a question below it, for example "Band structure". **More questions** shows all of them.
-3. The next page is a summary, with the time it will take. Nothing has to be changed. If you want to: **Method** opens the functional, the program and every setting, each with the reason for the suggestion.
-4. Press **Start**. The run page shows the progress, then the results.
-5. Open **Checks** above the results. It says whether the numbers can be trusted, what needs a second look, and offers to repeat the run with the remedy.
+1. **Material.** Press **New calculation** and type a formula or a name, for example silicon.
+2. **Question.** Press what you want to know, for example "Band structure". The questions come in groups; the search looks through all of them.
+3. **Settings.** Everything is filled in, and the time it will take stands next to **Start**. Nothing has to be changed. If you want to, **Change** opens the functional, the program, the options or the grid, each with the reason for the suggestion.
+4. Press **Start**. The page of the run shows the progress, then the result. You can go elsewhere in the meantime: every run waits for you under **Runs**.
+5. Open **Checks** on the page of the run. It says whether the numbers can be trusted, what needs a second look, and offers to repeat the run with the remedy.
 
-In a wide window a list stands next to the page: your runs, the materials, the questions or the articles of this guide. The arrow keys go from one to the next. Pages start short. Every line with a **+** opens to more, and **Open all sections** in the menu opens them together.
+The three steps stay visible at the top. Press one of them to go back and change your mind; what you chose after it is kept where it still fits.
 
-Silicon takes a minute or two. After that try a whole set such as "Characterise everything", at the end of the list of questions.
+**Help on this page**, in the menu, says in a few lines what one can do on the page that is open and what comes next. The key **?** opens it too. If a run fails, its page says why in plain words, and a button does what usually helps.
+
+Pages start short. Every line with a **+** opens to more. A finished run has a list of contents: the answer first, then everything else that was found.
+
+Silicon takes a minute or two. After that try a whole set such as "Characterise everything", in the group "Several at once".
 
 ## Pictures in 3D
 
@@ -130,8 +134,8 @@ Click a body to read its value there.
 
 ## Several materials, several runs
 
-- **Add materials**, on the page of a new calculation, asks the same question of many crystals at once. They all use one functional and one program; the grids follow each cell. The result is one table that you can sort by any column.
-- **Compare**, on the page of a finished run, lays the curves of up to eight runs over each other: tick the runs in the list. It says which settings differ, and shows the gap of each against the measured one. If more than one setting differs, you cannot tell which caused the change.
+- **Add materials**, next to the settings of a new calculation, asks the same question of many crystals at once. They all use one functional and one program; the grids follow each cell. The result is one table that you can sort by any column.
+- **Compare**, on the page of a finished run, lays the curves of up to eight runs over each other: tick the runs you want. It says which settings differ, and shows the gap of each against the measured one. If more than one setting differs, you cannot tell which caused the change.
 - **The page of a material** collects what all your finished runs on it found: every property with its value, its method and the measured value. A strained cell, a single layer or a surface made from it is another crystal, so its numbers stay out.
 - **Star** the runs you want to find again, and write a note on their page. A deleted run stays in a bin for 30 days: *Undo* brings it back at once, and until then its folder lies under *deleted* in the work folder.
 
@@ -1960,7 +1964,7 @@ Studio translates the common error messages and says what to try. The original t
 
 ## The loop does not settle
 
-- **Zigzag**: charge sloshes back and forth. Reduce the mixing (expert options), or add smearing for a metal.
+- **Zigzag**: charge sloshes back and forth. Take smaller steps: a button on the page of the failed run does it, and so does the switch under *Method*, *Expert settings*. For a metal, more smearing helps too.
 - **Flat at a high value**: a magnetic state is undecided, or the structure is unreasonable. Look at it in 3D.
 - **Never starts to fall**: too few empty bands, or a wrong pseudopotential.
 

@@ -41,9 +41,9 @@ const { chromium } = require('playwright');
 
   /* 3. another material keeps the question */
   await open('new?m=cur-Si-diamond&goal=bands');
-  await page.locator('.choice button.hand', { hasText: 'Change' }).first().click();
-  await page.fill('dialog input[type=search]', 'GaAs');
-  await page.locator('dialog a.mat').first().click();
+  await page.click('.steps a:has-text("Material")');
+  await page.fill('main input[role=combobox]', 'GaAs');
+  await page.locator('main .find li').first().click();
   await settled(() => S.mem.structure.name === 'GaAs' && S.mem.draft.goal === 'bands');
   await page.waitForSelector('h1:has-text("Band structure of GaAs")');
 

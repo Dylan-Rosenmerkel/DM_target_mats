@@ -69,8 +69,30 @@ function findMaterial(on) {
           .map(x => x[0])
       : [];
     at = 0;
+    const none = input.value.trim().length > 1 && !L.length;
     clear(
       list,
+      none &&
+        h(
+          'li.none',
+          h(
+            'p',
+            'The library has nothing by this name. Try the formula, or get the structure from elsewhere:',
+          ),
+          !S.snapshot &&
+            h(
+              'div.row',
+              h(
+                'button.sm',
+                {
+                  type: 'button',
+                  onpointerdown: e => e.preventDefault(),
+                  onclick: () => addDialog(input.value.trim(), take),
+                },
+                'Use a file, a formula or a database',
+              ),
+            ),
+        ),
       L.map(m =>
         h(
           'li',
@@ -88,8 +110,8 @@ function findMaterial(on) {
       ),
     );
     mark();
-    list.hidden = !L.length;
-    input.setAttribute('aria-expanded', String(!!L.length));
+    list.hidden = !L.length && !none;
+    input.setAttribute('aria-expanded', String(!list.hidden));
   };
   const input = h('input', {
     type: 'search',
@@ -97,7 +119,7 @@ function findMaterial(on) {
     'aria-controls': 'found',
     'aria-expanded': 'false',
     'aria-label': 'Find a material',
-    placeholder: 'Find a material: Si, SrSn2As2, perovskite, gap<0.5',
+    placeholder: 'Find a material: silicon, SrSn2As2, perovskite, gap<0.5',
     oninput: draw,
     onblur: close,
     onkeydown: e => {
@@ -270,19 +292,7 @@ page('home', async box => {
       more(
         'More to do here',
         'junctions, doping, dark-matter rates, quick answers without a calculation',
-        () =>
-          h(
-            'div.picks',
-            [
-              ['interfaces', 'Interfaces', 'Join two crystals, or cut one open.'],
-              ['defects', 'Defects and doping', 'Exchange, remove or add an atom.'],
-              ['hops', 'Hops and barriers', 'How easily an atom gets to its next place.'],
-              ['rates', 'Rate Lab', 'From a Lagrangian to events per kilogram and year.'],
-              ['toolbox', 'Toolbox', 'Units, carriers, junctions, solar cells.'],
-              ['runs', 'Open results', 'Read the output of a calculation done elsewhere.'],
-              ['guide', 'Guide', 'What DFT does, and how far to trust it.'],
-            ].map(([to, name, text]) => h('a.pick', { href: '#/' + to }, h('b', name), h('small', text))),
-          ),
+        () => h('div.benches', WORKPLACES.map(workplace)),
       ),
     ),
   ]);

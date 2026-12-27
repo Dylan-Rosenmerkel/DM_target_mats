@@ -42,6 +42,10 @@ def test_first_page_and_element_filter(base):
     browse('home.cjs', base)
 
 
+def test_the_way_of_a_newcomer(base):
+    browse('newcomer.cjs', base)
+
+
 def test_own_entries_come_and_go(base):
     browse('own.cjs', base)
 

@@ -200,7 +200,7 @@ function lookUp(text) {
       title: name,
       to: id.startsWith('../') ? id.slice(3) : 'toolbox/' + id,
     });
-  for (const p of PAGES.filter(Boolean)) put('Page', match(low, p[1]), { title: p[1], to: p[0] });
+  for (const [id, name] of PAGES) put('Page', match(low, name), { title: name, to: id });
   if (!S.snapshot)
     put(
       'Action',
@@ -234,7 +234,7 @@ function offers() {
     ...recent,
     ...['materials', 'new', 'guide'].map(id => ({
       kind: 'Page',
-      title: PAGES.find(p => p && p[0] === id)[1],
+      title: PAGES.find(p => p[0] === id)[1],
       to: id,
     })),
   ];

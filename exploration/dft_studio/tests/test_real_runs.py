@@ -10,12 +10,12 @@ import pytest
 from ase.build import bulk, graphene, molecule
 from test_results import check_dos
 
-from studio import config, runner, superconductivity, workflow
+from studio import config, library, runner, superconductivity, workflow
 from studio import structures as S
 from studio.engines.wannier import around_origin
 
 
-def run(at, goal, engine, **params):
+def run(at, goal, engine, cores=1, **params):
     """Everything the page of a finished run gets."""
     if not config.engines().get(engine, {}).get('ok'):
         pytest.skip(f'{engine} is not installed')
@@ -28,7 +28,14 @@ def run(at, goal, engine, **params):
         'conv': 1e-5,
     }
     p.update(params)
-    job = {'name': 'test', 'goal': goal, 'structure': S.to_dict(at), 'params': p, 'cores': 1, 'expert': True}
+    job = {
+        'name': 'test',
+        'goal': goal,
+        'structure': S.to_dict(at),
+        'params': p,
+        'cores': cores,
+        'expert': True,
+    }
     jid = runner.create(*workflow.ready(job), start=False)
     subprocess.run(
         [sys.executable, '-m', 'studio.runner', runner.folder(jid)],
@@ -38,6 +45,13 @@ def run(at, goal, engine, **params):
     r = workflow.results(jid)
     assert r['state']['status'] == 'done', r['state']
     return r
+
+
+def test_an_atom_at_the_border_between_two_processes():
+    """GPAW shares the space of the cell between its processes. On the finer grid of the density some atoms of SiS2 belong to another one."""
+    r = run(S.from_dict(library.get('aflow-A2B_oI12_72_j_a')), 'scf', 'gpaw', cores=4, kpts=[2, 2, 2])
+    assert not r['state'].get('error')
+    assert r['has_charges']
 
 
 def calculate(*args, **params):

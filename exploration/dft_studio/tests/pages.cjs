@@ -20,7 +20,7 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
   ];
   const problems = [];
   /* opens the drop-downs, then those inside them; each must hold something in the end */
-  const LISTS = /^(guide(\/.*)?|materials|runs|report\/.*)$/; // as long as what they list, or a text to read
+  const LISTS = /^(gallery|guide(\/.*)?|materials|runs|report\/.*)$/; // as long as what they list, or a text to read
   const FIRST_LOOK = 1500; // characters
   const unfold = async (page, where) => {
     for (let depth = 0; depth < 4; depth++) {
@@ -102,9 +102,9 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
       if (said > FIRST_LOOK && !LISTS.test(p)) problems.push(`${where}: ${said} characters at first sight`);
       if (size === 'wide' || !/^(run|new\?)/.test(p)) await unfold(page, where);
       if (size === 'wide' && p.startsWith('run/'))
-        for (const tab of (await page.locator('main [role=tab]').all()).slice(1)) {
-          await tab.click();
-          await unfold(page, `${where}, ${(await tab.innerText()).split('\n')[0]}`);
+        for (const id of await page.$$eval('main .parts button', L => L.map(e => e.dataset.id))) {
+          await page.$eval(`main .parts [data-id="${id}"]`, e => e.click()); // in a wide window the column shows them instead
+          await unfold(page, `${where}, ${id}`);
         }
     }
     await context.close();

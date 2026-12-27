@@ -381,6 +381,66 @@ def test_normal_output_is_not_taken_for_the_reason(tmp_path, said, title):
     assert track.explain(str(tmp_path), {}, step, 1)['title'] == title
 
 
+def test_the_message_is_the_reason_not_what_followed_it(tmp_path):
+    """MPI and ABINIT end with lines that only say that they stop."""
+    step = {'out': 'stdout.txt', 'label': 'GPAW'}
+    lines = [
+        'Traceback (most recent call last):',
+        '  File "calc.py", line 280, in charges',
+        '    x = density()',
+        '  File "/env/gpaw/core.py", line 172, in start',
+        '    assert sphere.rank == rank',
+        '           ^^^^^^^^^^^^^^^^^^^',
+        'AssertionError',
+    ]
+    end = "GPAW CLEANUP (node 0): <class 'AssertionError'> occurred.  Calling MPI_Abort!\nprterun has exited due to rank 0\n"
+    by_two = [f'rank={r} L{i:02d}: {x}' for r in (0, 1) for i, x in enumerate(lines)]
+    for text in (lines, by_two):
+        (tmp_path / 'stderr.txt').write_text('\n'.join(text) + '\n' + end + 'x' * 7000)
+        raw = track.explain(str(tmp_path), {}, step, 1)['raw']
+        assert (
+            raw == 'AssertionError\nFile "/env/gpaw/core.py", line 172, in start\nassert sphere.rank == rank'
+        )
+    (tmp_path / 'stderr.txt').write_text('')
+    (tmp_path / 'log').write_text(
+        '--- !WARNING\nmessage: |\n    Never mind.\n...\n--- !DilatmxError\nsrc_line: 247\nmessage: |\n    Dilatmx has been exceeded.\n'
+        '    Action: use a larger one.\n...\n\n abinit_abort: decision taken to exit. Check above messages for more info\n'
+    )
+    raw = track.explain(str(tmp_path), {}, {'out': 'log', 'label': 'ABINIT'}, 1)['raw']
+    assert raw == 'Dilatmx has been exceeded.\nAction: use a larger one.'
+
+
+def test_a_failed_run_offers_what_helps(tmp_path):
+    """Only what this run has not tried yet, and what its program and question allow."""
+    step = {'out': 'scf.out', 'label': 'Ground state'}
+
+    def buttons(said, goal='scf', cores=4, **params):
+        (tmp_path / 'scf.out').write_text(said)
+        p = {'engine': 'qe', 'functional': 'PBE', 'smearing': 0.02, **params}
+        job = {'engine': p['engine'], 'goal': goal, 'cores': cores, 'params': p}
+        return track.explain(str(tmp_path), job, step, 1)['do']
+
+    lost = '     convergence NOT achieved after 100 iterations: stopping\n'
+    first = buttons(lost)
+    assert [x['label'] for x in first] == [
+        'Repeat with smaller steps',
+        'Repeat with a smearing of 0.05 eV',
+        'Look at the structure',
+    ]
+    assert [x.get('params') for x in first] == [{'careful': True}, {'smearing': 0.05}, None]
+    assert [x['label'] for x in buttons(lost, careful=True, smearing=0.2)] == ['Look at the structure']
+    assert [x['label'] for x in buttons(lost, engine='builtin', smearing=0.06)] == [
+        'Repeat with a smearing of 0.1 eV',
+        'Look at the structure',
+    ]
+    assert buttons('Cannot allocate memory\n')[0] == {'label': 'Repeat on 2 of 4 cores', 'cores': 2}
+    assert buttons('Cannot allocate memory\n', cores=1) == []
+    no_libxc = 'libxc needed for this functional\n'
+    assert [x['label'] for x in buttons(no_libxc, functional='SCAN')] == ['Repeat with GPAW', 'Open Settings']
+    # GPAW has no answer to this question
+    assert [x['label'] for x in buttons(no_libxc, goal='tc', functional='SCAN')] == ['Open Settings']
+
+
 @pytest.mark.parametrize(
     ('command', 'place', 'name'),
     [

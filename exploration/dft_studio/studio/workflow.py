@@ -1708,6 +1708,8 @@ def estimate(job, cores=None):
     if p.get('soc'):
         # Quantum ESPRESSO solves for states of two components, GPAW adds the coupling afterwards; builtin_time() knows about it
         t *= {'qe': COST.get('qe', {}).get('spinor', [8])[0], 'builtin': 1.0}.get(p['engine'], 1.3)
+    if p.get('careful') and p['engine'] != 'builtin':
+        t *= 1.5  # 1.1 to 2.3 times as many steps for Si, Al and Fe
     eff, lost = min(c, max(nk, 2)) if p['engine'] == 'gpaw' else c, 0.08
     if p['engine'] == 'builtin':
         by, momenta = largest_cell(job, at)

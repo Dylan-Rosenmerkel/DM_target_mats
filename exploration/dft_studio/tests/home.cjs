@@ -32,23 +32,16 @@ const { chromium } = require('playwright');
     .first()
     .waitFor(); // the estimates come a moment later
 
-  /* another question: from the list next to the page, or in a smaller window from the line of the page */
-  assert(await line('Question').isHidden());
-  await page.fill('#list input[type=search]', 'stiffness');
-  await page.click('#list .entry:has-text("Elastic constants")');
+  /* another question: back to the second step, whose search looks through all groups */
+  await page.click('.steps a:has-text("Question")');
+  assert.match(await page.innerText('.asks .pick[aria-pressed="true"]'), /^Band structure/);
+  await page.fill('main input[type=search]', 'stiffness');
+  await page.click('.asks .pick:has-text("Elastic constants")');
   await title('Elastic constants of MoS2');
-  await page.fill('#list input[type=search]', '');
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await line('Question').locator('summary').first().click();
-  await page.waitForSelector('.asks .pick[aria-pressed="true"]:visible');
-  assert.equal(await page.locator('.asks details[open]').count(), 1); // one group at a time, the others say what is in them
-  const group = name => page.locator(`.asks summary:has-text("${name}")`);
-  assert.match(await group('Electrons and light').innerText(), /density of states, .*Migdal effect/);
-  await group('Electrons and light').click();
-  await page.click('.ask:has-text("Density of states")');
+  await page.click('.steps a:has-text("Question")');
+  await page.click('.chip:text-is("Electrons and light")');
+  await page.click('.asks .pick:has-text("Density of states")');
   await title('Density of states of MoS2');
-  await page.setViewportSize({ width: 1360, height: 900 });
-  assert.equal(await page.innerText('#list [aria-current="page"] b'), 'Density of states');
 
   /* a setting typed by hand, and back to the suggested one */
   await line('Grid').locator('summary').first().click();
@@ -91,8 +84,7 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() =>
     /GGA_X_B88 \+ GGA_C_LYP/.test(document.querySelector('.choices').innerText),
   );
-  await page.waitForSelector('.cost');
-  assert(await page.isEnabled('button:text-is("Start")'));
+  await page.waitForSelector('button:text-is("Start"):enabled');
   await line('Functional').locator('.pick:has-text("PBE")').first().click();
 
   /* another program brings its own cutoff */
@@ -101,7 +93,9 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => /cutoff 1088 eV/.test(document.querySelector('.choices').innerText));
 
   /* a whole set, with one step left out */
-  await page.click('#list .entry:has-text("Characterise everything")');
+  await page.click('.steps a:has-text("Question")');
+  await page.click('.chip:text-is("Several at once")');
+  await page.click('.asks .pick:has-text("Characterise everything")');
   await title('MoS2: characterise everything');
   await page.waitForSelector('.cost:has-text("7 calculations")');
   await line('Steps').locator('input[type=checkbox]').last().uncheck();
@@ -134,6 +128,10 @@ const { chromium } = require('playwright');
   await title('Band structure of Si');
   await page.waitForSelector('.cost');
   assert.match(await line('Grid').innerText(), /10 × 10 × 10 k-points, cutoff 350 eV/);
+  assert.match(
+    await page.innerText('.remarks'),
+    /The settings of the run "Silicon: band structure", but with 10 × 10 × 10/,
+  );
   await page.goto(base + '/#/run/example-Si-converge');
   await page.click('button:text-is("Run with the settings found")');
   await title('Ground state of Si');
@@ -173,7 +171,7 @@ const { chromium } = require('playwright');
 
   /* two runs over each other, with a word on what differs */
   await page.goto(base + '/#/run/example-Si-optics');
-  await page.setViewportSize({ width: 1100, height: 900 }); // without the list: see frame.cjs for the window with it
+  await page.setViewportSize({ width: 1100, height: 900 }); // without the column: see frame.cjs for the window with it
   await page.click('button:text-is("Compare")');
   assert(await page.isDisabled('dialog .primary'));
   await page.click('dialog summary');
@@ -198,7 +196,7 @@ const { chromium } = require('playwright');
   await mass.fill('500 keV');
   await page.waitForFunction(() => /mass 500 keV/.test(document.querySelector('.lead')?.innerText));
 
-  /* a section that was opened stays open when the numbers are computed again; one button opens and closes them all */
+  /* a section that was opened stays open when the numbers are computed again */
   const spectrum = page.locator('details', {
     has: page.locator('summary:has-text("Energy given to the crystal")'),
   });
@@ -206,10 +204,6 @@ const { chromium } = require('playwright');
   await mass.fill('20 MeV');
   await page.waitForFunction(() => /mass 20 MeV/.test(document.querySelector('.lead')?.innerText));
   assert.notEqual(await spectrum.getAttribute('open'), null);
-  await page.click('button:text-is("Open all sections")');
-  assert.equal(await page.locator('main details.more:not([open])').count(), 0);
-  await page.click('button:text-is("Close all sections")');
-  assert.equal(await page.locator('main details.more[open]').count(), 0);
 
   /* on a phone nothing is squeezed to zero width or sticks out sideways */
   await page.setViewportSize({ width: 390, height: 844 });

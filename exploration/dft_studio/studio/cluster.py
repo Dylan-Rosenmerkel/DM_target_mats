@@ -352,6 +352,7 @@ def _send(jid, s):
                 'title': f'Could not be sent to {s["remote"]["cluster"]}',
                 'text': str(e),
                 'fix': 'Test the connection in Settings, then start the run again.',
+                'do': [{'label': 'Open Settings', 'to': 'settings'}],
             },
         )
         _write(jid, s)
@@ -433,6 +434,7 @@ def _end(c, j, s, code, end):
             'title': 'The folder of this run is gone',
             'text': f'{place(c, j)} no longer exists on {c["name"]}.',
             'fix': 'Many clusters empty their scratch disks. Choose another folder in Settings, then start the run again.',
+            'do': [{'label': 'Open Settings', 'to': 'settings'}],
         }
     elif code is None or re.search('TIME LIMIT|walltime|CANCELLED', log):
         s['error'] = {

@@ -15,12 +15,16 @@ const { chromium } = require('playwright');
   };
   let where = '';
 
-  /* opens a page, the folded row with this title, and a view inside it; returns the picture */
+  /* opens a page, the part of the run or the folded row with this title, and a view inside it; returns the picture */
   const open = async (hash, title, view) => {
     where = [hash, title, view].filter(Boolean).join(', ');
+    await page.goto('about:blank'); // nothing of the page before is left to be clicked
     await page.goto(`${base}/#/${hash}`);
     let box = page.locator('main');
-    if (title) {
+    if (title && hash.startsWith('run/')) {
+      await page.locator('#list .entry', { hasText: title }).first().click();
+      box = page.locator('main .part');
+    } else if (title) {
       const row = page.locator('main summary', { hasText: title }).first();
       await row.waitFor();
       box = row.locator('xpath=..');
@@ -162,7 +166,23 @@ const { chromium } = require('playwright');
   }
   await x.box.getByText('Why two numbers?').click();
   await x.box.getByRole('link', { name: 'More in the guide' }).click();
-  await page.getByRole('heading', { name: 'Bonds and charges' }).waitFor();
+  await page.getByRole('heading', { name: 'Bonds and charges', exact: true }).waitFor();
+
+  /* the gallery: every result is among the examples, and its picture appears when the page is moved to it */
+  where = 'gallery';
+  await page.goto(`${base}/#/gallery`);
+  await page.waitForSelector('.gallery article');
+  const named = await page.evaluate(() => GALLERY.length);
+  const cards = page.locator('.gallery article');
+  check((await cards.count()) === named, `${where}: ${await cards.count()} of ${named} results`);
+  for (const card of await cards.all()) {
+    await card.scrollIntoViewIfNeeded();
+    const drawn = card.locator('.picture_ :is(canvas, svg)').first();
+    await drawn.waitFor({ timeout: 15000 }).catch(() => {});
+    const text = await card.innerText();
+    check(await drawn.isVisible(), `${where}: no picture in "${text.split('\n')[0]}"`);
+    check(!/did not work|undefined|NaN/.test(text), `${where}: ${text}`);
+  }
 
   await browser.close();
   console.log(problems.length ? problems.join('\n') : 'every body turns, zooms and speaks');

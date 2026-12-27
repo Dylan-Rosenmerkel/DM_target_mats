@@ -230,7 +230,8 @@ def kp_list(K):
 
 def mixing(p, atoms):
     """How much of the new density goes into the next step. A meta-GGA swings: relaxing silicon with TPSS fails at 0.4 and settles in 16 steps at 0.2."""
-    return 0.2 if M.kinetic(p) else 0.4 if atoms > 12 else 0.7
+    share = 0.2 if M.kinetic(p) else 0.4 if atoms > 12 else 0.7
+    return round(0.3 * share, 2) if p.get('careful') else share
 
 
 class Deck:
@@ -362,7 +363,7 @@ class Deck:
         E = {
             'conv_thr': conv * max(1, len(s['atoms'])) * (0.01 if calc in ('relax', 'vc-relax') else 1),
             'mixing_beta': float((p.get('options') or {}).get('mixing_beta') or mixing(p, len(s['atoms']))),
-            'electron_maxstep': 200,
+            'electron_maxstep': 400 if p.get('careful') else 200,
         }
         if len(s['atoms']) > 20:
             E['mixing_mode'] = 'local-TF'

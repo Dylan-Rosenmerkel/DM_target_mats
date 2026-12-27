@@ -573,7 +573,8 @@ def main(d):
                 error={
                     'title': 'Cannot start',
                     'text': str(e),
-                    'fix': 'Open Settings to see which programs were found and where.',
+                    'fix': 'Settings shows which programs were found, and where.',
+                    'do': [{'label': 'Open Settings', 'to': 'settings'}],
                 },
             )
             write_json(sp, s)
@@ -598,7 +599,8 @@ def main(d):
                 error={
                     'title': 'The program could not be started',
                     'text': str(e),
-                    'fix': 'Open Settings and check the program locations.',
+                    'fix': 'Check the program locations in Settings.',
+                    'do': [{'label': 'Open Settings', 'to': 'settings'}],
                 },
             )
             write_json(sp, s)

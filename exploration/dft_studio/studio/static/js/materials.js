@@ -47,10 +47,11 @@ function matches(r, f) {
   }
   return r.source !== 'prototype' && p !== 'Molecule';
 }
-/* "Si", "ga as", "SrSn2As2", "perovskite", "gap<1" */
+/* "Si", "silicon", "gallium arsenide", "ga as", "SrSn2As2", "perovskite", "gap<1" */
 function finder(q) {
   q = q.trim();
   if (!q) return () => 1;
+  const common = COMMON_NAME[q.toLowerCase()];
   const m = q.match(/^gap\s*([<>])=?\s*([\d.]+)$/i);
   if (m) return r => (r.gap_exp != null && (m[1] === '<' ? r.gap_exp < +m[2] : r.gap_exp > +m[2]) ? 1 : 0);
   const low = q.toLowerCase();
@@ -64,22 +65,28 @@ function finder(q) {
       .sort()
       .join(' ');
   const symbol = PERIODIC.some(row => row.includes(q)); // then only what contains the element, not 'dichalcogenide' for Ge
-  const same = /^([A-Z][a-z]?\d*)+$/.test(q) ? sorted(q) : null;
+  const same = /^([A-Z][a-z]?\d*)+$/.test(q) ? sorted(q) : common && sorted(common);
+  const named = !elements && !symbol && !common && elementsNamed(q);
   return r => {
+    if (named) {
+      const s = set(r.formula);
+      /* the element or compound itself, then what is called so, then what contains it */
+      if (named.every(e => s.has(e)))
+        return s.size === named.length ? 4 : (r.name || '').toLowerCase().startsWith(low) ? 3 : 1;
+    }
     if (elements) {
       const s = set(r.formula);
       return els.every(e => s.has(e)) ? 1 : 0;
     }
     const f = r.formula.toLowerCase();
     const n = (r.name || '').toLowerCase();
-    if (f === low || n === low || (same && sorted(r.formula) === same)) return 4;
+    if (f === low || n === low || (same && sorted(r.formula) === same))
+      return common && n.includes(low) ? 5 : 4;
     if (symbol) return set(r.formula).has(q) ? 2 + f.startsWith(low) : 0;
     if (n.startsWith(low) || f.startsWith(low)) return 3;
-    return n.includes(low) ||
-      (r.proto_name || '').toLowerCase().includes(low) ||
-      (low.length > 2 && f.includes(low))
-      ? 1
-      : 0;
+    const kind = (r.proto_name || '').toLowerCase();
+    if (kind.includes(low) || kind.replace(/ /g, '').includes(low)) return named ? 0.5 : 1; // zinc is also in zincblende
+    return n.includes(low) || (low.length > 2 && f.includes(low)) ? 1 : 0;
   };
 }
 const SYSTEM = {
@@ -526,7 +533,7 @@ const getPseudos = then => {
   return b;
 };
 /* ---- a compound of which only the formula is known */
-function fromFormula(formula, leave) {
+function fromFormula(formula, leave, use) {
   const out = h('div');
   const inp = h('input', {
     type: 'search',
@@ -560,7 +567,7 @@ function fromFormula(formula, leave) {
             });
           await refresh();
           leave();
-          go(on.size === 1 ? 'material/' + s.id : 'materials?f=user');
+          on.size === 1 ? use(s) : go('materials?f=user');
         }),
       },
       'Add without computing',
@@ -644,7 +651,7 @@ function fromFormula(formula, leave) {
               {
                 onclick: () => {
                   leave();
-                  online(d.formula);
+                  online(d.formula, use);
                 },
               },
               'Search for ',
@@ -682,7 +689,8 @@ function fromFormula(formula, leave) {
   );
 }
 /* ---- add by hand */
-function addDialog(formula) {
+/* on(record) says what happens with the new material; without it its page opens */
+function addDialog(formula, on = m => go('material/' + m.id)) {
   const out = h('div');
   const nm = h('input', { placeholder: 'Name' });
   const ta = h('textarea', {
@@ -801,14 +809,14 @@ function addDialog(formula) {
             });
             await refresh();
             d.close();
-            go('material/' + s.id);
+            on(s);
           }),
         },
         'Add to my materials',
       ),
     ),
   );
-  const byFormula = fromFormula(formula, () => d.close());
+  const byFormula = fromFormula(formula, () => d.close(), on);
   const body = h('div', byFormula);
   const d = dialog(
     'Add a material',
@@ -825,7 +833,7 @@ function addDialog(formula) {
         v => {
           if (v === 'o') {
             d.close();
-            return online('');
+            return online('', on);
           }
           own.hidden = v === 'f';
           clear(body, { f: byFormula, p: tab, g: byGroup }[v]);
@@ -994,7 +1002,13 @@ page('material', async (box, r) => {
     'p.muted',
     'You changed the crystal. What was computed and measured belongs to the original; Undo brings both back.',
   );
-  add(box, [H, h('div.grid.view', h('div', V0.el, selBox), side), h('div.known', known, changed), low]);
+  add(box, [
+    h('p.crumb', link('#/materials', 'Materials')),
+    H,
+    h('div.grid.view', h('div', V0.el, selBox), side),
+    h('div.known', known, changed),
+    low,
+  ]);
   function draw() {
     const g = cur.same ? rec.gap_exp : null;
     const gap = [

@@ -5,7 +5,7 @@ electrons. The electron localisation function needs the true orbitals there: the
 neighbour, and with the smooth ones alone GaN would have 0.48 between its atoms instead of 0.32 (0.28 with norm-conserving pseudopotentials)."""
 
 IMPORTS = [
-    'from gpaw.densities import Densities',
+    'from gpaw.core.atom_arrays import AtomArraysLayout',
     'from scipy.interpolate import CubicSpline',
     """
 try:
@@ -99,17 +99,36 @@ def localisation():
     return np.where(n.sum(axis=0) < 1e-6, 0, 1 / (1 + (excess / even) ** 2))
 
 
+def with_bumps(spacing, points):
+    """The smooth valence density (1/Angstrom^3) plus a bump on every nucleus for the electrons it lacks: numbers of [spin, x, y, z] on process 0.
+
+    pseudo_densities() of GPAW does the same, but stops with an AssertionError when an atom at the border between two processes changes sides on
+    the finer grid. Here one process adds all bumps."""
+    density, setups = calc.dft.density, calc.dft.setups
+    smooth = density.nt_sR.to_pbc_grid()
+    fine = finer(smooth.desc, spacing, points)
+    n = (smooth.interpolate(grid=fine) if fine else smooth.copy()).gather()
+    occupied = density.D_asii.gather(broadcast=True)
+    if n is None:
+        return None
+    spins = n.dims[0]
+    missing = AtomArraysLayout([(spins, setup.Delta_iiL.shape[2]) for setup in setups]).empty()
+    for a, setup in enumerate(setups):
+        missing[a] = np.einsum('sij, ijL -> sL', occupied[a].real, setup.Delta_iiL)
+        missing[a][: spins % 3, 0] += (setup.Delta0 + setup.Nv / (4 * np.pi) ** 0.5) / (spins % 3)
+    setups.create_compensation_charges(n.desc, calc.dft.relpos_ac).add_to(n, missing)
+    return n.data / Bohr**3
+
+
 def charges():
     if not hasattr(calc.dft, 'density'):                               # GLLB-SC runs in the older code inside GPAW, which keeps its density in another form
         save(no_charges=True)
         return
-    found, fine = {}, finer(calc.dft.density.nt_sR.to_pbc_grid().desc, 0.1, 1.5e6)
-    size = {'grid_spacing': max(0.1, (atoms.get_volume() / 1.5e6) ** (1 / 3))} if fine else {}
-    x = Densities.from_calculation(calc.dft).pseudo_densities(**size).gather()   # the smooth density plus a bump on every nucleus for the electrons it lacks
-    if x is not None:
-        found['n'] = x.data[: x.dims[0] % 3].sum(axis=0)
-        if x.dims[0] == 2:
-            found['spin'] = x.data[0] - x.data[1]
+    found, n = {}, with_bumps(0.1, 1.5e6)
+    if n is not None:
+        found['n'] = n[: len(n) % 3].sum(axis=0)
+        if len(n) == 2:
+            found['spin'] = n[0] - n[1]
     try:
         found['elf'] = localisation()
     except (AssertionError, NotImplementedError) as problem:           # no kinetic energy density for this kind of calculation

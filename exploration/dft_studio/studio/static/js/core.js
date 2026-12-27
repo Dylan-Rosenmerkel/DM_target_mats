@@ -324,39 +324,6 @@ function more(title, hint, body, open) {
   fill();
   return d;
 }
-/* tabs: [[id, title, () => content]]; what was opened once is kept. on(id) after a change */
-function tabs(L, now, on) {
-  const made = {};
-  const body = h('div.tabbody', { role: 'tabpanel' });
-  const bar = h('div.tabs', { role: 'tablist' });
-  const open = id => {
-    for (const b of bar.children) b.setAttribute('aria-selected', String(b.dataset.id === id));
-    made[id] ??= h('div', L.find(t => t[0] === id)[2]());
-    clear(body, made[id]);
-  };
-  add(
-    bar,
-    L.map(([id, title]) =>
-      h(
-        'button',
-        {
-          type: 'button',
-          role: 'tab',
-          'data-id': id,
-          onclick: () => {
-            open(id);
-            on?.(id);
-          },
-        },
-        title,
-      ),
-    ),
-  );
-  open(L.some(t => t[0] === now) ? now : L[0][0]);
-  const e = h('div', bar, body);
-  e.open = id => bar.querySelector(`[data-id="${id}"]`).click();
-  return e;
-}
 const icon = p => {
   const s = h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
   s.innerHTML = p;
@@ -664,7 +631,9 @@ function page(name, f) {
   S.pages[name] = f;
 }
 const go = p => {
-  location.hash = '#/' + p;
+  if (location.hash === '#/' + p)
+    show(); // the same address with something new behind it
+  else location.hash = '#/' + p;
 };
 function route() {
   const [p, q] = (location.hash.replace(/^#\/?/, '') || S.first || 'home').split('?');

@@ -210,6 +210,33 @@ def test_tb09_has_its_own_mixing(si):
     assert 'mixer' not in extra(functional='TB09', spin=True) and 'mixer' not in extra(functional='PBE')
 
 
+def test_smaller_steps_reach_the_program(si, monkeypatch):
+    """The remedy for a cycle that does not settle: a smaller share of the new density, and more steps allowed. It says that it takes longer."""
+    monkeypatch.setattr(workflow, 'build', lambda job, build=workflow.build: {**build(job), 'missing': []})
+
+    def number(engine, pattern, **p):
+        text = '\n'.join(workflow.prepare(request(si, 'scf', engine, **p))[1]['files'].values())
+        return [float(x) for x in re.findall(pattern, text)]
+
+    for engine, share, steps in (
+        ('gpaw', r"'beta': ([\d.]+)", r"'maxiter': (\d+)"),
+        ('qe', r'mixing_beta\s*=\s*([\d.]+)', r'electron_maxstep\s*=\s*(\d+)'),
+        ('abinit', r'diemix ([\d.]+)', r'nstep (\d+)'),
+    ):
+        usual = {'gpaw': 0.05, 'qe': 0.7, 'abinit': 0.7}[
+            engine
+        ]  # QE's from Studio, the others the program's own
+        assert all(x < 0.5 * usual for x in number(engine, share, careful=True))
+        assert len(number(engine, share, careful=True)) == 1
+        assert number(engine, steps, careful=True)[0] > max([100, *number(engine, steps)])
+        seconds = [
+            workflow.estimate(request(si, 'scf', engine, careful=c), 1)['seconds'] for c in (False, True)
+        ]
+        assert seconds[1] > seconds[0]
+    beta = [number('gpaw', r"'beta': ([\d.]+)", functional='TB09', careful=c)[0] for c in (True, False)]
+    assert beta == [0.1, 0.25]
+
+
 def test_recipes_fit_the_material(si, benzene):
     for r in workflow.RECIPES:
         at = benzene if 'molecule' in r.get('for', ()) else si

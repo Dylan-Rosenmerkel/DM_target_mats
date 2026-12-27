@@ -19,8 +19,10 @@ GPA = 29421.02648438959  # of one hartree / bohr^3
 def screening(s, p):
     """How strongly the electrons screen a disturbance over long distances, as a guess: self-consistency takes fewer steps. ABINIT expects a metal."""
     if S.empty_axes(S.from_dict(s)):
-        return ['diemac 2.0']
-    return ['diemac 12.0'] if p['smearing'] < 0.05 else []
+        L = ['diemac 2.0']
+    else:
+        L = ['diemac 12.0'] if p['smearing'] < 0.05 else []
+    return [*L, 'diemix 0.3'] if p.get('careful') else L
 
 
 def build(job):
@@ -70,7 +72,7 @@ def build(job):
         f'nband {nb}',
         'occopt 3',
         f'tsmear {p["smearing"] / HA:.8f}',
-        'nstep 100',
+        f'nstep {300 if p.get("careful") else 100}',
         # mix the density: the potential of a functional with gradients is noise where nothing is, and never settles above a layer
         'iscf 17',
         *screening(s, p),

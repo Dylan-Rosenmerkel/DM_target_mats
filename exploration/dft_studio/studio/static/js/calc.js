@@ -842,7 +842,6 @@ const GRIDS = {
   stm: ['dense'],
 };
 const SECTIONS = [
-  ['start', 'Start here'],
   ['electrons', 'Electrons and light'],
   ['atoms', 'Atoms, heat and stability'],
   ['orbitals', 'Orbitals and topology'],
@@ -880,11 +879,20 @@ class Draft {
     this.xc = [];
     this.also = []; // more materials for the same calculation
     this.relaxed = false; // relax each of them first
+    this.asked = !!this.build || !!reuse; // the question has been chosen
     if (reuse) this.adopt(reuse);
   }
 
+  /* another question about the same materials. It gets a draft of its own: answers may still be on their way to this one */
+  ask(mode, key, value) {
+    const { also, cores, place } = this;
+    return Object.assign(new Draft(this.material), { also, cores, place, mode, [key]: value, asked: true });
+  }
+
   /* start from the settings of an earlier run instead of the suggested ones */
-  adopt({ goal: g, params, extra, cores }) {
+  adopt({ goal: g, params, extra, cores, note }) {
+    this.note = note;
+    if (S.boot.quality[params.quality]) this.quality = params.quality;
     const { options, xc, ...rest } = params;
     this.goal = g;
     this.touched = rest;
@@ -911,15 +919,19 @@ class Draft {
     return c ? { cores: c.cores, cluster: c.name } : { cores: this.cores || undefined };
   }
 
-  /* ask for suggested settings; what the user has set by hand stays */
+  /* ask for suggested settings; what the user has set by hand stays. False if they were asked for again in the meantime */
   async advise() {
+    const turn = (this.turn = (this.turn || 0) + 1);
     const { structure, gap, computed, unpaired } = this.material;
     const before = this.advice;
     const about = { structure, gap, computed, unpaired };
-    this.advice = await api('advise', { ...about, goal: this.goal, quality: this.quality });
+    const advice = await api('advise', { ...about, goal: this.goal, quality: this.quality });
+    if (turn !== this.turn) return false;
+    this.advice = advice;
     this.params = { ...this.advice.params, ...this.fixed(), options: this.suited(before) };
     if (this.params.functional === 'libxc') this.params.xc = this.xc;
     this.suitProgram();
+    return true;
   }
 
   /* options: the suggested ones, except where the user has changed the earlier suggestion */
@@ -1074,96 +1086,281 @@ const BUILDER = {
   dots: 'interfaces?dot=',
 };
 
-/* the questions next to the page of a new calculation */
-LISTS.questions = root => {
-  let page_ = null;
-  let text = '';
-  const body = byKeys(h('div.entries'));
-  const draw = () => {
-    if (!page_) return;
-    const fits = q => words(text).every(w => `${q.name} ${q.text} ${q.what || ''}`.toLowerCase().includes(w));
-    const row = q =>
-      h(
-        q.href ? 'a.entry' : 'button.entry',
-        q.href
-          ? { href: q.href }
-          : { type: 'button', 'aria-current': q.pressed ? 'page' : null, onclick: q.on },
-        h('span.what', h('b', q.name), h('small', q.text)),
+/* ---- a new calculation goes in three steps, each on a page of its own */
+const STEPS = {
+  material: ['Material', 'Choose one'],
+  question: ['Question', 'Choose one'],
+  settings: ['Settings', 'Check, then start'],
+};
+/* the address of the settings: with the material and the question where a link can name both */
+const settingsOf = d =>
+  d.material.link && d.mode === 'single' && !d.build && !d.base
+    ? `new?m=${encodeURIComponent(d.material.link)}&goal=${d.goal}`
+    : 'new/settings';
+
+/* where one is, what was chosen before, and the way back to it */
+function stepper(now) {
+  const m = S.mem.structure;
+  const d = S.mem.draft;
+  const asked = !!d && d.asked;
+  const said = {
+    material: m && formulaOr(m.name),
+    question: asked && (d.mode === 'recipe' ? recipe(d.recipe).name : goal(d.goal).name),
+  };
+  const way = {
+    material: d?.build ? m.from || BUILDER[d.goal] + (m.id || '') : 'new/material', // a surface, a defect …: back to where it was made
+    question: m && !d?.build && 'new/question',
+    settings: asked && settingsOf(d),
+  };
+  return h(
+    'ol.steps',
+    Object.entries(STEPS).map(([id, [name, later_]], i) => {
+      const inside = [h('small', `${i + 1}. ${name}`), h('b', said[id] || later_)];
+      return h(
+        'li',
+        id === now
+          ? h('span.step', { 'aria-current': 'step', 'data-step': id }, inside)
+          : way[id]
+            ? h('a.step', { href: '#/' + way[id] }, inside)
+            : h('span.step.shut', inside),
       );
-    const L = page_
-      .questions()
-      .map(g => [g.title, g.rows.filter(fits)])
-      .filter(g => g[1].length);
-    relist(
+    }),
+  );
+}
+
+/* first step: a few to begin with, a search over all */
+const FIRST_CHOICE = [
+  'cur-Si-diamond',
+  'cur-GaAs-zincblende',
+  'prj-SrSn2As2',
+  'cur-MoS2-2H',
+  'cur-Al-fcc',
+  'cur-MgO-rocksalt',
+  'por-irmof-1',
+  'mol-naphthalene',
+];
+function materialStep(box, asked) {
+  const take = guard(async m => {
+    const before = S.mem.draft;
+    await chooseMaterial(m.id);
+    const d = (S.mem.draft = new Draft(S.mem.structure));
+    /* another material for the question that was asked already */
+    if (asked) Object.assign(d, { goal: asked, asked: true });
+    else if (before?.asked && !before.build) {
+      if (before.mode === 'single') Object.assign(d, { goal: before.goal, asked: true });
+      else if (recipesFor(S.mem.structure).some(x => x.id === before.recipe))
+        Object.assign(d, { mode: 'recipe', recipe: before.recipe, asked: true });
+    }
+    go(d.asked ? settingsOf(d) : 'new/question');
+  });
+  const card = m => {
+    const c = matCard(m, '#/new/question', 'all');
+    c.addEventListener('click', e => {
+      e.preventDefault();
+      take(m);
+    });
+    return c;
+  };
+  const lately = [...new Set((S.jobs || []).map(j => j.material_id))]
+    .map(materialOf)
+    .filter(Boolean)
+    .slice(0, 5);
+  const first = FIRST_CHOICE.map(materialOf).filter(m => m && !lately.includes(m));
+  add(box, [
+    stepper('material'),
+    head(asked ? [goal(asked).name, ': of which material?'] : 'Choose a material'),
+    h(
+      'div.gap',
+      findMaterial(take),
+      h(
+        'div.row',
+        h(
+          'button',
+          { onclick: () => pickDialog('Choose a material', take) },
+          `Browse all ${S.boot.materials.filter(m => m.source !== 'prototype').length}`,
+        ),
+        !S.snapshot &&
+          h('button', { onclick: () => addDialog('', take) }, 'Use a file, a formula or a database'),
+      ),
+    ),
+    lately.length > 0 && h('section.shelf_.row_', h('h2', 'Used lately'), h('div.mats', lately.map(card))),
+    h('section.shelf_', h('h2', 'Good to start with'), h('div.mats', first.map(card))),
+  ]);
+}
+
+const MOST_ASKED = ['bands', 'scf', 'dos', 'optics', 'relax', 'phonons', 'eos', 'converge'];
+/* every question there is, in groups: [{title, open, rows}]; a row: {name, text, goal, on, pressed, href}. take(mode, key, value) gives what happens
+   when it is chosen */
+function questionsFor(d, take) {
+  const several = d.mode === 'recipe';
+  const now = several ? recipe(d.recipe) : goal(d.goal);
+  const id = d.material.id || '';
+  const asked = g => ({
+    goal: g,
+    name: g.name,
+    text: g.q,
+    what: g.what,
+    on: take('single', 'goal', g.id),
+    pressed: d.asked && !several && g.id === d.goal,
+  });
+  const elsewhere = (path, name, text) => ({ href: '#/' + path, name, text });
+  const builder = (g, name, text) => elsewhere(BUILDER[g] + id, name, text);
+  const often = MOST_ASKED.map(goal);
+  const known = SECTIONS.map(([group, title]) => {
+    const L = S.boot.goals.filter(g => g.group === group);
+    const rows = L.map(g => (g.earlier ? elsewhere('own/start/' + g.id, g.name, g.short) : asked(g)));
+    if (group === 'own')
+      rows.push(
+        elsewhere(
+          'own/hamiltonian',
+          'Own Hamiltonian',
+          'Write a lattice, or add terms to the bands of a run.',
+        ),
+        elsewhere(
+          'own/calculation',
+          'Own calculation',
+          'Use a ready one, on a finished run or with new DFT, or write one.',
+        ),
+      );
+    return { title, rows, open: !several && now.group === group };
+  });
+  const groups = [
+    { title: 'Most asked', rows: often.map(asked), open: !several && MOST_ASKED.includes(d.goal) },
+    ...known,
+  ];
+  const sets = recipesFor(d.material).map(x => ({
+    name: x.name,
+    text: x.what,
+    on: take('recipe', 'recipe', x.id),
+    pressed: d.asked && several && x.id === d.recipe,
+  }));
+  groups.push({ title: 'Several at once', rows: sets, open: several });
+  if (d.material.character !== 'molecule')
+    groups.push({
+      title: 'Build something first',
+      open: now.group === 'built',
+      rows: [
+        builder('slab', 'Surface', 'Cut it open and measure its bands against vacuum.'),
+        d.material.info.flat
+          ? asked(goal('stm'))
+          : builder('stm', 'Microscope picture', 'Cut it open and see what a tunnelling microscope shows.'),
+        builder(
+          'adsorb',
+          'Atom or molecule on it',
+          'Let hydrogen, water or something else land on it and see whether it sticks.',
+        ),
+        builder('interface', 'Interface', 'Join it to another crystal and find the band offset.'),
+        d.material.character === 'layered' &&
+          builder('ribbon', 'Ribbon', 'Cut a strip out of one layer and look at its edges.'),
+        builder(
+          'dots',
+          'Quantum dots',
+          'Cut a dot a few nanometres wide, alone or in a film, and see what the size does.',
+        ),
+        builder('defect', 'Defect or dopant', 'Exchange, remove or add an atom.'),
+        builder('barrier', 'Hop', 'Lead an atom to its next place and find the barrier.'),
+      ].filter(Boolean),
+    });
+  return groups.filter(g => g.rows.length);
+}
+
+/* second step: one group of questions at a time, or all that match the search */
+function questionStep(box, d) {
+  const take = (mode, key, value) => () => {
+    if (!d.asked || d.mode !== mode || d[key] !== value) S.mem.draft = d.ask(mode, key, value);
+    go(settingsOf(S.mem.draft));
+  };
+  const groups = questionsFor(d, take);
+  let now = (d.asked && groups.find(g => g.open)) || groups[0];
+  let text = '';
+  const card = q => {
+    if (q.goal) return askButton(q.goal, q.on, q.pressed);
+    const inside = h('div', h('b', q.name), h('small', q.text));
+    return q.href
+      ? h('a.pick.ask.plain_', { href: q.href }, inside)
+      : h(
+          'button.pick.ask.plain_',
+          { type: 'button', 'aria-pressed': String(q.pressed), onclick: q.on },
+          inside,
+        );
+  };
+  const chips = h('div.chips');
+  const body = h('div.asks');
+  const draw = () => {
+    const fits = q => words(text).every(w => `${q.name} ${q.text} ${q.what || ''}`.toLowerCase().includes(w));
+    const seen = new Set();
+    const rows = text
+      ? groups.flatMap(g => g.rows).filter(q => fits(q) && !seen.has(q.name) && seen.add(q.name))
+      : now.rows;
+    clear(
+      chips,
+      groups.map(g =>
+        h(
+          'button.chip',
+          {
+            type: 'button',
+            'aria-pressed': String(!text && g === now),
+            onclick: () => {
+              now = g;
+              text = search.value = '';
+              draw();
+            },
+          },
+          g.title,
+        ),
+      ),
+    );
+    clear(
       body,
-      L.map(([title, rows]) => [h('h3', title), rows.map(row)]),
-      !L.length && h('p.muted.small', 'No question matches.'),
+      rows.map(card),
+      !rows.length && h('p.muted', 'No question matches. Try another word, for example gap, heat or light.'),
     );
   };
-  add(root, [
-    listHead(
-      'What do you want to know?',
-      listSearch('Bands, heat, stiffness', '', v => {
-        text = v;
-        draw();
-      }),
-    ),
-    body,
+  const search = listSearch('Search: gap, heat, stiffness, magnet, dark matter', '', v => {
+    text = v;
+    draw();
+  });
+  draw();
+  add(box, [
+    stepper('question'),
+    head(['What do you want to know about ', formulaOr(d.material.name), '?']),
+    h('div.gap', h('div', search), chips, body),
   ]);
-  return {
-    draw(p) {
-      page_ = p || page_;
-      draw();
-      reveal(root);
-    },
-  };
-};
+}
 
 page('new', async (box, r) => {
-  if (r.q.goal && !knownGoal(r.q.goal)) {
+  const [step] = r.args;
+  const { m: named, goal: asked } = r.q;
+  if (asked && !knownGoal(asked)) {
     toast('The calculation in this link does not exist here. Choose another question.'); // an added one that was removed
-    return go('new' + (r.q.m ? '?m=' + encodeURIComponent(r.q.m) : ''));
+    return go('new' + (named ? '?m=' + encodeURIComponent(named) : ''));
   }
-  if (
-    r.q.goal &&
-    goal(r.q.goal).earlier &&
-    !S.mem.after &&
-    !S.mem.reuse &&
-    !(S.mem.draft && S.mem.draft.base)
-  )
-    return go('own/start/' + r.q.goal); // it needs a finished run first
-  const chosen = S.mem.structure;
+  if (asked && goal(asked).earlier && !S.mem.after && !S.mem.reuse && !(S.mem.draft && S.mem.draft.base))
+    return go('own/start/' + asked); // it needs a finished run first
   /* a link names a material as it is in the library, not one that was changed or relaxed since */
-  if (r.q.m && (!chosen || chosen.link !== r.q.m)) (await chooseMaterial(r.q.m)).link = r.q.m;
-  if (!S.mem.structure) {
-    document.body.classList.remove('listed'); // questions come after the material
-    add(box, [
-      head('New calculation', 'First pick the material. You can also start from the page of any material.'),
-      matPicker(async m => {
-        await chooseMaterial(m.id);
-        show();
-      }),
-    ]);
-    return;
-  }
+  if (named && S.mem.structure?.link !== named) await chooseMaterial(named);
+  if (!S.mem.structure || step === 'material') return materialStep(box, asked);
   if (!S.mem.draft || S.mem.draft.material !== S.mem.structure || S.mem.reuse)
     S.mem.draft = new Draft(S.mem.structure, S.mem.reuse);
   S.mem.reuse = null;
-  if (r.q.goal) S.mem.draft.goal = r.q.goal;
-  if (S.mem.after && S.mem.after.goal === r.q.goal) S.mem.draft.base = S.mem.after.base; // the finished run it builds on
-  S.mem.after = null;
+  if (asked && (S.mem.draft.goal !== asked || S.mem.draft.mode !== 'single'))
+    S.mem.draft = S.mem.draft.ask('single', 'goal', asked);
   if (r.q.functional) {
-    S.mem.draft.touched = { functional: r.q.functional, engine: 'gpaw' };
-    S.mem.draft.params = null;
+    const { goal: g, asked: chosen } = S.mem.draft;
+    const touched = { functional: r.q.functional, engine: 'gpaw' };
+    S.mem.draft = Object.assign(S.mem.draft.ask('single', 'goal', g), { touched, asked: chosen });
   }
+  const d = S.mem.draft;
+  if (asked) d.asked = true;
+  if (S.mem.after && S.mem.after.goal === asked) d.base = S.mem.after.base; // the finished run it builds on
+  S.mem.after = null;
   /* a surface, junction or defect has to be built from the crystal first */
-  const { goal: asked, build, material } = S.mem.draft;
-  if (BUILDER[asked] && !build) {
+  if (d.asked && BUILDER[d.goal] && d.mode === 'single' && !d.build) {
     S.mem.draft = null;
-    go(BUILDER[asked] + (material.id || ''));
-    return;
+    return go(BUILDER[d.goal] + (d.material.id || ''));
   }
-  await new CalcPage(box, S.mem.draft).start(!!r.q.goal);
+  if (!d.build && (!d.asked || step === 'question')) return questionStep(box, d);
+  return new CalcPage(box, d).start();
 });
 
 /* load a library entry as the material of the next calculation, in its smallest cell */
@@ -1177,6 +1374,7 @@ async function chooseMaterial(id) {
     character: d.character,
     name: m.name || d.info.formula,
     id,
+    link: id,
     gap: m.gap_exp,
     unpaired: m.unpaired,
   };
@@ -1186,6 +1384,7 @@ async function chooseMaterial(id) {
 
 const CORES = n => `${n} ${n === 1 ? 'core' : 'cores'}`;
 /* recipes that make sense for this kind of material */
+const recipe = id => S.boot.recipes.find(x => x.id === id);
 const recipesFor = m =>
   S.boot.recipes.filter(x => (x.for ? x.for.includes(m.character) : m.character !== 'molecule'));
 
@@ -1219,7 +1418,9 @@ class CalcPage {
     this.box = box;
     this.d = draft;
     this.title = h('div');
-    this.side = h('div.panel.stick.gap');
+    this.remarks = h('div.remarks');
+    this.bar = h('div.startbar');
+    this.side = h('div.gap');
     const soon = later(() => {
       this.review();
       this.drawAccuracy();
@@ -1232,12 +1433,8 @@ class CalcPage {
     };
   }
 
-  async start(asked) {
-    const d = this.d;
-    this.question = new Choice('Question', () => this.questionBody(), !asked && !d.build && !d.params);
-    this.question.el.classList.add('asked_');
+  async start() {
     this.accuracy = h('div');
-    this.material = h('div');
     this.grid = new Choice('Grid', () => this.gridBody());
     this.functional = new Choice('Functional', () => this.functionalBody());
     this.program = new Choice('Program', () => this.programBody());
@@ -1248,20 +1445,16 @@ class CalcPage {
     this.options = new Choice('Options', () => this.optionFields(this.d.params));
     this.options.el.hidden = true;
     add(this.box, [
+      stepper('settings'),
       this.title,
       h(
-        'div.grid.side',
+        'div.grid.side.deal',
         h(
-          'div.choices',
-          this.material,
-          this.question.el,
-          this.options.el,
-          this.accuracy,
-          this.grid.el,
-          this.method.el,
-          this.plan.el,
+          'div',
+          this.remarks,
+          h('div.choices', this.accuracy, this.method.el, this.options.el, this.grid.el, this.plan.el),
         ),
-        this.side,
+        h('div.start_.stick', this.bar, this.side),
       ),
     ]);
     await this.update();
@@ -1278,10 +1471,9 @@ class CalcPage {
     if (!single) this.options.el.hidden = true;
     if (!single) d.also = [];
     this.drawTitle();
-    this.drawMaterial();
-    this.drawQuestion();
+    this.drawRemarks();
     if (single) {
-      await d.advise();
+      if (!(await d.advise())) return;
       this.drawChosen();
     } else await this.makePlan();
     this.drawAccuracy();
@@ -1318,218 +1510,65 @@ class CalcPage {
     const d = this.d;
     const m = d.material;
     if (d.mode === 'recipe') {
-      const x = S.boot.recipes.find(q => q.id === d.recipe);
+      const x = recipe(d.recipe);
       clear(this.title, head([formulaOr(m.name), ': ', sentence(x.name)], x.what));
       return;
     }
     const g = goal(d.goal);
-    const many = d.also.length + 1;
-    clear(this.title, head(many > 1 ? `${g.name} of ${many} materials` : phrase(g, m), g.what));
-  }
-
-  drawMaterial() {
-    clear(this.material, this.materialRow(this.d.material));
-  }
-
-  materialRow(m) {
-    /* the same question for another crystal */
-    const again = () => {
-      const { goal: g, mode, recipe } = this.d;
-      S.mem.draft = new Draft(S.mem.structure);
-      if (mode === 'recipe' && recipesFor(S.mem.structure).some(x => x.id === recipe))
-        Object.assign(S.mem.draft, { mode, recipe });
-      else S.mem.draft.goal = g;
-      history.replaceState(null, '', '#/new'); // the old address may name the old material
-      return show();
-    };
-    const change = () =>
-      pickDialog(
-        'Choose a material',
-        guard(async x => {
-          await chooseMaterial(x.id);
-          await again();
-        }),
-      );
-    const changed = op => async () => {
-      const s = await api('structure', { structure: m.structure, ops: [{ op }] });
-      S.mem.structure = { ...m, structure: s.structure, info: s.info, view: s.view, character: s.character };
-      await again();
-    };
-    const built = this.d.build;
-    const { also } = this.d;
+    const { also } = d;
     const several = () =>
       pickMany('More materials for the same calculation', also, L => {
-        this.d.also = L.filter(x => x.id !== m.id);
+        d.also = L.filter(x => x.id !== m.id);
         this.drawTitle();
-        this.drawMaterial();
         this.drawAccuracy();
         this.review();
       });
-    return h(
-      'div.choice',
-      { class: m.id && !built ? 'pictured' : null },
-      h(
-        'div.line',
-        h('h2', 'Material'),
-        h(
-          'div.now',
-          m.id && !built && h('div.shot', crystal(m.id, m.name)),
+    clear(
+      this.title,
+      head(
+        also.length ? `${g.name} of ${also.length + 1} materials` : phrase(g, m),
+        also.length ? [m, ...also].map(x => x.name).join(', ') : g.what,
+        !d.build &&
+          !S.snapshot &&
           h(
-            'div',
-            h('b', formulaOr(m.name), also.length > 0 && ` and ${also.length} more`),
-            also.length > 0 && h('p', also.map(x => x.name).join(', ')),
-            h(
-              'p',
-              { hidden: also.length > 0 },
-              m.name === m.info.formula ? '' : [chem(m.info.formula), ', '],
-              `${ATOMS(m.info.natoms)}. `,
-              built ? BUILT[built.goal] : KIND[m.character],
-              '.',
-            ),
-            !built &&
-              this.d.mode === 'single' &&
-              !S.snapshot &&
-              h(
-                'button.sm.add',
-                { type: 'button', onclick: several },
-                also.length ? 'Change the others' : 'Add materials',
-              ),
+            'button',
+            { type: 'button', onclick: several },
+            also.length ? 'Change the materials' : 'Add materials',
           ),
-        ),
-        h('button.hand', { onclick: change }, 'Change'),
       ),
-      m.info.reducible > 1 &&
-        !built &&
-        h(
-          'div.msg',
-          'The same crystal can be described with fewer atoms, which is faster. ',
-          h('button.sm', { onclick: guard(changed('primitive')) }, `Use ${ATOMS(m.info.natoms_primitive)}`),
-        ),
-      !built && nearlySymmetric(m.info, guard(changed('symmetrise'))),
-      m.info.warnings.map(w => h('div.msg.warn', ang(w))),
     );
   }
 
-  /* ---- the question */
-  drawQuestion() {
+  /* what to know about the crystal before anything is computed */
+  drawRemarks() {
     const d = this.d;
-    if (S.list?.name === 'questions') S.list.draw(this);
-    if (d.mode === 'recipe') {
-      const x = S.boot.recipes.find(q => q.id === d.recipe);
-      this.question.show(x.name);
-      return;
-    }
-    const g = goal(d.goal);
-    const example = S.boot.examples.find(x => x.goal === g.id);
-    const from = g.earlier && d.base && allRuns().find(j => j.id === d.base);
-    this.question.show(g.q, from && `Starts from the finished run "${from.name}".`, {
-      picture: example && !d.build && runPicture(example),
-    });
-    this.question.el.classList.toggle('fixed', !!d.build);
-  }
-
-  /* every question there is, in groups: [{title, names, open, rows}]; a row: {name, text, goal, on, pressed, href} */
-  questions() {
-    const d = this.d;
-    const recipe = d.mode === 'recipe';
-    const now = recipe ? S.boot.recipes.find(q => q.id === d.recipe) : goal(d.goal);
-    const id = d.material.id || '';
-    const take = (mode, key, value) =>
+    const m = d.material;
+    const { build } = d;
+    const from = goal(d.goal).earlier && d.base && allRuns().find(j => j.id === d.base);
+    /* the same question for the same crystal in another cell */
+    const changed = op =>
       guard(async () => {
-        d.mode = mode;
-        d[key] = value;
-        d.touched = {};
-        d.params = null;
-        d.plan = null;
-        for (const c of [this.grid, this.functional, this.program, this.settings, this.method, this.plan])
-          c.wait();
-        this.question.close();
-        scrollTo({ top: 0, behavior: 'smooth' });
-        await this.update();
+        const s = await api('structure', { structure: m.structure, ops: [{ op }] });
+        const { structure, info, view, character } = s;
+        S.mem.structure = { ...m, link: null, structure, info, view, character };
+        const { goal: g, mode, recipe: r } = d;
+        S.mem.draft = Object.assign(new Draft(S.mem.structure), { mode, goal: g, recipe: r, asked: true });
+        history.replaceState(null, '', '#/new/settings'); // the old address names the material as it was
+        return show();
       });
-    const asked = g => ({
-      goal: g,
-      name: g.name,
-      text: g.q,
-      what: g.what,
-      on: take('single', 'goal', g.id),
-      pressed: !recipe && g.id === d.goal,
-    });
-    const elsewhere = (path, name, text) => ({ href: '#/' + path, name, text });
-    const builder = (g, name, text) => elsewhere(BUILDER[g] + id, name, text);
-    const groups = SECTIONS.map(([group, title]) => {
-      const L = S.boot.goals.filter(g => g.group === group);
-      const rows = L.map(g => (g.earlier ? elsewhere('own/start/' + g.id, g.name, g.short) : asked(g)));
-      if (group === 'own')
-        rows.push(
-          elsewhere(
-            'own/hamiltonian',
-            'Own Hamiltonian',
-            'Write a lattice, or add terms to the bands of a run.',
-          ),
-          elsewhere(
-            'own/calculation',
-            'Own calculation',
-            'Use a ready one, on a finished run or with new DFT, or write one.',
-          ),
-        );
-      return { title, rows, open: !recipe && now.group === group };
-    });
-    const sets = recipesFor(d.material).map(x => ({
-      name: x.name,
-      text: x.what,
-      on: take('recipe', 'recipe', x.id),
-      pressed: recipe && x.id === d.recipe,
-    }));
-    groups.push({ title: 'Several at once, with one property sheet', rows: sets, open: recipe });
-    if (d.material.character !== 'molecule')
-      groups.push({
-        title: 'Build something from it first',
-        open: now.group === 'built',
-        rows: [
-          builder('slab', 'Surface', 'Cut it open and measure its bands against vacuum.'),
-          d.material.info.flat
-            ? asked(goal('stm'))
-            : builder('stm', 'Microscope picture', 'Cut it open and see what a tunnelling microscope shows.'),
-          builder(
-            'adsorb',
-            'Atom or molecule on it',
-            'Let hydrogen, water or something else land on it and see whether it sticks.',
-          ),
-          builder('interface', 'Interface', 'Join it to another crystal and find the band offset.'),
-          d.material.character === 'layered' &&
-            builder('ribbon', 'Ribbon', 'Cut a strip out of one layer and look at its edges.'),
-          builder(
-            'dots',
-            'Quantum dots',
-            'Cut a dot a few nanometres wide, alone or in a film, and see what the size does.',
-          ),
-          builder('defect', 'Defect or dopant', 'Exchange, remove or add an atom.'),
-          builder('barrier', 'Hop', 'Lead an atom to its next place and find the barrier.'),
-        ].filter(Boolean),
-      });
-    return groups.filter(g => g.rows.length);
-  }
-
-  /* the same without the list next to the page: the group of the present question is open, the others say what is in them */
-  questionBody() {
-    const pick = q => {
-      if (q.goal) return askButton(q.goal, q.on, q.pressed);
-      const inside = [h('b', q.name), h('small', q.text)];
-      return q.href
-        ? h('a.pick', { href: q.href }, inside)
-        : h('button.pick', { type: 'button', 'aria-pressed': String(q.pressed), onclick: q.on }, inside);
-    };
-    return h(
-      'div.asks',
-      this.questions().map(g =>
-        more(
-          g.title,
-          [...new Set(g.rows.map(q => sentence(q.name.replace(/( \(|, ).*/, ''))))].join(', '),
-          () => h('div.picks', g.rows.map(pick)),
-          g.open,
+    clear(
+      this.remarks,
+      from && h('p.muted', `Starts from the finished run "${from.name}".`),
+      d.note && h('p.muted', d.note),
+      m.info.reducible > 1 &&
+        !build &&
+        h(
+          'div.msg',
+          'The same crystal can be described with fewer atoms, which is faster. ',
+          h('button.sm', { onclick: changed('primitive') }, `Use ${ATOMS(m.info.natoms_primitive)}`),
         ),
-      ),
+      !build && nearlySymmetric(m.info, changed('symmetrise')),
+      m.info.warnings.map(w => h('div.msg.warn', ang(w))),
     );
   }
 
@@ -1834,13 +1873,10 @@ class CalcPage {
             {
               type: 'button',
               title: 'Repeats the calculation with finer and finer grids until the answer stops moving',
-              onclick: guard(async () => {
-                d.goal = 'converge';
-                d.touched = {};
-                d.params = null;
-                this.grid.close();
-                await this.update();
-              }),
+              onclick: () => {
+                S.mem.draft = d.ask('single', 'goal', 'converge');
+                go(settingsOf(S.mem.draft));
+              },
             },
             'Test which grid is enough',
           ),
@@ -2178,6 +2214,13 @@ class CalcPage {
           `This computer has ${S.boot.cores} free for Studio. A cluster uses the number set in Settings.`,
         ),
       ),
+      ['gpaw', 'qe', 'abinit'].includes(p.engine) &&
+        check(
+          'Smaller steps towards the answer',
+          !!p.careful,
+          v => changed('careful', v),
+          'For a run that did not settle. The result is the same; it takes up to about twice as long.',
+        ),
       check(
         'Keep wavefunctions and scratch files',
         !!p.options.keep_files,
@@ -2254,6 +2297,22 @@ class CalcPage {
     return runs && (!!this.d.cluster() || !!(S.boot.status[id] || {}).ok);
   }
 
+  /* time and button, always in sight; below them what else there is to know. Without a time something is still wrong */
+  settle(cost, button, ...rest) {
+    const why = () => this.side.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    clear(
+      this.bar,
+      cost ||
+        h(
+          'div.cost',
+          h('b', 'Not ready yet'),
+          h('button.quiet.why', { type: 'button', onclick: why }, 'See what is missing'),
+        ),
+      button,
+    );
+    clear(this.side, rest);
+  }
+
   /* ---- right column: what will happen, problems, start */
   async review() {
     const d = this.d;
@@ -2298,11 +2357,9 @@ class CalcPage {
         label,
       );
     this.showOrders(v.orders);
-    return clear(
-      this.side,
-      e
-        ? h('div.cost', h('span.muted', 'Takes about'), h('b', dur(e.seconds + other)))
-        : h('h2', 'Not ready yet'),
+    return this.settle(
+      e && !blocked && h('div.cost', h('span.muted', 'Takes about'), h('b', dur(e.seconds + other))),
+      start(true, pair ? 'Start both' : 'Start', '.primary.big'),
       v.problems.map(x =>
         h(
           'div.msg.' + (x.level === 'error' ? 'bad' : 'warn'),
@@ -2316,7 +2373,6 @@ class CalcPage {
         ),
       ),
       this.where(),
-      start(true, pair ? 'Start both' : 'Start', '.primary.big'),
       !ready &&
         !blocked &&
         h(
@@ -2395,27 +2451,19 @@ class CalcPage {
     try {
       ({ plan } = await api('screen', request));
     } catch (e) {
-      if (token === this.token) clear(this.side, h('h2', 'Not ready yet'), errorBox(e));
+      if (token === this.token) this.settle(null, null, errorBox(e));
       return undefined;
     }
     if (token !== this.token) return undefined;
     const on = plan.filter(s => !s.skip);
     const off = plan.filter(s => s.skip);
     const ready = this.startable();
-    return clear(
-      this.side,
+    return this.settle(
       h(
         'div.cost',
         h('span.muted', `${on.length} materials, together about`),
         h('b', dur(on.reduce((t, s) => t + s.seconds, 0))),
       ),
-      off.length > 0 &&
-        h(
-          'div.msg.warn',
-          h('b', 'Left out: '),
-          off.map(s => `${s.name} (${s.skip.replace(/\.$/, '')})`).join('; '),
-        ),
-      this.where(),
       h(
         'button.primary.big',
         {
@@ -2428,6 +2476,13 @@ class CalcPage {
         },
         'Start all',
       ),
+      off.length > 0 &&
+        h(
+          'div.msg.warn',
+          h('b', 'Left out: '),
+          off.map(s => `${s.name} (${s.skip.replace(/\.$/, '')})`).join('; '),
+        ),
+      this.where(),
       !ready &&
         h(
           'p.muted.small',
@@ -2460,8 +2515,7 @@ class CalcPage {
     const d = this.d;
     if (!d.plan) return undefined;
     const on = d.plan.filter(s => s.on);
-    return clear(
-      this.side,
+    return this.settle(
       h(
         'div.cost',
         h(
@@ -2469,12 +2523,7 @@ class CalcPage {
           on.length === 1 ? 'One calculation, about' : `${on.length} calculations, together about`,
         ),
         h('b', dur(on.reduce((t, s) => t + s.seconds, 0))),
-        h(
-          'span.muted.small',
-          `A rough estimate for ${CORES(d.coreCount())}${d.cluster() ? '' : '. They run one after the other'}; at the end one property sheet collects every number.`,
-        ),
       ),
-      this.where(),
       h(
         'button.primary.big',
         {
@@ -2499,6 +2548,11 @@ class CalcPage {
         },
         on.length === 1 ? 'Start' : 'Start all',
       ),
+      h(
+        'p.muted.small',
+        `A rough estimate for ${CORES(d.coreCount())}${d.cluster() ? '' : '. They run one after the other'}; at the end one property sheet collects every number.`,
+      ),
+      this.where(),
     );
   }
 

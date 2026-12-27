@@ -2,6 +2,11 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-26 -- Exploration: a crash of GPAW on several cores, and a simpler way through DFT Studio}
+\textbf{Crash.} Ground states of some crystals ended with an error in DFT Studio when GPAW ran on several cores, although the cycle itself had converged. The step for bonds and charges asks GPAW for the density on a finer grid. The cores share the space of the cell; on the finer grid an atom near a border can belong to another core than before, and GPAW stops (SiS$_2$ on four cores). Whether it happens depends on where the atoms sit. Studio now adds the compensation charges of the atoms itself (\texttt{studio/engines/gpaw\_charges.py}, \texttt{with\_bumps}). On one core the result equals GPAW's to $2\times10^{-15}$ for GaAs, ferromagnetic iron and SiS$_2$; one and four cores agree to $10^{-14}$.\\
+\textbf{A cycle that does not settle.} DFT Studio offers a repetition with smaller steps. In GPAW, Quantum ESPRESSO and ABINIT it gives the same energies as the usual steps (within $3\times10^{-5}$~eV for silicon, aluminium and iron) and needs 1.1 to 2.3 times as many of them. TB09 needs its own values: with those of the other functionals LiF does not settle within 150 steps, with its own in 80.\\
+\textbf{Navigation.} A calculation goes in three steps (material, question, settings), all runs stand in one table, a finished run shows one result at a time with a list of contents, and every page explains itself. An automatic visitor walks this way in a wide and a narrow window (\texttt{tests/newcomer.cjs}).
+
 \subsection*{2026-12-26 -- Exploration: atoms that move with our plane-wave program}
 \textbf{Question.} Barriers, motion, thermal expansion and heat conduction ran only with GPAW. The recipes ask their program for nothing but energies and forces, so our own program (the built-in engine of DFT Studio) can drive them as well, once it answers as a calculator of ASE (\texttt{studio/planewave/atoms.py}). Do the numbers agree?\\
 \textbf{Result.} Aluminium; hop with PBE in a cell of 31 atoms, heat with PBEsol in cells of 27 atoms:

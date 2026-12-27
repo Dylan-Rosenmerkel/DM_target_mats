@@ -1,5 +1,4 @@
-// The menu, the list and the page: the list keeps its place, says which entry is open, chooses runs to compare, and becomes a page of its
-// own in a narrow window.
+// The menu, the page of all runs, and the column next to an open run: its parts, other runs, and the runs to tick for a comparison.
 //   node frame.cjs http://127.0.0.1:8765
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -19,47 +18,56 @@ const { chromium } = require('playwright');
   const go = hash => page.goto(`${base}/#/${hash}`);
   const hash = () => page.evaluate(() => location.hash);
 
-  /* runs: the newest one stands next to the list, and the arrow keys lead to the next */
+  /* all runs in one table; the filter and the search leave what fits */
   await go('runs');
-  await page.waitForSelector('main h1');
-  assert.equal(await open().count(), 1);
-  await go('run/example-Si-bands');
-  await title('Silicon: band structure');
-  await open().filter({ hasText: 'gap 0.578 eV' }).waitFor(); // its number may come a moment after the page
-  await page.evaluate(() => (document.querySelector('#list .entries').mark = 'the same list'));
-  await page.locator('#list .entry:has-text("Elastic constants")').click();
-  await title('Silicon: elastic constants');
-  assert.match(await open().innerText(), /bulk modulus 94 GPa/);
-  await page.keyboard.press('ArrowUp');
-  await page.keyboard.press('Enter');
-  await title('Silicon: phonons');
-  assert.equal(await page.evaluate(() => document.querySelector('#list .entries').mark), 'the same list');
-  const [inside, below] = await page.evaluate(() => {
-    const e = document.querySelector('#list [aria-current="page"]').getBoundingClientRect();
-    const box = document.querySelector('#list .entries').getBoundingClientRect();
-    return [e.top >= box.top - 1, e.bottom <= box.bottom + 1];
-  });
-  assert(inside && below, 'the open entry is out of sight');
+  await title('Runs');
+  await page.click('.chip:has-text("Examples")');
+  const listed = () => page.locator('.runtable a.runrow:not(.all) .what b').allTextContents(); // also inside a closed set
+  const every = await listed();
+  assert(every.length > 20, `${every.length} examples`);
+  await page.fill('main input[type=search]', 'superconduct');
+  const found = await listed();
+  assert(found.length > 0 && found.length < 8, found.join());
+  await page.fill('main input[type=search]', '');
+  assert.deepEqual(await listed(), every);
+  assert.equal(
+    await page.locator('.runset[open]').count(),
+    0,
+    'the search unfolded a set, which stays open after it',
+  );
+  await page.selectOption('main select[aria-label="Order"]', 'material');
+  assert.equal((await listed()).length, every.length);
+  await page.selectOption('main select[aria-label="Order"]', 'time');
 
-  /* the parts of a run have addresses */
-  await page.click('[role=tab]:has-text("Checks")');
-  assert.equal(await hash(), '#/run/example-Si-phonons/checks');
+  /* a run shows its answer first; the column next to it lists what else it has */
+  await page.click('.runset summary:has-text("Silicon: characterise everything")');
+  await page.click('.runset[open] .runrow:has(b:text-is("Band structure"))');
+  await title('Silicon: band structure');
+  assert.equal(await hash(), '#/run/example-Si-bands');
+  const heads = () => page.locator('#list .entries h3').allInnerTexts();
+  assert.deepEqual(await heads(), ['Results', 'About this run', 'The same set']);
+  assert.match(await open().innerText(), /0\.578 eV/);
+
+  /* the parts have addresses, and only one is in sight */
+  await page.click('#list .entry:has-text("Checks")');
+  assert.equal(await hash(), '#/run/example-Si-bands/checks');
   await page.waitForSelector('.trust b');
+  assert.equal(await page.locator('main .chart:visible').count(), 0);
   await page.reload();
   await page.waitForSelector('.trust b');
-  await page.click('[role=tab]:has-text("Settings and files")');
+  await page.click('#list .entry:has-text("Settings")');
   await page.waitForSelector('main dt:text-is("Functional")');
-  await page.click('[role=tab]:has-text("Results")');
-  assert.equal(await hash(), '#/run/example-Si-phonons');
+  assert.equal(await page.locator('.trust').count(), 0);
+  await page.click('main .onward button');
+  assert.match(await open().innerText(), /^Files/);
 
-  /* search, and the property sheet of a set */
-  await page.fill('#list input[type=search]', 'superconduct');
-  const found = await page.locator('#list .entry b').allInnerTexts();
-  assert(found.length > 0 && found.length < 8, found.join());
-  await page.fill('#list input[type=search]', '');
-  await page.click('#list .entry.sheet');
+  /* the arrow keys go from entry to entry, also to another run of the set */
+  await page.locator('#list .entry:has-text("Elastic constants")').focus();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('main h1')?.innerText === 'Silicon: phonons');
+  await page.click('#list .entry:has-text("Property sheet")');
   await title('Silicon: characterise everything');
-  assert.match(await open().innerText(), /Property sheet/);
 
   /* runs are ticked to be compared; the address follows, and those like the first one come first */
   await go('run/example-Si-bands');
@@ -67,8 +75,7 @@ const { chromium } = require('playwright');
   await page.click('button:text-is("Compare")');
   await title('Compare runs');
   assert.equal(await page.locator('#list input:checked').count(), 1);
-  const heads = await page.locator('#list .entries h3').allInnerTexts();
-  assert.deepStrictEqual(heads.slice(0, 2), ['Band structure of Si', 'Other runs of Si']);
+  assert.deepStrictEqual((await heads()).slice(0, 2), ['Band structure of Si', 'Other runs of Si']);
   await page.locator('#list label:has-text("quasiparticle energies")').first().click();
   await title('Compare runs of Si');
   assert.equal(await hash(), '#/compare/example-Si-bands/example-Si-gw');
@@ -99,14 +106,10 @@ const { chromium } = require('playwright');
   await page.click('.sheets_ summary:has-text("Stiffness")');
   assert.match(await row('Bulk modulus').innerText(), /94\.01 GPa\s+PBEsol/);
   await page.waitForSelector('.of_ svg');
-  assert.match(await open().innerText(), /^Si\s+Diamond/);
-  await page.fill('#list input[type=search]', 'gallium');
-  await page.fill('#list input[type=search]', 'Ga As');
-  await page.locator('#list .entry').first().click();
+  await go('material/cur-GaAs-zincblende');
   await title('GaAs');
   await page.waitForSelector('main button:text-is("Calculate")');
   await page.waitForSelector('main .btn:text-is("Band structure")'); // no run yet: what to ask first
-  await page.fill('#list input[type=search]', '');
 
   /* a changed crystal is another one: its data sheet disappears until the change is undone */
   await go('material/cur-Si-diamond');
@@ -145,19 +148,17 @@ const { chromium } = require('playwright');
   assert.equal(picture.toString('latin1', 1, 4), 'PNG');
   assert(picture.readUInt32BE(16) > 1000, 'three times as fine as on the screen');
 
-  /* a narrow window: the list is the page of the runs, and the page of a run has no list */
+  /* a narrow window: no column. The parts of a run stand above it, and the way back is on the page */
   await page.setViewportSize({ width: 1000, height: 800 });
-  await go('runs');
-  await page.waitForSelector('#list .entry');
-  assert(await page.locator('main').isHidden());
-  assert.equal(await open().count(), 0);
-  await page.click('#list .entry:has-text("Band structure")');
+  await go('run/example-Si-bands');
   await title('Silicon: band structure');
   assert(await page.locator('#list').isHidden());
+  await page.click('.parts button:has-text("Checks")');
+  await page.waitForSelector('.trust b');
+  assert.equal(await hash(), '#/run/example-Si-bands/checks');
   await page.click('.crumb a:text-is("Runs")');
-  await page.waitForSelector('#list .entry');
+  await title('Runs');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.waitForSelector('main h1');
 
   /* a phone: the menu unfolds below the header, which stays where it is, and closes on the next page */
   await page.setViewportSize({ width: 390, height: 844 });

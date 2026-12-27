@@ -93,11 +93,11 @@ async function visit(page, hash, act = openAll) {
   await act(page);
 }
 
-/* a finished run: all its tabs */
+/* a finished run: all its parts */
 async function run(page) {
   await openAll(page);
-  for (const tab of (await page.locator('main [role=tab]').all()).slice(1)) {
-    await tab.click();
+  for (const id of await page.$$eval('main .parts button', L => L.map(e => e.dataset.id))) {
+    await page.$eval(`main .parts [data-id="${id}"]`, e => e.click());
     await settle(page);
     await openAll(page);
   }

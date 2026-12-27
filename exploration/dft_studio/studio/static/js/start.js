@@ -13,50 +13,55 @@ const ICON = {
   synthesis:
     '<path d="M9 3h6M10 3v6L4.8 18a2 2 0 0 0 1.8 3h10.8a2 2 0 0 0 1.8-3L14 9V3"/><path d="M7.5 15h9"/>',
   rates: '<path d="M3 19c4 0 5-13 9-13s4 13 9 13"/><path d="M3 21h18"/>',
+  tools: '<path d="M4 9h16v11H4zM9 9V5h6v4M4 14h16"/>',
+  neutrons: '<circle cx="12" cy="12" r="2.6"/><path d="M2 12h5M17 7l4-4M17 17l4 4M15.5 12H22"/>',
   toolbox: '<path d="M14 7a4 4 0 0 1 5-4l-2.5 2.5 2 2L21 5a4 4 0 0 1-5 5L8 18a2 2 0 0 1-3-3z"/>',
   own: '<path d="M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4z"/><path d="M16.5 4v7M13 7.5h7"/>',
   methods: '<path d="M4 5h16M4 10h16M4 15h10M4 20h7"/>',
   speed: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-6"/>',
   guide: '<path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h6"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.6c-.9.5-1.3 1-1.3 2M12 17v.1"/>',
   settings:
     '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
 };
-const PAGES = [
+/* the menu: [page, name, pages inside it]. Those are listed while one of them is open; before that the page itself introduces them */
+const MENU = [
   ['home', 'Start'],
-  ['gallery', 'Gallery'],
-  ['materials', 'Materials'],
   ['new', 'New calculation'],
   ['runs', 'Runs'],
-  'Tools',
-  ['interfaces', 'Interfaces'],
-  ['defects', 'Defects and doping'],
-  ['hops', 'Hops and barriers'],
-  ['synthesis', 'Can it be made?'],
-  ['rates', 'Rate Lab'],
-  ['toolbox', 'Toolbox'],
-  ['own', 'Add your own'],
-  'Reference',
-  ['guide', 'Guide'],
-  ['methods', 'Methods'],
-  ['speed', 'Speed'],
+  ['materials', 'Materials'],
+  ['gallery', 'Gallery'],
+  ['tools', 'Tools', WORKPLACES.map(([id, name]) => [id, name])],
+  [
+    'guide',
+    'Guide',
+    [
+      ['methods', 'Functionals, programs'],
+      ['speed', 'Speed'],
+    ],
+  ],
   ['settings', 'Settings'],
 ];
-const PARENT = { material: 'materials', run: 'runs', sheet: 'runs', compare: 'runs' };
-
-/* opens every section of the page; pressed again, closes them */
-function allSections(e) {
-  const L = [...document.querySelectorAll('main details.more')].filter(d => d.offsetParent);
-  const closed = L.filter(d => !d.open);
-  for (const d of closed.length ? closed : L) d.firstChild.click();
-  e.target.textContent = closed.length ? 'Close all sections' : 'Open all sections';
-}
+const PAGES = MENU.flatMap(([id, name, inside = []]) => [[id, name], ...inside]);
+/* always in sight at the top of a narrow window */
+const ALWAYS = {
+  home: 'Start',
+  new: 'New',
+  runs: 'Runs',
+  materials: 'Materials',
+  gallery: 'Gallery',
+  tools: 'Tools',
+};
+const PARENT = { material: 'materials', run: 'runs', sheet: 'runs', compare: 'runs', report: 'runs' };
 
 /* unfolded: whether the menu of a phone is open, which it is no more on another page */
 function nav(name, unfolded = false) {
   const here = PARENT[name] || (S.pages[name] ? name : 'home');
+  const top = MENU.find(([id, , inside = []]) => id === here || inside.some(x => x[0] === here))?.[0];
   const busy = (S.jobs || []).filter(j => j.status === 'running').length;
   const root = document.getElementById('nav');
   root.classList.toggle('unfolded', unfolded);
+  const count = () => busy > 0 && h('span.badge', { title: `${busy} running` }, busy);
   const dark = document.documentElement.dataset.theme === 'dark';
   const menu = h(
     'button.sm#menu',
@@ -83,23 +88,40 @@ function nav(name, unfolded = false) {
       h('span', 'Find'),
       h('kbd', MAC ? '⌘ K' : 'Ctrl K'),
     ),
-    menu,
-    PAGES.map(p =>
-      Array.isArray(p)
-        ? h(
-            'a.nl',
-            { href: '#/' + p[0], 'aria-current': p[0] === here ? 'page' : null },
-            icon(ICON[p[0]]),
-            p[1],
-            p[0] === 'runs' && busy > 0 && h('span.badge', { title: `${busy} running` }, busy),
-          )
-        : h('div.sec', p),
+    h(
+      'button.aid_',
+      { type: 'button', onclick: showHelp, title: 'What can I do here? (?)' },
+      icon(ICON.help),
+      h('span', 'Help', h('i', ' on this page')),
     ),
+    menu,
+    h(
+      'div.quick',
+      Object.entries(ALWAYS).map(([id, t]) =>
+        h('a', { href: '#/' + id, 'aria-current': id === top ? 'page' : null }, t, id === 'runs' && count()),
+      ),
+    ),
+    MENU.map(([id, t, inside = []]) => [
+      h(
+        'a.nl',
+        {
+          href: '#/' + id,
+          'aria-current': id === here ? 'page' : null,
+          class: id === 'guide' ? 'apart' : null,
+        },
+        icon(ICON[id]),
+        t,
+        id === 'runs' && count(),
+      ),
+      id === top &&
+        inside.map(([i, name_]) =>
+          h('a.nl.inside', { href: '#/' + i, 'aria-current': i === here ? 'page' : null }, name_),
+        ),
+    ]),
     h(
       'div.foot',
       S.snapshot &&
         h('p.small.muted', 'Preview with recorded answers. New calculations need the program itself.'),
-      h('button.sm', { onclick: allSections }, 'Open all sections'),
       h(
         'button.sm',
         { onclick: () => setTheme(dark ? 'light' : 'dark') },
@@ -146,7 +168,7 @@ async function summaries() {
     try {
       S.jobs = (await api('jobs')).jobs;
       S.boot.examples = (await api('examples')).examples;
-      S.list?.draw?.();
+      (S.redraw || S.list?.draw)?.();
     } catch (e) {
       console.warn(e);
       return;
@@ -185,10 +207,10 @@ async function watch() {
       }
     }
     const now = S.jobs.filter(j => j.status === 'running').length;
-    const badge = document.querySelector('#nav .badge');
+    const badge = document.querySelector('#nav .nl .badge');
     if (String(now || '') !== (badge ? badge.textContent : ''))
       nav(route().name, document.getElementById('nav').classList.contains('unfolded'));
-    if (S.list?.name === 'runs' && S.jobs.some(j => old.get(j.id) !== j.status)) S.list.draw();
+    if (S.jobs.some(j => old.get(j.id) !== j.status)) S.redraw?.();
   } catch (e) {
     console.warn(e);
   }

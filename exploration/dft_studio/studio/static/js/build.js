@@ -6,6 +6,18 @@ const nameOf = id => (S.boot.materials.find(m => m.id === id) || {}).name || id;
 /* rounding noise is zero */
 const tidy = x => (Math.abs(x) < 1e-6 ? 0 : x);
 
+/* where each builder keeps its choices while Studio is open */
+const BENCH = {
+  slab: 'surface',
+  stm: 'surface',
+  adsorb: 'landing',
+  interface: 'interface',
+  defect: 'defect',
+  barrier: 'hop',
+  ribbon: 'ribbon',
+  dots: 'dot',
+};
+
 /* hand a built cell over to the New calculation page. Some cells answer one question only; the others are crystals like any other */
 function compute(goalId, d, name, extra, gap) {
   S.mem.structure = {
@@ -17,6 +29,7 @@ function compute(goalId, d, name, extra, gap) {
     gap,
     computed: true,
     build: BUILT[goalId] ? { goal: goalId, kpts: d.kpts, extra } : null,
+    from: BUILDER[goalId] && BUILDER[goalId] + (S.mem[BENCH[goalId]]?.id || ''), // the way back
   };
   S.mem.draft = null;
   go(BUILT[goalId] ? 'new' : 'new?goal=' + goalId);
@@ -82,7 +95,8 @@ page('interfaces', (box, r) => {
         tip: !!r.q.tip,
       };
   }
-  const start = r.q.ribbon ? 'ribbon' : r.q.dot ? 'dot' : r.q.land ? 'land' : one ? 'one' : 'two';
+  const asked = ['ribbon', 'dot', 'land', 'one', 'tip'].find(key => key in r.q);
+  const start = asked === 'tip' ? 'one' : asked || 'two';
   const body = h('div', { style: { marginTop: '14px' } });
   const draw = v => {
     clear(body);

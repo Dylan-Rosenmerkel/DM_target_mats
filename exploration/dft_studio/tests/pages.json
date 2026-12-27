@@ -22,6 +22,7 @@
   "hops?m=mol-g2-nh3",
   "hops?m=cur-Si-diamond&kind=interstitial",
   "rates",
+  "tools",
   "toolbox",
   "own",
   "own/functional",

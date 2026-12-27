@@ -1,4 +1,4 @@
-/* The page of one run (progress, results, checks, settings and files) and the property sheet of a whole recipe. The list of runs is in frame.js. */
+/* The page of one run (progress, results, checks, settings and files) and the property sheet of a whole recipe. The page of all runs is in runlist.js. */
 'use strict';
 const STATUS = {
   queued: ['Waiting', ''],
@@ -33,27 +33,6 @@ const remove = guard(async L => {
       show();
     },
   });
-});
-
-/* ---- the page of all runs: the list is the column (frame.js), next to it stands the newest run */
-page('runs', async (box, r) => {
-  if (!ROOM.matches) return null; // here the list is the page
-  if ((S.jobs || []).length) return S.pages.run(box, { ...r, args: [newestRun().id] });
-  add(
-    box,
-    h(
-      'div.empty',
-      h('h1', 'No calculations yet'),
-      h('p', 'Pick a material and a question; Studio suggests the settings and shows progress here.'),
-      h('p.muted', 'Results you already have, from a cluster or a colleague, can be opened here too.'),
-      h(
-        'div.row.center',
-        h('a.btn.primary', { href: '#/new' }, 'New calculation'),
-        !S.snapshot && h('button', { onclick: () => openResults() }, 'Open results'),
-      ),
-    ),
-  );
-  return null;
 });
 
 /* ---- charts used in several places */
@@ -1577,7 +1556,7 @@ const trustList = (T, run) =>
     ),
   );
 /* the page of a new calculation with the structure and settings of a run; fix: {params, goal} to change */
-const repeat = guard(async (job, { params, goal: other } = {}) => {
+const repeat = guard(async (job, { params, goal: other, cores = job.cores, label } = {}) => {
   if (job.goal === 'hamiltonian') return go('own/hamiltonian/' + encodeURIComponent('run:' + job.id));
   if (job.engine === 'own') {
     S.mem.again = { goal: job.goal, options: job.extra.options };
@@ -1588,8 +1567,11 @@ const repeat = guard(async (job, { params, goal: other } = {}) => {
   const old = repeatable(job).params;
   S.mem.reuse =
     g === job.goal
-      ? { goal: g, params: { ...old, ...params }, extra: job.extra, cores: job.cores }
-      : { goal: g, params: { ...old, options: {}, ...params }, cores: job.cores };
+      ? { goal: g, params: { ...old, ...params }, extra: job.extra, cores }
+      : { goal: g, params: { ...old, options: {}, ...params }, cores };
+  for (const [k, v] of Object.entries(S.mem.reuse.params)) if (v === null) delete S.mem.reuse.params[k]; // suggested anew
+  const change = label?.match(/^Repeat ((?:with|on) .+)$/);
+  S.mem.reuse.note = `The settings of the run "${job.name}"${change ? ', but ' + change[1] : ''}.`;
   go('new?goal=' + g);
 });
 
@@ -2198,6 +2180,7 @@ page('run', async (box, r) => {
   const id = r.args[0];
   const body = h('div');
   add(box, body);
+  const kept = { part: r.args[1], live: null }; // what stays when the page is drawn again after a step of a running calculation
   let was = null;
   const load = async () => {
     const d = await api('job?id=' + encodeURIComponent(id));
@@ -2205,8 +2188,8 @@ page('run', async (box, r) => {
     if (key !== was || !active(d.state.status)) {
       was = key;
       if (!d.view) d.view = (await api('structure', { structure: d.job.structure })).view;
-      new RunPage(body, d, load, r.args[1]).draw();
-    } else if (body.live) body.live.look(d);
+      new RunPage(body, d, load, kept).draw();
+    } else if (kept.live) kept.live.look(d);
     return d;
   };
   let last = await load();
@@ -2267,6 +2250,7 @@ function settingsTable(job) {
     relax_cell: 'Relax the cell',
     xc: 'libxc parts',
     unpaired: 'Unpaired electrons',
+    careful: 'Smaller steps',
   };
   const show = v =>
     v === true
@@ -2350,8 +2334,8 @@ function sectionsOf(d) {
   const first = s => order.includes(s.id);
   const rank = s => (first(s) ? order.indexOf(s.id) : order.length);
   list.sort((a, b) => rank(a) - rank(b));
-  const drawn = new Set();
-  const draw = id => {
+  /* some sections share a picture: the first of them shows it, in whatever order they are opened */
+  const pictureOf = id => {
     const key = id.startsWith('optics')
       ? 'optics'
       : id === 'hamiltonian'
@@ -2359,10 +2343,13 @@ function sectionsOf(d) {
           ? 'bands'
           : 'levels'
         : id;
-    const f = DRAW[key];
-    const name = f === DRAW.bands ? 'bands' : key;
-    if (!f || drawn.has(name)) return null;
-    drawn.add(name);
+    return DRAW[key] === DRAW.bands ? 'bands' : key;
+  };
+  const owner = new Map();
+  for (const { id } of list) if (!owner.has(pictureOf(id))) owner.set(pictureOf(id), id);
+  const draw = id => {
+    const f = DRAW[pictureOf(id)];
+    if (!f || owner.get(pictureOf(id)) !== id) return null;
     try {
       return f(r, d);
     } catch (e) {
@@ -2373,12 +2360,19 @@ function sectionsOf(d) {
   return { list, first, draw };
 }
 
+/* how many checks want a look */
+const openChecks = ({ open }) =>
+  open?.length > 0 &&
+  h('span.count', { class: open.some(x => x.level === 'bad') ? 'bad' : null }, open.length);
+
+/* One part of the run is on the page at a time. The list of the parts stands next to the page, in a narrow window above the part. */
 class RunPage {
-  constructor(box, d, reload, tab) {
+  constructor(box, d, reload, kept) {
     this.box = box;
     this.d = d;
     this.reload = reload;
-    this.tab = tab;
+    this.kept = kept;
+    this.part = kept.part;
   }
 
   act(action, text) {
@@ -2404,7 +2398,13 @@ class RunPage {
         );
     }
     if (['failed', 'stopped', 'draft'].includes(s) && engine(job.engine).runs && !job.imported)
-      B.push(h('button.primary', { onclick: this.act('start') }, s === 'draft' ? 'Start' : 'Start again'));
+      B.push(
+        h(
+          'button',
+          { class: this.d.state.error?.do?.length ? null : 'primary', onclick: this.act('start') },
+          s === 'draft' ? 'Start' : 'Start again',
+        ),
+      );
     B.push(
       h(
         'button',
@@ -2484,11 +2484,6 @@ class RunPage {
   /* notes, name, removal */
   own() {
     const { job, state } = this.d;
-    if (isExample(job.id))
-      return h(
-        'p',
-        'This run came with Studio. "Repeat with changes" makes your own copy with any settings you like.',
-      );
     return h(
       'div.gap',
       field(
@@ -2552,30 +2547,12 @@ class RunPage {
     if (job.params.soc && !fromNothing(job.params)) sum.push('spin-orbit');
     if (job.params.spin) sum.push('magnetic');
     const live = active(state.status) ? new Live() : null;
-    this.box.live = live;
-    const T = d.trust || [];
-    const open = T.filter(x => ['bad', 'warn'].includes(x.level));
-    this.tabs = tabs(
-      [
-        ['results', 'Results', () => this.answers(live, open)],
-        T.length > 0 && [
-          'checks',
-          [
-            'Checks',
-            open.length > 0 &&
-              h('span.count', { class: open.some(x => x.level === 'bad') ? 'bad' : null }, open.length),
-          ],
-          () => this.checks(T),
-        ],
-        ['settings', 'Settings and files', () => this.settings()],
-      ].filter(Boolean),
-      this.tab,
-      id => {
-        this.tab = id;
-        const at = 'run/' + encodeURIComponent(job.id) + (id === 'results' ? '' : '/' + id);
-        history.replaceState(null, '', '#/' + at);
-      },
-    );
+    this.kept.live = live;
+    this.parts = this.contents(live);
+    if (!this.parts.some(p => p.id === this.part)) this.part = 'results';
+    this.strip = h('div.parts', { role: 'group', 'aria-label': 'Parts of this run' });
+    this.shown = h('div.part');
+    this.made = {};
     clear(
       this.box,
       h(
@@ -2599,9 +2576,147 @@ class RunPage {
         this.buttons(),
       ),
       job.note && h('p.remark', job.note),
-      this.tabs,
+      this.strip,
+      this.shown,
     );
+    this.show();
     if (live) live.look(d);
+  }
+
+  address(id) {
+    return '#/run/' + encodeURIComponent(this.d.job.id) + (id === 'results' ? '' : '/' + id);
+  }
+
+  /* goes to another part; what was open once is kept as it was left */
+  open(id) {
+    this.part = id;
+    history.replaceState(null, '', this.address(id));
+    this.show();
+    const { top } = this.strip.getBoundingClientRect();
+    if (top < 0) window.scrollBy(0, top - 12);
+  }
+
+  show() {
+    const { parts, part } = this;
+    const at = parts.findIndex(p => p.id === part);
+    const next = parts[at + 1];
+    this.kept.part = part;
+    clear(
+      this.strip,
+      parts.map(p =>
+        h(
+          'button',
+          {
+            type: 'button',
+            'aria-pressed': String(p.id === part),
+            'data-id': p.id,
+            onclick: () => this.open(p.id),
+          },
+          p.title,
+          openChecks(p),
+        ),
+      ),
+    );
+    clear(
+      this.shown,
+      (this.made[part] ??= h('div', parts[at].make())),
+      next &&
+        !(this.d.state.error && part === parts[0].id) &&
+        h(
+          'p.onward',
+          h('span.muted', 'Next: '),
+          h('button.quiet', { type: 'button', onclick: () => this.open(next.id) }, next.title, ' ›'),
+        ),
+    );
+    if (S.list?.name === 'contents') S.list.show(this);
+  }
+
+  /* the parts [{id, title, say, make, open, about}], open: the checks that want a look: the answer first, then what else was found, then the run itself (about) */
+  contents(live) {
+    const { d } = this;
+    const { status, error } = d.state;
+    const { list, first, draw } = sectionsOf(d);
+    const L = [];
+    const lead = list.length > 0 && (!live || first(list[0])) ? list.shift() : null;
+    const T = d.trust || [];
+    const open = T.filter(x => ['bad', 'warn'].includes(x.level));
+    const waiting = live
+      ? 'Progress'
+      : error
+        ? 'What went wrong'
+        : ['draft', 'exported'].includes(status)
+          ? 'Before it runs'
+          : 'Results';
+    L.push({
+      id: 'results',
+      title: lead && !live && !error ? lead.title : waiting,
+      say: d.state.error ? d.state.error.title : lead ? gist([lead]) : (STATUS[status] || [status])[0],
+      make: () => this.answers(live, open, lead && this.lead(lead, draw)),
+    });
+    const card = (title, ...inside) => h('div.card.gap.lead', h('h2', title), inside);
+    for (const s of list)
+      L.push({
+        id: s.id,
+        title: s.title,
+        say: gist([s]),
+        make: () =>
+          card(
+            s.title,
+            s.items.length > 0 && items(s.items),
+            draw(s.id),
+            s.table && sectionTable(s.table),
+            s.note && h('p.note', ang(s.note)),
+          ),
+      });
+    const mass = list.length + !!lead > 0 && (d.extra.masses || d.extra.path_masses) && massBox(d);
+    if (mass)
+      L.push({
+        id: 'masses',
+        title: 'Effective masses',
+        say: 'how electrons and holes respond to a push',
+        make: () => card('Effective masses', mass),
+      });
+    if (d.has_charges || (d.has_grids && !d.results.wannier)) {
+      const title = d.has_charges ? 'Bonds and charges' : 'Electron density in 3D';
+      const say = d.has_charges
+        ? 'where the electrons are, and what each atom holds'
+        : 'and the states at the band edges';
+      L.push({ id: 'density', title, say, make: () => card(title, densityBox(d)) });
+    }
+    if (T.length)
+      L.push({
+        id: 'checks',
+        about: true,
+        title: 'Checks',
+        say: open.length ? 'can it be trusted?' : 'all passed',
+        open,
+        make: () => this.checks(T),
+      });
+    L.push(
+      {
+        id: 'settings',
+        about: true,
+        title: 'Settings',
+        say: 'and a methods paragraph for your paper',
+        make: () => this.settings(),
+      },
+      {
+        id: 'files',
+        about: true,
+        title: 'Files',
+        say: `${d.files.length} files, or all in one`,
+        make: () => card('Files', this.files()),
+      },
+    );
+    if (!isExample(d.job.id) && !S.snapshot)
+      L.push({
+        id: 'notes',
+        about: true,
+        title: 'Notes, delete',
+        say: '',
+        make: () => card('Notes', this.own()),
+      });
+    return L;
   }
 
   /* the formula, which leads to the page of the material where the library has it */
@@ -2611,7 +2726,7 @@ class RunPage {
     return known ? link('#/material/' + job.material_id, chem(job.formula)) : chem(job.formula);
   }
 
-  answers(live, open) {
+  answers(live, open, lead) {
     const { d } = this;
     const next = d.state.status === 'done' && nextSteps(d);
     const names = open.map((x, i) =>
@@ -2620,17 +2735,18 @@ class RunPage {
     return h(
       'div.gap',
       open.length > 0 &&
+        !d.state.error &&
         h(
           'p.verdict',
           open.some(x => x.level === 'bad')
             ? tag('bad', 'Not to be trusted yet: ')
             : tag('warn', 'Look at this first: '),
           names.join(', '),
-          h('button.quiet', { onclick: () => this.tabs.open('checks') }, 'Why, and what to do'),
+          h('button.quiet', { onclick: () => this.open('checks') }, 'Why, and what to do'),
         ),
       live && h('div.grid.live', live.el, live.crystal),
       d.state.error && this.error(d.state.error),
-      this.results(),
+      lead || (!live && !d.state.error && this.empty()),
       next && h('div.card.gap', next),
     );
   }
@@ -2640,8 +2756,31 @@ class RunPage {
       'div.card',
       h('div.msg.bad', h('b', e.title), h('p', { style: { margin: '4px 0 0' } }, ang(e.text))),
       e.fix && h('p', { style: { margin: '12px 0 0' } }, h('b', 'What to try: '), e.fix),
-      e.raw && more('The original message', '', () => h('pre.code', e.raw)),
+      h(
+        'div.row',
+        { style: { margin: '14px 0 6px' } },
+        !S.snapshot && (e.do || []).map((x, i) => this.remedy(x, !i)),
+        h('a.small', { href: '#/guide/trouble' }, 'When something goes wrong'),
+      ),
+      e.raw && more('What the program said', '', () => h('pre.code', e.raw)),
     );
+  }
+
+  /* a button that puts it right, or leads to where one can. x: {label, params, cores} repeats the run with these, {label, to} opens a place */
+  remedy({ to, ...change }, first) {
+    const { label } = change;
+    const { job } = this.d;
+    const open = {
+      files: () => this.open('files'),
+      structure: guard(async () => {
+        const known = S.boot.materials.some(m => m.id === job.material_id);
+        if (known) return go('material/' + job.material_id);
+        await structureFromRun(job.id);
+        return go('new/question');
+      }),
+    };
+    const act = to ? open[to] || (() => go(to)) : () => repeat(job, change);
+    return h('button', { class: first ? 'primary' : null, onclick: act }, label);
   }
 
   empty() {
@@ -2709,51 +2848,19 @@ class RunPage {
     );
   }
 
-  results() {
-    const { d } = this;
-    const { results: r } = d;
-    const running = active(d.state.status);
-    const { list, first, draw } = sectionsOf(d);
-    if (!list.length) return !running && !d.state.error ? this.empty() : null;
-    const inside = s => [
-      s.items.length > 0 && items(s.items),
-      draw(s.id),
-      s.table && sectionTable(s.table),
-      s.note && h('p.note', ang(s.note)),
-    ];
-    const answer = s => {
-      const n = s.id === 'gap' ? 2 : 3;
-      return [
-        s.items.length > 0 && s.id !== 'edges' && headline(s.items, n), // its picture comes with the numbers of the cut chosen there
-        draw(s.id),
-        s.table && !s.folded && sectionTable(s.table),
-        h(
-          'div.stack',
-          s.folded && more('Table', s.folded, () => sectionTable(s.table, true)),
-          meaning(s.items, s.note, n),
-        ),
-      ];
-    };
-    const rest = [...list];
-    const open = !running || first(rest[0]) ? [rest.shift()] : [];
-    const extra = [];
-    const mass = (d.extra.masses || d.extra.path_masses) && massBox(d);
-    if (mass) extra.push(more('Effective masses', 'how electrons and holes respond to a push', mass));
-    if (d.has_charges)
-      extra.push(
-        more('Bonds and charges', 'where the electrons are, in 3D, and what each atom holds', () =>
-          densityBox(d),
-        ),
-      );
-    else if (d.has_grids && !r.wannier)
-      extra.push(more('Electron density in 3D', 'and the states at the band edges', () => densityBox(d)));
+  /* the answer: up to three numbers, the picture, and the rest folded away */
+  lead(s, draw) {
+    const n = s.id === 'gap' ? 2 : 3;
     return h(
-      'div.gap',
-      open.map(s => h('div.card.gap.lead', h('h2', s.title), answer(s))),
+      'div.card.gap.lead',
+      h('h2', s.title),
+      s.items.length > 0 && s.id !== 'edges' && headline(s.items, n), // its picture comes with the numbers of the cut chosen there
+      draw(s.id),
+      s.table && !s.folded && sectionTable(s.table),
       h(
-        'div.card.stack',
-        rest.map(s => more(s.title, gist([s]), () => h('div.gap', inside(s)))),
-        extra,
+        'div.stack',
+        s.folded && more('Table', s.folded, () => sectionTable(s.table, true)),
+        meaning(s.items, s.note, n),
       ),
     );
   }
@@ -2762,15 +2869,11 @@ class RunPage {
     const { d } = this;
     return h(
       'div.gap',
-      settingsTable(d.job),
+      h('div.card.gap.lead', h('h2', 'Settings'), settingsTable(d.job)),
       h(
         'div.card.stack',
         more('Methods and references', 'a paragraph for your paper', async () =>
           methodsBox(await api('report?id=' + encodeURIComponent(d.job.id))),
-        ),
-        more('Files', `${d.files.length} files, or all in one`, () => this.files()),
-        more('About this run', isExample(d.job.id) ? 'an example' : 'write a note, delete it', () =>
-          this.own(),
         ),
       ),
     );
