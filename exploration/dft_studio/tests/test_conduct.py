@@ -113,6 +113,29 @@ def test_forces_between_three_atoms_explain_what_springs_leave(run):
     assert springs < 0.1 * everything and three < 0.05 * springs
 
 
+def test_collisions_leave_out_atoms_that_are_too_far_apart(run):
+    """The triples beyond the reach are zeros. Summing them as well takes twice as long and changes nothing."""
+    import phonopy
+
+    d = run[3]
+    ph = phonopy.load(f'{d}/phonopy.yaml', log_level=0, primitive_matrix='P', symmetrize_fc=False)
+    found = heat_flow.three_atoms(ph, dict(np.load(f'{d}/shaken.npz')), 4.0)
+    p = heat_flow.with_springs(ph, found)
+    near = np.array(p.fc3_nonzero_indices, bool)
+    apart = p.supercell.positions[:, None] - p.supercell.positions[p.primitive.p2s_map]
+    turns = np.stack(np.meshgrid(*[[-1, 0, 1]] * 3, indexing='ij'), -1).reshape(-1, 3) @ p.supercell.cell
+    apart = np.linalg.norm(apart[:, :, None] + turns, axis=3).min(axis=2)
+    assert near.any(axis=2).T.tolist() == (apart < 4.0).tolist()
+    assert not np.any(p.fc3[~near])
+    p.mesh_numbers = [6, 6, 6]
+    some = heat_flow.solve(p, False).kappa
+    q = heat_flow.with_springs(ph, found)
+    q.fc3 = found.fc3  # forgets which are zero
+    assert q.fc3_nonzero_indices is None
+    q.mesh_numbers = [6, 6, 6]
+    assert np.array(heat_flow.solve(q, False).kappa) == pytest.approx(np.array(some), rel=1e-12)
+
+
 def test_the_end_of_a_run_keeps_the_collisions(run, tmp_path):
     """heat_flow.py ends after the GPAW script that wrote results.json, here and in results that come back from a cluster."""
     d = tmp_path / 'run'

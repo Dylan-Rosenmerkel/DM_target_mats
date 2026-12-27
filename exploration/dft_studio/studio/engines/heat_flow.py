@@ -93,6 +93,10 @@ def with_springs(ph, found):
         log_level=0,
     )
     p.fc3, p.fc2 = found.fc3, ph.force_constants
+    # which triples lie within REACH: phono3py forgets it with every new fc3, and would then sum all the zeros in every collision
+    near = getattr(found, 'fc3_nonzero_indices', None)  # older versions do not know it
+    if near is not None:
+        p.fc3_nonzero_indices = near
     return p
 
 
