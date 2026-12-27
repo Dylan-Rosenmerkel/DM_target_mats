@@ -30,3 +30,15 @@ def test_table_reference_and_sign():
     t = S.table(r, {'In': {'ecut90': {'E0': -67.}}, 'Cd': {'ecut90': {'E0': -66.8}}, 'Zn': {'E0': 0.}})
     assert t['In'][0] == pytest.approx(1.0) and t['Cd'][0] == pytest.approx(1.2) and t['Cd'][1] == pytest.approx(3.0)
     assert t['In'][2] == [S.N_IN] * 2 and t['Cd'][2][0] < t['Cd'][2][1] < S.N_IN      # costs more energy: less soluble, more so when cooler
+
+
+def test_charged_interstitial_reference_and_share():
+    """An electron taken from the In level at EF = 0.156 costs what the In marker says, and a donor is favoured by a low Fermi level."""
+    r = {'Si64': -64., 'metal_Zn': {'E': -5.}, 'int_Zn': {'E': -66.}, 'intq_Zn': {'q': 2, 'E': -76., 'V_far': 1.}}
+    lev = {'In': {'ecut90': {'D': 4.}}, 'Zn': {'ecut90': {'E0': -66.2}}}
+    e = S.charged_energy(r, lev, 'Zn', S.A.MEASURED['In'])
+    assert e == pytest.approx(-76. + 69. + 2 * (1. + 4.) + 6 * S.E_IMAGE)
+    assert S.charged_energy(r, lev, 'Zn', 0.) == pytest.approx(e - 2 * S.A.MEASURED['In'])
+    assert 0.10 < S.E_IMAGE < 0.12
+    f = [S.acceptor_share(r, lev, 'Zn', ef, 1550., 0.319) for ef in (0., .3, .6)]
+    assert 0 < f[0] < f[1] < f[2] < 1

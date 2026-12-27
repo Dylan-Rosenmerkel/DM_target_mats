@@ -1,15 +1,24 @@
 #!/bin/bash
 # Queue 96 (2026-12-26), after queue 95: chalcopyrite CuFeS2 on GaP, a 0.5 eV absorber only 2.6 % smaller than Si (research/interfaces/README.md, section 4, item 0).
+# First zinc (and copper as a test: known to sit between the atoms as a donor) as charged interstitials; the other dopants after CuFeS2.
 # PBE+U, antiferromagnetic: own lattice and U scan (minutes), strained bulk and GaP, then the 32-atom (110) superlattice (hours).
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue96.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO || exit 1
 until tail -n1 $DMT_WORK/queue95.log 2>/dev/null | grep -q "queue 95 finished"; do sleep 120; done
+charged(){ for X in "$@"; do
+  python -c "import json,sys;sys.exit(0 if 'intq_$X' in json.load(open('research/deep_acceptors/results/solubility.json')) else 1)" 2>/dev/null && continue
+  log "charged interstitial $X"
+  nice -n 5 python research/deep_acceptors/dft/solubility.py --charged $X --np 4 >> $DMT_WORK/queue96_$X.log 2>&1 && log "charged $X done" || log "charged $X FAILED (see queue96_$X.log)"
+  python research/deep_acceptors/dft/solubility.py --summary >> $DMT_WORK/queue96_$X.log 2>&1
+done; }
+charged Zn Cu
 for S in own str sl; do
   python -c "import json,sys;r=json.load(open('research/interfaces/results/dft_cufes2.json'));sys.exit(0 if {'own':'U','str':'GaP','sl':'offset'}['$S'] in r else 1)" 2>/dev/null && continue
   log "CuFeS2 stage $S"
   nice -n 5 python research/interfaces/dft/cufes2.py --stage $S --np 4 --nk 4 >> $DMT_WORK/queue96_$S.log 2>&1 \
     && log "stage $S done: $(tail -n1 $DMT_WORK/queue96_$S.log | cut -c1-300)" || { log "stage $S FAILED (see queue96_$S.log)"; break; }
 done
+charged Cd Hg Mg Be
 log "queue 96 finished"
