@@ -310,6 +310,7 @@ The engine also drives the calculations in which atoms travel: [thermal expansio
 | Bulk modulus at 300 K (GPa) | 74.7 | 75.2 |
 | Heat capacity at 300 K (J/(K mol)) | 24.10 | 24.09 |
 | Speed of sound along an edge, compression (m/s) | 5,380 | 5,730 |
+| Silicon instead of aluminium: heat conduction at 300 K, 26 × 26 × 26 momenta (W/(m K)) | 123.1 | 124.2 |
 
 The hop took 18 minutes on four cores, with GPAW 100 minutes on two. The heat took 8 minutes on four cores, with GPAW 5 on three. The engine gains most where one arrangement follows from the last, as in barriers and motion.
 
