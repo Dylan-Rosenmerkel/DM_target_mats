@@ -14,11 +14,11 @@ charged(){ for X in "$@"; do
   python research/deep_acceptors/dft/solubility.py --summary >> $DMT_WORK/queue96_$X.log 2>&1
 done; }
 charged Zn Cu
-for S in own str sl; do
-  python -c "import json,sys;r=json.load(open('research/interfaces/results/dft_cufes2.json'));sys.exit(0 if {'own':'U','str':'GaP','sl':'offset'}['$S'] in r else 1)" 2>/dev/null && continue
+for S in own str sl hyb; do
+  python -c "import json,sys;r=json.load(open('research/interfaces/results/dft_cufes2.json'));sys.exit(0 if {'own':'U' in r,'str':'GaP' in r,'sl':'offset' in r,'hyb':'shift' in r.get('hyb',{})}['$S'] else 1)" 2>/dev/null && continue
   log "CuFeS2 stage $S"
   nice -n 5 python research/interfaces/dft/cufes2.py --stage $S --np 4 --nk 4 >> $DMT_WORK/queue96_$S.log 2>&1 \
-    && log "stage $S done: $(tail -n1 $DMT_WORK/queue96_$S.log | cut -c1-300)" || { log "stage $S FAILED (see queue96_$S.log)"; break; }
+    && log "stage $S done: $(tail -n1 $DMT_WORK/queue96_$S.log | cut -c1-300)" || log "stage $S FAILED (see queue96_$S.log)"
 done
 charged Cd Hg Mg Be
 log "queue 96 finished"

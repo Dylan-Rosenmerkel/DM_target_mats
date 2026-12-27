@@ -10,12 +10,15 @@ The (110) planes hold as many cations as anions, so the CuFeS2/GaP(110) interfac
         Ev(CuFeS2) - Ev(GaP) from the site potentials of the middle planes, for the strained film and for its own lattice
 Limits: PBE+U places Ev(CuFeS2) to perhaps +-0.3 eV; no spin-orbit; GaP needs its own PBE -> HSE06 shift.
 
-    python cufes2.py --stage own --np 4 ; --stage str ; --stage sl         -> ../results/dft_cufes2.json
+  hyb : bulk valence top in HSE06 against PBE+U
+
+    python cufes2.py --stage own --np 4 ; --stage str ; --stage sl ; --stage hyb         -> ../results/dft_cufes2.json
 """
 import argparse
 import json
 import os
 import re
+import shutil
 import sys
 import xml.etree.ElementTree as ET
 
@@ -24,6 +27,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import qe_offset as Q                                          # noqa: E402
+from hybrid_edge_shift import hybrid                          # noqa: E402
 
 RES = os.path.join(HERE, '..', 'results', 'dft_cufes2.json')
 WORK = os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'cufes2')
@@ -81,17 +85,21 @@ def own_cell():
     return c.cell.array, sym, c.get_scaled_positions()
 
 
-def text(tag, cell, sym, frac, k, ecut, U, calc='scf', nstep=30):
+def text(tag, cell, sym, frac, k, ecut, U, calc='scf', nstep=30, from_file=False, gentle=False):
     els = sorted(set(sym), key=sym.index)
     nel = sum(ZVAL[s] for s in sym)
     fe = [e for e in els if e.startswith('Fe')]
     mag = ''.join(f' starting_magnetization({els.index(e) + 1})={v},' for e, v in (('Fe1', .5), ('Fe2', -.5)) if e in els)
-    spin = f' nspin=2,{mag}' if fe else ''
+    # equal numbers of up and down Fe: no net moment. Left free, it drifted to 0.2 muB in the stack and the SCF crept for 60 iterations
+    spin = f' nspin=2, tot_magnetization=0,{mag}' if fe else ''
+    conv = '5d-5' if gentle else '1d-6' if calc == 'relax' else '1d-8'                # gentle: stalls at 4e-5 Ry, at most ~0.06 eV in the potential step
+    # gentle: the stack has no gap in PBE; with 3x3x1 k points and local-TF mixing the SCF stalled at 1e-4 Ry and turned back up
+    mix = 'mixing_beta=0.15, mixing_ndim=8' if gentle else f"mixing_beta={.2 if from_file else .3}, mixing_ndim=12, mixing_mode='local-TF'"
     hub = 'HUBBARD {ortho-atomic}\n' + ''.join(f' U {e}-3d {U}\n' for e in fe) if fe and U else ''
     return (f"&control\n calculation='{calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{Q.env()[2]}', tprnfor=.true., disk_io='low',\n"
             f" forc_conv_thr=2d-3, etot_conv_thr=1d-4, nstep={nstep}\n/\n&system\n ibrav=0, nat={len(sym)}, ntyp={len(els)}, ecutwfc={ecut},{spin}\n"
-            f" nbnd={nel // 2 + 12}, occupations='smearing', smearing='gauss', degauss=0.002\n/\n"
-            f"&electrons\n conv_thr=1d-8, mixing_beta=0.3, mixing_mode='local-TF', electron_maxstep=200\n/\n&ions\n/\n"
+            f" nbnd={nel // 2 + 12}, occupations='smearing', smearing='gauss', degauss={0.005 if gentle else 0.002}\n/\n"
+            f"&electrons\n conv_thr={conv}, {mix}, electron_maxstep=200{", startingpot='file'" if from_file else ''}\n/\n&ions\n{' upscale=10' if calc == 'relax' else ''}\n/\n"
             'ATOMIC_SPECIES\n' + ''.join(f" {e} {MASS[e]} {e.rstrip('12')}.upf\n" for e in els) +
             'CELL_PARAMETERS angstrom\n' + ''.join(' %.9f %.9f %.9f\n' % tuple(v) for v in cell) +
             'ATOMIC_POSITIONS crystal\n' + ''.join(' %s %.9f %.9f %.9f\n' % (s, *p) for s, p in zip(sym, frac)) +
@@ -135,13 +143,23 @@ def save(r):
     json.dump(r, open(RES, 'w'), indent=1)
 
 
-def reference(tag, cell, sym, frac, k, U, np_, wd):
-    """SCF at 90 Ry: band edges and mean site potential of cations and anions."""
-    Q.run_pw(tag, text(tag, cell, sym, frac, k, 90, U), np_, wd)
+def reference(tag, cell, sym, frac, k, U, np_, wd, ecut=90):
+    """SCF: band edges and mean site potential of cations and anions."""
+    Q.run_pw(tag, text(tag, cell, sym, frac, k, ecut, U), np_, wd)
     Ev, Ec = edges(tag, wd)
     pot, at = Q.potential_and_atoms(tag, wd)
     v = site_potentials(pot, at); an = np.array([s in ('S', 'P') for s in sym])
     return dict(Ev=Ev, gap=Ec - Ev, Vcat=float(v[~an].mean()), Van=float(v[an].mean()), mag=moment(os.path.join(wd, tag + '.out')))
+
+
+def resume(tag, wd, nat, start):
+    """Last positions of an interrupted relaxation (kept in <tag>.pos across several restarts), else start."""
+    keep, out = os.path.join(wd, tag + '.pos'), os.path.join(wd, tag + '.out')
+    if os.path.exists(out) and not os.path.exists(os.path.join(wd, tag + '.done')):
+        p = Q.last_positions(open(out).read(), nat)
+        if p and len(p) == nat:
+            json.dump(p, open(keep, 'w'))
+    return json.load(open(keep)) if os.path.exists(keep) else start
 
 
 def stage_own(np_, wd):
@@ -157,12 +175,13 @@ def stage_own(np_, wd):
 def stage_str(np_, wd):
     r = load(); U = r['U']; t3 = np.array([.5, .5, 1.])
     sym, frac, _ = zincblende(t3, lambda p: True)
-    E = r.setdefault('str_E', {})
+    E = r.setdefault('str_E', {}); start = frac                # each spacing starts from the relaxed atoms of the one before
     for s in (0.94, 0.965, 0.99):
         if str(s) not in E:
             t = 'str_%g' % s
-            out = Q.run_pw(t, text(t, A_SI * np.array([T1, T2, squeeze(t3, s)]), sym, frac, (4, 4, 4), 90, U, 'relax'), np_, wd)
+            out = Q.run_pw(t, text(t, A_SI * np.array([T1, T2, squeeze(t3, s)]), sym, resume(t, wd, len(sym), start), (3, 3, 3), 90, U, 'relax'), np_, wd)
             E[str(s)] = [Q.energy(out), np.array(Q.last_positions(out, len(sym))).tolist()]; save(r); print(t, E[str(s)][0], flush=True)
+        start = E[str(s)][1]
     s = sorted(E, key=float); c = np.polyfit([float(x) for x in s], [E[x][0] for x in s], 2)
     r['squeeze'] = float(np.clip(-c[1] / 2 / c[0], .92, 1.01))
     near = min(s, key=lambda x: abs(float(x) - r['squeeze']))
@@ -189,21 +208,64 @@ def superlattice(s, nf=4, ng=4):
     return A_SI * cell, sym, cart @ np.linalg.inv(cell) % 1, plane
 
 
+def stack(tag, sym, pos, plane, wd):
+    """Site potentials, gap and moments of a finished run of the stack."""
+    Ev, Ec = edges(tag, wd)
+    pot, at = Q.potential_and_atoms(tag, wd)
+    return dict(plane=plane.tolist(), sym=sym, V=[float(x) for x in site_potentials(pot, at)], frac=pos.tolist(), gap=Ec - Ev, mag=moment(os.path.join(wd, tag + '.out')))
+
+
 def stage_sl(np_, wd):
-    r = load(); U = r['U']; nf, ng = 4, 4
+    """The line-up twice: from the relaxation itself (60 Ry, 2x2x1, references at 60 Ry) and from a final run (90 Ry, 3x3x1)."""
+    r = load(); U = r['U']; nf, ng = 4, 4; t3 = np.array([.5, .5, 1.])
     cell, sym, frac, plane = superlattice(r['squeeze'], nf, ng)
+    out = Q.run_pw('sl_rlx', text('sl_rlx', cell, sym, resume('sl_rlx', wd, len(sym), frac), (2, 2, 1), 60, U, 'relax'), np_, wd)
+    pos = np.array(Q.last_positions(out, len(sym)))
+    lo = r.setdefault('ecut60', {'U': U})
+    if 'offset' not in lo:
+        lo['sl'] = stack('sl_rlx', sym, pos, plane, wd)
+        sf, sg = zincblende(t3, lambda p: True)[0], zincblende(t3, lambda p: False)
+        lo['str'] = reference('str_ref60', A_SI * np.array([T1, T2, squeeze(t3, r['squeeze'])]), sf, r['str']['frac'], (4, 4, 4), U, np_, wd, 60)
+        lo['GaP'] = reference('gap_ref60', A_SI * np.array([T1, T2, t3]), sg[0], sg[1], (4, 4, 4), 0, np_, wd, 60)
+        lo['own_U%.0f' % U] = r['own_U%.0f' % U]                # the strain shift is taken at 90 Ry in offset()
+        lo['offset'] = offset(dict(lo, str90=r['str']), nf, ng); save(r); print('60 Ry', lo['offset'], 'gap', lo['sl']['gap'], flush=True)
     if 'sl' not in r:
-        prev = os.path.join(wd, 'sl_rlx.out')                   # restart: continue from the last positions
-        start = Q.last_positions(open(prev).read(), len(sym)) if os.path.exists(prev) and not os.path.exists(prev.replace('.out', '.done')) else None
-        out = Q.run_pw('sl_rlx', text('sl_rlx', cell, sym, start if start else frac, (3, 3, 2), 60, U, 'relax'), np_, wd)
-        pos = np.array(Q.last_positions(out, len(sym)))
-        Q.run_pw('sl_ref', text('sl_ref', cell, sym, pos, (3, 3, 2), 90, U), np_, wd)
-        Ev, Ec = edges('sl_ref', wd)
-        pot, at = Q.potential_and_atoms('sl_ref', wd)
-        v = site_potentials(pot, at)
-        r['sl'] = dict(plane=plane.tolist(), sym=sym, V=[float(x) for x in v], frac=pos.tolist(), gap=Ec - Ev, mag=moment(os.path.join(wd, 'sl_ref.out')))
-        save(r)
+        a, b = (os.path.join(wd, f'tmp_{t}', f'{t}.save') for t in ('sl_rlx', 'sl_ref'))
+        if not os.path.exists(os.path.join(b, 'charge-density.dat')):                       # from atomic densities the 90 Ry run left the right state
+            shutil.rmtree(b, ignore_errors=True); shutil.copytree(a, b)
+        Q.run_pw('sl_ref', text('sl_ref', cell, sym, pos, (3, 3, 1), 90, U, from_file=True, gentle=True), np_, wd)
+        r['sl'] = stack('sl_ref', sym, pos, plane, wd); save(r)
     r['offset'] = offset(r, nf, ng); save(r); print(r['offset'], flush=True)
+
+
+def stage_hyb(np_, wd):
+    """Bulk valence top against the mean potential in PBE, PBE+U and HSE06 (own lattice, 60 Ry, 2x2x2). HSE06 is known to open d-electron gaps too far, so both
+    HSE06 itself and the point between PBE and HSE06 that gives the PBE+U gap (a hybrid with less exchange) are kept: their spread is the uncertainty."""
+    r = load(); h = r.setdefault('hyb', {}); cell, sym, frac = own_cell(); k = (2, 2, 2)
+    for t, U in (('hyb_pbeu', r['U']), ('hyb_pbe', 0), ('hyb_hse', 0)):
+        if t in h:
+            continue
+        inp = text(t, cell, sym, frac, k, 60, U, from_file=t != 'hyb_pbeu')
+        if t != 'hyb_pbeu':
+            a, b = (os.path.join(wd, f'tmp_{x}', f'{x}.save') for x in ('hyb_pbeu', t))
+            shutil.rmtree(b, ignore_errors=True); os.makedirs(b)
+            for f in os.listdir(a):
+                if f.startswith('charge-density'):
+                    shutil.copy(os.path.join(a, f), b)
+        if t == 'hyb_hse':
+            inp = hybrid(inp.replace(", startingpot='file'", ''), 2, 120.0)
+        Q.run_pw(t, inp, np_, wd)
+        Ev, Ec = edges(t, wd); pot, _ = Q.potential_and_atoms(t, wd)
+        h[t] = dict(Ev=float(Ev - pot.mean()), gap=float(Ec - Ev), mag=moment(os.path.join(wd, t + '.out'))); save(r); print(t, h[t], flush=True)
+    h['shift'] = hybrid_shift(h); save(r); print(h['shift'], flush=True)
+
+
+def hybrid_shift(h, si=-0.382):
+    """Change (eV) of Ev(CuFeS2) - Ev(Si) against PBE+U / PBE: with HSE06 on both sides, and with the exchange share that gives the PBE+U gap. si: HSE06 - PBE of Ev(Si)
+    (results/dft_hse_edges_sr.json, same definition)."""
+    u, p, x = h['hyb_pbeu'], h['hyb_pbe'], h['hyb_hse']
+    f = (u['gap'] - p['gap']) / (x['gap'] - p['gap'])            # share of the way from PBE to HSE06
+    return dict(hse=x['Ev'] - u['Ev'] - si, tuned=p['Ev'] + f * (x['Ev'] - p['Ev']) - u['Ev'] - si, share=f, gap_hse=x['gap'])
 
 
 def offset(r, nf, ng):
@@ -211,14 +273,14 @@ def offset(r, nf, ng):
     p, V, an = np.array(r['sl']['plane']), np.array(r['sl']['V']), np.array([s in ('S', 'P') for s in r['sl']['sym']])
     f, g = np.isin(p, range(1, nf - 1)), np.isin(p, range(nf + 1, nf + ng - 1))
     d = [(r['str']['Ev'] + V[f & m].mean() - r['str'][k]) - (r['GaP']['Ev'] + V[g & m].mean() - r['GaP'][k]) for m, k in ((~an, 'Vcat'), (an, 'Van'))]
-    o = r['own_U%.0f' % r['U']]
-    strain = np.mean([(o['Ev'] - o[k]) - (r['str']['Ev'] - r['str'][k]) for k in ('Vcat', 'Van')])
+    o, st = r['own_U%.0f' % r['U']], r.get('str90', r['str'])  # both at 90 Ry
+    strain = np.mean([(o['Ev'] - o[k]) - (st['Ev'] - st[k]) for k in ('Vcat', 'Van')])
     return dict(strained=float(np.mean(d)), by_site=[float(x) for x in d], own_lattice=float(np.mean(d) + strain))
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--stage', choices=['own', 'str', 'sl'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
+    ap.add_argument('--stage', choices=['own', 'str', 'sl', 'hyb'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
     a = ap.parse_args()
     Q.NK = a.nk; os.makedirs(WORK, exist_ok=True)
-    dict(own=stage_own, str=stage_str, sl=stage_sl)[a.stage](a.np, WORK)
+    dict(own=stage_own, str=stage_str, sl=stage_sl, hyb=stage_hyb)[a.stage](a.np, WORK)

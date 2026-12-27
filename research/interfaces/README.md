@@ -1206,11 +1206,23 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
 
 ## 4. Next steps (in order)
 
-**0. (2026-12-26, queued: `dft/cufes2.py`, queue 96) Chalcopyrite CuFeS2, a narrow-gap absorber that almost fits silicon.** Its gap is 0.5-0.6 eV and its lattice constant
+**0. (2026-12-27, running: `dft/cufes2.py`, queue 96; bulk done: gap 0.54 eV with U(Fe 3d) = 2 eV, measured 0.5-0.6 eV) Chalcopyrite CuFeS2, a narrow-gap absorber that almost fits silicon.** Its gap is 0.5-0.6 eV and its lattice constant
 about 5.29 A is only 2.6 % smaller than silicon's (InAs: 11.6 % larger), so far fewer mismatch defects, the open problem of the InAs recipe. It was in none of our screens.
 Copper sulfides of the same structure (CuInS2-based) grow in registry on GaP/Si(001), the contact we already use. Unknown: where its valence top lies. It must be at or below silicon's, and
 Ec(CuFeS2) - Ev(Si) must reach the dark-current limit. Plan: antiferromagnetic PBE+U (a published PBE+U gap is 0.53 eV) of the bulk, then a CuFeS2/GaP(110) superlattice (no charged planes), then the
 known GaP/Si(100) step. Iron and copper are lifetime killers in silicon, so a GaP barrier against diffusion is needed in any case.
+**First line-up (2026-12-27, 60 Ry, `results/dft_cufes2.json` key `ecut60`; the 90 Ry check is running): Ev(CuFeS2) - Ev(GaP) = +0.07 eV stretched to the silicon spacing, +0.02 eV at its own lattice constant**
+(cation and anion potentials differ by 0.06 eV). **90 Ry, 3x3x1 k points: -0.03 eV stretched, -0.08 eV at the own lattice constant** (SCF stopped at 4.6e-5 Ry, where it stalled: at most ~0.06 eV in the potential step). Take **0.0 +- 0.1 eV**, before the +-0.3 eV of PBE+U.
+The table uses the 60 Ry values; with 90 Ry every line-up is 0.10 eV lower. With GaP/Si (non-polar -0.31, gallium contact -0.62, phosphorus contact 0.00 eV):
+| contact between GaP and Si(100) | Ev(CuFeS2) - Ev(Si) | Ec(CuFeS2) - Ev(Si) | |
+|---|---|---|---|
+| gallium | -0.55 to -0.60 | -0.06 to -0.01 | fails: no gap left |
+| non-polar average | -0.24 to -0.29 | 0.25 to 0.30 | works, about as InAs (0.31) |
+| phosphorus | +0.02 to +0.07 | 0.56 to 0.61 | holes stay in CuFeS2 (small step up) |
+| between non-polar and phosphorus, -0.07 to -0.10 | -0.08 to 0 | 0.46 to 0.54 | best: 80 to 95 K for the step alone |
+Because the two valence bands are level, **GaP does not block the holes and can be thick**, which is what keeping Cu and Fe out of the silicon needs (under InAs it had to be ~0.6 nm).
+Caveats: (1) PBE+U puts the valence top to +-0.3 eV, larger than the window; U itself matters little (U = 2 to 4 eV moves it by +0.18 against the metal and -0.06 eV against the sulfur potential);
+(2) the thin stack has no gap in PBE (interface states overlap by 0.30 eV), so some charge moves across and shifts the line-up; (3) films of 4 planes each, only two middle planes used.
 Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
