@@ -252,106 +252,148 @@ def own(x):
     return {'line': [_box(u, q, (u.min(), u.max()), y) for q in lines[:4]], 'dots': len(u) < 25}
 
 
-def run(j, r, extra):
+def _bands_of(r):
+    b = r.get('bands_soc') or r['bands']
+    return _bands({**(r.get('bands') or {}), **b}, r.get('gap_path') or r.get('gap') or {})
+
+
+def _dos(r):
+    e, y = np.array(r['dos']['e']), np.sum(r['dos']['total'], axis=0)
+    w = (e > -9) & (e < 9)
+    e, y = e[w], y[w]
+    top, g = (0, 1.08 * y.max()), r.get('gap') or {}
+    if g.get('metal') or g.get('gap') is None:
+        return {'line': [_box(e, y, (e[0], e[-1]), top, 160)], 'area': True}
+    cut = e < g['gap'] / 2
+    return {
+        'filled': [_box(e[cut], y[cut], (e[0], e[-1]), top, 90)],
+        'empty': [_box(e[~cut], y[~cut], (e[0], e[-1]), top, 90)],
+        'area': True,
+    }
+
+
+def _curvature(path):
+    W = np.array(path['W'])
+    return _curve(path['x'], W if W.ndim == 1 else np.linalg.norm(W, axis=1), area=True, zero=True)
+
+
+def _relaxation(frames):
+    e = [f['e'] for f in frames if f.get('e') is not None]
+    return _curve(range(len(e)), e, dots=True) if len(e) > 1 else None
+
+
+def _convergence(c):
+    e = c.get('ecut') or c.get('kpts')
+    x = [q[0] for q in e] if isinstance(e[0][0], (int, float)) else range(len(e))
+    return _curve(x, [q[1] for q in e], dots=True)
+
+
+def _loss(o):
+    w = np.array(o['w'])
+    return _curve(
+        w[w < 40], np.mean([d['elf'] for d in o['dirs'].values()], axis=0)[w < 40], area=True, zero=True
+    )
+
+
+def _molecule(m):
+    return _curve(m['w'], m['kernels'][m['main']]['strength'], area=True, zero=True)
+
+
+def _migdal(m):
+    y = np.sum(list(m['curves'].values()), axis=0)
+    return _curve(np.array(m['w'])[y > 0], np.log10(y[y > 0]))
+
+
+def _seebeck_points(x):
+    """[(temperature or density of carriers, Seebeck coefficient)] where it is known, if that is enough for a curve."""
+    v = (x.get('transport') or {}).get('view')
+    s = (v['temperature'] if v['metal'] else v['density']) if v else {'x': [], 'seebeck': []}
+    use = [(a if v['metal'] else math.log10(a), y) for a, y in zip(s['x'], s['seebeck']) if y is not None]
+    return use if len(use) > 3 else None
+
+
+def _phonons(p):
+    f, x = np.array(p['freq_meV']), np.array(p['x'])
+    top = (min(0.0, float(f.min())), 1.05 * float(f.max()))
+    return {'line': [_box(x, n, (x[0], x[-1]), top) for n in f.T]}
+
+
+def _defect(x):
+    """The gap and the levels in it, or None."""
+    d = x.get('defect') or {}
+    return (
+        {'gap': d['gap'], 'levels': [round(q['above_vbm'], 3) for q in d['levels']]}
+        if d.get('gap') and d.get('levels')
+        else None
+    )
+
+
+def _gap(r):
+    g = r.get('gap') or {}
+    return {'gap': g['gap'], 'levels': []} if g.get('gap') and not g.get('metal') else None
+
+
+def _order(x):
+    """The name of the magnetic order with the lowest energy, or None."""
+    m = x.get('magnetic')
+    return m['names'][m['lowest']] if m and m['kind'] != 'none' else None
+
+
+def _part(of, *keys):
+    """What stands under these keys, one inside the other, or None."""
+    for k in keys:
+        of = (of or {}).get(k)
+    return of
+
+
+# What there is to draw in a run, the first that is there: (where it is in the results r or in what was derived from them x, how it is drawn)
+KINDS = (
+    (lambda r, x: r.get('own'), own),
+    (lambda r, x: _part(r, 'berry', 'path'), _curvature),
+    (lambda r, x: r if _part(r.get('bands_soc') or r.get('bands'), 'e') else None, _bands_of),
+    (lambda r, x: r if r.get('dos') else None, _dos),
+    (lambda r, x: r.get('eos'), lambda e: _curve(e['V'], e['E'], dots=True)),
+    (lambda r, x: _part(r, 'relax', 'frames'), _relaxation),
+    (lambda r, x: r.get('converge'), _convergence),
+    (lambda r, x: x['optics'] if _part(x, 'optics', 'dirs') else None, _loss),
+    (lambda r, x: x.get('molecule'), _molecule),
+    (lambda r, x: r.get('loss_line'), lambda q: _curve(q[0]['w'], q[0]['elf'], area=True, zero=True)),
+    (lambda r, x: _part(x, 'coupling', 'curve'), lambda c: _curve(c['w'], c['a2f'], area=True, zero=True)),
+    (lambda r, x: x.get('migdal'), _migdal),
+    (lambda r, x: _seebeck_points(x), lambda s: _curve(*np.array(s).T)),
+    (
+        lambda r, x: _part(x, 'barrier', 'curve'),
+        lambda b: _curve(np.array(b['s']), np.array(b['E']), area=True),
+    ),
+    (lambda r, x: x.get('dynamics'), lambda d: _curve(np.array(d['w']), np.array(d['dos']), area=True)),
+    (lambda r, x: x.get('stability'), _hull),
+    (lambda r, x: _part(x, 'facets', 'body'), _solid),
+    (lambda r, x: x.get('adsorb'), _landing),
+    (lambda r, x: _part(x, 'stm', 'small'), lambda s: {'relief': s}),
+    (lambda r, x: _order(x), _arrows),
+    (
+        lambda r, x: (
+            (r['topology']['points'], x['topology']['kinds']) if _part(r, 'topology', 'points') else None
+        ),
+        lambda t: _columns(*t),
+    ),
+    (lambda r, x: x['heat'] if 'T' in (x.get('heat') or {}) else None, lambda h: _curve(h['T'], h['x'])),
+    (
+        lambda r, x: x['conduct'] if 'ways' in (x.get('conduct') or {}) else None,
+        lambda c: _curve(c['T'], np.log(c['ways'][0]['kappa']).tolist()),
+    ),
+    (lambda r, x: x.get('phonons'), _phonons),
+    (lambda r, x: r.get('profile'), lambda p: _curve(p['z'], p['v'])),
+    (lambda r, x: _defect(x) or _gap(r), lambda picture: picture),
+)
+
+
+def run(r, extra):
     """The main result of a finished run as a few curves, or None. extra: what result_sections.sections derived from the results.
 
     filled / empty: electron bands or states below and above the gap; line: everything else; levels: heights of states in the gap."""
-    if r.get('own'):
-        return own(r['own'])
-    path = (r.get('berry') or {}).get('path')
-    if path:
-        W = np.array(path['W'])
-        return _curve(path['x'], W if W.ndim == 1 else np.linalg.norm(W, axis=1), area=True, zero=True)
-    b = r.get('bands_soc') or r.get('bands')
-    if b and b.get('e'):
-        return _bands({**(r.get('bands') or {}), **b}, r.get('gap_path') or r.get('gap') or {})
-    if r.get('dos'):
-        g = r.get('gap') or {}
-        e, y = np.array(r['dos']['e']), np.sum(r['dos']['total'], axis=0)
-        w = (e > -9) & (e < 9)
-        e, y = e[w], y[w]
-        top = (0, 1.08 * y.max())
-        if g.get('metal') or g.get('gap') is None:
-            return {'line': [_box(e, y, (e[0], e[-1]), top, 160)], 'area': True}
-        cut = e < g['gap'] / 2
-        return {
-            'filled': [_box(e[cut], y[cut], (e[0], e[-1]), top, 90)],
-            'empty': [_box(e[~cut], y[~cut], (e[0], e[-1]), top, 90)],
-            'area': True,
-        }
-    if r.get('eos'):
-        return _curve(r['eos']['V'], r['eos']['E'], dots=True)
-    if (r.get('relax') or {}).get('frames'):
-        e = [f['e'] for f in r['relax']['frames'] if f.get('e') is not None]
-        return _curve(range(len(e)), e, dots=True) if len(e) > 1 else None
-    if r.get('converge'):
-        e = r['converge'].get('ecut') or r['converge'].get('kpts')
-        x = [q[0] for q in e] if isinstance(e[0][0], (int, float)) else range(len(e))
-        return _curve(x, [q[1] for q in e], dots=True)
-    o = extra.get('optics')
-    if o and o.get('dirs'):
-        w = np.array(o['w'])
-        keep = w < 40
-        y = np.mean([d['elf'] for d in o['dirs'].values()], axis=0)
-        return _curve(w[keep], y[keep], area=True, zero=True)
-    m = extra.get('molecule')
-    if m:
-        k = m['kernels'][m['main']]
-        y = k['strength']
-        return _curve(m['w'], y, area=True, zero=True)
-    if r.get('loss_line'):
-        q = r['loss_line'][0]
-        return _curve(q['w'], q['elf'], area=True, zero=True)
-    c = extra.get('coupling')
-    if c:
-        return _curve(c['curve']['w'], c['curve']['a2f'], area=True, zero=True)
-    m = extra.get('migdal')
-    if m:
-        y = np.sum(list(m['curves'].values()), axis=0)
-        on = y > 0
-        return _curve(np.array(m['w'])[on], np.log10(y[on]))
-    if (extra.get('transport') or {}).get('view'):
-        v = extra['transport']['view']
-        s = v['temperature'] if v['metal'] else v['density']
-        use = [(x, y) for x, y in zip(s['x'], s['seebeck']) if y is not None]
-        if len(use) > 3:
-            x, y = np.array(use).T
-            return _curve(x if v['metal'] else np.log10(x), y)
-    b = extra.get('barrier')
-    if b:
-        return _curve(np.array(b['curve']['s']), np.array(b['curve']['E']), area=True)
-    if extra.get('dynamics'):
-        return _curve(np.array(extra['dynamics']['w']), np.array(extra['dynamics']['dos']), area=True)
-    if extra.get('stability'):
-        return _hull(extra['stability'])
-    if extra.get('facets') and extra['facets']['body']:
-        return _solid(extra['facets']['body'])
-    if extra.get('adsorb'):
-        return _landing(extra['adsorb'])
-    if extra.get('stm') and extra['stm'].get('small'):
-        return {'relief': extra['stm']['small']}
-    m = extra.get('magnetic')
-    if m and m['kind'] != 'none':
-        return _arrows(m['names'][m['lowest']])
-    t = r.get('topology')
-    if t and t.get('points'):
-        return _columns(t['points'], extra['topology']['kinds'])
-    x = extra.get('heat')
-    if x and 'T' in x:
-        return _curve(x['T'], x['x'])
-    x = extra.get('conduct')
-    if x and 'ways' in x:
-        return _curve(x['T'], np.log(x['ways'][0]['kappa']).tolist())
-    p = extra.get('phonons')
-    if p:
-        f = np.array(p['freq_meV'])
-        x = np.array(p['x'])
-        top = (min(0.0, float(f.min())), 1.05 * float(f.max()))
-        return {'line': [_box(x, n, (x[0], x[-1]), top) for n in f.T]}
-    if r.get('profile'):
-        return _curve(r['profile']['z'], r['profile']['v'])
-    d = extra.get('defect')
-    if d and d.get('gap') and d.get('levels'):
-        return {'gap': d['gap'], 'levels': [round(q['above_vbm'], 3) for q in d['levels']]}
-    g = r.get('gap') or {}
-    return {'gap': g['gap'], 'levels': []} if g.get('gap') and not g.get('metal') else None
+    for find, draw in KINDS:
+        found = find(r, extra)
+        if found:
+            return draw(found)
+    return None

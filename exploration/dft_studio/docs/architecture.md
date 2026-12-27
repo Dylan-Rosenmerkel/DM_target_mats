@@ -59,7 +59,9 @@ calculations) is described on the page "Add your own".
 | `track.py` | progress, remaining time, explained errors |
 | `run_list.py`, `headlines.py` | the list of all runs; the number and the small picture that it shows of each |
 | `summaries.py` | keeps these numbers, so that a list opens at once |
-| `importer.py`, `readers.py` | results computed elsewhere |
+| `importer.py` | results computed elsewhere, as runs |
+| `readers.py`, `read_qe.py`, `read_vasp.py` | read the outputs of other programs |
+| `records.py` | the record that every reader fills in |
 | `archive.py`, `files.py`, `config.py`, `units.py` | all work in one file; JSON files; where things are; constants of nature |
 | `engines/` | one module per program. GPAW: `gpaw.py` lists which function answers which question, `gpaw_script.py` puts the script together, `gpaw_pieces.py` holds the text that many scripts share, `gpaw_goals.py` the simple questions; the others have a module each (`gpaw_heat.py`, `gpaw_gw.py`, …). Quantum ESPRESSO: `qe.py` lists which function writes and which reads the answer to a question, `qe_input.py` writes the input files, `qe_output.py` reads what the programs wrote, `qe_goals.py` holds the simple questions, writer and reader side by side |
 | `engines/upf.py` | pseudopotential files, for Quantum ESPRESSO, ABINIT and the built-in engine |
@@ -110,7 +112,11 @@ calculations) is described on the page "Add your own".
 
 | Module | What it does |
 |---|---|
-| `server.py`, `app.py` | the web server, which answers only this computer and only its own page; what is different inside the app |
+| `server.py` | the web server: it answers only this computer and only its own page |
+| `server_answers.py` | which function answers which request, in two tables |
+| `server_tools.py` | what the page shows for a crystal, and the small calculations that take no run, one function each |
+| `server_downloads.py`, `server_uploads.py` | files that leave through the browser, and files that come in through it |
+| `app.py` | what is different inside the app |
 | `tools.py` | the toolbox |
 | `static/` | the page itself: one style sheet and JavaScript modules, without a build step |
 
@@ -121,12 +127,23 @@ need each other in a circle (`tests/test_modules.py`), and a name without `expor
 | Layer | Modules |
 |---|---|
 | Tools | `dom.js` (`h` makes an element), `text.js` (numbers and names in writing), `state.js` (what the page knows), `api.js` (questions to the server), `dialogs.js`, `fields.js`, `pieces.js` (tables, folds, rows of numbers), `route.js` (pages and addresses) |
-| Pictures | `colors.js`, `charts.js` (curves and points), `maps.js` (colour maps), `ticks.js`, `figure.js` (drawings as files), `viewer.js` (crystals in 3D), `picture.js` (small pictures), `bands.js`, `bodies.js`, `stage.js`, `fermi.js` |
-| Parts of pages | `picker.js` (choosing a material), `draft.js`, `options.js`, `settings.js`, `functionals.js`, `sections.js`, `drawings.js` (one function for each kind of result), and one module for each larger result, such as `heat.js` |
-| Pages | `home.js`, `calc.js`, `runs.js`, `runlist.js`, `materials.js`, `rates.js`, …; each calls `page(name, function)` |
+| Pictures | `colors.js`, `charts.js` (curves and points), `maps.js` (colour maps), `ticks.js`, `figure.js` (drawings as files), `picture.js` (small pictures), `bands.js` |
+| Pictures in 3D | `vectors.js`, `elements.js` (colours and radii), `contents.js` (which balls, sticks and arrows a crystal is drawn with), `isosurface.js`, `viewer.js` (draws them and follows the mouse), `stage.js`, `bodies.js`, `fermi.js` |
+| Parts of pages | `picker.js` (choosing a material), `draft.js`, `options.js`, `settings.js`, `functionals.js`, `sections.js`, `drawings.js` (one function for each kind of result), `nextsteps.js` (what follows from a run), and one module for each larger result, such as `heat.js` |
+| Pages | `home.js`, `calc.js`, `runs.js`, `runlist.js`, `materials.js`, …; each calls `page(name, function)` |
+| Builders | `interfaces.js` (the page) with `junction.js`, `surface.js`, `adsorb.js`, `ribbons.js`, `dotbuilder.js`; `defects.js`; `semiconductors.js` (carriers and band bending) |
+| Rate Lab | `rates.js` (the page and its choices), `ratesources.js` (which data can answer), `rateresults.js` (what is shown), `keptrates.js` (earlier results) |
+| Own entries | `own.js`, `ownfunctional.js`, `hamiltonians.js` (the workbench), `calculations.js`, `entries.js` (what they share) |
 | Start | `start.js` brings in the pages, `menu.js` draws the menu, `frame.js` the column beside a page |
 
 To add a page: a new module that calls `page('name', box => …)`, a line in `start.js`, an entry in `pages.js`.
+
+A larger part of a page is a class: its constructor takes the data and makes the element `el`, `draw…` methods fill parts of it, and everything that
+can change is a field with a comment. `charts.js`, `stm.js` and `rates.js` are examples.
+
+`npm run check` in `exploration/` looks for mistakes and for the common style (`npm install` once before; the page itself needs neither). It also
+holds the limits: no function above 200 lines, 6 arguments, 5 levels of nesting or 30 branches. For Python `ruff check .` holds them (`exploration/pyproject.toml`): 80 statements, 25 branches,
+5 levels of nesting, and at most 8 arguments without a name; options after those have to be named by the caller.
 
 ## Tests
 

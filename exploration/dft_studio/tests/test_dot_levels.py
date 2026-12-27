@@ -11,7 +11,7 @@ from ase.build import bulk, graphene
 from ase.data import covalent_radii
 from scipy.spatial import cKDTree
 
-from studio import advisor, config, dot_levels, dots, estimates, report, run_pages, server
+from studio import advisor, config, dot_levels, dots, estimates, report, run_pages, server_tools
 from studio import structures as S
 from studio.engines import gpaw, gpaw_dots
 
@@ -303,7 +303,7 @@ def test_times_grow_with_the_dot():
 
 # ---------------------------------------------------------------- the page
 def test_the_builder_answers():
-    d = server.tool('dots', {'structure': S.to_dict(SI), 'width': 12, 'film': 'square', 'centre': ''})
+    d = server_tools.tool('dots', {'structure': S.to_dict(SI), 'width': 12, 'film': 'square', 'centre': ''})
     assert d['extra']['info']['core'] == 'Si35' and d['kpts'][2] == 1 < d['kpts'][0]
     assert len(d['view']['atoms']) == 9 * d['info']['natoms']
     assert {'sphere', 'cube', 'octahedron'} <= {s['id'] for s in d['shapes']}
@@ -323,7 +323,7 @@ def test_one_layer_of_a_layered_crystal():
             ],
         }
     )
-    d = server.tool('dots', {'structure': S.to_dict(graphite), 'width': 12, 'layer': True})
+    d = server_tools.tool('dots', {'structure': S.to_dict(graphite), 'width': 12, 'layer': True})
     assert np.ptp([a[3] for a in d['structure']['atoms']]) < 1e-6
 
 

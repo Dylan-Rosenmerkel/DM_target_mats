@@ -480,6 +480,7 @@ def build(
     at,
     shape='sphere',
     width=14.0,
+    *,
     centre=None,
     closing='auto',
     cover='auto',

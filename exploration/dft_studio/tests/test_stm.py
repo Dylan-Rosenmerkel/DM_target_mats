@@ -41,12 +41,24 @@ def solve(at, k, cut=40.0):
     return G, e, c.T
 
 
+PLACE = {'tip': 5.0, 'ways': None, 'points': (12, 12)}  # where the tip is, above a surface without symmetry
+
+
 def scan(at, points, weights, symmetry, grid=(20, 20)):
     """The microscope above the model crystal, from the given k-points."""
     z = at.positions[:, 2]
     heights = np.arange(1.0, 4.01, 0.5)
     scope = Microscope(
-        at.cell[:], z.min(), z.max(), (-4.0, -4.0), [-3.0, 2.0], heights, 3.0, symmetry, grid, np.zeros(60)
+        at.cell[:],
+        z.min(),
+        z.max(),
+        (-4.0, -4.0),
+        voltages=[-3.0, 2.0],
+        heights=heights,
+        tip=3.0,
+        ways=symmetry,
+        points=grid,
+        potential=np.zeros(60),
     )
     for k, w in zip(points, weights):
         G, e, c = solve(at, k)
@@ -113,7 +125,9 @@ def test_symmetry_replaces_the_other_k_points(name):
 def test_a_wave_fades_as_in_an_even_barrier():
     """One wave in the plane in front of a wall of constant height: exp(-2 q z) with q^2 = K^2 + (V - E) / (hbar^2 / 2m)."""
     cell, heights = np.diag([4.0, 5.0, 20.0]), np.arange(1, 8.01, 0.25)
-    scope = Microscope(cell, 8.0, 12.0, (-5.0, -5.0), [-1.0], heights, 5.0, None, (12, 12), np.zeros(200))
+    scope = Microscope(
+        cell, 8.0, 12.0, (-5.0, -5.0), voltages=[-1.0], heights=heights, potential=np.zeros(200), **PLACE
+    )
     k, g, energy = np.array([0.25, 0.1, 0]), (1, 2), -5.4
     K = (k[:2] + g) @ (2 * np.pi * np.linalg.inv(cell[:2, :2]).T)
     q = (K @ K + 5.4 / KINETIC) ** 0.5
@@ -132,7 +146,9 @@ def test_a_wave_fades_as_in_a_rising_barrier():
     away = np.maximum(np.abs(z - 12) - 1, 0)  # from the outermost atoms, at 11 and 13 A
     potential = -9 * np.exp(-away / 1.5)
     energy = -4.5
-    scope = Microscope(cell, 11.0, 13.0, (-4.2, -4.2), [-1.0], heights, 5.0, None, (12, 12), potential)
+    scope = Microscope(
+        cell, 11.0, 13.0, (-4.2, -4.2), voltages=[-1.0], heights=heights, potential=potential, **PLACE
+    )
 
     def slope(h, y):
         return [y[1], y[0] * (-9 * np.exp(-h / 1.5) - energy) / KINETIC]
@@ -152,7 +168,17 @@ def test_a_wave_fades_as_in_a_rising_barrier():
 def test_what_a_voltage_shows():
     def share(levels, volts, energy):
         cell = np.diag([3.0, 3.0, 20.0])
-        q = Microscope(cell, 9, 11, levels, volts, np.arange(1, 6.01, 0.25), 4, None, (12, 12), np.zeros(50))
+        heights = np.arange(1, 6.01, 0.25)
+        q = Microscope(
+            cell,
+            9,
+            11,
+            levels,
+            voltages=volts,
+            heights=heights,
+            potential=np.zeros(50),
+            **{**PLACE, 'tip': 4},
+        )
         return q.share(energy, 0.01).round(3).tolist()
 
     assert share((0.0, 0.0), [-1.0, 1.0], -0.5) == [1, 0]
@@ -172,13 +198,11 @@ def test_nothing_in_the_gap_and_nothing_lost():
         9,
         11,
         (0.0, 1.0),
-        [-3.0, 3.0],
-        [1, 2, 4],
-        4,
-        None,
-        (12, 12),
-        np.zeros(50),
-        0.01,
+        voltages=[-3.0, 3.0],
+        heights=[1, 2, 4],
+        potential=np.zeros(50),
+        step=0.01,
+        **{**PLACE, 'tip': 4},
     )
     for energy in (-0.02, 1.02):
         b = q.bell(energy, 0.35)

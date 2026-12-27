@@ -13,7 +13,7 @@ import zipfile
 import numpy as np
 import pytest
 
-from studio import dm, importer, readers, run_list, run_pages, runner, workflow
+from studio import dm, importer, read_qe, read_vasp, readers, records, run_list, run_pages, runner, workflow
 from studio import methods as M
 from studio import structures as S
 
@@ -28,7 +28,7 @@ def rows(a, tag='v'):
     return ''.join(f'<{tag}>' + ' '.join(f'{x:.8f}' for x in r) + f'</{tag}>\n' for r in a)
 
 
-def vasprun(at, k, e, occ, fermi, incar='', kpoints='', extra='', steps=1, energy=-10.0, partial=None):
+def vasprun(at, k, e, occ, fermi, incar='', kpoints='', extra='', *, steps=1, energy=-10.0, partial=None):
     """e, occ: [spin][k][band]. `steps`: ionic steps, the energy falls by 0.1 eV in each."""
     sy = at.get_chemical_symbols()
     geometry = (
@@ -231,9 +231,11 @@ def test_vasp_file_that_breaks_off(work, si, tmp_path):
     p.write_text(t[: t.index('<calculation>', t.index('<calculation>') + 1) + 500])
     d = run_pages.results(importer.add([str(p)])['ids'][0])
     assert d['state']['status'] == 'failed' and d['results']['energy_eV'] == pytest.approx(-10.0)
-    p.write_text(t[:300])
-    with pytest.raises(importer.ImportProblem, match='breaks off'):
-        importer.add([str(p)])
+    atoms, end = t.index('<atominfo>'), t.index('</structure>')
+    for stop in (300, atoms + 60, t.index('</atominfo>') - 5, t.index('initialpos') + 60, end - 40, end):
+        p.write_text(t[:stop])
+        with pytest.raises(importer.ImportProblem, match='breaks off'):
+            importer.add([str(p)])
 
 
 def test_magnetic_edges(si):
@@ -249,9 +251,9 @@ def test_magnetic_edges(si):
         'noncolin': False,
         'lsda': True,
     }
-    g = readers.band_edges(x)
+    g = records.band_edges(x)
     assert (g['vbm'], g['cbm'], g['gap'], g['fermi']) == (0.0, 1.5, 1.5, 0.0)
-    assert readers.band_edges(dict(x, occ=np.array([[[1, 1, 0], [1, 0, 0]], [[1, 0, 0]] * 2])))['metal']
+    assert records.band_edges(dict(x, occ=np.array([[[1, 1, 0], [1, 0, 0]], [[1, 0, 0]] * 2])))['metal']
 
 
 @pytest.mark.parametrize(
@@ -287,16 +289,16 @@ def test_magnetic_edges(si):
     ],
 )
 def test_vasp_functionals(incar, titles, want):
-    assert readers.vasp_functional(incar, titles)[0] == want
+    assert read_vasp.vasp_functional(incar, titles)[0] == want
 
 
 @pytest.mark.parametrize('f', [f for f in M.FUNCTIONALS if f['vasp']], ids=lambda f: f['id'])
 def test_vasp_reads_what_studio_writes(f):
-    assert readers.vasp_functional(f['vasp'], [])[0] == f['id']
+    assert read_vasp.vasp_functional(f['vasp'], [])[0] == f['id']
 
 
 def test_vasp_names_what_it_added():
-    text = readers.vasp_functional({'GGA': 'PE', 'METAGGA': 'SCAN', 'LUSE_VDW': True, 'IVDW': 12}, [])[1]
+    text = read_vasp.vasp_functional({'GGA': 'PE', 'METAGGA': 'SCAN', 'LUSE_VDW': True, 'IVDW': 12}, [])[1]
     assert 'SCAN' in text and 'LUSE_VDW' in text and 'IVDW = 12' in text
 
 
@@ -312,7 +314,7 @@ def test_vasp_hubbard_and_the_fifth_d_orbital(si, tmp_path):
     U = '<i type="logical" name="LDAU"> T  </i><i type="int" name="LDAUTYPE">2</i><v type="int" name="LDAUL">1</v><v name="LDAUU">4.0</v><v name="LDAUJ">0.5</v>'
     p = tmp_path / 'vasprun.xml'
     p.write_text(vasprun(si, k, *bands(k), 0.3, U, MESH, dos))
-    r = readers.vasprun(str(p))
+    r = read_vasp.vasprun(str(p))
     assert r['U'] == {'Si': 3.5} and r['functional'] == 'PBE+U'
     assert {o: v[0] for o, v in r['dos']['parts'].items()} == {'Si s': 2, 'Si p': 6, 'Si d': 10}
 
@@ -322,7 +324,7 @@ def test_which_dispersion_and_which_u_in_espresso():
     from xml.etree import ElementTree as ET
 
     def xml(inside):
-        return readers._added_xml(ET.fromstring(f'<output><dft>{inside}</dft></output>'))
+        return read_qe._added_xml(ET.fromstring(f'<output><dft>{inside}</dft></output>'))
 
     d3 = '<vdW><vdw_corr>dft-d3</vdw_corr><dftd3_version>{}</dftd3_version></vdW>'
     assert xml('') == ('', {})
@@ -335,8 +337,8 @@ def test_which_dispersion_and_which_u_in_espresso():
     u = '<dftU><Hubbard_U specie="Si" label="3p">3.674932217565494E-002</Hubbard_U></dftU>'
     assert xml(u + d3.format(4)) == ('U+D3', {'Si': 1.0})
 
-    text = readers._added_text
-    known = readers.qe_functional
+    text = read_qe._added_text
+    known = read_qe.qe_functional
     assert text('     DFT-D3 Dispersion         =      -0.04430392 Ry')[0].startswith('D3 (')
     assert known('PBE', text('     DFT-D3 Dispersion         =      -0.04430392 Ry')[0])[0] is None
     assert text('   TS-vdW initialization\n     Dispersion Correction     =      -0.02 Ry')[0] == 'TS'
@@ -367,7 +369,7 @@ def test_hubbard_in_a_gpaw_file():
     ],
 )
 def test_qe_functionals(text, extra, want):
-    assert readers.qe_functional(text, extra)[0] == want
+    assert read_qe.qe_functional(text, extra)[0] == want
 
 
 def test_a_hybrid_with_other_settings_keeps_its_own_name():
@@ -378,12 +380,12 @@ def test_a_hybrid_with_other_settings_keeps_its_own_name():
         (0.35, 0.106, None),
         (0.25, 0.2, None),
     ):
-        r = readers.record('Quantum ESPRESSO', 'x', functional='HSE06', functional_text='HSE')
-        readers._usual_hybrid(r, share, reach)
+        r = records.record('Quantum ESPRESSO', 'x', functional='HSE06', functional_text='HSE')
+        read_qe._usual_hybrid(r, share, reach)
         assert r['functional'] == want
         assert ('exact exchange' in r['functional_text']) == (want is None)
-    r = readers.record('Quantum ESPRESSO', 'x', functional='PBE', functional_text='PBE')
-    readers._usual_hybrid(r, None)
+    r = records.record('Quantum ESPRESSO', 'x', functional='PBE', functional_text='PBE')
+    read_qe._usual_hybrid(r, None)
     assert r['functional'] == 'PBE'
 
 
@@ -392,27 +394,27 @@ def test_grid_is_recognised_only_when_certain(si, gaas):
     from ase.dft.kpoints import monkhorst_pack
 
     k = monkhorst_pack((4, 4, 4)) + 0.125
-    assert readers.grid_of(k, si) == [4, 4, 4]
-    assert readers.grid_of(k[:-1], si) is None
-    assert readers.grid_of(k + 0.05, si) is None
+    assert records.grid_of(k, si) == [4, 4, 4]
+    assert records.grid_of(k[:-1], si) is None
+    assert records.grid_of(k + 0.05, si) is None
     # the two-by-two-by-two grid of silicon reduced by symmetry shows no division along the first vector
     k = [[0, 0, 0], [0, 0, 0.5], [0, 0.5, 0.5]]
-    assert readers.grid_of(k, si, [0.25, 1.0, 0.75]) == [2, 2, 2]
+    assert records.grid_of(k, si, [0.25, 1.0, 0.75]) == [2, 2, 2]
 
 
 def test_path_or_grid(path_k):
     from ase.dft.kpoints import monkhorst_pack
 
-    assert readers.is_path(path_k)
-    assert not readers.is_path(monkhorst_pack((4, 4, 4)))
-    assert not readers.is_path([[0, 0, 0], [0.5, 0, 0]])
+    assert records.is_path(path_k)
+    assert not records.is_path(monkhorst_pack((4, 4, 4)))
+    assert not records.is_path([[0, 0, 0], [0.5, 0, 0]])
     rng = np.random.default_rng(1)
-    assert not readers.is_path(rng.random((40, 3)))
+    assert not records.is_path(rng.random((40, 3)))
 
 
 def test_line_axis_with_a_jump(si):
     k = [*np.linspace([0, 0, 0], [0.5, 0, 0.5], 10), *np.linspace([0.5, 0.5, 0.5], [0, 0, 0], 10)]
-    x, ticks = readers.line_axis(k, si.cell)
+    x, ticks = records.line_axis(k, si.cell)
     assert [t[1] for t in ticks] == ['G', 'X', 'L', 'G']
     assert ticks[1][0] == ticks[2][0] == x[9] == x[10]  # the jump has no length
     # lengths in reciprocal space: Gamma-X is 1/a, X to L is not drawn, L-Gamma is sqrt(3)/2a
@@ -434,7 +436,7 @@ def test_qe_text_output(work):
 
 
 def test_qe_relaxation_that_was_cut_off(work):
-    r = readers.qe_out(RELAX)
+    r = read_qe.qe_out(RELAX)
     assert len(r['frames']) == 14 and not r['finished'] and r['converged'] is False
     assert np.allclose(r['at'].get_scaled_positions(wrap=False), r['frames'][-1]['pos'])
     e = [f['e'] for f in r['frames']]
@@ -658,7 +660,7 @@ def test_upload_and_open(base, si, tmp_path):
     import urllib.error
     import urllib.request
 
-    from studio import server
+    from studio import server, server_uploads
 
     def post(path, data, token=server.TOKEN):
         q = urllib.request.Request(base + path, data=data, headers={'X-Studio': token}, method='POST')
@@ -673,11 +675,11 @@ def test_upload_and_open(base, si, tmp_path):
     a = post('/api/upload?name=run/scf.out', body)['session']
     with open(FINE, 'rb') as h:
         assert post(f'/api/upload?name=../../run/scf.out&session={a}', h.read())['session'] == a
-    held = [os.path.join(r, f) for r, _, fs in os.walk(server.uploads(a)) for f in fs]
-    assert len(held) == 2 and all(f.startswith(server.uploads(a) + os.sep) for f in held)
+    held = [os.path.join(r, f) for r, _, fs in os.walk(server_uploads.folder(a)) for f in fs]
+    assert len(held) == 2 and all(f.startswith(server_uploads.folder(a) + os.sep) for f in held)
     r = post('/api/open', json.dumps({'session': a, 'name': 'Up'}).encode())
     assert len(r['ids']) == 1 and run_pages.results(r['ids'][0])['job']['goal'] == 'bands'
-    assert not os.path.exists(server.uploads(a))
+    assert not os.path.exists(server_uploads.folder(a))
     for bad in ({'session': a}, {'session': '../..'}, {}, {'path': '/nowhere'}):
         with pytest.raises(urllib.error.HTTPError) as e:
             post('/api/open', json.dumps(bad).encode())

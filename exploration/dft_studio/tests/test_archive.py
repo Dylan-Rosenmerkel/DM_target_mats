@@ -7,7 +7,7 @@ import zipfile
 
 import pytest
 
-from studio import archive, config, library, rate_book, server
+from studio import archive, config, library, rate_book, server, server_uploads
 from studio import structures as S
 from studio.files import read_json, write_json
 
@@ -179,4 +179,4 @@ def test_backup_through_the_page(base, tmp_path):
     session = post('/api/upload?name=b.zip', body)['session']
     added = post('/api/bring_back', json.dumps({'session': session}).encode())
     assert added['runs'] == 0
-    assert not os.path.isdir(server.uploads(session))
+    assert not os.path.isdir(server_uploads.folder(session))

@@ -8,7 +8,7 @@ import re
 import numpy as np
 import pytest
 
-from studio import config, library, server, stability
+from studio import config, library, server_answers, stability
 from studio import structures as S
 from studio import synthesis as Y
 
@@ -291,7 +291,11 @@ def test_plates_with_the_right_spacing():
 
 def test_the_server_answers():
     q = {'id': 'example-TiCu-stability', 'T': 900}
-    assert server.POST['synthesis'](q)['formula'] == 'TiCu'
-    assert server.POST['synthesis_path']({**q, 'start': [1, 2]})['ends'] in ('material', 'mixture', 'stuck')
-    assert any(r['id'] == q['id'] for r in server.GET['synthesis_runs']({})['runs'])
-    assert server.GET['synthesis_plates'](q)['plates']
+    assert server_answers.POST['synthesis'](q)['formula'] == 'TiCu'
+    assert server_answers.POST['synthesis_path']({**q, 'start': [1, 2]})['ends'] in (
+        'material',
+        'mixture',
+        'stuck',
+    )
+    assert any(r['id'] == q['id'] for r in server_answers.GET['synthesis_runs']({})['runs'])
+    assert server_answers.GET['synthesis_plates'](q)['plates']

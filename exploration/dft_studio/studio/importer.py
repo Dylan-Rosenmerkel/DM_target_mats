@@ -30,7 +30,8 @@ from . import structures as S
 from .engines import ENGINES
 from .files import read_json, write_json
 from .kinds import character
-from .readers import ASE_FORMATS, READERS, ImportProblem, NoResults, band_edges, electrons, kind, line_axis
+from .readers import ASE_FORMATS, READERS, kind
+from .records import ImportProblem, NoResults, band_edges, electrons, line_axis
 
 GB = 1 << 30
 LIMIT = 2 * GB  # unpacked size of one import

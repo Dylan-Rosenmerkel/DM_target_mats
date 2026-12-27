@@ -117,6 +117,7 @@ class Reduced:
         bands,
         W=None,
         U=None,
+        *,
         tol=2e-5,
         mesh=8,
         most=80,

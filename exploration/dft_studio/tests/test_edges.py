@@ -19,6 +19,15 @@ NEAR = [
 ]
 
 
+def _turn(pos, site, e):
+    """+1 or -1: whether the path over the common neighbour of two sites turns left or right, or None if there is no common neighbour."""
+    for S in np.ndindex(5, 5):
+        mid = pos[1 - site] + np.array([S[0] - 2, S[1] - 2, 0]) @ HONEYCOMB - pos[site]
+        if np.linalg.norm(mid) < 1.5 and np.linalg.norm(e - mid) < 1.5:
+            return np.sign(np.cross(mid, e - mid)[2])
+    return None
+
+
 def honeycomb(t=-2.7, so=0.0, stagger=0.0):
     """Graphene with one function per atom; so: intrinsic spin-orbit coupling of Kane and Mele (eV), then with both spins."""
     spins = 2 if so else 1
@@ -35,20 +44,16 @@ def honeycomb(t=-2.7, so=0.0, stagger=0.0):
             for s in range(spins):
                 add(R, s, spins + s, t)
                 add(tuple(-x for x in R), spins + s, s, t)
-    if so:
-        for site in (0, 1):
-            for R in np.ndindex(3, 3):
-                R = (R[0] - 1, R[1] - 1, 0)
-                e = np.array(R) @ HONEYCOMB
-                if abs(np.linalg.norm(e) - A) > 0.01:
-                    continue
-                # the way over the common neighbour turns left or right
-                for S in np.ndindex(5, 5):
-                    mid = pos[1 - site] + np.array([S[0] - 2, S[1] - 2, 0]) @ HONEYCOMB - pos[site]
-                    if np.linalg.norm(mid) < 1.5 and np.linalg.norm(e - mid) < 1.5:
-                        turn = np.sign(np.cross(mid, e - mid)[2])
-                        for s in range(2):
-                            add(R, site * 2 + s, site * 2 + s, 1j * so * turn * (1 - 2 * s))
+    for site in (0, 1) if so else ():
+        for R in np.ndindex(3, 3):
+            R = (R[0] - 1, R[1] - 1, 0)
+            e = np.array(R) @ HONEYCOMB
+            if abs(np.linalg.norm(e) - A) > 0.01:
+                continue
+            turn = _turn(pos, site, e)  # the way over the common neighbour turns left or right
+            if turn is not None:
+                for s in range(2):
+                    add(R, site * 2 + s, site * 2 + s, 1j * so * turn * (1 - 2 * s))
     if stagger:
         for s in range(spins):
             add((0, 0, 0), s, s, stagger)

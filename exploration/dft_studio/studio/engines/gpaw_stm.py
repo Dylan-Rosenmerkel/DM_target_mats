@@ -38,7 +38,8 @@ grid = calc.get_pseudo_wave_function(band=0, kpt=0, spin=0, periodic=True).shape
 z = atoms.positions[:, 2]
 electric, density = (x.mean(axis=(0, 1)) for x in (calc.get_electrostatic_potential(), calc.get_pseudo_density()))
 density = np.interp(np.arange(len(electric)) / len(electric), np.arange(len(density)) / len(density), density, period=1)
-scope = Microscope(atoms.cell[:], z.min(), z.max(), levels, VOLTAGES, HEIGHTS, TIP, WAYS, grid[:2], average(electric, density))
+how = {{'voltages': VOLTAGES, 'heights': HEIGHTS, 'tip': TIP, 'ways': WAYS}}
+scope = Microscope(atoms.cell[:], z.min(), z.max(), levels, points=grid[:2], potential=average(electric, density), **how)
 to_tip = kernel(grid[2], atoms.cell[2, 2], scope.z)
 weight, points = calc.get_k_point_weights() * (3 - nspin), calc.get_ibz_k_points()
 wide = [spreads(points, e[s], DENSE, WAYS, atoms.cell[:]) for s in range(nspin)]

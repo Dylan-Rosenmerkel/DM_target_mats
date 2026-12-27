@@ -231,7 +231,7 @@ def test_the_page(tmp_path):
     assert facets.headline(extra['facets']) == 'lowest face (111), 1.30 J/m²'
     facets.trust(extra, lambda *a: notes.append(a[1]))
     assert notes == ['Only the faces that were computed']
-    assert len(pictures.run(dict(job, id='x'), r, extra)['line']) >= 5
+    assert len(pictures.run(r, extra)['line']) >= 5
     T = {}
     facets.tables(lambda *a: ','.join(map(str, a)), T, extra)
     rows = [line.split(',') for line in T['faces'].splitlines()]

@@ -19,7 +19,18 @@ import ase.io
 import pytest
 
 import studio
-from studio import advisor, app, builders, config, providers, runner, server, workflow
+from studio import (
+    advisor,
+    app,
+    builders,
+    config,
+    providers,
+    runner,
+    server,
+    server_answers,
+    server_downloads,
+    workflow,
+)
 from studio import structures as S
 from studio.files import read_json, write_json
 
@@ -94,7 +105,7 @@ def test_downloads_of_any_size(base, si):
         f.write(content)
     assert call(base, f'/api/file?id={jid}&name=a.txt&download=1') == (200, content)
     assert call(base, f'/api/file?id={jid}&name=a.txt&tail=100') == (200, content[-100:])
-    assert call(base, f'/api/file?id={jid}&name=a.txt')[1] == content[: server.MAXVIEW]
+    assert call(base, f'/api/file?id={jid}&name=a.txt')[1] == content[: server_downloads.MAXVIEW]
     code, body = call(base, f'/api/bundle?id={jid}')
     assert code == 200
     with zipfile.ZipFile(io.BytesIO(body)) as z:
@@ -175,8 +186,8 @@ def test_no_reason_is_swallowed(monkeypatch, si):
     def fail(*a, **k):
         raise ValueError('this cannot be written')
 
-    monkeypatch.setattr(server.workflow, 'prepare', fail)
-    said = [x['text'] for x in server.preview(q)['problems']]
+    monkeypatch.setattr(server_answers.workflow, 'prepare', fail)
+    said = [x['text'] for x in server_answers.preview(q)['problems']]
     assert said == ['low cutoff', 'this cannot be written']
 
 
@@ -244,7 +255,7 @@ def test_the_bin_is_emptied_after_a_month(base, si):
     os.makedirs(old), os.makedirs(new)
     long_ago = time.time() - 31 * 86400
     os.utime(old, (long_ago, long_ago))
-    server.empty_trash()
+    server_answers.empty_trash()
     assert os.listdir(config.TRASH) == [os.path.basename(new)]
 
 

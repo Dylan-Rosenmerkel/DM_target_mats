@@ -119,7 +119,9 @@ class Microscope:
 
         u'' = q^2 u,   q^2 = K^2 + (V(z) - E) / KINETIC."""
 
-    def __init__(self, cell, low, high, levels, voltages, heights, tip, ways, points, potential, step=0.05):
+    def __init__(
+        self, cell, low, high, levels, *, voltages, heights, tip, ways, points, potential, step=0.05
+    ):
         self.cell, self.levels, self.metal = np.array(cell, float), levels, levels[1] - levels[0] < 1e-6
         self.voltages, self.heights = np.array(voltages, float), np.array(heights, float)
         self.ways = ways or [([[1, 0], [0, 1]], [0, 0], False)]

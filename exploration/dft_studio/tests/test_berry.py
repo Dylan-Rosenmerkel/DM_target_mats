@@ -127,7 +127,7 @@ def test_a_layer_with_two_valleys(run):
     T = {}
     B.tables(lambda *a: ','.join(map(str, a)), T, extra)
     assert set(T) == {'curvature_along_path'} and len(T['curvature_along_path'].splitlines()) == 22
-    assert pictures.run(job, r, extra) == pictures._curve(
+    assert pictures.run(r, extra) == pictures._curve(
         x['path']['x'], np.array(x['path']['W']), area=True, zero=True
     )
     assert B.headline(r).startswith('curvature up to')

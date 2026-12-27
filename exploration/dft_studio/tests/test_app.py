@@ -342,7 +342,7 @@ def test_the_copy_in_the_app_is_complete(tmp_path):
         (tmp_path / 'source' / path).write_bytes(f.data)
         os.utime(tmp_path / 'source' / path, (0, 0))  # archives may carry no dates
     code = (
-        'import json, os; from studio import server; b = server.boot(); s = server.speed(); '
+        'import json, os; from studio import server_answers; b = server_answers.boot(); s = server_answers.speed(); '
         'print(json.dumps([len(b["materials"]), len(b["examples"]), len(b["packages"]), len(s)]), flush=True); '
         'os._exit(0)'  # as Studio ends: a thread in the background may still be inside a compiled library
     )

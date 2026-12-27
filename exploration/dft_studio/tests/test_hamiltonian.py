@@ -9,7 +9,7 @@ import sys
 import numpy as np
 import pytest
 
-from studio import config, curvature, own, own_hamiltonians, report, runner, server, workflow
+from studio import config, curvature, own, own_hamiltonians, report, runner, server, server_answers, workflow
 from studio import structures as S
 from studio.hamiltonian import SIGMA, Hamiltonian
 
@@ -461,9 +461,9 @@ def test_places_of_a_lattice_are_drawn():
 
 def test_the_server_offers_it(tmp_path, monkeypatch):
     monkeypatch.setattr(config, 'WORK', str(tmp_path))
-    listed = server.GET['hamiltonians']({})
+    listed = server_answers.GET['hamiltonians']({})
     assert MOS2 in [b['id'] for b in listed['bases']] and len(listed['gallery']) == 10
-    x = server.POST['hamiltonian']({'entry': GOOD, 'options': {}})
+    x = server_answers.POST['hamiltonian']({'entry': GOOD, 'options': {}})
     assert x['number'] == 2 and server.clean(x)
 
 

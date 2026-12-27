@@ -27,7 +27,7 @@ from studio import (
     result_tables,
     run_pages,
     runner,
-    server,
+    server_answers,
     workflow,
 )
 from studio import structures as S
@@ -536,7 +536,7 @@ def test_the_time_is_known_before_a_program_is_chosen():
     r = read_json(os.path.join(config.EXAMPLES, 'example-Si-phonons', 'job.json'))
     q = {'structure': r['structure'], 'goal': 'own_studio_gap_and_vibration', 'cores': 2}
     q['extra'] = {'base': 'example-Si-phonons'}
-    t = server.times(q)['times']
+    t = server_answers.times(q)['times']
     assert 0 < t['quick'] < t['standard'] < t['tight']
 
 

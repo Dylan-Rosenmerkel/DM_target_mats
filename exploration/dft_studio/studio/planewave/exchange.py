@@ -418,6 +418,7 @@ def ground_state_with_exchange(
     crystal,
     size,
     functional,
+    *,
     tol=5e-10,
     rounds=20,
     log=None,

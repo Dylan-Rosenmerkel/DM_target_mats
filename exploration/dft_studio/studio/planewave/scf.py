@@ -8,6 +8,7 @@ Two things make it fast, and neither changes the answer:
 
 import functools
 import math
+import typing
 
 import numpy as np
 from scipy.special import erfc
@@ -22,9 +23,8 @@ FULL = 400  # plane waves: smaller matrices are diagonalised outright
 INSULATOR = 5  # a gap of this many smearing widths: the bands are filled or empty
 ROOM = 1e9  # bytes for the projectors of all momenta; those that need more are made whenever they are used
 MATRIX = 700  # plane waves: up to here the local potential is applied as a matrix
-SCALE = (
-    0.5  # Hartree: energies closer than this to the one of a state are not told apart by the preconditioner
-)
+# Hartree: energies closer than this to the one of a state are not told apart by the preconditioner
+SCALE = 0.5
 TOP = 3e-3  # Hartree: residual of the states in the first steps
 CARE = 0.02  # residual of the states over the root of the error of the density
 CARE_SPIN = 0.01  # the same with spin-orbit coupling: PbTe needs 6 steps instead of 12, and fewer products with H in all
@@ -33,9 +33,8 @@ PATIENCE = 2  # steps in which the error must fall by the factor PROGRESS. Else 
 PROGRESS = 4
 UTMOST = 1 / 8  # of the first CARE: if that does not help, the errors of the states are not the reason
 SHARE = 0.7  # of the change of the density that a step of the cycle takes over
-FIRST = (
-    0.3  # the same as long as there are no earlier steps: with d electrons 0.7 can throw the density far off
-)
+# The same as long as there are no earlier steps: with d electrons 0.7 can throw the density far off
+FIRST = 0.3
 NEAR = 3  # a first search as loose as this can already be the last one, if the density turns out to be right
 EDGE = 3  # widths of the smearing above the Fermi level: a state there holds fewer than 3e-5 electrons
 PAIRS = 8  # that a mixing passes on to that of a similar crystal
@@ -388,7 +387,7 @@ def above(point, held, start, n, tol):
     return e[filled:], x[:, filled:].astype(point.thin_kind)
 
 
-def lowest_empty(point, states, fock, V, W, U, filled, n, tol):
+def lowest_empty(point, states, fock, *, V, W, U, filled, n, tol):
     """(energy of the lowest one, plane waves of the lowest) of the n states above the filled ones, which are the first of `states`. Nothing for states
     None: not every momentum has to be looked at."""
     if states is None:
@@ -647,7 +646,7 @@ def density_of(point, states, weights):
     return sum(team(of_some, parts)).transpose(1, 2, 0) / point.crystal.volume
 
 
-def solved(point, start, fock, need, V, W, U, bands, limit, look):
+def solved(point, start, fock, need, *, V, W, U, bands, limit, look):
     """Finds the `bands` lowest states in new potentials and keeps them, with some spare ones, as point.found: (energies, number of products with H).
     start: states that may be close, if not the last ones. fock: see Momentum.feel(). need: see lowest(). look: also for states whose
     symmetry is missing at the start."""
@@ -789,9 +788,163 @@ def most_states(crystal, k):
     return waves * (2 if c.spinor else 1)
 
 
+class Potentials(typing.NamedTuple):
+    """What a density does to the electrons, and the parts of the energy that depend on the density."""
+
+    parts: dict
+    V: np.ndarray  # on the density
+    W: np.ndarray | None  # on the density of the kinetic energy
+    U: list | None  # on the shells with a Hubbard U
+
+    def inside(self, c, rho, held):
+        """The energy of the electrons with this density in these potentials."""
+        slow = 0 if self.W is None else np.vdot(self.W, rho[1]).real
+        return c.volume * (np.vdot(self.V, rho[0]).real + slow) + (
+            c.shells.inside(self.U, held) if c.shells else 0
+        )
+
+
+class Cycle:
+    """The way to the density that brings about itself, step by step: solve(), respond(), and forward() until settled().
+
+    rho and held go into a step: the density, with that of the kinetic energy where it is needed, and the occupations of the shells with a Hubbard U;
+    now: their potentials. new and new_held are what the electrons make of them, change is the difference, error its electrostatic energy.
+    e, f, level: energies of the states, their occupations, and the Fermi level. For the other arguments see ground_state()."""
+
+    def __init__(self, c, k, w, points, energy, *, width, smearing, bands, tol, fock, look):
+        self.c, self.k, self.w, self.points, self.energy = c, k, w, points, energy
+        self.width, self.smearing, self.tol, self.fock, self.look = width, smearing, tol, fock, look
+        filled = int(math.ceil(c.electrons / c.holds - 1e-9))
+        self.bands = bands or (max(filled + 8 // c.holds, int(1.2 * filled)) if width else filled)
+        self.nothing = [None] * len(k)
+        self.care = (CARE_SPIN if c.spinor else CARE) / math.sqrt(max(1, c.electrons / CROWD))
+        self.utmost, self.best, self.idle = UTMOST * self.care, math.inf, 0
+        self.levels = self.drawn = self.level = (
+            None  # of the last search: the energies, the potentials, the Fermi level
+        )
+
+    def start(self, before, kinetic):
+        """The first density, from the free atoms or from an earlier result."""
+        c, self.starts, self.error, tau = self.c, self.nothing, 1e-2, None
+        if before is None:
+            rho, held = c.from_atoms('density'), c.shells.free() if c.shells else np.zeros(0)
+        elif isinstance(before, dict):
+            rho, tau, held, self.starts = carried(c, self.points, before)
+        else:
+            rho, tau, held, self.starts, expected = before.start(c, self.points, self.points.each)
+            if expected is not None:
+                # the states need not be better than the density, nor worse than the last step wants them
+                self.error = max(expected, NEAR**2 * self.tol)
+        rho = c.symmetrise(rho)
+        self.held = c.shells.symmetrised(c.shells.split(held)) if c.shells else held
+        rho *= c.electrons / (rho[0].real * c.volume)
+        rows = [rho, even_gas(c, rho) if tau is None else c.symmetrise(tau)] if kinetic else [rho]
+        self.rho, self.kinetic = np.array(rows), kinetic
+        self.mix = Mixer(c, SHARE, 0.8, 6, 300, len(rows)) if self.width else Mixer(c, SHARE, rows=len(rows))
+        if before is not None and not isinstance(before, dict):
+            self.mix.learn(before.pairs_for(c))
+        self.now = self.potentials(self.rho, self.held)
+
+    def potentials(self, rho, held):
+        parts, V, W = self.energy(rho)
+        if not self.c.shells:
+            return Potentials(parts, V, W, None)
+        parts['hubbard'], U = self.c.shells.energy(held)
+        return Potentials(parts, V, W, U)
+
+    def reach(self):
+        """No level can move further than the potential changes at the point where it changes most (Weyl)."""
+        c, a, b = self.c, self.now, self.drawn
+        if b is None:
+            return math.inf
+        by = np.abs(c.real(a.V - b.V)).max()
+        if c.shells:
+            by += max(np.linalg.norm(x - y, 2) for x, y in zip(a.U, b.U))
+        return by if a.W is None else by + c.cutoff * np.abs(c.real(a.W - b.W)).max()
+
+    def solve(self):
+        """The states in the potentials of now. False: there were too few of them to hold all electrons, so this step has to be done again."""
+        self.limit = max(1e-8, min(TOP, self.care * math.sqrt(self.error)))
+        need, last = self.nothing, self.levels
+        if self.width and last is not None:
+            # what was so far above the Fermi level holds no electrons after this change of the potential either
+            empty = self.level + EDGE * self.width + 2 * self.reach() + ROUGH
+            need = [max(1, np.count_nonzero(x < empty)) for x in last]
+        # a search does not find a state whose symmetry is missing at the start, and the order of the levels may have changed
+        found = self.points.every(
+            solved,
+            self.starts,
+            self.fock or self.nothing,
+            need,
+            V=self.now.V,
+            W=self.now.W,
+            U=self.now.U,
+            bands=self.bands,
+            limit=self.limit,
+            look=self.look and last is None,
+        )
+        self.starts = self.nothing
+        e, self.products = zip(*found)
+        e, bound = np.array(e), 2 * self.limit + self.reach()
+        if last is not None and any(np.abs(a[:n] - b[:n]).max() > bound for a, b, n in zip(e, last, need)):
+            self.mix.restart()  # a state was found that had been missing until now
+        self.e = self.levels = e
+        self.drawn = self.now
+        self.f, self.level, self.smeared = fill(
+            e, self.w, self.c.electrons, self.width, self.smearing, self.c.holds
+        )
+        return not self.width or e[:, -1].min() >= self.level + EDGE * self.width or not self.more_bands()
+
+    def more_bands(self):
+        """Somewhere the highest band still holds electrons, and those above it, which nobody has computed, would as well. False: there are no more."""
+        most = most_states(self.c, self.k)
+        if self.bands >= most:
+            return False
+        self.bands, self.look, self.levels = min(self.bands + max(2, self.bands // 4), most), True, None
+        return True
+
+    def respond(self):
+        """The density of the states that were found."""
+        c, shares = self.c, self.w[:, None] * self.f
+        new = sum(self.points.parts(densities, shares, kinetic=self.kinetic))
+        self.new, self.new_held = np.array([c.symmetrise(x) for x in new]), self.held
+        self.new[0] *= c.electrons / (self.new[0][0].real * c.volume)  # the rounding of single precision
+        if c.shells:
+            self.new_held = c.shells.symmetrised([sum(x) for x in zip(*self.points.parts(in_shells, shares))])
+        self.change = self.mix.packed(self.new - self.rho, self.new_held - self.held)
+        self.error = self.mix.error(self.change) * 2 * np.pi * c.volume
+
+    def total(self, rho, held, parts):
+        """(total energy, the part of the single electrons): with the density that went into the step the functional of Harris and Foulkes, with
+        the one that came out, and its parts, that of Kohn and Sham."""
+        single = float((self.w[:, None] * self.f * self.e).sum()) - self.now.inside(self.c, rho, held)
+        return single + sum(parts.values()) + self.c.ewald + self.smeared, single
+
+    def settled(self):
+        return self.error < self.tol and self.limit < 4 * self.care * math.sqrt(self.tol)
+
+    def next(self):
+        """The density for the next step, from all the steps until now."""
+        return self.mix.unpacked(self.mix(self.mix.packed(self.rho, self.held), self.change))
+
+    def forward(self):
+        """Goes on to the next density, unless the states were too rough to say anything about it."""
+        error = self.error
+        if error < self.best / PROGRESS or self.limit == TOP:
+            self.best, self.idle = error, 0
+        else:
+            self.best, self.idle = min(self.best, error), self.idle + 1
+        if self.idle == PATIENCE:  # the change of the density may be nothing but the errors of the states
+            self.care, self.idle = max(self.care / 2, self.utmost), 0
+        if self.limit <= BLIND * self.care * math.sqrt(max(error, self.tol)):
+            self.rho, self.held = self.next()
+            self.now = self.potentials(self.rho, self.held)
+
+
 def ground_state(
     crystal,
     size,
+    *,
     shift=(0, 0, 0),
     functional='PBE',
     width=0.0,
@@ -822,148 +975,52 @@ def ground_state(
     momenta, the density, and the potentials V(G) and W(G) (see Momentum.set)."""
     c = crystal
     k, w = c.kpoints(size, shift)
-    shells = c.shells  # those with a Hubbard U; held: their occupations
     points = share(c, k, each=each, twins=twins, room=kept(c, len(k)))
-    filled = int(math.ceil(c.electrons / c.holds - 1e-9))
-    bands = bands or (max(filled + 8 // c.holds, int(1.2 * filled)) if width else filled)
     energy = Energy(c, functional, each)
-    starts = nothing = [None] * len(k)
-    error = 1e-2
-    if before is None:
-        rho, tau, held = c.from_atoms('density'), None, shells.free() if shells else np.zeros(0)
-    else:
-        rho, tau, held, starts, expected = (
-            (*carried(c, points, before), None) if isinstance(before, dict) else before.start(c, points, each)
-        )
-        if expected is not None:
-            # the states need not be better than the density, nor worse than the last step wants them
-            error = max(expected, NEAR**2 * tol)
-    rho = c.symmetrise(rho)
-    if shells:
-        held = shells.symmetrised(shells.split(held))
-    rho *= c.electrons / (rho[0].real * c.volume)
-    kinetic = kinetic or energy.functional.tau
-    rho = np.array([rho, even_gas(c, rho) if tau is None else c.symmetrise(tau)] if kinetic else [rho])
-
-    def inside(V, W, U, rho, held):
-        """The energy of the electrons in the potentials."""
-        return c.volume * (np.vdot(V, rho[0]).real + (0 if W is None else np.vdot(W, rho[1]).real)) + (
-            shells.inside(U, held) if shells else 0
-        )
-
-    def of_density(rho, held):
-        """(parts of the energy, V, W, potentials of the shells)."""
-        parts, V, W = energy(rho)
-        if not shells:
-            return parts, V, W, None
-        parts['hubbard'], U = shells.energy(held)
-        return parts, V, W, U
-
-    care = (CARE_SPIN if c.spinor else CARE) / math.sqrt(max(1, c.electrons / CROWD))
-    utmost, best, idle = UTMOST * care, math.inf, 0
-    mix = Mixer(c, SHARE, 0.8, 6, 300, len(rho)) if width else Mixer(c, SHARE, rows=len(rho))
-    if before is not None and not isinstance(before, dict):
-        mix.learn(before.pairs_for(c))
-    parts, V, W, U = of_density(rho, held)
-    levels = drawn = level = None
-
-    def reach(V, W, U):
-        """No level can move further than the potential changes at the point where it changes most (Weyl)."""
-        if drawn is None:
-            return math.inf
-        by = np.abs(c.real(V - drawn[0])).max()
-        if shells:
-            by += max(np.linalg.norm(x - y, 2) for x, y in zip(U, drawn[2]))
-        return by if W is None else by + c.cutoff * np.abs(c.real(W - drawn[1])).max()
-
-    for step in range(rounds):
-        limit = max(1e-8, min(TOP, care * math.sqrt(error)))
-        need = nothing
-        if width and levels is not None:
-            # what was so far above the Fermi level holds no electrons after this change of the potential either
-            empty = level + EDGE * width + 2 * reach(V, W, U) + ROUGH
-            need = [max(1, np.count_nonzero(x < empty)) for x in levels]
-
-        # a search does not find a state whose symmetry is missing at the start, and the order of the levels may have changed
-        e, products = zip(
-            *points.every(
-                solved,
-                starts,
-                fock or nothing,
-                need,
-                V=V,
-                W=W,
-                U=U,
-                bands=bands,
-                limit=limit,
-                look=look and levels is None,
-            )
-        )
-        starts = nothing
-        e, bound = np.array(e), 2 * limit + reach(V, W, U)
-        if levels is not None and any(
-            np.abs(a[:n] - b[:n]).max() > bound for a, b, n in zip(e, levels, need)
-        ):
-            mix.restart()  # a state was found that had been missing until now
-        levels, drawn = e, (V, W, U)
-        f, level, extra = fill(e, w, c.electrons, width, smearing, c.holds)
-        if width and e[:, -1].min() < level + EDGE * width and bands < (most := most_states(c, k)):
-            # somewhere the highest band still holds electrons, and those above it, which nobody has computed, would as well
-            bands, look, levels = min(bands + max(2, bands // 4), most), True, None
+    more = {'width': width, 'smearing': smearing, 'bands': bands, 'tol': tol, 'fock': fock, 'look': look}
+    s = Cycle(c, k, w, points, energy, **more)
+    s.start(before, kinetic or energy.functional.tau)
+    for step in range(1, rounds + 1):
+        if not s.solve():
             continue
-        shares = w[:, None] * f
-        new = np.array([c.symmetrise(x) for x in sum(points.parts(densities, shares, kinetic=kinetic))])
-        new[0] *= c.electrons / (new[0][0].real * c.volume)  # the rounding of single precision
-        if shells:
-            new_held = shells.symmetrised([sum(x) for x in zip(*points.parts(in_shells, shares))])
-        else:
-            new_held = held
-        change = mix.packed(new - rho, new_held - held)
-        error = mix.error(change) * 2 * np.pi * c.volume
-        single = float((w[:, None] * f * e).sum())
-        if log:  # energy functional of Harris and Foulkes: needs only the old density
-            total = (
-                single - inside(V, W, U, rho, held) + sum(parts.values()) + c.ewald + extra + pull[0] + add
-            )
-            log(step + 1, total, error, sum(products))
-        if error < tol and limit < 4 * care * math.sqrt(tol):
+        s.respond()
+        if log:  # the old density is enough for this energy
+            log(step, s.total(s.rho, s.held, s.now.parts)[0] + pull[0] + add, s.error, sum(s.products))
+        if s.settled():
             break
-        best, idle = (error, 0) if error < best / PROGRESS or limit == TOP else (min(best, error), idle + 1)
-        if idle == PATIENCE:  # the change of the density may be nothing but the errors of the states
-            care, idle = max(care / 2, utmost), 0
-        if limit > BLIND * care * math.sqrt(max(error, tol)):
-            continue  # the states had hardly moved, so this change says nothing about the density: once more, and closer
-        rho, held = mix.unpacked(mix(mix.packed(rho, held), change))
-        parts, V, W, U = of_density(rho, held)
-    onwards = mix.unpacked(mix(mix.packed(rho, held), change))
-    # the energy functional of Kohn and Sham at the new density
-    single -= inside(V, W, U, new, new_held)
-    parts, V_new, W_new, U_new = of_density(new, new_held)
-    total = single + sum(parts.values()) + c.ewald + extra + pull[0] + add
+        s.forward()
+    onwards, after = s.next(), s.potentials(s.new, s.new_held)
+    total, single = s.total(s.new, s.new_held, after.parts)
     starts = points.every(waves_of)
     return {
-        'energy': total,
-        'parts': {'single': single, **parts, 'ions': c.ewald, 'smearing': extra, 'dispersion': pull[0]},
+        'energy': total + pull[0] + add,
+        'parts': {
+            'single': single,
+            **after.parts,
+            'ions': c.ewald,
+            'smearing': s.smeared,
+            'dispersion': pull[0],
+        },
         'pull': pull[1],
-        'bands': e,
-        'occupations': f,
-        'fermi': level,
+        'bands': s.e,
+        'occupations': s.f,
+        'fermi': s.level,
         'k': k,
         'weights': w,
-        'V': V_new,
-        'V_used': V,
-        'W': W_new,
-        'U': U_new,
-        'shells': new_held,
+        'V': after.V,
+        'V_used': s.now.V,
+        'W': after.W,
+        'U': after.U,
+        'shells': s.new_held,
         'fock': fock,
-        'density': new[0],
-        'kinetic': new[1] if kinetic else None,
+        'density': s.new[0],
+        'kinetic': s.new[1] if s.kinetic else None,
         'next': onwards,
-        'pairs': mix.pairs(),
+        'pairs': s.mix.pairs(),
         'energy_of': energy,
-        'steps': step + 1,
-        'converged': error < tol,
-        'states': [x[:, :bands] for x in starts],
+        'steps': step,
+        'converged': s.error < tol,
+        'states': [x[:, : s.bands] for x in starts],
         'starts': starts,
         'points': points,
         'waves': [p.m for p in points],

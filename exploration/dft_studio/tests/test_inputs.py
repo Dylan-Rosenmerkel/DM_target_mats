@@ -27,7 +27,7 @@ from studio import (
     ribbons,
     run_pages,
     runner,
-    server,
+    server_answers,
     support,
     tools,
     workflow,
@@ -432,11 +432,11 @@ def test_parts_from_libxc(si):
         'params': {**p, 'functional': 'libxc', 'xc': []},
         'cores': 1,
     }
-    d = server.preview(q)
+    d = server_answers.preview(q)
     assert [x['level'] for x in d['problems']] == ['error'] and 'one exchange' in d['problems'][0]['text']
-    assert server.preview({**q, 'params': {**q['params'], 'soc': True}})['problems'] == d['problems']
+    assert server_answers.preview({**q, 'params': {**q['params'], 'soc': True}})['problems'] == d['problems']
     q['params']['xc'] = ['GGA_C_LYP', 'GGA_X_B88']
-    d = server.preview(q)
+    d = server_answers.preview(q)
     assert not d['problems'] and "XC = 'GGA_X_B88+GGA_C_LYP'" in d['files']['calc.py']
     assert run_pages.settings(q['params']).startswith('GGA_C_LYP + GGA_X_B88')
     # A potential without an energy: libxc would end the program
@@ -444,7 +444,7 @@ def test_parts_from_libxc(si):
         'GGA_X_LB',
         'GGA_C_PBE',
     ]
-    assert 'no energy' in server.preview(q)['problems'][0]['text']
+    assert 'no energy' in server_answers.preview(q)['problems'][0]['text']
 
 
 @pytest.mark.parametrize('engine', ['gpaw', 'qe', 'builtin'])

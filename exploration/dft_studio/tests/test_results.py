@@ -33,7 +33,7 @@ from studio import (
     run_list,
     run_pages,
     runner,
-    server,
+    server_downloads,
     states,
 )
 from studio import structures as S
@@ -56,7 +56,7 @@ def test_example_opens(jid):
     assert r['trust']
     assert not [t for t in r['trust'] if t['level'] == 'bad']
     for name in r['tables']:
-        text, kind, file = server.csv({'id': jid, 'table': name})
+        text, kind, file = server_downloads.csv({'id': jid, 'table': name})
         assert text.count(b'\n') > 0 and kind.startswith('text/csv') and file == f'{jid}-{name}.csv'
 
 

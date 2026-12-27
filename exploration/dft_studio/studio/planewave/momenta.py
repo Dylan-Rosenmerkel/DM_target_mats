@@ -52,7 +52,9 @@ class Momenta:
     drude: for a metal, the squares of the plasma frequencies of its free electrons. added: to the repulsion of the electrons, see
     local_kernel()."""
 
-    def __init__(self, basis, filled, size, energies, reach, drude=None, added=None, each=map, faint=FAINT):
+    def __init__(
+        self, basis, filled, size, energies, reach, drude=None, added=None, *, each=map, faint=FAINT
+    ):
         self.basis, self.crystal, self.drude, self.each = basis, basis.crystal, drude, each
         self.size, self.energies = np.array(size), np.asarray(energies)
         self.reach, self.faint = reach, faint

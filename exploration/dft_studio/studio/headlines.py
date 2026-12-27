@@ -215,7 +215,7 @@ def made(folder, job, results):
         _tried(run, 'page', lambda: run.work_out(folder))
     return {
         'headline': _tried(run, 'headline', lambda: line(run)) if results else None,
-        'picture': _tried(run, 'picture', lambda: pictures.run(job, results, run.extra)),
+        'picture': _tried(run, 'picture', lambda: pictures.run(results, run.extra)),
     }
 
 

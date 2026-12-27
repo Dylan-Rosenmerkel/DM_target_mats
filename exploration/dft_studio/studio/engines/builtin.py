@@ -7,6 +7,8 @@ import math
 import os
 
 import numpy as np
+from ase.eos import EquationOfState
+from ase.geometry import cell_to_cellpar
 
 from .. import config, fermi_surface, valleys
 from .. import methods as M
@@ -253,118 +255,178 @@ def _optics(p, o, meta, s):
     return f'run.optics({", ".join(more)})  # energies in eV'
 
 
-def collect(folder, job):
-    if job['goal'] in builtin_moves.GOALS:
-        return gpaw.collect(folder, job)
-    q, m = read_json(os.path.join(folder, 'planewave.json'), {}), job.get('meta', {})
-    g, o, R = job['goal'], job['params'].get('options') or {}, {}
-    holds = 1 if job['params'].get('soc') else 2  # electrons in a state
-    if not q:
-        return R
-    for a, b in (
-        ('energy_eV', 'energy_eV'),
-        ('electrons', 'nelectrons'),
-        ('forces', 'forces'),
-        ('converge', 'converge'),
-    ):
-        if q.get(a) is not None:
-            R[b] = q[a]
-    if q.get('kpts'):
-        R['nk_ibz'] = len(q['kpts'])
-    dos, e = q.get('dos'), q.get('edges')
-    fermi = (dos or {}).get('fermi', q.get('fermi'))
-    if q.get('metal') and g in ('scf', 'bands', 'dos', 'optics'):
-        R['gap'] = {'metal': True, 'gap': 0.0, 'fermi': fermi}
-    elif e:
-        R['gap'] = {
-            **{k: e[k] for k in ('vbm', 'cbm', 'direct_gap', 'k_vbm', 'k_cbm')},
-            'gap': e['cbm'] - e['vbm'],
-            'direct': e['cbm'] - e['vbm'] > e['direct_gap'] - 1e-3,
-            'metal': e['cbm'] - e['vbm'] < 1e-3,
-            'fermi': e['vbm'],
-            'whole_zone': True,
-        }
-    if x := q.get('edges_without'):
-        R['gap_scalar'] = {**{k: x[k] for k in ('vbm', 'cbm', 'direct_gap')}, 'gap': x['cbm'] - x['vbm']}
-    for name, e_, n in (
-        ('bands', q.get('path_without' if holds == 1 else 'path'), 2),
-        ('bands_soc', q.get('path') if holds == 1 else None, 1),
-    ):
-        if e_ and fermi is not None:
-            R[name] = {
-                'x': m['x'],
-                'ticks': m['ticks'],
-                'e': [e_],
-                'kpts': m['kpts'],
-                'electrons_per_band': n,
-            }
-    if q.get('basis'):
-        fine = dos or q.get('optics') or {}
-        R['reduced_basis'] = {
-            **q['basis'],
-            'mesh': fine.get('mesh'),
-            'mesh_momenta': fine.get('momenta'),
-        }
-    if q.get('mass_stencil'):
-        R['mass_stencil'] = q['mass_stencil']
-    if dos and (q.get('metal') or e):
-        ref, x = fermi if q.get('metal') else e['vbm'], np.array(dos['e'])
-        y = smooth(np.array(dos['total']), x[1] - x[0], float(o.get('width') or WIDTH))
-        R['dos'] = {
-            'e': np.round(x - ref, 4)[::2].tolist(),
-            'total': [np.round(y, 4)[::2].tolist()],
-            'parts': {},
-            'how': 'none',
-            'ref': ref,
-        }
-    if q.get('mesh'):
-        k, bands, grid = q['mesh']['k'], [q['mesh']['e']], q['mesh']['grid']
-        if q.get('metal'):
-            R['fermi'] = fermi_surface.keep(k, bands, fermi, grid, holds, q['electrons'])
-        if not R.get('fermi'):
-            R['zone'] = valleys.keep(k, bands, valleys.count(bands, q['electrons'], 0, holds), grid, holds)
-    if q.get('optics'):
-        R['optics'] = q['optics']
-    if q.get('film'):
-        R['film'] = {**q['film'], 'x': [m['x'][i] for i in m['film_points']], 'ticks': m['ticks']}
-    if g == 'relax' and q.get('frames'):
-        R['relax'] = {
-            'symbols': [a[0] for a in job['structure']['atoms']],
-            'frames': q['frames'],
-            'target': job['params']['fmax'],
-            'cell': bool(job['params'].get('relax_cell')),
-        }
-        R['converged'] = bool(q.get('relaxed'))
-        if q.get('basis_stress_GPa'):  # in the order xx, yy, zz, yz, xz, xy
-            R['basis_stress_GPa'] = [q['basis_stress_GPa'][i][j] for i, j in S.VOIGT]
-    if g == 'elastic' and q.get('elastic'):
-        R['elastic_raw'] = {**{k: m[k] for k in ('patterns', 'delta', 'cubic')}, 'stress': q['elastic']}
-        if len(job['structure']['atoms']) > 1:
-            R['relaxed'] = bool(q['relaxed'])
-    if g == 'phonons' and q.get('phonon_forces'):
-        F = np.array(q['phonon_forces'])
-        R['phonon_forces'] = {'done': len(F), 'total': len(m['moves'])}
-        if len(F) == len(m['moves']):
-            supercells.force_constants(folder, job['structure'], m['supercell'], m['displacement'], F)
-            R.update(phonons_ready=True, supercell=m['supercell'])
-    if g == 'eos' and q.get('volumes'):
-        from ase.eos import EquationOfState
-        from ase.geometry import cell_to_cellpar
+class _Finished:
+    """A run of the engine: what it wrote (`q`), what was asked (`job`), and `m`, what was laid down when its files were written.
 
-        V, E = q['volumes'], q['energies']
-        R['eos'] = {'V': V, 'E': E}
-        if len(V) == len(m['scales']):
-            cell = np.array(job['structure']['cell'])
+    Each method returns one group of entries of results.json, empty where the run has nothing of the kind."""
+
+    def __init__(self, folder, job):
+        self.folder, self.job = folder, job
+        self.q, self.m = read_json(os.path.join(folder, 'planewave.json'), {}), job.get('meta', {})
+        self.goal, self.params, self.atoms = job['goal'], job['params'], job['structure']['atoms']
+        self.holds = 1 if self.params.get('soc') else 2  # electrons in a state
+        self.metal, self.edges, self.dos = (self.q.get(k) for k in ('metal', 'edges', 'dos'))
+        self.fermi = (self.dos or {}).get('fermi', self.q.get('fermi'))
+
+    def numbers(self):
+        """What is taken over as it is."""
+        names = {
+            'energy_eV': 'energy_eV',
+            'electrons': 'nelectrons',
+            'forces': 'forces',
+            'converge': 'converge',
+        }
+        out = {name: self.q[k] for k, name in names.items() if self.q.get(k) is not None}
+        if self.q.get('kpts'):
+            out['nk_ibz'] = len(self.q['kpts'])
+        out.update({k: self.q[k] for k in ('mass_stencil', 'optics') if self.q.get(k)})
+        return out
+
+    def gap(self):
+        out, e, x = {}, self.edges, self.q.get('edges_without')
+        if self.metal and self.goal in ('scf', 'bands', 'dos', 'optics'):
+            out['gap'] = {'metal': True, 'gap': 0.0, 'fermi': self.fermi}
+        elif e:
+            gap = e['cbm'] - e['vbm']
+            out['gap'] = {
+                **{k: e[k] for k in ('vbm', 'cbm', 'direct_gap', 'k_vbm', 'k_cbm')},
+                'gap': gap,
+                'direct': gap > e['direct_gap'] - 1e-3,
+                'metal': gap < 1e-3,
+                'fermi': e['vbm'],
+                'whole_zone': True,
+            }
+        if x:  # without spin-orbit coupling
+            out['gap_scalar'] = {
+                **{k: x[k] for k in ('vbm', 'cbm', 'direct_gap')},
+                'gap': x['cbm'] - x['vbm'],
+            }
+        return out
+
+    def bands(self):
+        """Along the lines of the band structure, with and without spin-orbit coupling, and of a film as a function of the momentum in it."""
+        found = {'bands': (self.q.get('path'), 2)}
+        if self.holds == 1:
+            found = {'bands': (self.q.get('path_without'), 2), 'bands_soc': (self.q.get('path'), 1)}
+        out = {
+            name: {**{k: self.m[k] for k in ('x', 'ticks', 'kpts')}, 'e': [e], 'electrons_per_band': n}
+            for name, (e, n) in found.items()
+            if e and self.fermi is not None
+        }
+        if self.q.get('film'):
+            x = [self.m['x'][i] for i in self.m['film_points']]
+            out['film'] = {**self.q['film'], 'x': x, 'ticks': self.m['ticks']}
+        return out
+
+    def basis(self):
+        if not self.q.get('basis'):
+            return {}
+        fine = self.dos or self.q.get('optics') or {}
+        return {
+            'reduced_basis': {
+                **self.q['basis'],
+                'mesh': fine.get('mesh'),
+                'mesh_momenta': fine.get('momenta'),
+            }
+        }
+
+    def density_of_states(self):
+        if not self.dos or not (self.metal or self.edges):
+            return {}
+        zero, x = self.fermi if self.metal else self.edges['vbm'], np.array(self.dos['e'])
+        width = float((self.params.get('options') or {}).get('width') or WIDTH)
+        y = smooth(np.array(self.dos['total']), x[1] - x[0], width)
+        e, total = np.round(x - zero, 4)[::2].tolist(), [np.round(y, 4)[::2].tolist()]
+        return {'dos': {'e': e, 'total': total, 'parts': {}, 'how': 'none', 'ref': zero}}
+
+    def zone(self):
+        """The bands on a grid over the whole zone: the Fermi surface of a metal, else the valleys."""
+        if not self.q.get('mesh'):
+            return {}
+        k, bands, grid = self.q['mesh']['k'], [self.q['mesh']['e']], self.q['mesh']['grid']
+        n, holds, out = self.q['electrons'], self.holds, {}
+        if self.metal:
+            out['fermi'] = fermi_surface.keep(k, bands, self.fermi, grid, holds, n)
+        if not out.get('fermi'):
+            out['zone'] = valleys.keep(k, bands, valleys.count(bands, n, 0, holds), grid, holds)
+        return out
+
+    def relaxation(self):
+        if self.goal != 'relax' or not self.q.get('frames'):
+            return {}
+        out = {
+            'relax': {
+                'symbols': [a[0] for a in self.atoms],
+                'frames': self.q['frames'],
+                'target': self.params['fmax'],
+                'cell': bool(self.params.get('relax_cell')),
+            },
+            'converged': bool(self.q.get('relaxed')),
+        }
+        stress = self.q.get('basis_stress_GPa')
+        if stress:  # in the order xx, yy, zz, yz, xz, xy
+            out['basis_stress_GPa'] = [stress[i][j] for i, j in S.VOIGT]
+        return out
+
+    def elastic(self):
+        if self.goal != 'elastic' or not self.q.get('elastic'):
+            return {}
+        kept = {k: self.m[k] for k in ('patterns', 'delta', 'cubic')}
+        out = {'elastic_raw': {**kept, 'stress': self.q['elastic']}}
+        if len(self.atoms) > 1:
+            out['relaxed'] = bool(self.q['relaxed'])
+        return out
+
+    def phonons(self):
+        if self.goal != 'phonons' or not self.q.get('phonon_forces'):
+            return {}
+        F, m = np.array(self.q['phonon_forces']), self.m
+        out = {'phonon_forces': {'done': len(F), 'total': len(m['moves'])}}
+        if len(F) == len(m['moves']):
+            supercells.force_constants(
+                self.folder, self.job['structure'], m['supercell'], m['displacement'], F
+            )
+            out.update(phonons_ready=True, supercell=m['supercell'])
+        return out
+
+    def equation_of_state(self):
+        if self.goal != 'eos' or not self.q.get('volumes'):
+            return {}
+        V, E = self.q['volumes'], self.q['energies']
+        out = {'eos': {'V': V, 'E': E}}
+        if len(V) == len(self.m['scales']):
+            cell = np.array(self.job['structure']['cell'])
             v0, e0, b0 = EquationOfState(V, E, eos='birchmurnaghan').fit()
             r = (v0 / abs(np.linalg.det(cell))) ** (1 / 3)
-            R['eos'].update(
+            out['eos'].update(
                 V0=float(v0),
                 E0=float(e0),
                 B_GPa=float(b0 * 160.21766),
                 scale=float(r),
                 cellpar=(cell_to_cellpar(cell) * [r, r, r, 1, 1, 1]).tolist(),
                 inside=bool(min(V) < v0 < max(V)),
-                natoms=len(job['structure']['atoms']),
+                natoms=len(self.atoms),
             )
-            R['energy_eV'] = float(e0)
-    return R
+            out['energy_eV'] = float(e0)
+        return out
+
+
+def collect(folder, job):
+    if job['goal'] in builtin_moves.GOALS:
+        return gpaw.collect(folder, job)
+    f, out = _Finished(folder, job), {}
+    parts = (
+        f.numbers,
+        f.gap,
+        f.bands,
+        f.basis,
+        f.density_of_states,
+        f.zone,
+        f.relaxation,
+        f.elastic,
+        f.phonons,
+        f.equation_of_state,
+    )
+    for part in parts if f.q else ():
+        out.update(part())
+    return out

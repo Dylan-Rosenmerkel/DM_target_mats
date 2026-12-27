@@ -4,6 +4,7 @@ Only runs on the same crystal count: the same smallest cell in composition, numb
 a surface or a doped crystal made from the material is another crystal; such runs are listed, but their numbers stay out of the table."""
 
 import functools
+import itertools
 import os
 
 from . import analysis, config, items, library, magnetic_order, result_sections, runner, stability
@@ -170,39 +171,46 @@ def measured(rec, at):
     return out
 
 
+def _entries(found, name, places):
+    """(run, direction or '', item) for every item of the result pages that belongs in the row `name` of the data sheet."""
+    for job, sections in found:
+        for s, place in itertools.product(sections, places):
+            kind, label = (*place, name)[:2]
+            if s['id'].split('-')[0] == kind:
+                along = s['title'].partition(' along ')[2]
+                yield from (
+                    (job, along, i) for i in s['items'] if i['label'] == label and i['value'] is not None
+                )
+
+
+def _values(entries):
+    """What each method found, the most elaborate method first, and of the runs with the same one the finest."""
+    by = {}
+    for job, along, item in entries:
+        by.setdefault((*_method(job), along), []).append((job, along, item))
+    values = []
+    for same in by.values():
+        job, along, item = max(
+            same, key=lambda x: (FINER.get(x[0]['params'].get('quality'), 1), x[0].get('created', 0))
+        )
+        note = f'along {along}' if along else ''
+        about = {'note': note, 'run': job['id'], 'more': len(same) - 1}
+        values.append((_rank(job), {k: item.get(k) for k in ('value', 'unit', 'error')} | about))
+    return [v for _, v in sorted(values, key=lambda x: x[0], reverse=True)]
+
+
 def table(found, known):
     """found: [(job, sections)], known: from measured() -> [{'title', 'rows': [{'name', 'values', 'measured'}]}].
     values: [{'value', 'unit', 'note', 'error', 'run', 'more'}], one per method, the most elaborate first; more: that many other values
     of the same method, from other runs."""
     out = []
     for title, rows in ROWS:
-        L = []
-        for name, places in rows:
-            by = {}
-            for job, sections in found:
-                for s in sections:
-                    for place in places:
-                        kind, label = (*place, name)[:2]
-                        if s['id'].split('-')[0] != kind:
-                            continue
-                        along = s['title'].partition(' along ')[2]
-                        for i in s['items']:
-                            if i['label'] == label and i['value'] is not None:
-                                by.setdefault((*_method(job), along), []).append((job, along, i))
-            values = []
-            for same in by.values():
-                fine = max(
-                    same, key=lambda x: (FINER.get(x[0]['params'].get('quality'), 1), x[0].get('created', 0))
-                )
-                job, along, i = fine
-                note = f'along {along}' if along else ''
-                values.append(
-                    {k: i.get(k) for k in ('value', 'unit', 'error')}
-                    | {'note': note, 'run': job['id'], 'more': len(same) - 1, 'rank': _rank(job)}
-                )
-            values.sort(key=lambda v: v.pop('rank'), reverse=True)
-            if values or name in known:
-                L.append({'name': name, 'values': values, 'measured': known.get(name)})
+        found_here = {name: _values(_entries(found, name, places)) for name, places in rows}
+        L = [
+            {'name': name, 'values': values, 'measured': known.get(name)}
+            for name, values in found_here.items()
+            if values or name in known
+        ]
         if L:
             out.append({'title': title, 'rows': L})
     return out

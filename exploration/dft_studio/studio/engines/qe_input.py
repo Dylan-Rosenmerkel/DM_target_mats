@@ -130,6 +130,7 @@ class Deck:
         name,
         label,
         calc='scf',
+        *,
         s=None,
         kpts=None,
         kcard=None,

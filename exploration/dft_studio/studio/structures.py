@@ -1256,6 +1256,20 @@ def _reduce2(a, b):
     return a, b, M
 
 
+# Two short vectors span the same lattice after each of these; which pair fits best onto another lattice is not known beforehand
+SAME_LATTICE = [
+    np.array(m)
+    for m in (
+        [[1, 0], [0, 1]],
+        [[0, 1], [-1, 0]],
+        [[1, 0], [-1, 1]],
+        [[1, -1], [0, 1]],
+        [[1, 0], [1, 1]],
+        [[1, 1], [0, 1]],
+    )
+]
+
+
 def match(A, B, max_area=150.0, max_strain=0.06, limit=12):
     """Common in-plane supercells of two oriented bulk cells (Zur & McGill, J. Appl. Phys. 55, 378 (1984)).
     B is strained onto A. Returns candidates sorted by size and strain: {na, nb, area, strain (max |eps|), eps: [e1, e2], MA, MB, atoms}."""
@@ -1272,34 +1286,22 @@ def match(A, B, max_area=150.0, max_strain=0.06, limit=12):
                 continue
             RA = [(_reduce2(*(m @ a2)), m) for m in hnf(na)]
             RB = [(_reduce2(*(m @ b2)), m) for m in hnf(nb)]
-            for (ua, va, Ma), ma in RA:
-                for (ub, vb, Mb), mb in RB:
-                    for S in (
-                        np.eye(2, dtype=int),
-                        np.array([[0, 1], [-1, 0]]),
-                        np.array([[1, 0], [-1, 1]]),
-                        np.array([[1, -1], [0, 1]]),
-                        np.array([[1, 0], [1, 1]]),
-                        np.array([[1, 1], [0, 1]]),
-                    ):
-                        X = np.array([ua, va])
-                        Y = S @ np.array([ub, vb])
-                        # deformation F: Y F = R X  -> principal strains from the metric tensors (independent of the relative rotation)
-                        F = np.linalg.solve(Y, X)
-                        w = np.sqrt(np.linalg.eigvalsh(F @ F.T))
-                        e = w - 1
-                        if np.abs(e).max() <= max_strain:
-                            out.append(
-                                {
-                                    'na': na,
-                                    'nb': nb,
-                                    'area': na * areaA,
-                                    'strain': float(np.abs(e).max()),
-                                    'eps': [float(x) for x in e],
-                                    'MA': (Ma @ ma).tolist(),
-                                    'MB': (S @ Mb @ mb).tolist(),
-                                }
-                            )
+            for ((ua, va, Ma), ma), ((ub, vb, Mb), mb), turn in itertools.product(RA, RB, SAME_LATTICE):
+                # deformation F: Y F = R X  -> principal strains from the metric tensors (independent of the relative rotation)
+                F = np.linalg.solve(turn @ np.array([ub, vb]), np.array([ua, va]))
+                e = np.sqrt(np.linalg.eigvalsh(F @ F.T)) - 1
+                if np.abs(e).max() <= max_strain:
+                    out.append(
+                        {
+                            'na': na,
+                            'nb': nb,
+                            'area': na * areaA,
+                            'strain': float(np.abs(e).max()),
+                            'eps': [float(x) for x in e],
+                            'MA': (Ma @ ma).tolist(),
+                            'MB': (turn @ Mb @ mb).tolist(),
+                        }
+                    )
     out.sort(key=lambda d: (round(d['area'], 2), round(d['strain'], 5)))
     keep, seen = [], set()
     for d in out:
@@ -1344,6 +1346,7 @@ def interface(
     B,
     hklA,
     hklB,
+    *,
     m=None,
     tA=10.0,
     tB=10.0,

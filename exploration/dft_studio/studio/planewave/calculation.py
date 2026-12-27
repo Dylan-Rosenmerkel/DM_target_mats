@@ -68,6 +68,7 @@ class Calculation:
         cutoff,
         kpts,
         smearing=0.0,
+        *,
         accuracy=1e-7,
         cores=1,
         spin_orbit=False,
@@ -683,6 +684,7 @@ class Calculation:
         directions='xyz',
         highest=60.0,
         broadening=0.1,
+        *,
         empty=None,
         shift=None,
         gap=None,
@@ -784,7 +786,8 @@ class Calculation:
             )[0]
             still = {name: (-1 / e).imag.mean(axis=0) for name, e in (('RPA', full), ('ALDA', local))}
             del T
-            self._passing(b, added, far, momenta, reach, grid, light, still, eta, shift, steps, optics)
+            more = {'eta': eta, 'shift': shift, 'steps': steps, 'optics': optics}
+            self._passing(b, added, far, momenta, reach, grid=grid, light=light, still=still, **more)
 
     def _sea(self, c, size, w, E, v):
         """The filled states of a metal on a mesh, and the squares of the plasma frequencies of its free electrons."""
@@ -792,7 +795,7 @@ class Calculation:
         drude = 4 * np.pi * c.holds / c.volume * np.einsum('k,kn,kna,knb->ab', w, sea.edge(E, v), v, v)
         return sea, symmetric(c, drude)
 
-    def _passing(self, b, added, size, momenta, reach, grid, light, still, eta, shift, steps, optics):
+    def _passing(self, b, added, size, momenta, reach, *, grid, light, still, eta, shift, steps, optics):
         """The loss function at the momenta q + G up to `reach` (1/Angstrom), for all q of a mesh, as a table that other programs can read:
 
             w (eV), RPA and ALDA [momentum, w], q [momentum, 3] (1/Angstrom, Cartesian), weight: share of the mesh that q stands for, ops: W(R q) = W(q) for these R.

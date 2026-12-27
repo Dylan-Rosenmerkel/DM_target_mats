@@ -8,7 +8,9 @@ extend-exclude = ["*.ipynb", "dft_studio/examples"]  # the examples are a record
 [tool.ruff.lint]
 preview = true
 explicit-preview-rules = true
-select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM", "RET", "PIE", "BLE", "PLW1514"]  # the last: open() says its encoding, for Windows
+select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM", "RET", "PIE", "BLE", "PLW1514",  # the last: open() says its encoding, for Windows
+    # long or tangled functions; what is allowed stands below
+    "C901", "PLR0912", "PLR0915", "PLR0917", "PLR1702"]
 ignore = [
     "E501",   # the formatter wraps code; long sentences meant for the user stay in one string
     "E741",   # l is the standard name of the angular momentum
@@ -19,13 +21,22 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 # stand-alone scripts first put the package on the path, then import it
-"dft_studio/data/*.py" = ["E402", "PLW1514"]
+"dft_studio/data/*.py" = ["E402", "PLW1514", "PLR0917"]  # short data tables, each row typed out by hand
 "dft_studio/tests/*.py" = ["E402", "PLW1514"]
 "speed/*.py" = ["E402", "PLW1514"]
 "physics/*.py" = ["E402", "PLW1514"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["studio", "dmtargets"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 25  # ways through a function
+
+[tool.ruff.lint.pylint]
+max-branches = 25
+max-statements = 80
+max-nested-blocks = 5
+max-positional-args = 8  # the others have to be named by the caller
 
 [tool.ruff.format]
 quote-style = "single"

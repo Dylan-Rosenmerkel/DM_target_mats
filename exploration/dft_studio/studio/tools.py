@@ -533,7 +533,7 @@ def _fermi_half(eta):
     return np.where(eta >= 100, 4 / (3 * math.sqrt(math.pi)) * np.maximum(eta, 0) ** 1.5, full)
 
 
-def carriers(gap, me, mh, eps, Nd=0.0, Ed=None, Na=0.0, Ea=None, T=None, varshni=None, valleys=1):
+def carriers(gap, me, mh, eps, *, Nd=0.0, Ed=None, Na=0.0, Ea=None, T=None, varshni=None, valleys=1):
     """Fermi level, electrons, holes and ionised dopants against temperature (parabolic bands, Fermi-Dirac statistics, g = 2 donors, 4 acceptors).
 
     Energies from the valence band maximum. Ed, Ea: depths; None uses the hydrogen formula 13.6 eV m*/eps^2. Densities in cm^-3.

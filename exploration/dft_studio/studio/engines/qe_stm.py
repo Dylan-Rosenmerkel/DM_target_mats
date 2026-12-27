@@ -36,7 +36,8 @@ for k in range(len(x.k)):
         miller, c = x.waves(k, spin)
         if grid is None:                                      # enough points for the squares of the waves, for every k-point
             grid = [2 * (2 * int(n) + 3) for n in np.abs(miller[:, :2]).max(axis=0)]
-            scope = Microscope(x.cell, z.min(), z.max(), levels, VOLTAGES, HEIGHTS, TIP, WAYS, grid, potential)
+            how = {{'voltages': VOLTAGES, 'heights': HEIGHTS, 'tip': TIP, 'ways': WAYS}}
+            scope = Microscope(x.cell, z.min(), z.max(), levels, points=grid, potential=potential, **how)
             scale = grid[0] * grid[1] / abs(np.linalg.det(x.cell)) ** 0.5
         up = np.exp(2j * np.pi * np.outer(np.arange(miller[:, 2].min(), miller[:, 2].max() + 1), scope.z / x.cell[2, 2]))
         for n, e in enumerate(x.e[k, spin]):
