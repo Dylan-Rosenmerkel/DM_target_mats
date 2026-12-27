@@ -1206,7 +1206,7 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
 
 ## 4. Next steps (in order)
 
-**0. (2026-12-26, queued: `dft/cufes2.py`, queue 96) Chalcopyrite CuFeS2, a narrow-gap absorber that almost fits silicon.** Its gap is 0.5-0.6 eV and its lattice constant
+**0. (2026-12-27, running: `dft/cufes2.py`, queue 96; bulk done: gap 0.54 eV with U(Fe 3d) = 2 eV, measured 0.5-0.6 eV) Chalcopyrite CuFeS2, a narrow-gap absorber that almost fits silicon.** Its gap is 0.5-0.6 eV and its lattice constant
 about 5.29 A is only 2.6 % smaller than silicon's (InAs: 11.6 % larger), so far fewer mismatch defects, the open problem of the InAs recipe. It was in none of our screens.
 Copper sulfides of the same structure (CuInS2-based) grow in registry on GaP/Si(001), the contact we already use. Unknown: where its valence top lies. It must be at or below silicon's, and
 Ec(CuFeS2) - Ev(Si) must reach the dark-current limit. Plan: antiferromagnetic PBE+U (a published PBE+U gap is 0.53 eV) of the bulk, then a CuFeS2/GaP(110) superlattice (no charged planes), then the
