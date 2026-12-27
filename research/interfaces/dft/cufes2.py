@@ -92,7 +92,7 @@ def text(tag, cell, sym, frac, k, ecut, U, calc='scf', nstep=30, from_file=False
     mag = ''.join(f' starting_magnetization({els.index(e) + 1})={v},' for e, v in (('Fe1', .5), ('Fe2', -.5)) if e in els)
     # equal numbers of up and down Fe: no net moment. Left free, it drifted to 0.2 muB in the stack and the SCF crept for 60 iterations
     spin = f' nspin=2, tot_magnetization=0,{mag}' if fe else ''
-    conv = '1d-6' if calc == 'relax' or gentle else '1d-8'
+    conv = '5d-5' if gentle else '1d-6' if calc == 'relax' else '1d-8'                # gentle: stalls at 4e-5 Ry, at most ~0.06 eV in the potential step
     # gentle: the stack has no gap in PBE; with 3x3x1 k points and local-TF mixing the SCF stalled at 1e-4 Ry and turned back up
     mix = 'mixing_beta=0.15, mixing_ndim=8' if gentle else f"mixing_beta={.2 if from_file else .3}, mixing_ndim=12, mixing_mode='local-TF'"
     hub = 'HUBBARD {ortho-atomic}\n' + ''.join(f' U {e}-3d {U}\n' for e in fe) if fe and U else ''
@@ -231,7 +231,8 @@ def stage_sl(np_, wd):
         lo['offset'] = offset(dict(lo, str90=r['str']), nf, ng); save(r); print('60 Ry', lo['offset'], 'gap', lo['sl']['gap'], flush=True)
     if 'sl' not in r:
         a, b = (os.path.join(wd, f'tmp_{t}', f'{t}.save') for t in ('sl_rlx', 'sl_ref'))
-        shutil.rmtree(b, ignore_errors=True); shutil.copytree(a, b)                       # from atomic densities the 90 Ry run left the right state
+        if not os.path.exists(os.path.join(b, 'charge-density.dat')):                       # from atomic densities the 90 Ry run left the right state
+            shutil.rmtree(b, ignore_errors=True); shutil.copytree(a, b)
         Q.run_pw('sl_ref', text('sl_ref', cell, sym, pos, (3, 3, 1), 90, U, from_file=True, gentle=True), np_, wd)
         r['sl'] = stack('sl_ref', sym, pos, plane, wd); save(r)
     r['offset'] = offset(r, nf, ng); save(r); print(r['offset'], flush=True)

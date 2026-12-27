@@ -1212,7 +1212,8 @@ Copper sulfides of the same structure (CuInS2-based) grow in registry on GaP/Si(
 Ec(CuFeS2) - Ev(Si) must reach the dark-current limit. Plan: antiferromagnetic PBE+U (a published PBE+U gap is 0.53 eV) of the bulk, then a CuFeS2/GaP(110) superlattice (no charged planes), then the
 known GaP/Si(100) step. Iron and copper are lifetime killers in silicon, so a GaP barrier against diffusion is needed in any case.
 **First line-up (2026-12-27, 60 Ry, `results/dft_cufes2.json` key `ecut60`; the 90 Ry check is running): Ev(CuFeS2) - Ev(GaP) = +0.07 eV stretched to the silicon spacing, +0.02 eV at its own lattice constant**
-(cation and anion potentials differ by 0.06 eV). With GaP/Si (non-polar -0.31, gallium contact -0.62, phosphorus contact 0.00 eV):
+(cation and anion potentials differ by 0.06 eV). **90 Ry, 3x3x1 k points: -0.03 eV stretched, -0.08 eV at the own lattice constant** (SCF stopped at 4.6e-5 Ry, where it stalled: at most ~0.06 eV in the potential step). Take **0.0 +- 0.1 eV**, before the +-0.3 eV of PBE+U.
+The table uses the 60 Ry values; with 90 Ry every line-up is 0.10 eV lower. With GaP/Si (non-polar -0.31, gallium contact -0.62, phosphorus contact 0.00 eV):
 | contact between GaP and Si(100) | Ev(CuFeS2) - Ev(Si) | Ec(CuFeS2) - Ev(Si) | |
 |---|---|---|---|
 | gallium | -0.55 to -0.60 | -0.06 to -0.01 | fails: no gap left |
