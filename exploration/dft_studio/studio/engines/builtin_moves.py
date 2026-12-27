@@ -161,7 +161,7 @@ def elements(job):
     return list(dict.fromkeys(a[0] for s in (job['structure'], *filter(None, others)) for a in s['atoms']))
 
 
-def body(job):
+def body(job, hybrid):
     """(the script after its header, grid of momenta) of a job."""
     g, p, s = job['goal'], job['params'], job['structure']
     o = p.get('options') or {}
@@ -174,7 +174,7 @@ def body(job):
         text = gpaw_heat.compose(p, s, o, pieces.SAME_SYMMETRY, SHAPE)
         return LEVELS + '\n\n' + text, p['kpts']
     if g in CELLS:
-        text = CELLS[g](p, s, o, None, SimpleNamespace(job=job))
+        text = CELLS[g](p, s, o, None, SimpleNamespace(job=job, hybrid=hybrid))
         return LEVELS_AND_EMPTY + pieces.EDGES + '\n\n' + text, p['kpts']
     return gpaw_conduct.conduct(p, s, o, None, None), p['kpts']
 
@@ -182,7 +182,7 @@ def body(job):
 def script(job, goal, functional, program, hybrid):
     """calc.py. goal, functional: their usual names. program: the settings of the engine that belong to the crystal, as lines of a dictionary."""
     g, p, s = job['goal'], job['params'], job['structure']
-    main, kpts = body(job)
+    main, kpts = body(job, hybrid)
     half = (
         '(0, 0, 0)                                        # the exact exchange needs zero among the momenta'
         if hybrid

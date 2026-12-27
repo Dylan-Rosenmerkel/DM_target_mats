@@ -17,6 +17,7 @@ import itertools
 import math
 
 import numpy as np
+from scipy.special import dawsn
 
 from . import anywhere, scf
 from .crystal import good_size
@@ -31,7 +32,34 @@ SAME = 1e-7  # the largest part (squared) of a state that a symmetry of its mome
 EMPTY = 1e-9  # filling below which a state does not count
 TASK = 8  # pairs of momenta in one piece of work
 NOISE = 3e-8  # part of the exchange energy that is lost in single precision. Smaller changes mean nothing
+WIDTH = 0.75  # of the Gauss functions around these points, in distances between the points. Narrower ones leave ripples in the bands
 AHEAD = 3.0  # radii of that cell: farther from K = 0, the average follows from the curvature of v
+
+
+def pole(square, width, spread):
+    """1/K^2, averaged with a Gauss function of this width, and the derivative by K^2. square: K^2. The Gauss function is taken together with its own
+    curvature, so that the average has the spread (along each direction) of a smaller region.
+
+    The average F of 1/K^2 with the variance s = width^2 is D(x) / (x s) with Dawson's integral D and x^2 = K^2 / 2 s. To get a variance s0 to first
+    order: F - (s - s0) dF/ds."""
+    s = width**2
+    t = np.asarray(square) / (2 * s)
+    small = t < 0.05
+    y = np.where(small, 1.0, t)
+    x = np.sqrt(y)
+    # f = D(x) / x and its derivatives by t = x^2, from D' = 1 - 2 x D
+    f = dawsn(x) / x
+    df = (1 - (2 * y + 1) * f) / (2 * y)
+    ddf = -(2 * f + (2 * y + 3) * df) / (2 * y)
+    if small.any():
+        z, term, series = t[small], 1.0, []
+        for n in range(1, 12):  # f = 1 - 2 t / 3 + 4 t^2 / 15 - ...
+            series.append(term)
+            term *= -2 / (2 * n + 1)
+        series = np.polynomial.Polynomial(series)
+        f[small], df[small], ddf[small] = series(z), series.deriv()(z), series.deriv(2)(z)
+    more = 1 - spread / s
+    return (f + more * (f + t * df)) / s, (df + more * (2 * df + t * ddf)) / (2 * s**2)
 
 
 class Coulomb:
@@ -53,7 +81,15 @@ class Coulomb:
         self.spread = np.einsum('p,pa,pb->ab', self.weights, self.points, self.points)
         # the points leave out the spread of the small parts around them, which have the shape of the whole cell. It keeps the symmetry of the grid
         self.spread = self.spread / (1 - 1 / FINE**2)
-        self.ball = (3 * abs(np.linalg.det(cell)) / FINE**3 / (4 * np.pi)) ** (1 / 3)
+        # Around each point 1/K^2 is averaged with a Gauss function. Together they fill space evenly. Regions with sharp ends, such as balls, do not, and
+        # every momentum k that lies differently between the points then gets an error of its own: that is invisible in the energies, but it ruins the
+        # velocities of the electrons
+        self.part = np.trace(self.spread) / FINE**2 / 3
+        planes = (
+            np.array([x for x in itertools.product((-1, 0, 1), repeat=3) if any(x)])
+            @ np.linalg.inv(cell / FINE).T
+        )
+        self.width = WIDTH / np.linalg.norm(planes, axis=1).min()
 
     @staticmethod
     def shares(full, short, omega):
@@ -69,21 +105,15 @@ class Coulomb:
         return make([*self.parts, (-self.pole, b)]), make([(self.pole, b)])
 
     def bare(self, square, slope=False):
-        """v as a function of K^2. If averages are wanted, 1/K^2 is replaced by its average over a ball as large as one of the parts of the cell.
+        """v as a function of K^2. If averages are wanted, 1/K^2 is replaced by its average around one of the points of the cell, see pole().
         slope: also its derivative."""
         zero = square < 1e-12
         safe = np.where(zero, 1.0, square)
-        inverse = np.where(zero, 0.0, 1 / safe)
-        change = -(inverse**2)
         if self.average and self.pole:
-            near, R = square < (6 * self.ball) ** 2, self.ball
-            # Far from the pole the average is 1/K^2 + R^2 / 5 K^4
-            change = change - 2 * R**2 / 5 * inverse**3
-            inverse = inverse + R**2 / 5 * inverse**2
-            k = np.sqrt(np.maximum(square[near], 1e-6 * R**2))
-            log = np.log((R + k) / np.maximum(abs(R - k), 1e-12))
-            inverse[near] = 1.5 / R**3 * (R + (R**2 - k**2) / (2 * k) * log)
-            change[near] = 1.5 / R**3 * (R / k - (R**2 + k**2) / (2 * k**2) * log) / (2 * k)
+            inverse, change = pole(square, self.width, self.part)
+        else:
+            inverse = np.where(zero, 0.0, 1 / safe)
+            change = -(inverse**2)
         v, dv = self.pole * inverse, self.pole * change
         for w, a in self.parts:
             if a:
@@ -490,7 +520,7 @@ def ground_state_with_exchange(
         fock, was = [F for F, _ in found], energy
         r = cycle(functional, goal, r, fock=fock, add=-was)
     X.take(r['points'], r['states'], r['occupations'])
-    return {**r, 'converged': False, 'exchange': X}
+    return {**r, 'converged': False, 'exchange': X, 'rounds': rounds}
 
 
 def states_at(X, point, n, start, tol=1e-6, rounds=12, known=None):

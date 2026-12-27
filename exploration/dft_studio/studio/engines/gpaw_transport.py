@@ -9,6 +9,8 @@ Only the kinetic energy and the projectors of the PAW method depend on q, so bot
 converge with BANDS (silicon, 8x8x8 points, 65 bands: 1 meV). Bands cross as they should, and spin-orbit coupling comes in without approximation
 beyond the usual one (from the partial waves).
 
+What is done with these bands, the mesh and the counting, stands in planewave/flow.py: the built-in engine counts in the same way.
+
 transport() returns the part of calc.py that follows the shared header (see gpaw.py)."""
 
 import math
@@ -90,9 +92,6 @@ ORDER = 4
 POWERS = [(i, j, n - i - j) for n in range(ORDER + 1) for i in range(n + 1) for j in range(n + 1 - i)]
 
 
-PAIRS = ((0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1))
-
-
 def monomials(q):
     """Products x^i y^j z^k up to fourth order, their three slopes and six second derivatives (order PAIRS): [1 + 3 + 6, point, power]."""
     p = np.array([np.ones_like(q), q, q**2, q**3, q**4])                     # [power, point, direction]
@@ -103,23 +102,6 @@ def monomials(q):
         x, y, z = ((p, d1, d2)[n] for n in order)
         out.append([x[i, :, 0] * y[j, :, 1] * z[k, :, 2] for i, j, k in POWERS])
     return np.array(out).transpose(0, 2, 1)
-
-
-def stencil(n, grid):
-    """The points of an n times finer mesh that are closest to the origin of the mesh 1/grid, as fractions, and their weights (sum 1)."""
-    free = np.arange(3) != FLAT                                              # nothing moves across the vacuum of a single layer
-    i = np.stack(np.meshgrid(*[np.arange(-n, n + 1) if x else [0] for x in free], indexing='ij'), -1).reshape(-1, 3)
-    near = np.stack(np.meshgrid(*[[-1, 0, 1] if x else [0] for x in free], indexing='ij'), -1).reshape(-1, 3)
-    d = np.linalg.norm(((i[:, None] / n - near[None]) / grid) @ reciprocal, axis=2)
-    own = np.linalg.norm((i / n / grid) @ reciprocal, axis=1)
-    keep = own < d.min(axis=1) + 1e-9
-    w = 1 / (d[keep] < own[keep, None] + 1e-9).sum(axis=1)
-    return i[keep] / n / grid, w / w.sum()
-
-
-def dagger(x):
-    """Hermitian conjugate of a stack of matrices."""
-    return np.ascontiguousarray(x.conj().swapaxes(-1, -2))
 
 
 class Near:
@@ -152,13 +134,13 @@ class Near:
             self.shrink()
 
     def shrink(self):
-        """Fewer basis states: those that the bands up to HIGH use at the corners, faces and the centre of the cell."""
+        """Fewer basis states: those that the bands in the window use at the corners, faces and the centre of the cell."""
         global SOC
         with_spin, SOC = SOC, False
         e, c = self.solve(CELL, vectors=True)
         SOC = with_spin
         # every lower band too: a basis without them would show false states in between
-        c = np.concatenate([x[:, y < HIGH + 0.12] for x, y in zip(c, e)], axis=1)
+        c = np.concatenate([x[:, y < window.high + 0.12] for x, y in zip(c, e)], axis=1)
         s, x = np.linalg.eigh(c @ c.conj().T)
         x = x[:, s > 1e-5]
         T = x.conj().T
@@ -201,7 +183,7 @@ class Near:
         H, S, P = self.matrices(np.asarray(q))
         if vectors:
             return diagonalise(H[0], S[0])
-        return bands(H, S, lambda w, e: self.second(P, w, e), size)[0]
+        return window.bands(H, S, lambda w, e: self.second(P, w, e), size)[0]
 
     def second(self, P, w, e):
         """Diagonal of the second derivative of H - e S between the states w: [pair of directions, point, band]."""
@@ -220,16 +202,11 @@ class Near:
         """The same as solve() at one momentum, and a small Hamiltonian for the momenta around it: the states near the window, coupled to each other
         exactly and to all others in second order (Loewdin). It costs next to nothing, however large the crystal."""
         H, S, P = self.matrices(q[None])
-        out, every, c = bands(H, S, lambda w, e: self.second(P, w, e), size)
+        out, every, c = window.bands(H, S, lambda w, e: self.second(P, w, e), size)
         every, c = every[0], c[0]
-        near = np.flatnonzero((every > LOW - MARGIN) & (every < HIGH + MARGIN))
-        far = np.setdiff1d(np.arange(len(every)), near)
-        w, e = c[:, near], every[near]
-        A, a = [np.array([c.conj().T @ (M[1 + x, 0] @ w) for x in range(3)]) for M in (H, S)]             # [direction, any state, near state]
-        mix = A[:, far] - a[:, far] * e                                      # coupling to the other states, at the energy of the near one
-        gap = e - every[far, None]
-        weight = gap / (gap**2 + (np.abs(mix) ** 2).sum(axis=0) * size**2 + 1e-12)
-        n = len(self.e)
+        near = window.near(every)
+        w, n = c[:, near], len(self.e)
+        slopes = [np.array([c.conj().T @ (M[1 + x, 0] @ w) for x in range(3)]) for M in (H, S)]           # [direction, any state, near state]
         rows = [x[:, 0].conj().swapaxes(1, 2) @ w for x in P]                # [derivative, projector, near state]
         B, b = np.zeros((2, 3, 3, len(near), len(near)), complex)
         plain = sum(x.conj().T @ self.overlap @ x for x in (w[:n], w[n:]) if len(x))
@@ -240,69 +217,16 @@ class Near:
                     u = z[4 + i].conj().T @ strength[D] @ z[0] + z[1 + x].conj().T @ strength[D] @ z[1 + y]
                     m = m + u + u.conj().T
                 M[x, y] = M[y, x] = m
-            u = mix[x].conj().T @ (mix[y] * weight) / 2 + (mix[x] * weight).conj().T @ mix[y] / 2
-            B[x, y] += u + u.conj().T
-            B[y, x] = B[x, y]
-        return out, Around(near[0], e, A[:, near], a[:, near], B, b)
-
-
-class Around:
-    """The bands around one momentum from a few states: H = E + q.A + qq.B/2 and S = 1 + q.a + qq.b/2."""
-
-    def __init__(self, lower, e, A, a, B, b):
-        self.lower = int(lower)                                              # bands below these states
-        self.zero, self.one, self.two = (np.diag(e).astype(complex), np.eye(len(e), dtype=complex)), (A, a), (B, b)
-
-    def solve(self, q, size):
-        out = []
-        for zero, one, two in zip(self.zero, self.one, self.two):
-            slope = np.tensordot(q, two, axes=(1, 0))                        # [point, direction, state, state]
-            M = np.array([zero + np.tensordot(q, one, axes=(1, 0)) + (slope * q[:, :, None, None]).sum(axis=1) / 2] + [one[x] + slope[:, x] for x in range(3)])
-            out.append(M)
-        first, *found = bands(*out, self.second, size)[0]
-        return self.lower + first, *found
-
-    def second(self, w, e):
-        return [(w.conj() * (self.two[0][a, b] @ w)).sum(axis=1).real - e * (w.conj() * (self.two[1][a, b] @ w)).sum(axis=1).real for a, b in PAIRS]
-
-
-def diagonalise(H, S):
-    L = np.linalg.inv(np.linalg.cholesky(S))
-    R = dagger(L)
-    e, c = np.linalg.eigh(L @ H @ R)
-    return e, R @ c
-
-
-def bands(H, S, second, size=None):
-    """(number of bands below the window, energies, velocities, curvatures), all energies, all states. H, S: with their slopes, [1 + 3, point, state, state]."""
-    every, c = diagonalise(H[0], S[0])
-    first, last = int((every < LOW).all(axis=0).sum()), int((every < HIGH).any(axis=0).sum())
-    e, w = every[:, first:last], np.ascontiguousarray(c[:, :, first:last])
-    change = [H[1 + x] @ w - (S[1 + x] @ w) * e[:, None, :] for x in range(3)]
-    v = np.array([(w.conj() * y).sum(axis=1).real for y in change]).transpose(1, 2, 0)
-    if size is None:
-        return (first, e, v), every, c
-    # second-order perturbation theory. Bands that mix within the cell are not perturbations of each other: their term is damped
-    mix = np.array([dagger(c) @ y for y in change])                          # [direction, point, any state, band]
-    gap = e[:, None, :] - every[:, :, None]
-    weight = gap / (gap**2 + (np.abs(mix) ** 2).sum(axis=0) * size**2 + 1e-12)
-    own = np.array([(w.conj() * (S[1 + x] @ w)).sum(axis=1).real for x in range(3)]).transpose(1, 2, 0)
-    bend = np.zeros((*e.shape, 3, 3))
-    for (a, b), y in zip(PAIRS, second(w, e)):
-        y = y + 2 * (mix[a].conj() * mix[b] * weight).sum(axis=1).real - v[..., a] * own[..., b] - v[..., b] * own[..., a]
-        bend[..., a, b] = bend[..., b, a] = y
-    return (first, e, v, bend), every, c
+        return out, Around(window, every, near, slopes, (B, b), size)
 
 
 # ---- what is wanted: states within WINDOW of the band edges, or of the Fermi level of a metal
-METAL, WINDOW, BIN = bool(gap['metal']), WINDOW / HARTREE, 0.0005 / HARTREE
-MARGIN = 15 / HARTREE                                                        # states this far beyond the window enter the bands around a point exactly
+METAL = bool(gap['metal'])
 per_band = 1 if SOC or nspin == 2 else 2
 ef = float(np.max(fermi_level(calc))) / HARTREE
-filled = [int(round(nel / per_band))] if nspin == 1 else [int((np.load(f'states/0-{s}.npz')['e'] < ef).sum()) for s in range(nspin)]      # bands, where there is a gap
+filled = None if METAL else [int(round(nel / per_band))] if nspin == 1 else [int((np.load(f'states/0-{s}.npz')['e'] < ef).sum()) for s in range(nspin)]      # bands, where there is a gap
 near = [ef] if METAL else [gap['vbm'] / HARTREE, gap['cbm'] / HARTREE]       # where the mesh is refined
-LOW, HIGH = near[0] - WINDOW, near[-1] + WINDOW
-bins = int((HIGH - LOW) / BIN) + 1
+window = Window(near[0] - WINDOW / HARTREE, near[-1] + WINDOW / HARTREE)
 if SOC:
     from gpaw.mpi import broadcast
     kw = {'zora': True} if 'zora' in inspect.signature(soc).parameters else {}
@@ -314,42 +238,10 @@ if SOC:
     filling = [held[a] for a in range(len(atoms))]
     coupling = [soc(s, inner, D, **kw) for s, D in zip(wfs.setups, filling)]
 
-# ---- the mesh: MESH points along each vector, those that symmetry leaves, each one written as a point k of the electron cycle plus q. Around each of
-# them Around() gives the bands, on a mesh whose points are at most SPACING apart and which is refined where that matters
-CELL = stencil(2, KPTS)[0] @ reciprocal                                      # centre, corners and faces of what belongs to one k-point
-length = np.linalg.norm(reciprocal, axis=1)
-MESH = np.array([n * max(1, 2 * int(np.ceil((b / n / START - 1) / 2)) + 1) if x != FLAT else 1 for x, (n, b) in enumerate(zip(KPTS, length))])
 turns = [s * u for u in wfs.kd.symmetry.op_scc for s in ((1, -1) if wfs.kd.symmetry.time_reversal else (1,))]
 turns = [np.array(x) for x in {tuple(map(tuple, u.tolist())) for u in turns}]
-grid = np.stack(np.meshgrid(*[np.arange(n) for n in MESH], indexing='ij'), -1).reshape(-1, 3)
-label = np.ravel_multi_index(grid.T, MESH)
-for u in turns:
-    x = grid / MESH @ u.T * MESH
-    if np.abs(x - np.rint(x)).max() < 1e-6:                                  # the mesh has the symmetry
-        label = np.minimum(label, np.ravel_multi_index((np.rint(x).astype(int) % MESH).T, MESH))
-points, weights = np.unique(label, return_counts=True)
-points, weights = grid[points] / MESH, weights / len(grid)
-centre = np.rint(points * KPTS) / KPTS                                       # a corner of the skewed cell can be closer to a neighbour
-around = np.stack(np.meshgrid(*[[-1, 0, 1] if x != FLAT else [0] for x in range(3)], indexing='ij'), -1).reshape(-1, 3) / KPTS
-d = np.linalg.norm((points[:, None] - centre[:, None] - around[None]) @ reciprocal, axis=2)
-centre = centre + around[np.argmin(d, axis=1)]
-home, offset = np.zeros(len(points), int) - 1, np.zeros_like(points)
-for u in turns:
-    x = centre @ u.T                                                         # u turns this point into one of the irreducible ones
-    d = np.abs((x[:, None] - start[None] + 0.5) % 1 - 0.5).max(axis=2)
-    i = np.argmin(d, axis=1)
-    use = (d[np.arange(len(x)), i] < 1e-6) & (home < 0)
-    home[use], offset[use] = i[use], ((points - centre) @ u.T)[use]
-assert (home >= 0).all(), 'a point without a partner on the grid of the electron cycle'
-
-
-def merged(q, w, own):
-    """Points that the symmetries of k turn into each other become one."""
-    image = np.rint(np.array([q @ u.T for u in own]) * 2 * MESH * np.prod(SPLIT, dtype=int)).astype(int)
-    size = np.abs(image).max() + 1
-    code = ((image[..., 0] + size) * (2 * size) + image[..., 1] + size) * (2 * size) + image[..., 2] + size
-    _, first, back = np.unique(code.max(axis=0), return_index=True, return_inverse=True)
-    return q[first], np.bincount(back.ravel(), w)
+zone = Zone(reciprocal, KPTS, start, turns, FLAT)
+CELL = zone.cell()                                                           # centre, corners and faces of what belongs to one k-point
 
 
 # ---- two tests of the bands between the k-points, from the first point along each direction
@@ -359,7 +251,7 @@ def tested():
     goes from a k-point."""
     global SOC
     SOC, wanted, far, fitted = False, SOC, 0.0, 0.0
-    off = lambda e, right: np.abs(e - right)[(right > LOW) & (right < HIGH)].max(initial=0) * HARTREE
+    off = lambda e, right: np.abs(e - right)[(right > window.low) & (right < window.high)].max(initial=0) * HARTREE
     for s in range(nspin):
         for x in [x for i, x in enumerate(np.eye(3) / KPTS) if i != FLAT]:
             q = x @ reciprocal
@@ -385,153 +277,15 @@ for more in (1.7, 1.7):                                                      # t
         miss, fitted = tested()
 assert miss < 0.3, f'the bands between the k-points are wrong by {miss:.2f} eV: use more bands or a denser grid of k-points'
 
-# ---- density of states and of velocity squared, by energy. Channel 0: filled bands (or a metal), 1: empty bands
-total = np.zeros((2, 7, bins))
-below, extreme = 0.0, [(-np.inf, 0, 0, 0), (np.inf, 0, 0, 0)]
-rough = max(1, int(np.ceil(max(b / n for x, (b, n) in enumerate(zip(length, MESH)) if x != FLAT) / SPACING - 1e-9)))
-reach = np.linalg.norm(stencil(2, MESH * rough * 3)[0] @ reciprocal, axis=1).max()              # half a diagonal of the cell, 1/bohr
-SPLIT = [rough, 3] + ([2] if not METAL and reach > 0.006 else [])            # every cell is cut, then those near an edge
-FINER = [1e9] + FINER[:len(SPLIT) - 1]
-fine = [stencil(4, MESH * np.prod(SPLIT[:n], dtype=int)) for n in range(len(SPLIT) + 1)]
-
-
-def deposit(level, w, spin, first, e, v, bend):
-    """Spreads every state over the cell of its point, with the energy quadratic in q and the velocity linear."""
-    global below
-    shift, share = fine[level][0] @ reciprocal, fine[level][1]
-    move = bend @ shift.T                                                    # [point, band, direction, part of the cell]
-    x = (e[..., None] + v @ shift.T + (move * shift.T).sum(axis=2) / 2 - LOW) / BIN
-    v = v[..., None] + move
-    y = w[:, None, None] * share * per_band
-    y = np.broadcast_to(y, x.shape)
-    below += first * w.sum() * per_band + y[x < 0].sum()
-    band = np.broadcast_to((first + np.arange(e.shape[1]))[None, :, None], x.shape)
-    tensor = [np.ones(x.shape)] + [v[:, :, a] * v[:, :, b] for a, b in PAIRS]
-    inside = (x >= 0) & (x < bins - 1)
-    for channel in (0,) if METAL else (0, 1):
-        use = inside if METAL else inside & ((band < filled[spin]) == (channel == 0))
-        low = x[use].astype(int)
-        part = x[use] - low
-        for c, z in enumerate(tensor):
-            z = z[use] * y[use]
-            total[channel, c] += np.bincount(low, z * (1 - part), bins) + np.bincount(low + 1, z * part, bins)
-
-
-def settle(k, i, spin, x, weight, own):
-    """Counts the states in the cell of one point k+x of the mesh; near an edge it goes on with a finer mesh. own: the symmetries that keep k+x."""
-    global evaluated
-    q, w, edge = np.zeros((1, 3)), np.array([weight]), np.linalg.norm(CORNER[0], axis=1).max()
-    found, around = k.model(x @ reciprocal, edge)
-    for level in range(len(SPLIT) + 1):
-        size, again = np.linalg.norm(CORNER[level], axis=1).max(), []
-        for n in range(0, len(q), 256):
-            p, y = q[n:n + 256], w[n:n + 256]
-            first, e, v, bend = found if level == 0 else around.solve(p @ reciprocal, size)
-            evaluated += len(p)
-            for channel in () if METAL else (0, 1):
-                a = filled[spin] - 1 + channel - first
-                if 0 <= a < e.shape[1]:
-                    b = int(np.argmin(e[:, a])) if channel else int(np.argmax(e[:, a]))
-                    if (e[b, a] < extreme[1][0]) if channel else (e[b, a] > extreme[0][0]):
-                        extreme[channel] = (float(e[b, a]), i, spin, tuple(x + p[b]))
-            split = np.zeros(len(p), bool)
-            if level < len(SPLIT):
-                split[:] = level == 0 and SPLIT[0] > 1
-                if e.shape[1]:
-                    reach = np.abs(v @ CORNER[level].T).max(axis=2) + 0.7 * size**2 / 0.1
-                    for z in near:
-                        split |= (np.abs(e - z) < reach + FINER[level] / HARTREE).any(axis=1)
-            deposit(level, y[~split], spin, first, e[~split], v[~split], bend[~split])
-            if split.any():
-                o, z = stencil(SPLIT[level], MESH * np.prod(SPLIT[:level], dtype=int))
-                again.append(((p[split][:, None] + o[None]).reshape(-1, 3), (y[split][:, None] * z[None]).ravel()))
-        if not again:
-            break
-        q, w = merged(np.concatenate([p for p, _ in again]), np.concatenate([y for _, y in again]), own)
-
-
-CORNER = [stencil(2, MESH * np.prod(SPLIT[:n], dtype=int))[0] @ reciprocal for n in range(len(SPLIT) + 1)]     # the edge of the cell of a point
-work = [(i, s, x, y) for s in range(nspin) for i in range(len(start)) for x, y in zip(offset[home == i], weights[home == i])]
-if len(start) * nspin >= 4 * world.size:
-    mine = [n for n, (i, s, _, _) in enumerate(work) if (s * len(start) + i) % world.size == world.rank]         # whole k-points
-else:
-    mine = list(range(world.rank, len(work), world.size))
-evaluated = 0
-last = None
-for step, n in enumerate(mine):
-    i, spin, x, y = work[n]
-    progress(10 + 88 * step / len(mine), 100, f'Bands on the fine mesh: {step + 1} of {len(mine)} regions')
-    if last != (i, spin):
-        k, last = Near(i, spin), (i, spin)
-    settle(k, i, spin, x, y, [u for u in turns if np.abs(((start[i] + x) @ u.T - start[i] - x + 0.5) % 1 - 0.5).max() < 1e-6])
-world.sum(total)
-below, evaluated = world.sum_scalar(below), world.sum_scalar(evaluated)
-
-# ---- the tensor has the symmetry of the crystal
-turn = [np.linalg.inv(reciprocal) @ u.T @ reciprocal for u in turns]         # the same rotations for Cartesian row vectors
-for channel in range(2):
-    m = np.zeros((3, 3, bins))
-    for n, (a, b) in enumerate(PAIRS):
-        m[a, b] = m[b, a] = total[channel, 1 + n]
-    m = sum(np.einsum('ca,db,cde->abe', u, u, m) for u in turn) / len(turn)
-    total[channel, 1:] = [m[a, b] for a, b in PAIRS]
-out = {'metal': METAL, 'electrons': float(nel), 'volume': volume, 'below': below, 'step': BIN * HARTREE, 'mesh': MESH.tolist(), 'points': int(evaluated), 'bands': BANDS, 'soc': SOC, 'fitted': float(fitted), 'miss': float(f'{miss:.3g}'), 'height': None if FLAT is None else atoms.get_volume() / float(np.linalg.norm(np.cross(*np.delete(atoms.cell[:], FLAT, axis=0))))}
-
-
-def part(channel, zero):
-    """The part of the spectrum that is not empty; energies are measured from `zero`."""
-    use = np.flatnonzero(total[channel, 0])
-    a, b = (use[0], use[-1] + 1) if len(use) else (0, 1)
-    return {'start': float((LOW + a * BIN - zero) * HARTREE), 'dos': [float(f'{x:.5g}') for x in total[channel, 0, a:b] / BIN],
-            'v2': [[float(f'{x:.5g}') for x in y[a:b] / BIN] for y in total[channel, 1:]]}
-
-
-def extremum(channel):
-    """The highest filled or lowest empty state: energy, place, how many equal places there are, and its masses."""
-    sign = 1 if channel else -1
-    found = np.zeros((world.size, 6))
-    found[world.rank] = [extreme[channel][0] if np.isfinite(extreme[channel][0]) else sign * 1e9, *extreme[channel][1:3], *(extreme[channel][3] or (0, 0, 0))]
-    world.sum(found)
-    _, i, spin, *q = found[np.argmin(sign * found[:, 0])]
-    k, q, n = Near(int(i), int(spin)), np.array(q) @ reciprocal, filled[int(spin)] - 1 + channel
-
-    def band(q):
-        first, e, v, bend = k.solve(q, 1e-3)
-        return e[:, n - first], v[:, n - first], bend[0, n - first], e, first
-
-    e, v, m, every, first = band(q[None])
-    a, b = (n - n % 2, n - n % 2 + 2) if SOC else (n, n + 1)                 # with spin-orbit coupling the two spins count as one
-    others = np.delete(every[0], range(max(0, a - first), b - first))
-    single = not len(others) or np.abs(others - e[0]).min() > 0.004 / HARTREE
-    plane = np.linalg.qr(reciprocal[np.arange(3) != FLAT].T)[0].T             # the directions in which the electrons can move
-    if single:
-        for _ in range(6):                                                   # Newton steps to the extremum itself
-            _, v, m, _, _ = band(q[None])
-            m = plane @ m @ plane.T
-            if np.linalg.eigvalsh(sign * m)[0] <= 0:
-                break
-            move = np.linalg.solve(m, plane @ v[0]) @ plane
-            q = q - move * min(1, 0.02 / max(np.linalg.norm(move), 1e-12))
-        e, _, m, _, _ = band(q[None])
-        mass = np.linalg.eigvalsh(sign * plane @ m @ plane.T)
-        mass = sorted((1 / mass).tolist()) if (mass > 0).all() else None
-    else:
-        mass = None
-    place = start[int(i)] + q @ np.linalg.inv(reciprocal)
-    star = []
-    for u in turns:
-        x = place @ u.T
-        if not any(np.abs((x - y + 0.5) % 1 - 0.5).max() < 2e-3 for y in star):
-            star.append(x)
-    return {'energy': float(e[0]), 'k': np.round((place + 0.5) % 1 - 0.5, 4).tolist(), 'valleys': len(star), 'masses': mass}
-
-
-if METAL:
-    save(transport={**out, 'fermi': ef * HARTREE, 'parts': [part(0, ef)]})
-else:
-    top, bottom = extremum(0), extremum(1)
-    save(transport={**out, 'gap': (bottom['energy'] - top['energy']) * HARTREE, 'valence': {**top, 'energy': top['energy'] * HARTREE}, 'conduction': {**bottom, 'energy': bottom['energy'] * HARTREE},
-                    'parts': [part(0, top['energy']), part(1, bottom['energy'])]})
+# ---- density of states and of velocity squared, by energy
+flow = Flow(zone, window, Near, near, filled=filled, spins=nspin, holds=per_band, joined=SOC, reach=START, spacing=SPACING, finer=np.array(FINER) / HARTREE)
+mine = flow.share(world.rank, world.size)
+row = flow.count(mine, lambda step: progress(10 + 88 * step / len(mine), 100, f'Bands on the fine mesh: {step + 1} of {len(mine)} regions'))
+rows = np.zeros((world.size, len(row)))
+rows[world.rank] = row
+world.sum(rows)
+height = None if FLAT is None else atoms.get_volume() / float(np.linalg.norm(np.cross(*np.delete(atoms.cell[:], FLAT, axis=0))))
+save(transport={'electrons': float(nel), 'volume': volume, 'bands': BANDS, 'soc': SOC, 'fitted': float(fitted), 'miss': float(f'{miss:.3g}'), 'height': height, **flow.result(rows)})
 world.barrier()
 if world.rank == 0:
     shutil.rmtree('states')                                                  # hundreds of megabytes that nothing needs any more

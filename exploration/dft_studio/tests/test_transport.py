@@ -13,6 +13,7 @@ from studio import library
 from studio import structures as S
 from studio import transport as t
 from studio.engines import gpaw_transport
+from studio.planewave import flow
 
 CELL = 300.0  # bohr^3
 
@@ -240,12 +241,12 @@ def long_cell(tmp_path, monkeypatch):
     names = {
         'np': np, 'simpson': simpson, 'spherical_jn': spherical_jn, 'CubicSpline': CubicSpline, 'ECUT': 200, 'HARTREE': t.HARTREE,
         'wfs': SimpleNamespace(setups=[setup, setup]), 'position': np.array([[0, 0, 0], [1.0, 2.0, 45.0]]), 'reciprocal': reciprocal,
-        'volume': np.linalg.det(cell), 'atoms': [0, 1], 'dH': [[0.3 * np.eye(4)]] * 2, 'tau': None, 'BANDS': 6, 'SOC': False, 'HIGH': 9.0,
-        'KPTS': np.array([4, 4, 2]), 'FLAT': None,
+        'volume': np.linalg.det(cell), 'atoms': [0, 1], 'dH': [[0.3 * np.eye(4)]] * 2, 'tau': None, 'BANDS': 6, 'SOC': False,
+        'window': flow.Window(-9.0, 9.0), 'diagonalise': flow.diagonalise, 'dagger': flow.dagger, 'PAIRS': flow.PAIRS, 'Around': flow.Around,
+        'CELL': flow.Zone(reciprocal, [4, 4, 2], np.zeros((1, 3)), [np.eye(3, dtype=int)]).cell(),
     }  # fmt: skip
     text = gpaw_transport.BODY
     exec(text[text.index('# ---- the projectors') : text.index('# ---- what is wanted')], names)
-    names['CELL'] = names['stencil'](2, names['KPTS'])[0] @ reciprocal
     return SimpleNamespace(**names)
 
 
@@ -264,7 +265,7 @@ def test_atoms_far_from_the_origin(long_cell):
 # ---------------------------------------------------------------- the page of a run
 def page(x, params, **job):
     extra, said, T = {}, [], {}
-    job = {'params': {'functional': 'PBE', **params}, **job}
+    job = {'engine': 'gpaw', 'params': {'functional': 'PBE', **params}, **job}
     x = {**x, 'miss': 0.002}
     s = t.sections(job, {'transport': x}, extra)
     t.trust(job, {'transport': x}, extra, lambda level, title, text: said.append((level, title, text)))

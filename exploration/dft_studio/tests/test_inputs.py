@@ -420,6 +420,24 @@ def test_standard_settings_pass_studios_own_checks(mid):
                 assert checks[title]['level'] == 'ok', (g['id'], checks[title])
 
 
+@pytest.mark.parametrize('mid', ['cur-Si-diamond', 'cur-MoS2-2H', 'cur-Cu-fcc'])
+def test_the_grid_for_exact_exchange_passes_too(mid):
+    """It is coarser than the usual one, except for a metal. Half of it is too coarse all the same."""
+    at, gap = S.from_dict(library.get(mid)), library.get(mid).get('gap_exp')
+    advice = advisor.advise(at, 'bands', 'standard', gap)
+    grid = (advice['own_grids']['exact'] or advice['params'])['kpts']
+
+    def level(k, functional):
+        p = {**advice['params'], 'engine': 'builtin', 'functional': functional, 'kpts': k}
+        job = {'goal': 'bands', 'engine': 'builtin', 'params': p, 'structure': S.to_dict(at)}
+        checks = result_trust.trust(job, {'gap': {'metal': gap == 0, 'gap': gap}}, {'status': 'done'}, {})
+        return next(t['level'] for t in checks if t['title'] == 'k-point spacing')
+
+    assert level(grid, 'HSE06') == 'ok'
+    assert level([max(1, n // 2) for n in grid], 'HSE06') == 'warn'
+    assert level(grid, 'PBE') == ('ok' if gap == 0 else 'warn')
+
+
 def test_parts_from_libxc(si):
     p = advisor.advise(si, 'scf', 'quick', 1.1)['params']
     q = {

@@ -268,3 +268,18 @@ def test_orbitals_for_filled_and_empty_bands(work, si, engine):
     assert np.sort(d.argmin(axis=1)).tolist() == [0] * 4 + [1] * 4 and d.min(axis=1).max() < 0.85
     assert max(w['spreads']) < 4
     assert w['grid_error_meV'] < 1 and w['path_error_meV']['rms'] < 130
+
+
+@pytest.mark.parametrize('engine', ['gpaw', 'builtin'])
+def test_how_charge_moves_in_silicon(work, engine):
+    """Two programs that find the bands between the k-points in different ways."""
+    r = run(bulk('Si', a=5.431), 'transport', engine, cores=2, ecut=400, kpts=[4, 4, 4])
+    x = r['results']['transport']
+    assert x['conduction']['valleys'] == 6 and x['gap'] == pytest.approx(0.57, abs=0.04)
+    light, _, heavy = x['conduction']['masses']
+    assert light == pytest.approx(0.193, abs=0.004) and heavy == pytest.approx(0.95, abs=0.03)
+    assert next(t for t in r['trust'] if t['title'] == 'Number of electrons')['level'] == 'ok'
+    # in a cubic crystal charge moves equally well in all directions
+    for part in x['parts']:
+        v = np.sum(part['v2'], axis=1)
+        assert v[:3] == pytest.approx(v[0], rel=1e-6) and np.abs(v[3:]).max() < 1e-6 * v[0]

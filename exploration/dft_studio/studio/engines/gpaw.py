@@ -75,6 +75,7 @@ def script(job):
 MODULES = {  # name in the folder of a job: file of Studio
     'bonds': '../planewave/bonds.py',
     'downhill': 'downhill.py',
+    'flow': '../planewave/flow.py',
     'learned_forces': 'learned.py',
     'learned_search': 'learned_search.py',
     'states': '../states.py',

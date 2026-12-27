@@ -68,13 +68,14 @@ PARTS = {  # module: names that come from it. 'A as b' is known as b
     'scipy.special': 'expit, spherical_jn',
     # modules of Studio, copied into the folder of the job
     'downhill': 'Downhill',
+    'flow': 'Around, Flow, PAIRS, Window, Zone, dagger, diagonalise',
     'learned_forces': 'Model, OnTheFly',
     'learned_search': 'Search, even, largest',
     'states': 'density',
     'thin': 'steady',
     'tunnel': 'Microscope, average, kernel, spreads',
 }
-COPIED = ('downhill', 'learned_forces', 'learned_search', 'planewave', 'states', 'thin', 'tunnel')
+COPIED = ('downhill', 'flow', 'learned_forces', 'learned_search', 'planewave', 'states', 'thin', 'tunnel')
 MOVED = {  # places of GPAW 25
     'gpaw.sphere.gaunt': 'gpaw.gaunt',
     'gpaw.sphere.spherical_harmonics': 'gpaw.spherical_harmonics',

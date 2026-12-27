@@ -64,5 +64,7 @@ def test_every_name_exists(module):
 @pytest.mark.parametrize('module', OWN)
 def test_every_name_of_a_copied_module_exists(module):
     text = gpaw.modules(f'from {module} import x')[f'{module}.py']
-    names = {x.name for x in ast.parse(text).body if isinstance(x, (ast.FunctionDef, ast.ClassDef))}
+    tree = ast.parse(text).body
+    names = {x.name for x in tree if isinstance(x, (ast.FunctionDef, ast.ClassDef))}
+    names |= {y.id for x in tree if isinstance(x, ast.Assign) for y in x.targets if isinstance(y, ast.Name)}
     assert set(import_lines.PARTS[module].split(', ')) <= names

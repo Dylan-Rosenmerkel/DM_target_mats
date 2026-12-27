@@ -197,6 +197,7 @@ def test_scripts(files, goal):
         'elastic': 'elastic',
         'phonons': 'displacements',
         'optics': 'optics',
+        'transport': 'transport',
     }.get(goal, 'bands')
     assert re.findall(r'^run\.(\w+)', text, re.M)[-1] == want
 

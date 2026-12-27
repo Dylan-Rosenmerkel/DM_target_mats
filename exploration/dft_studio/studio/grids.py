@@ -10,6 +10,7 @@ from .symmetries import spglib
 # goals that sum over all momenta after the ground state: how much closer together these must be
 DENSER = {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75, 'plasmon': 0.75, 'ribbon': 0.75}
 WIDE = 1.7  # how much wider the spacing may be for exact exchange in Studio's own engine
+ELEMENT = 0.2  # 1/A: spacing for the crystals of the elements that a defect is compared with
 TC_SPACING = {'quick': 0.7, 'standard': 0.5, 'tight': 0.35}  # between the momenta of a coupling run, 1/A
 # Goals that need the momenta k = -k at the edge of the zone
 EVEN = ('optics', 'tddft', 'plasmon', 'topology')
@@ -84,6 +85,15 @@ def reference_grid(job, cell, flat=None):
     along = [0] if job['goal'] == 'ribbon' else [0, 1]
     n = kgrid(cell, max(b[i] / k[i] for i in along), flat)
     return tuple(n) if job['goal'] == 'ribbon' else (int(k[0]), int(k[1]), n[2])
+
+
+def element_grid(reference, hybrid):
+    """k-points for the crystal of an element that an atom of a defect comes from or goes to. With exact exchange the time grows with the square of their
+    number: a crystal of two atoms would take longer than the defect."""
+    n = [int(v) for v in reference['kpts']]
+    if not hybrid or reference.get('metal'):
+        return tuple(n)
+    return tuple(min(a, b) for a, b in zip(n, kgrid(reference['structure']['cell'], WIDE * ELEMENT)))
 
 
 def spacing_factor(kind, metal, goal):

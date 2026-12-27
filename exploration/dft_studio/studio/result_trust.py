@@ -158,7 +158,11 @@ def _k_points(v):
     apart = advisor.reciprocal_lengths(at.cell[:]) / used
     dk = max(x for i, x in enumerate(apart) if i not in flat)
     kind = advisor.character(at, goal in (*M.SLABS, 'ribbon', 'dots'))[0]
-    limit = round(1.1 * advisor.spacing('standard', kind, is_metal(v.job, v.r), goal), 2)
+    metal = is_metal(v.job, v.r)
+    # the grid that Studio suggests for its own engine with exact exchange is wider
+    coarse = v.engine == 'builtin' and v.f.get('hybrid') and not metal
+    usual = 1.1 * advisor.spacing('standard', kind, metal, goal)
+    limit = round(usual * advisor.WIDE if coarse else usual, 2)
     if goal == 'tc':  # the momentum grid grows with it, so that the two still fit together
         q = advisor.kgrid(at, 2 * limit, flat)
         better = v.grid('Repeat with', [2 * n if n > 1 else 1 for n in q], options={**v.options, 'qgrid': q})
@@ -168,7 +172,7 @@ def _k_points(v):
     v.judge(
         dk <= 1.05 * limit,
         'k-point spacing',
-        f'{dk:.2f} per Angstrom; {limit:g} or less is usual here.',
+        f'{dk:.2f} per Angstrom; {limit:g} or less is usual {"with exact exchange" if coarse else "here"}.',
         ' Repeat with a denser grid before quoting numbers.',
         better,
     )

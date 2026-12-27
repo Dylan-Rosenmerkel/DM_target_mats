@@ -453,13 +453,14 @@ def trust(job, r, extra, add):
     if not (x and y):
         return
     miss, fitted = 1000 * x['miss'], 1000 * x.get('fitted', 0)
-    add(
-        'ok' if miss < 150 and fitted < 10 else 'warn',
-        'Bands between the k-points',
-        f'Computed from the states at the nearest k-point, not interpolated. Carried a whole step further, to a k-point whose energies are known, they are off by {miss:.0f} meV at most. '
-        'The results never go farther than half a step, where the error is about ten times smaller.'
-        + (f' Another {fitted:.0f} meV come from a fit of the projectors.' if fitted >= 10 else ''),
-    )
+    if job['engine'] != 'builtin':  # that engine has a line of its own on how it finds the bands
+        add(
+            'ok' if miss < 150 and fitted < 10 else 'warn',
+            'Bands between the k-points',
+            f'Computed from the states at the nearest k-point, not interpolated. Carried a whole step further, to a k-point whose energies are known, they are off by {miss:.0f} meV at most. '
+            'The results never go farther than half a step, where the error is about ten times smaller.'
+            + (f' Another {fitted:.0f} meV come from a fit of the projectors.' if fitted >= 10 else ''),
+        )
     f = M.functional_of(job['params'])
     kept = sum(sum(p['dos']) for p in x['parts'][:1]) * x['step'] / HARTREE
     if not x['metal']:

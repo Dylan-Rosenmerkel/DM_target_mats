@@ -17,6 +17,7 @@ from ..files import read_json
 from ..planewave import functionals, library
 from . import builtin_moves, gpaw, supercells
 from .gpaw_pieces import rows_text
+from .gpaw_transport import SPACING, WINDOW
 from .qe_input import bandpath
 from .qe_output import WIDTH, smooth
 from .upf import choose_pseudos, hubbard
@@ -32,6 +33,7 @@ GOALS = (
     'elastic',
     'phonons',
     'optics',
+    'transport',
     *builtin_moves.GOALS,
 )
 STEP = {
@@ -216,6 +218,11 @@ def _task(g, p, o, K, meta, s):
         )
     if g == 'optics':
         return _optics(p, o, meta, s)
+    if g == 'transport':
+        window, spacing = float(o.get('window') or WINDOW), float(o.get('spacing') or SPACING)
+        flat = S.vacuum_axis(S.from_dict(s))
+        across = '' if flat is None else f', flat={flat}'
+        return f'run.transport(window={window:g}, spacing={spacing:g}{across})  # eV, 1/bohr'
     path = ',\n    '.join('(' + ', '.join(f'{v:.9g}' for v in k) + ')' for k in K)
     soc = bool(p.get('soc'))
     filled = math.ceil(meta['nel'] / (1 if soc else 2))  # with spin-orbit coupling a state holds one electron
@@ -279,12 +286,12 @@ class _Finished:
         out = {name: self.q[k] for k, name in names.items() if self.q.get(k) is not None}
         if self.q.get('kpts'):
             out['nk_ibz'] = len(self.q['kpts'])
-        out.update({k: self.q[k] for k in ('mass_stencil', 'optics') if self.q.get(k)})
+        out.update({k: self.q[k] for k in ('mass_stencil', 'optics', 'transport') if self.q.get(k)})
         return out
 
     def gap(self):
         out, e, x = {}, self.edges, self.q.get('edges_without')
-        if self.metal and self.goal in ('scf', 'bands', 'dos', 'optics'):
+        if self.metal and self.goal in ('scf', 'bands', 'dos', 'optics', 'transport'):
             out['gap'] = {'metal': True, 'gap': 0.0, 'fermi': self.fermi}
         elif e:
             gap = e['cbm'] - e['vbm']

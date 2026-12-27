@@ -1048,11 +1048,14 @@ def _transport(p, o, r, x, job):
     t = r.get('transport') or {}
     out = 'Conductivity, Seebeck coefficient and masses follow from the linearised Boltzmann equation in the relaxation-time approximation'
     if t:
-        out += (
-            f'. The energies and velocities between the k-points of the electron cycle were computed with the Hamiltonian in the basis of {t["bands"]} states of the nearest '
-            f'k-point (k.p method with the projectors of the PAW method at every momentum), on a mesh of {" x ".join(map(str, t["mesh"]))} points that was refined near the '
-            + ('Fermi level' if t['metal'] else 'band edges')
-        )
+        mesh = f'on a mesh of {_grid(t["mesh"])} points that was refined near the {"Fermi level" if t["metal"] else "band edges"}'
+        if job['engine'] == 'builtin':
+            out += f'. {_everywhere(r)} Energies and velocities were taken from them {mesh}'
+        else:
+            out += (
+                f'. The energies and velocities between the k-points of the electron cycle were computed with the Hamiltonian in the basis of {t["bands"]} states of the nearest '
+                f'k-point (k.p method with the projectors of the PAW method at every momentum), {mesh}'
+            )
         if t['soc']:
             out += ', with spin-orbit coupling'
         y = x.get('transport') or {}

@@ -333,6 +333,21 @@ When the two faces of a slab differ, a layer of dipoles in the empty space takes
 
 **Time**: for silicon, aluminium and other light elements the engine is about as fast as the other programs. For elements with a filled d shell, such as gallium, its pseudopotentials need twice the cutoff of GPAW: the junction of AlAs and GaAs took 34 minutes on one core, with GPAW 3. Take GPAW there.
 
+## How charge moves
+
+[Conductivity and mobility](#/guide/transport) needs the speed of the electrons at thousands of momenta. For the engine that is a natural question, because its small problem gives energies and speeds at any momentum. With PBE:
+
+| Result | Built-in engine | GPAW |
+|---|---|---|
+| Silicon, masses of an electron in one valley | 0.193, 0.958 | 0.193, 0.945 |
+| Silicon, 10¹⁸ electrons per cm³ at 300 K: Seebeck coefficient (µV/K) | −507 | −506 |
+| GaAs with spin-orbit coupling, mass of the electron | 0.028 | 0.028 |
+| GaAs, 10¹⁸ holes per cm³ at 300 K: Seebeck coefficient (µV/K) | 430 | 431 |
+| Aluminium, plasma energy (eV) | 12.48 | 12.48 |
+| Copper, plasma energy (eV) | 8.89 | 8.99 |
+
+These masses of GaAs are less than half of the measured 0.067, because PBE makes its gap far too small. That is the functional, not the program. With HSE06, which only the built-in engine can use for this question, silicon gets a gap of 1.18 eV and the masses 0.190 and 0.895.
+
 ## Light
 
 The strength of a transition follows from how the Hamiltonian changes with momentum, which the reduced basis gives without further effort. The static dielectric constant in the random-phase approximation, with the same files, cutoffs and few momenta (so these are tests, not predictions):
@@ -1615,7 +1630,12 @@ Studio takes these constants from your other runs where it can. The formulas ass
 
 ## How the fine mesh is made
 
-A Seebeck coefficient needs millions of momenta. Studio keeps many states at each computed k-point and solves the Hamiltonian again nearby in that small basis. Nothing is interpolated, crossings stay crossings, and spin-orbit coupling is included. The run tests itself at a neighbouring k-point and reports the error.
+A Seebeck coefficient needs millions of momenta. Studio solves the Hamiltonian again at each of them, in a small basis of states that are already known. Nothing is interpolated, crossings stay crossings, and spin-orbit coupling is included.
+
+- **GPAW** keeps many states at each computed k-point and uses them nearby. The run tests itself at a neighbouring k-point and reports the error.
+- **The built-in engine** uses the exact states of about ten momenta everywhere, and measures what is left over. It is the only one of the two that can do this with a hybrid functional such as HSE06.
+
+The mesh becomes finer by itself near the edges of the gap, or near the Fermi level of a metal.
 
 ## How far to trust it
 

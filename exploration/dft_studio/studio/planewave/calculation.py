@@ -18,6 +18,7 @@ from .helpers import Helpers
 from .history import ROOM, History, Rooms
 from .lapack import lowest_eigenpairs
 from .momenta import Momenta
+from .nearby import movement
 from .products import GOAL
 from .pseudo import Pseudo
 from .reduced import Reduced, Wedge, rim
@@ -37,6 +38,7 @@ REST = 0.05  # GPa: stress that may be left in a relaxed cell. In a small cell t
 UNEVEN = 1.5  # the exchange lowers no empty state by more than this multiple of what it does to others
 MISS = 1e-3 / HARTREE  # error of the bands by the exact exchange above which it is computed once more, better
 SAME = 1e-4  # singular values below this are not a new direction of the basis
+FINE = 4e-6  # Hartree: error of the bands whose curvature matters
 
 
 class Calculation:
@@ -182,7 +184,10 @@ class Calculation:
             )
             self.say('converged' if r['converged'] else 'not converged')
             if last and not r['converged']:
-                raise RuntimeError(f'convergence NOT achieved after {r["steps"]} steps')
+                took = (
+                    f'{r["rounds"]} rounds of the exact exchange' if 'rounds' in r else f'{r["steps"]} steps'
+                )
+                raise RuntimeError(f'convergence NOT achieved after {took}')
             return r
 
         least = max(INSULATOR * self.smearing, 1e-3)
@@ -501,10 +506,12 @@ class Calculation:
         if dos:
             self._density_of_states(c, size, w, E, v)
 
-    def _basis(self, c, r, bands, **more):
+    def _basis(self, c, r, bands, seeds=(), **more):
         """The Hamiltonian of a ground state in a basis of its own states, for all momenta, but without the exact exchange."""
-        if self.hybrid:
-            more['seeds'] = r['exchange'].inside(Wedge(c), r['points'], r['states'])
+        more['seeds'] = [
+            *seeds,
+            *(r['exchange'].inside(Wedge(c), r['points'], r['states']) if self.hybrid else ()),
+        ]
         return Reduced(
             c, r['V'], bands, r['W'], r['U'], log=self.say, each=self.each, cores=self.cores, **more
         )
@@ -693,6 +700,72 @@ class Calculation:
             e = b.solve(around, common=True, fold=False) * HARTREE
             stencil[edge] = (e[:, max(0, n - 6) : n] if edge == 'vbm' else e[:, n : n + 4]).tolist()
         self.save(mass_stencil=stencil)
+
+    # ---- how charge moves
+    def transport(self, window=1.0, reach=0.1, spacing=0.04, finer=(0.25, 0.08), flat=None):
+        """How many states there are close to the band edges, or to the Fermi level of a metal, and how fast they are.
+
+        window: energies that are kept beyond an edge, eV. reach: so far a momentum may speak for its surroundings. spacing: of the first mesh, 1/bohr.
+        finer: this close to an edge (eV) the mesh becomes 3 and then 6 times finer. flat: the direction across the vacuum of a single layer."""
+        n = 4
+        self.progress(0, n, 'Self-consistent ground state')
+        c, r = self.ground_state(with_forces=False)
+        self.progress(1, n, 'Exact solutions for the reduced basis')
+        b, near = self._as_far_as(c, r, window / HARTREE)
+        self._describe(b)
+        self.progress(3, n, 'How fast the states are')
+        found = movement(
+            b,
+            near,
+            window / HARTREE,
+            None if self.metal else self.filled,
+            reach=reach,
+            spacing=spacing,
+            finer=np.array(finer) / HARTREE,
+            flat=flat,
+            each=self.each,
+            cores=self.cores,
+            tell=lambda share: self.progress(3 + share, n, 'How fast the states are'),
+        )
+        area = None if flat is None else np.linalg.norm(np.cross(*np.delete(c.cell, flat, axis=0)))
+        self.save(
+            transport={
+                'electrons': float(self.electrons),
+                'volume': float(c.volume),
+                'height': None if area is None else float(c.volume / area * BOHR),
+                'soc': self.spin_orbit,
+                'bands': b.basis.shape[1],
+                'miss': (b.error + b.fock_miss) * HARTREE,
+                **found,
+            }
+        )
+
+    def _as_far_as(self, c, r, beyond):
+        """A reduced basis whose bands go this far (Hartree) above the gap or the Fermi level, and these levels: [Fermi level] or [top of the filled
+        bands, bottom of the empty ones]. How many bands that takes is known only when it is there."""
+        count, known = self.filled + 8 // c.holds, ()
+        while True:
+            b = self._basis(c, r, count, known, tol=FINE)
+            if self.hybrid:
+                self._exchange(b, r)
+            size, k, w, E, v = self._mesh(b, 0.06, lambda text: self.progress(2, 4, text))
+            self._gap_of_mesh(E)
+            if self.metal:
+                self._density_of_states(c, size, w, E, v)
+                near = [self.results['dos']['fermi'] / HARTREE]
+            else:
+                near = [E[:, self.filled - 1].max(), E[:, self.filled].min()]
+            top, bottom = E[:, -1].min(), E.min()
+            if top > near[-1] + beyond:
+                break
+            self.say(f'{count} bands do not reach far enough')
+            # the number of bands grows with energy as for free electrons
+            count = 1 + math.ceil(count * ((near[-1] + beyond - bottom) / (top - bottom)) ** 1.5)
+            known = [(b.m, b.basis)]
+        if not self.metal:
+            self._edges(b, k, E, size, masses=False)
+            near = [self.results['edges'][x] / HARTREE for x in ('vbm', 'cbm')]
+        return b, near
 
     # ---- light
     def optics(

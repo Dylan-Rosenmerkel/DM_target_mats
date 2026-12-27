@@ -15,7 +15,14 @@ from studio.planewave import exchange, library
 from studio.planewave import functionals as F
 from studio.planewave.calculation import GPA, Calculation
 from studio.planewave.crystal import HARTREE, Crystal
-from studio.planewave.exchange import Coulomb, Exchange, ground_state_with_exchange, spin_turn, states_at
+from studio.planewave.exchange import (
+    Coulomb,
+    Exchange,
+    ground_state_with_exchange,
+    pole,
+    spin_turn,
+    states_at,
+)
 from studio.planewave.forces import forces
 from studio.planewave.products import Grid, Products, overlap
 from studio.planewave.pseudo import Pseudo
@@ -133,6 +140,39 @@ def test_the_average_over_the_cell_of_a_grid(full, short):
         assert np.allclose(
             f.slopes(some)[1], np.transpose(ends), rtol=2e-3, atol=1e-3 * abs(np.array(ends)).max()
         )
+
+
+@pytest.mark.parametrize('width, spread', [(0.1, 0.01), (0.1, 0.002)])
+def test_the_average_of_the_pole(width, spread):
+    """Against the integral over the angles, which leaves one over the distance r: the average of 1/r^2 with a Gauss function around k. The derivative by
+    its variance s gives the average with less spread."""
+    r = np.linspace(1e-6, 3, 200001)
+
+    def direct(k, s):
+        way = np.exp(-((r - k) ** 2) / (2 * s)) - np.exp(-((r + k) ** 2) / (2 * s))
+        return np.trapezoid(way / r, r) / (k * np.sqrt(2 * np.pi * s))
+
+    s, h = width**2, 1e-5
+    for k in (0.02, 0.05, 0.15, 0.4, 1.0):  # on both sides of the place where the series ends
+        want = direct(k, s) - (s - spread) * (direct(k, s + h) - direct(k, s - h)) / (2 * h)
+        value, slope = pole(np.array([k**2, k**2 + 1e-6, k**2 - 1e-6]), width, spread)
+        assert value[0] == pytest.approx(want, rel=1e-5)
+        assert slope[0] == pytest.approx((value[1] - value[2]) / 2e-6, rel=1e-5)
+
+
+@pytest.mark.parametrize('size', [(2, 2, 2), (3, 3, 2)])
+def test_the_error_of_a_grid_has_no_ripples(size):
+    """The sum of v(k - q) over the grid of the momenta q may depend on where k lies between them, but only smoothly. With small steps the bands get
+    ripples: a few meV, which nobody sees, with slopes as large as those of the bands."""
+    B = 2 * np.pi * np.linalg.inv(np.array([[7, 0, 0], [2, 6, 0], [1, 1, 6.5]])).T
+    v = Coulomb(B, size, Coulomb.shares(0.25, 0, 0))
+    q = np.stack(np.meshgrid(*[np.arange(-5 * s, 5 * s + 1) for s in size], indexing='ij'), -1) / size
+    line, sums = np.linspace(0, 0.5, 51), []
+    for step in line:
+        K = (q.reshape(-1, 3) + step * np.array([1, 0.4, 0.3]) / size) @ B
+        sums.append(v(K) @ np.exp(-0.7 * (K**2).sum(axis=1)))
+    smooth = np.polynomial.Polynomial.fit(line, sums, 6)
+    assert np.abs(sums - smooth(line)).max() < 1e-5 * np.mean(sums)
 
 
 @pytest.mark.parametrize('size', [(2, 2, 2), (3, 3, 3), (4, 4, 2)])

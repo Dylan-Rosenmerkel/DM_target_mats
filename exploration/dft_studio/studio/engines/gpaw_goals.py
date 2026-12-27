@@ -7,7 +7,7 @@ from .. import methods as M
 from .. import own_calculations
 from .. import structures as S
 from ..accuracy import COLD, COLD_ONES, WARM
-from ..grids import reference_grid
+from ..grids import element_grid, reference_grid
 from ..kinds import character
 from . import gpaw_charges, gpaw_excited
 from .gpaw_pieces import CELL, DOWNHILL, QUESTIONS, SITE_POTENTIALS, TIDY, atoms_text, gap_shift
@@ -651,7 +651,7 @@ mu = {}
 """
             + '\n'.join(
                 f"""progress({1 + len(q) + i}, {n}, 'Reference crystal {el}')
-{atoms_text('ref', r['structure'], M.MAGMOM if p.get('spin') and el in M.MAGMOM else None)}attach(ref, txt='ref_{el}.txt', kpts={{'size': {tuple(int(v) for v in r['kpts'])}, 'gamma': True}}, occupations=FermiDirac({(COLD if p['engine'] in COLD_ONES else WARM) if r.get('metal') else float(p['smearing'])}))
+{atoms_text('ref', r['structure'], M.MAGMOM if p.get('spin') and el in M.MAGMOM else None)}attach(ref, txt='ref_{el}.txt', kpts={{'size': {element_grid(r, c.hybrid)}, 'gamma': True}}, occupations=FermiDirac({(COLD if p['engine'] in COLD_ONES else WARM) if r.get('metal') else float(p['smearing'])}))
 mu['{el}'] = float(ref.get_potential_energy() / len(ref))
 save(mu=mu)"""
                 for i, (el, r) in enumerate(ref.items())

@@ -12,9 +12,9 @@ from . import heat
 from . import methods as M
 from . import structures as S
 from . import tools as T
-from .engines import gpaw_barrier, gpaw_conduct, gpaw_dynamics, gpaw_heat, supercells
+from .engines import gpaw_barrier, gpaw_conduct, gpaw_dynamics, gpaw_heat, gpaw_transport, supercells
 from .engines.gpaw_excited import states_below
-from .grids import reference_grid
+from .grids import element_grid, reference_grid
 from .planewave.team import together
 
 NEAR = 0.7  # part of the time for a cycle that starts from the one before
@@ -115,6 +115,12 @@ class Work:
             t += 3 + self.points * both * (1.5 if self.soc else 1)
         return t
 
+    @property
+    def small(self):
+        """The bands at one momentum from that basis, which has about nine functions for each band, or eleven."""
+        each = (11.5 if self.soc else 9.3) * (self.filled + self.spare)
+        return 0.001 + 1e-9 * each**3 * (2 if self.hybrid and not self.soc else 1)
+
     def mesh(self, spacing):
         """Momenta so far apart (1/A)."""
         return (
@@ -184,8 +190,8 @@ def _dynamics(w):
 def _compared(goal, p, structure, extra):
     """[(structure, momenta)] of the crystals that a slab, an interface or a defect is compared with. structure: of its own cell."""
     if goal == 'defect':
-        others = (extra.get('references') or {}).values()
-        return [(extra['host'], p['kpts']), *((x['structure'], x['kpts']) for x in others)]
+        others, hybrid = (extra.get('references') or {}).values(), bool(M.functional_of(p).get('hybrid'))
+        return [(extra['host'], p['kpts']), *((x['structure'], element_grid(x, hybrid)) for x in others)]
     job = {'goal': goal, 'params': p, 'structure': structure}
     crystals = [extra[k] for k in ('bulk_reference', 'refA', 'refB') if k in extra]
     return [(x, reference_grid(job, x['cell'])) for x in crystals]
@@ -231,11 +237,15 @@ def _optics(w):
     return t
 
 
+def _transport(w):
+    """The mesh that finds the edges or the Fermi level, and then the states around each point of a coarser one."""
+    points = T.ibz(w.at, w.mesh(gpaw_transport.START / gpaw_transport.BOHR))
+    return w.scf + w.basis(w.spare) + w.small * T.ibz(w.at, w.mesh(0.06)) + (0.02 + 2.5 * w.small) * points
+
+
 def _levels(w):
-    """Ground state, bands and density of states, all from the reduced basis, which has about nine functions for each band, or eleven."""
-    basis = w.basis(w.spare)
-    each = (11.5 if w.soc else 9.3) * (w.filled + w.spare)
-    small = 0.001 + 1e-9 * each**3 * (2 if w.hybrid and not w.soc else 1)
+    """Ground state, bands and density of states."""
+    basis, small = w.basis(w.spare), w.small
     t = w.scf + basis + small * (T.ibz(w.at, w.mesh(0.06)) + 250)
     if w.o.get('film'):
         t += 6 * (0.8 * w.scf + basis) + 41 * 80 * 2 * small
@@ -254,6 +264,7 @@ WORK = {
     'interface': _interface,
     'defect': _defect,
     'optics': _optics,
+    'transport': _transport,
     'eos': lambda w: w.scf * 0.8 * int(w.o.get('npoints') or 7),
     'converge': lambda w: w.scf * 11,
 }
@@ -315,7 +326,7 @@ def _beside(at, p, sizes, cores, structure, grid):
 def memory(job, at, sizes, by, cores):
     """GB. sizes: (plane waves, electrons, momenta) of the largest cell of the run, in which the crystal is repeated `by` times."""
     p, goal, n = job['params'], job['goal'], math.prod(by)
-    cycles = 1 if goal in ('scf', 'bands', 'dos', 'optics') else 8
+    cycles = 1 if goal in ('scf', 'bands', 'dos', 'optics', 'transport') else 8
     if goal == 'phonons':
         cycles = min(cycles, supercells.count(at, by))
     if goal != 'barrier':

@@ -5,7 +5,7 @@ import os
 
 import numpy as np
 
-from . import advisor, facets, library, magnetic_order
+from . import advisor, facets, grids, library, magnetic_order
 from . import methods as M
 from . import structures as S
 from . import tools as T
@@ -180,7 +180,7 @@ def defect(at, kind, a, length=10.0, dk=0.35):
             u = S.primitive(S.from_dict(r))
             ref[e] = {
                 'structure': S.to_dict(u),
-                'kpts': advisor.kgrid(u, 0.2),
+                'kpts': advisor.kgrid(u, grids.ELEMENT),
                 'metal': r.get('gap_exp') in (0, 0.0) or (GROUP.get(e, 9) < 4 and e not in ('B', 'H')),
                 'name': r['name'],
                 'change': sign,

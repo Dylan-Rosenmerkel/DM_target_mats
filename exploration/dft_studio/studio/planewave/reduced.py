@@ -425,7 +425,7 @@ class Reduced:
             self.shells = Anywhere(c.shells, self.m, self.basis, self.radius, draw, self.each)
             self.shells_D = assembled(self.U, c.spinor)
 
-    def _at(self, k, slopes):
+    def at(self, k, slopes):
         """For every momentum k (Cartesian) the Hamiltonian, and with slopes a function that turns states y [function, state] into dH/dk y [direction,
         function, state]."""
         c = self.crystal
@@ -504,7 +504,7 @@ class Reduced:
         k = (self.wedge(k) if fold else np.atleast_2d(k)) @ self.crystal.reciprocal
         E = np.empty((len(k), n))
         v = np.empty((len(k), n, 3)) if slopes else None
-        for i, (H, push) in enumerate(self._at(k, slopes)):
+        for i, (H, push) in enumerate(self.at(k, slopes)):
             e, y = lowest_eigenpairs(H, min(n + 2, len(H)))
             E[i] = (e if common else self._energies(e, y, k[i]))[:n]
             if slopes:
@@ -516,6 +516,6 @@ class Reduced:
         """For every momentum k (fractions, in the wedge): the energies of the n lowest states as solve() gives them, those that belong to H and dH/dk
         in the basis, the coefficients y [function, state], and dH/dk y [direction, function, state]."""
         k = np.atleast_2d(k) @ self.crystal.reciprocal
-        for q, (H, push) in zip(k, self._at(k, True)):
+        for q, (H, push) in zip(k, self.at(k, True)):
             e, y = lowest_eigenpairs(H, min(n or self.bands, len(H)))
             yield self._energies(e, y, q), e, y, push(y)

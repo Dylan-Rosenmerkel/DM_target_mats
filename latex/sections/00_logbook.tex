@@ -2,6 +2,42 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-27 -- Exploration: moving silicon atoms, two programs}
+\textbf{Question.} Does the built-in engine of DFT Studio give the same motion of atoms at room temperature as GPAW?\\
+\textbf{Method.} 54 silicon atoms at 300~K for 4~ps in 1000 steps, with forces learned on the way from DFT and checked against DFT at the end. The same script runs with both programs; only the engine behind it differs. Each program did 22 DFT calculations.\\
+\textbf{Result.}
+\begin{center}\begin{tabular}{lcc}\hline
+ & ours & GPAW\\\hline
+Mean temperature (K) & 298 & 304\\
+Swing of an atom, r.m.s. per direction (\AA) & 0.072 & 0.072\\
+The same with zero-point motion (\AA) & 0.084 & 0.084\\
+Highest vibration (meV) & 63.4 & 61.8\\
+Zero-point energy (meV per atom) & 60.65 & 60.74\\
+Sound along a cube axis (km/s), transverse and longitudinal & 5.29, 8.55 & 5.33, 8.53\\\hline
+\end{tabular}\end{center}
+The vibrations come from the learned forces. The largest difference, 2.4\,\% in the highest one, was not followed up.\\
+
+\subsection*{2026-12-27 -- Exploration: conductivity, masses and Seebeck coefficient with our plane-wave program}
+\textbf{Question.} How charge moves follows from the energies $E$ and velocities $\mathbf v=\partial E/\partial\mathbf k$ of the states within a few $kT$ of the band edges, or of the Fermi level. That takes a far denser mesh than a ground state. Can the built-in engine of DFT Studio give them, also with hybrid functionals, where GPAW's way does not work?\\
+\textbf{Method.} The reduced basis (exact states of about ten momenta) turns the crystal into a matrix $H(\mathbf k)$ of about a hundred functions. Around each point of a coarse mesh (0.1 bohr$^{-1}$) the states near the wanted energies keep their exact coupling, all others enter in second order (L\"owdin). The cell of the point is then cut again wherever a band comes close to an edge, and inside every small box the band is followed to first order in $\mathbf k$, plus its curvature. The mesh and the counting (\texttt{studio/planewave/flow.py}) are shared with the script for GPAW; only the way to $H(\mathbf k)$ differs.\\
+\textbf{Checks.} (i) Free electrons in an empty fcc crystal, with all crossings of the folded bands: density of states and of $v^2$ within 2\,\% over windows of 27~meV. (ii) A model crystal with two valleys: masses to $10^{-4}$, at 300~K the carriers and their velocities within 6\,\% of the formulas for parabolic bands, which these bands are not quite. (iii) The bands around a momentum against the full reduced basis with spin--orbit coupling, a meta-GGA, a Hubbard $U$ and HSE06: the error grows with the third power of the distance, as it should. (iv) Copper against a plain sum over $96^3$ momenta at $kT=0.1$~eV: 0.1\,\% in the states, 0.15\,\% in $v^2$. (v) The GPAW script gives the same results after the change: identical in one process, and at the level of rounding on two.\\
+\textbf{Comparison} (PBE, 300~K):
+\begin{center}\begin{tabular}{lcc}\hline
+ & ours & GPAW\\\hline
+Si: masses of an electron & 0.193, 0.958 & 0.193, 0.945\\
+Si: gap (eV) & 0.567 & 0.570\\
+Si, $10^{18}$ electrons per cm$^3$: Seebeck ($\mu$V/K) & $-507$ & $-506$\\
+GaAs with spin--orbit coupling: mass of an electron & 0.0277 & 0.0277\\
+GaAs, $10^{18}$ holes per cm$^3$: Seebeck ($\mu$V/K) & 430 & 431\\
+Al: plasma energy (eV) & 12.48 & 12.48\\
+Cu: plasma energy (eV) & 8.89 & 8.99\\\hline
+\end{tabular}\end{center}
+The Fermi level must come from counting the electrons on the fine mesh, as the result page does. The level of the ground state is less exact: for copper GPAW finds 8.03~eV on $16^3$ momenta, 8.07~eV on $24^3$, and the count on the fine mesh 8.07~eV. At the levels of the ground states the two programs seemed to differ by 5\,\% in $v^2$ with a coarse grid ($9^3$).\\
+\textbf{New possibility.} HSE06: silicon has a gap of 1.18~eV and masses of 0.190 and 0.895, in 41~s on two cores with $4^3$ momenta for the exchange.\\
+\textbf{A fault this uncovered.} The runs with PBE0, B3LYP and Hartree--Fock failed at first. The exchange sum $\sum_{\mathbf q} v(\mathbf k-\mathbf q)\dots$ averages $v=4\pi/K^2$ over the cell of the grid around each $\mathbf q$. We did that with $7^3$ points and a small ball around each. Balls do not fill space evenly, so the error of the sum changed by a few parts in a thousand whenever $\mathbf k$ moved by one seventh of a grid step. For silicon with PBE0 on $4^3$ momenta the valence bands had ripples of 4.5~meV (r.m.s., at most 13~meV): harmless for an energy, but velocities were wrong by 0.05 atomic units and masses had no meaning. The balls are now overlapping Gauss functions with a correction that keeps their second moment right, $\langle 1/K^2\rangle = F(s)-(s-s_0)\,\partial F/\partial s$ with $F$ from Dawson's integral. The unevenness of the sum fell from $3$--$7\times10^{-3}$ to $5\times10^{-6}$ or less, and the curvatures no longer depend on the step with which they are taken. Total energies changed by 2.6~meV per cell ($4^3$) and 1.8~meV ($6^3$), against errors of the grid itself of 235 and 38~meV relative to $8^3$. Bands from HSE06 were never affected, since its exchange has no pole at $K=0$.\\
+\textbf{Limits.} The time between collisions is still an input or an estimate from textbook formulas. The coefficients are for crystals without magnetism.\\
+\textbf{Files.} \texttt{exploration/dft\_studio/studio/planewave/\{flow,nearby\}.py}, \texttt{studio/engines/gpaw\_transport.py}, \texttt{tests/test\_flow.py}.
+
 \subsection*{2026-12-27 -- Exploration: surfaces, junctions, defects and molecules with our plane-wave program}
 \textbf{Question.} Until now the built-in engine of DFT Studio knew crystals only. Does it give the same numbers as the established programs where part of the cell is empty, and where an atom is wrong?\\
 \textbf{Two sides of a slab.} The two faces of a slab can have different vacuum levels. With periodic images the potential then has a slope through the vacuum. A layer of dipoles in the middle of the vacuum takes it out (\texttt{studio/planewave/layer.py}); its energy, potential and forces follow from one expression, so they fit together. For a single layer of AlP the energy differs from Quantum ESPRESSO's by $2\times10^{-5}$~eV, the largest force by $4\times10^{-5}$~eV/\AA.\\

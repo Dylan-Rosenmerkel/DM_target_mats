@@ -155,6 +155,11 @@ What was checked, and against what:
   have their own vacuum). Si(111):H against pw.x with the same files and settings: total energy within 0.04 meV, forces of a polar layer within 0.04 meV/Å,
   ionisation energy 4.76 / 4.78 eV, affinity 4.05 / 4.07 eV. Against GPAW: work function of Al(111) 4.17 / 4.16 eV, steps of the filled and empty bands of
   AlAs on GaAs 0.486 / 0.492 and 0.454 / 0.440 eV, level of phosphorus in a silicon cell of 8 atoms 0.612 / 0.606 eV above the filled bands.
+- Conductivity, masses and the Seebeck coefficient: GPAW and the built-in engine find the bands around a momentum each in its own way (`engines/gpaw_transport.py`,
+  `planewave/nearby.py`) and share the mesh and the counting (`planewave/flow.py`). Built-in engine / GPAW with PBE: masses of silicon 0.193 and 0.958 / 0.193 and
+  0.945, Seebeck coefficient with 10^18 electrons per cm³ at 300 K -507 / -506 µV/K; mass of the electron in GaAs with spin-orbit coupling 0.0277 / 0.0277;
+  plasma energy of aluminium 12.48 / 12.48 eV, of copper 8.89 / 8.99 eV. The counting agrees with a plain sum over 96 × 96 × 96 momenta of copper within
+  0.15 % at 0.1 eV. Silicon took 12 s, with GPAW 99 s, on two cores each beside other work.
 - Large cells and molecules (`planewave/team.py`, `planewave/projectors.py`): a cell with one or two momenta divides the work on each of them among the
   processors, and projectors that find no room in memory are made when they are needed. Ground state and forces at zero momentum against pw.x with
   the same files and cutoffs, in seconds: 64 atoms of silicon 37 / 41 on one core and 16 / 13 on four, 54 atoms of MgO 71 / 71 and 30 / 26, benzene

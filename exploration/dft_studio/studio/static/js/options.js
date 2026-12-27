@@ -765,6 +765,7 @@ const isFilm = build => !!build && build.extra.info.film !== 'single';
 export const APPLIES = {
   bands: { film: isBuiltin, film_reach: isBuiltin },
   dos: { emax: p => !isBuiltin(p) },
+  transport: { nbands: inGPAW },
   relax: { learn: (p, m) => inGPAW(p) && !p.relax_cell && !molecule(m) },
   optics: {
     all_bands: inGPAW,

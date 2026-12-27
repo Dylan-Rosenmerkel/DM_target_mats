@@ -906,6 +906,11 @@
     "ok": true,
     "result": "mass of electrons 0.29, of holes 0.32",
     "seconds": 11.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.32",
+    "seconds": 6.0
    }
   },
   "TB09": {
@@ -920,6 +925,256 @@
     "ok": true,
     "result": "mass of electrons 0.3, of holes 1.6",
     "seconds": 12.5
+   },
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.31, of holes 1.5",
+    "seconds": 44.0
+   }
+  },
+  "LDA": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.31",
+    "seconds": 7.0
+   }
+  },
+  "PBEsol": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.31",
+    "seconds": 7.0
+   }
+  },
+  "AM05": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.31",
+    "seconds": 6.0
+   }
+  },
+  "WC": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.31",
+    "seconds": 7.5
+   }
+  },
+  "RPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.32",
+    "seconds": 6.5
+   }
+  },
+  "revPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.32",
+    "seconds": 6.5
+   }
+  },
+  "PW91": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.32",
+    "seconds": 7.5
+   }
+  },
+  "BLYP": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.3, of holes 0.34",
+    "seconds": 8.0
+   }
+  },
+  "PBE+D3": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.32",
+    "seconds": 9.0
+   }
+  },
+  "PBE+D3zero": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.32",
+    "seconds": 8.0
+   }
+  },
+  "PBEsol+D3": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.31",
+    "seconds": 9.5
+   }
+  },
+  "vdW-DF-cx": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.32",
+    "seconds": 9.5
+   }
+  },
+  "rev-vdW-DF2": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.32",
+    "seconds": 9.5
+   }
+  },
+  "optB88-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.33",
+    "seconds": 11.0
+   }
+  },
+  "optB86b-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.32",
+    "seconds": 9.5
+   }
+  },
+  "optPBE-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.33",
+    "seconds": 9.0
+   }
+  },
+  "vdW-DF": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.3, of holes 0.34",
+    "seconds": 9.0
+   }
+  },
+  "vdW-DF2": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.3, of holes 0.36",
+    "seconds": 11.5
+   }
+  },
+  "rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.33",
+    "seconds": 11.0
+   }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.32",
+    "seconds": 10.5
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.31",
+    "seconds": 12.6
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.3",
+    "seconds": 11.5
+   }
+  },
+  "BEEF-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.3, of holes 0.33",
+    "seconds": 8.0
+   }
+  },
+  "r2SCAN": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.3",
+    "seconds": 8.5
+   }
+  },
+  "SCAN": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.31",
+    "seconds": 10.0
+   }
+  },
+  "TPSS": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.33",
+    "seconds": 9.0
+   }
+  },
+  "revTPSS": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.32",
+    "seconds": 9.5
+   }
+  },
+  "M06-L": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.33",
+    "seconds": 8.0
+   }
+  },
+  "mBEEF": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.33",
+    "seconds": 11.0
+   }
+  },
+  "PBEsol+U": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 1.4",
+    "seconds": 50.1
+   }
+  },
+  "HSE06": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.33",
+    "seconds": 29.0
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.28, of holes 0.33",
+    "seconds": 35.0
+   }
+  },
+  "PBE0": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.31, of holes 0.35",
+    "seconds": 41.0
+   }
+  },
+  "B3LYP": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.32, of holes 0.37",
+    "seconds": 47.0
+   }
+  },
+  "EXX": {
+   "builtin": {
+    "ok": true,
+    "result": "mass of electrons 0.32, of holes 0.32",
+    "seconds": 62.0
    }
   }
  },
@@ -3648,6 +3903,27 @@
     "result": "level (+1/0) 0.199 eV",
     "seconds": 59.0
    }
+  },
+  "PBE+U": {
+   "builtin": {
+    "ok": true,
+    "result": "level (+3/+2) 0.109 eV",
+    "seconds": 104.0
+   }
+  },
+  "PBEsol+U": {
+   "builtin": {
+    "ok": true,
+    "result": "level (+3/+2) 0.0283 eV",
+    "seconds": 101.0
+   }
+  },
+  "HSE06": {
+   "builtin": {
+    "ok": true,
+    "result": "level (+1/0) 0.288 eV",
+    "seconds": 689.2
+   }
   }
  },
  "edges": {
@@ -3924,6 +4200,12 @@
     "ok": true,
     "result": "valence band offset 1.68 eV",
     "seconds": 524.6
+   }
+  },
+  "EXX": {
+   "builtin": {
+    "ok": false,
+    "error": "The self-consistent cycle did not settle: RuntimeError: convergence NOT achieved after 2 steps\nFile \"/tmp/functional-tests-4lc2f3ya/1227-083558-SiGe-interface/planewave/calculation.py\", line 185, in cycle\nraise RuntimeError(f'convergence NOT achieved after {r[\"steps\"]} steps')"
    }
   }
  },
