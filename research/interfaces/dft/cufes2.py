@@ -13,8 +13,12 @@ Limits: PBE+U places Ev(CuFeS2) to perhaps +-0.3 eV; no spin-orbit; GaP needs it
   hyb : bulk valence top in HSE06 against PBE+U
   c001: the same line-up through the (001) face, 4 + 4 planes, both contact planes half S, half P (Ga below, metal above). That plane is neutral
         (Ga gives 3/4 and the metals on average 2/4 electron per bond), but it carries a dipole that the (110) face does not have.
+  c001_90 : its line-up at 90 Ry
+  full: the complete stack along [001]: 4 planes CuFeS2 | S/P plane | 2 planes GaP | P/Si plane | silicon | ... mirrored, 48 atoms. Tests whether the two
+        contacts, so far added up from separate runs, still give the same line-up when only 0.8 nm of GaP lies between them.
 
-    python cufes2.py --stage own --np 4 ; --stage str ; --stage sl ; --stage hyb ; --stage c001         -> ../results/dft_cufes2.json
+    python cufes2.py --stage own --np 4 ; --stage str ; --stage sl ; --stage hyb ; --stage c001 ; --stage c001_90 ; --stage full
+        -> ../results/dft_cufes2.json
 """
 import argparse
 import json
@@ -35,8 +39,8 @@ RES = os.path.join(HERE, '..', 'results', 'dft_cufes2.json')
 WORK = os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'cufes2')
 A_SI, SCALE = 5.469, 5.469 / 5.431
 A_OWN, C_OWN, X_S = 5.289 * SCALE, 10.423 * SCALE, 0.2574       # measured cell in the PBE silicon frame
-ZVAL = {'Cu': 19, 'Fe1': 16, 'Fe2': 16, 'S': 6, 'Ga': 13, 'P': 5}
-MASS = {'Cu': 63.546, 'Fe1': 55.845, 'Fe2': 55.845, 'S': 32.06, 'Ga': 69.723, 'P': 30.974}
+ZVAL = {'Si': 4, 'Cu': 19, 'Fe1': 16, 'Fe2': 16, 'S': 6, 'Ga': 13, 'P': 5}
+MASS = {'Si': 28.086, 'Cu': 63.546, 'Fe1': 55.845, 'Fe2': 55.845, 'S': 32.06, 'Ga': 69.723, 'P': 30.974}
 HA = 27.211386
 T1, T2 = np.array([.5, -.5, 1.]), np.array([.5, -.5, -1.])      # in-plane vectors of the (110) cell, units of a (c = 2a)
 
@@ -151,6 +155,8 @@ def reference(tag, cell, sym, frac, k, U, np_, wd, ecut=90):
     Ev, Ec = edges(tag, wd)
     pot, at = Q.potential_and_atoms(tag, wd)
     v = site_potentials(pot, at); an = np.array([s in ('S', 'P') for s in sym])
+    if not an.any():                                            # silicon: all sites alike
+        return dict(Ev=Ev, gap=Ec - Ev, Vcat=float(v.mean()), Van=float(v.mean()), mag=0.0)
     return dict(Ev=Ev, gap=Ec - Ev, Vcat=float(v[~an].mean()), Van=float(v[an].mean()), mag=moment(os.path.join(wd, tag + '.out')))
 
 
@@ -277,19 +283,31 @@ def hybrid_shift(h, si=-0.382):
     return dict(hse=x['Ev'] - u['Ev'] - si, tuned=p['Ev'] + f * (x['Ev'] - p['Ev']) - u['Ev'] - si, share=f, gap_hse=x['gap'])
 
 
-def superlattice001(s, nf=4, ng=4):
-    """nf cation planes of CuFeS2 (spacing scaled by s) and ng of GaP along [001], a x a in the plane; both contact anion planes hold one S and one P.
-    Cation planes are numbered 0, 1, ...; the anion plane above plane p has the number p + 0.5."""
-    N = nf + ng; h = [s if p < nf - 1 else (1 + s) / 2 if p in (nf - 1, N - 1) else 1. for p in range(N)]
+def layers001(seq, h):
+    """Zincblende stack along [001], a x a in the plane. seq: one (cation, [anion, anion]) per plane, cation 'M' = Cu + Fe; h: spacing above each plane (units a/2).
+    Cation planes are numbered 0, 1, ...; the anion plane above plane p has the number p + 0.5. The metal planes must start at plane 0."""
     z = np.concatenate([[0], np.cumsum(h)]) / 2                 # units of a
     sym, cart, plane = [], [], []
-    for p in range(N):
+    for p, (cat, an) in enumerate(seq):
         for j, (x, y) in enumerate([(0, 0), (.5, .5)] if p % 2 == 0 else [(0, .5), (.5, 0)]):
-            sym.append(cation((x, y, p / 2)) if p < nf else 'Ga'); cart.append([x, y, z[p]]); plane.append(p)
-            sym.append(['S', 'P'][j] if p in (nf - 1, N - 1) else 'S' if p < nf else 'P')
-            cart.append([(x + .25) % 1, (y + .25) % 1, (z[p] + z[p + 1]) / 2]); plane.append(p + .5)
+            sym += [cation((x, y, p / 2)) if cat == 'M' else cat, an[j]]
+            cart += [[x, y, z[p]], [(x + .25) % 1, (y + .25) % 1, (z[p] + z[p + 1]) / 2]]; plane += [p, p + .5]
     cell = np.diag([1, 1, z[-1]])
     return A_SI * cell, sym, np.array(cart) @ np.linalg.inv(cell), np.array(plane)
+
+
+def superlattice001(s, nf=4, ng=4):
+    """nf cation planes of CuFeS2 (spacing scaled by s) and ng of GaP; both contact anion planes hold one S and one P."""
+    N = nf + ng; h = [s if p < nf - 1 else (1 + s) / 2 if p in (nf - 1, N - 1) else 1. for p in range(N)]
+    return layers001([('M' if p < nf else 'Ga', ['S', 'P'] if p in (nf - 1, N - 1) else ['S', 'S'] if p < nf else ['P', 'P']) for p in range(N)], h)
+
+
+def full_stack(s, nf=4, nb=2, ns=4):
+    """nf planes CuFeS2 | S/P | nb planes GaP | P/Si | ns planes Si | P/Si | nb planes GaP | S/P: both contacts neutral, the two halves alike."""
+    seq = [('M', ['S', 'S'])] * (nf - 1) + [('M', ['S', 'P'])] + [('Ga', ['P', 'P'])] * (nb - 1) + [('Ga', ['P', 'Si'])]
+    seq += [('Si', ['Si', 'Si'])] * (ns - 1) + [('Si', ['P', 'Si'])] + [('Ga', ['P', 'P'])] * (nb - 1) + [('Ga', ['S', 'P'])]
+    N = len(seq); h = [s if p < nf - 1 else (1 + s) / 2 if p in (nf - 1, N - 1) else 1. for p in range(N)]
+    return layers001(seq, h)
 
 
 def stage_c001(np_, wd, nf=4, ng=4):
@@ -320,6 +338,56 @@ def stage_c001(np_, wd, nf=4, ng=4):
     save(r); print(dict(c['offset'], shift_110=c['shift_110'], gap=c['sl']['gap']), flush=True)
 
 
+def stage_c001_90(np_, wd, nf=4, ng=4):
+    """The (001) line-up at 90 Ry with the 60 Ry positions, started from the 60 Ry density."""
+    r = load(); U = r['U']; c = r['c001']; q = c.setdefault('ecut90', {'U': U, 'own_U%.0f' % U: r['own_U%.0f' % U], 'GaP': r['GaP']})
+    cell, sym, _, plane = superlattice001(c['squeeze'], nf, ng); near = min(c['E'], key=lambda x: abs(float(x) - c['squeeze']))
+    if 'str' not in q:
+        b, sb, _ = own_cell(A_SI, 2 * A_SI * c['squeeze'])
+        q['str'] = reference('c001_ref90', b, sb, c['E'][near][1], (4, 4, 4), U, np_, wd); save(r)
+    if 'sl' not in q:
+        a, b = (os.path.join(wd, f'tmp_{t}', f'{t}.save') for t in ('c001_sl', 'c001_sl90'))
+        if not os.path.exists(os.path.join(b, 'charge-density.dat')):
+            shutil.rmtree(b, ignore_errors=True); shutil.copytree(a, b)
+        pos = np.array(c['sl']['frac']); Q.run_pw('c001_sl90', text('c001_sl90', cell, sym, pos, (3, 3, 1), 90, U, from_file=True).replace('1d-8', '1d-7'), np_, wd)
+        q['sl'] = stack('c001_sl90', sym, pos, plane, wd)
+    q['offset'] = offset(q, nf, ng); q['shift_110'] = q['offset']['own_lattice'] - r['offset']['own_lattice']
+    save(r); print(dict(q['offset'], shift_110=q['shift_110'], gap=q['sl']['gap']), flush=True)
+
+
+def full_start(c, nf, nb, ns):
+    """Start of the full stack: near the CuFeS2 contacts the atoms are moved as in the relaxed c001 stack (both sides counted from their end)."""
+    cell, sym, frac, plane = full_stack(c['squeeze'], nf, nb, ns); N = nf + 2 * nb + ns
+    c0, _, f0, p0 = superlattice001(c['squeeze'], nf, len(set(c['sl']['plane'])) // 2 - nf); n0 = int(p0.max()) + 1
+    d = np.array(c['sl']['frac']) - f0; d = (d - np.round(d)) @ c0
+    for p in sorted(set(plane)):
+        q = p if p <= nf else p - N + n0 if p >= N - 1 else None
+        if q is not None:
+            frac[plane == p] += d[p0 == q] @ np.linalg.inv(cell)
+    return cell, sym, frac, plane
+
+
+def stage_full(np_, wd, nf=4, nb=2, ns=4):
+    r = load(); U = r['U']; c = r['c001']; g = r.setdefault('full', {'nf': nf, 'nb': nb, 'ns': ns})
+    if 'Si' not in g:
+        t3 = np.array([.5, .5, 1.]); sy, fr, _ = zincblende(t3, lambda p: False)
+        g['Si'] = reference('si_ref60', A_SI * np.array([T1, T2, t3]), ['Si'] * len(sy), fr, (4, 4, 4), 0, np_, wd, 60); save(r)
+    cell, sym, frac, plane = full_start(c, nf, nb, ns); t = 'full'
+    if 'sl' not in g:
+        out = Q.run_pw(t, text(t, cell, sym, resume(t, wd, len(sym), frac), (3, 3, 1), 60, U, 'relax'), np_, wd)
+        g['sl'] = stack(t, sym, np.array(Q.last_positions(out, len(sym))), plane, wd)
+    g['offset'] = offset_full(g, c, nf, nb, ns); save(r); print(dict(g['offset'], gap=g['sl']['gap']), flush=True)
+
+
+def offset_full(g, c, nf, nb, ns):
+    """Ev(CuFeS2) - Ev(Si) from the middle planes of both. Compare with c001.offset + the P contact of GaP on silicon (mixed001.json, 0.00 eV)."""
+    p, V, an = np.array(g['sl']['plane']), np.array(g['sl']['V']), np.array([s in ('S', 'P') for s in g['sl']['sym']])
+    f, si = (p >= 1) & (p <= nf - 2), (p >= nf + nb + 1) & (p <= nf + nb + ns - 2)
+    Ev = g['Si']['Ev'] + V[si].mean() - g['Si']['Vcat']
+    d = [c['str']['Ev'] + V[f & m].mean() - c['str'][k] - Ev for m, k in ((~an, 'Vcat'), (an, 'Van'))]
+    return dict(strained=float(np.mean(d)), by_site=[float(x) for x in d], own_lattice=float(np.mean(d) + c['offset']['own_lattice'] - c['offset']['strained']))
+
+
 def offset(r, nf, ng):
     """Ev(CuFeS2) - Ev(GaP): bulk valence tops placed on the site potentials of the middle planes. Metals and anions separately (their spread = error)."""
     p, V, an = np.array(r['sl']['plane']), np.array(r['sl']['V']), np.array([s in ('S', 'P') for s in r['sl']['sym']])
@@ -332,7 +400,7 @@ def offset(r, nf, ng):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--stage', choices=['own', 'str', 'sl', 'hyb', 'c001'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
+    ap.add_argument('--stage', choices=['own', 'str', 'sl', 'hyb', 'c001', 'c001_90', 'full'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
     a = ap.parse_args()
     Q.NK = a.nk; os.makedirs(WORK, exist_ok=True)
-    dict(own=stage_own, str=stage_str, sl=stage_sl, hyb=stage_hyb, c001=stage_c001)[a.stage](a.np, WORK)
+    dict(own=stage_own, str=stage_str, sl=stage_sl, hyb=stage_hyb, c001=stage_c001, c001_90=stage_c001_90, full=stage_full)[a.stage](a.np, WORK)

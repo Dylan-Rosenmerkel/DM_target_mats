@@ -117,3 +117,28 @@ def test_minimum():
     assert C.minimum({'0.92': .0009, '0.94': .0001, '0.96': .0001}, .9, .99) == pytest.approx(.95)
     with pytest.raises(ValueError):
         C.minimum({'0.92': -.952, '0.94': -.898, '0.96': -.891}, .9, .99)                # the 60 Ry energies
+
+
+def test_full_stack():
+    from ase import Atoms
+    from ase.neighborlist import neighbor_list
+    r = C.load(); c = r['c001']
+    for cell, sym, frac, plane in (C.full_stack(.92), C.full_start(c, 4, 2, 4)):
+        a = Atoms([x.rstrip('12') for x in sym], scaled_positions=frac, cell=cell, pbc=True)
+        val = {'Cu': 1, 'Fe1': 3, 'Fe2': 3, 'Ga': 3, 'S': 6, 'P': 5, 'Si': 4}
+        assert len(sym) == 48 and sum(val[x] for x in sym) == 8 * 24 and sym.count('Fe1') == sym.count('Fe2') == 2
+        i, j, d = neighbor_list('ijd', a, 2.9)
+        assert (np.bincount(i) == 4).all() and 2.1 < d.min() and d.max() < 2.5
+        near = lambda n: sorted(sym[k].rstrip('12') for k in j[i == n])
+        for n in range(48):
+            if plane[n] in (3.5, 11.5): assert near(n) == ['Cu', 'Fe', 'Ga', 'Ga'] and sym[n] in 'SP'
+            if plane[n] in (5.5, 9.5): assert near(n) == ['Ga', 'Ga', 'Si', 'Si'] and sym[n] in ('P', 'Si')
+
+
+def test_offset_full():
+    cell, sym, frac, plane = C.full_stack(.92); an = np.array([x in 'SP' for x in sym]); f = plane < 4
+    mid = ((plane >= 1) & (plane <= 2)) | ((plane >= 7) & (plane <= 8))
+    V = np.where(f, .7 + 3. * an, .2) + np.where(mid, 0., 9.)
+    g = dict(sl=dict(plane=plane, V=V, sym=sym), Si=dict(Ev=1., Vcat=0., Van=0.))
+    c = dict(str=dict(Ev=1., Vcat=0., Van=3.), offset=dict(own_lattice=.1, strained=.12))
+    o = C.offset_full(g, c, 4, 2, 4); assert o['strained'] == pytest.approx(.5) and o['own_lattice'] == pytest.approx(.48)

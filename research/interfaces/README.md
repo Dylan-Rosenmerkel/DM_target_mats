@@ -1229,7 +1229,15 @@ does the Cu-S part well, so the lower value is taken as the more likely one (jud
 | gallium | -0.86 | -0.31, fails | -0.38 / 0.17, needs < 30 K |
 | non-polar average | -0.55 | 0.0, fails | -0.07 / 0.48, best case |
 | phosphorus | **-0.24** | **0.31, as InAs** | +0.24, holes stay in CuFeS2 |
-So a working contact exists for either estimate, but which one depends on a number that has to be measured (photoemission on a CuFeS2 film). The GaP|CuFeS2 (001) contact has charged planes too and can shift the bands further.
+So a working contact exists for either estimate, but which one depends on a number that has to be measured (photoemission on a CuFeS2 film). **GaP|CuFeS2 (001) contact, half sulfur, half phosphorus (2026-12-27, stage c001, 32 atoms, 60 Ry, relaxed): Ev(CuFeS2) - Ev(GaP) = +0.19 eV, 0.17 eV above the neutral (110) face at the same cut-off.** Both contacts come out equal, the potential in GaP is flat
+to 0.02 eV, metal and anion sites agree to 2 meV, and the stack keeps a gap of 0.49 eV (0.54 in the stretched film), so the ideal contact adds no deep trap in PBE+U. The mirror contact (a metal-rich plane, Ga3Cu1) should give about -0.17 eV (not calculated).
+With the (110) value 0.0 +- 0.1 and gap 0.55 eV the two contacts together give (Ev / Ec against Ev(Si), eV; T: step alone / worst-case defects):
+| GaP on Si(100) | S/P contact, HSE06 (likely) | S/P contact, other estimate |
+|---|---|---|
+| phosphorus | **-0.07 / 0.48, 85 K / 45 K** | +0.41, holes stay in CuFeS2 |
+| neutral | -0.38 / 0.17, needs < 30 K | +0.10 / 0.65, holes must climb 0.1 eV |
+| gallium | fails | **-0.21 / 0.34, 61 K / 32 K** |
+So each estimate has a working pair, and the likely one improves from 0.31 to 0.48 eV. Uncertainty of each number about +-0.15 eV without the valence-top question. Checks running: the same contact at 90 Ry (`c001_90`) and the complete stack CuFeS2|GaP (2 planes)|Si in one cell (`full`).
 Caveats: (1) PBE+U puts the valence top to +-0.3 eV, larger than the window; U itself matters little (U = 2 to 4 eV moves it by +0.18 against the metal and -0.06 eV against the sulfur potential);
 (2) the thin stack has no gap in PBE (interface states overlap by 0.30 eV), so some charge moves across and shifts the line-up; (3) films of 4 planes each, only two middle planes used.
 Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.
