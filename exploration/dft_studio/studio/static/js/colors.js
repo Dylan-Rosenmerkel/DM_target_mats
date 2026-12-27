@@ -9,6 +9,9 @@ export const MORE = '#257de0'; // above zero, in every picture of a quantity wit
 
 export const LESS = '#f47230'; // below zero
 
+/* #rrggbb as three numbers from 0 to 1 */
+export const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+
 /* the tint under a curve: that of orange, red and pink would be pink on white, so theirs is grey */
 const WARM = ['var(--empty)', 'var(--s2)', 'var(--s5)', 'var(--s8)', 'var(--bad)', '#f47230'];
 

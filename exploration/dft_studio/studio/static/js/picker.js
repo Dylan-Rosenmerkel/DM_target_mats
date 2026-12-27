@@ -2,6 +2,7 @@
 import { api, later } from './api.js';
 import { dialog, guard, into, toast } from './dialogs.js';
 import { clear, h } from './dom.js';
+import { elColor } from './elements.js';
 import { check, field, numField, seg } from './fields.js';
 import { COMMON_NAME, elementsNamed } from './names.js';
 import { CORES } from './options.js';
@@ -10,7 +11,7 @@ import { kv, more, nearlySymmetric, table } from './pieces.js';
 import { go } from './route.js';
 import { keep, S } from './state.js';
 import { ang, ATOMS, chem, dur, fmt, lowered, spaceGroup } from './text.js';
-import { elColor, viewer } from './viewer.js';
+import { viewer } from './viewer.js';
 
 export const FILTERS = [
   ['all', 'All'],
@@ -76,7 +77,7 @@ export function finder(q) {
   /* the same text for the same formula, whatever the order of the elements */
   const sorted = f =>
     [...f.matchAll(/([A-Z][a-z]?)(\d*)/g)]
-      .map(m => m[1] + (m[2] || 1))
+      .map(([, element, count]) => element + (count || 1))
       .sort()
       .join(' ');
   const symbol = PERIODIC.some(row => row.includes(q)); // then only what contains the element, not 'dichalcogenide' for Ge
@@ -566,7 +567,7 @@ function fromFormula(formula, leave, use) {
       }),
     });
     const plain = c => ({ name: c.label, structure: c.structure });
-    const keep = h(
+    const save = h(
       'button',
       {
         onclick: guard(async () => {
@@ -586,7 +587,7 @@ function fromFormula(formula, leave, use) {
     const say = () => {
       const t = [...on].reduce((s, c) => s + c.seconds, 0);
       start.textContent = on.size > 1 ? `Relax these ${on.size} and compare energies` : 'Relax this one';
-      start.disabled = keep.disabled = !on.size;
+      start.disabled = save.disabled = !on.size;
       clear(time, on.size > 0 && `About ${dur(t)} on ${CORES(S.boot.cores)}`);
     };
     const time = h('span.muted.small');
@@ -641,7 +642,7 @@ function fromFormula(formula, leave, use) {
                 return b;
               }),
             ),
-            h('div.row', start, keep, time),
+            h('div.row', start, save, time),
           ]
         : h(
             'div.empty',
@@ -713,7 +714,10 @@ export function addDialog(formula, on = m => go('material/' + m.id)) {
   let ready = null;
   const test = later(() => {
     ready = null;
-    if (!ta.value.trim()) return clear(out);
+    if (!ta.value.trim()) {
+      clear(out);
+      return;
+    }
     into(
       out,
       async () => {
@@ -844,7 +848,8 @@ export function addDialog(formula, on = m => go('material/' + m.id)) {
         v => {
           if (v === 'o') {
             d.close();
-            return online('', on);
+            online('', on);
+            return;
           }
           own.hidden = v === 'f';
           clear(body, { f: byFormula, p: tab, g: byGroup }[v]);

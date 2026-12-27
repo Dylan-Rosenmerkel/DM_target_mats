@@ -1,137 +1,14 @@
 /* 3D crystal viewer. WebGL2: spheres are ray-cast (perfectly round at any zoom), bonds and cell edges are cylinders, isosurfaces are
    meshes made by marching tetrahedra. Drag turns, wheel zooms once the picture was clicked, right-drag or shift-drag moves, clicks read an atom, a distance, an angle. */
-import { LESS, MORE } from './colors.js';
+import { rgb } from './colors.js';
+import { Contents, frame } from './contents.js';
 import { save } from './dialogs.js';
 import { clear, css, h, icon } from './dom.js';
+import { elColor } from './elements.js';
 import { select } from './fields.js';
 import { keep, S } from './state.js';
+import { inv3, V } from './vectors.js';
 
-const CPK = {
-  H: '#e8e8ea',
-  He: '#d9ffff',
-  Li: '#a86bd6',
-  Be: '#a8d600',
-  B: '#f2a7a2',
-  C: '#54585e',
-  N: '#3a5fd9',
-  O: '#e0332b',
-  F: '#6fd04a',
-  Ne: '#a5dbe8',
-  Na: '#9a5bd0',
-  Mg: '#4fae3a',
-  Al: '#a9a3a8',
-  Si: '#d9b48a',
-  P: '#f08a24',
-  S: '#e5c52b',
-  Cl: '#35c93a',
-  Ar: '#74c6d6',
-  K: '#8547bf',
-  Ca: '#52c43f',
-  Sc: '#c4c4c8',
-  Ti: '#aeb3b8',
-  V: '#9b9ba2',
-  Cr: '#7f91bd',
-  Mn: '#8f71bb',
-  Fe: '#d2632f',
-  Co: '#e07f95',
-  Ni: '#55bf55',
-  Cu: '#c47a38',
-  Zn: '#7a7fab',
-  Ga: '#c08c8c',
-  Ge: '#6a9393',
-  As: '#b678d8',
-  Se: '#f2a01c',
-  Br: '#a03427',
-  Kr: '#5fb5cc',
-  Rb: '#6d33a6',
-  Sr: '#3fbf4c',
-  Y: '#86dcdc',
-  Zr: '#83c6c6',
-  Nb: '#6dabb0',
-  Mo: '#51a5a8',
-  Ru: '#2d8d8d',
-  Rh: '#1d8090',
-  Pd: '#19708a',
-  Ag: '#b4b9c1',
-  Cd: '#e6cd87',
-  In: '#a37573',
-  Sn: '#6d8895',
-  Sb: '#a067b8',
-  Te: '#cf7a12',
-  I: '#8a1d8f',
-  Xe: '#4a9db0',
-  Cs: '#59238c',
-  Ba: '#2faa2f',
-  La: '#70bfe0',
-  Hf: '#59b4e6',
-  Ta: '#57a4e6',
-  W: '#3b86c4',
-  Re: '#3a7ba8',
-  Os: '#386c94',
-  Ir: '#2c5c86',
-  Pt: '#b9bcc6',
-  Au: '#e8b923',
-  Hg: '#a9a9bf',
-  Tl: '#a35549',
-  Pb: '#5b5f66',
-  Bi: '#9650ab',
-  X: '#f4a',
-  Eu: '#61e7c7',
-  Gd: '#45e2c7',
-  Er: '#24d18f',
-};
-const RAD = {
-  H: 0.31,
-  Li: 1.28,
-  Be: 0.96,
-  B: 0.84,
-  C: 0.76,
-  N: 0.71,
-  O: 0.66,
-  F: 0.57,
-  Na: 1.66,
-  Mg: 1.41,
-  Al: 1.21,
-  Si: 1.11,
-  P: 1.07,
-  S: 1.05,
-  Cl: 1.02,
-  K: 2.03,
-  Ca: 1.76,
-  Ga: 1.22,
-  Ge: 1.2,
-  As: 1.19,
-  Se: 1.2,
-  Br: 1.2,
-  Sr: 1.95,
-  In: 1.42,
-  Sn: 1.39,
-  Sb: 1.39,
-  Te: 1.38,
-  I: 1.39,
-  Cs: 2.44,
-  Ba: 2.15,
-  Pb: 1.46,
-  Bi: 1.48,
-};
-/* places of a lattice have names of their own instead of elements */
-const PLACES = ['#5b82f5', '#f08a4b', '#2fb89a', '#e6b32e', '#e07aa8', '#7c6ae0'];
-export const elColor = e => CPK[e] || PLACES[[...e].reduce((n, c) => n + c.charCodeAt(0), 1) % 6];
-export const elRad = e => RAD[e] || 1.4;
-export const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
-export const V = {
-  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
-  mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
-  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  len: a => Math.hypot(a[0], a[1], a[2]),
-  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  norm: a => {
-    const l = Math.hypot(...a) || 1;
-    return [a[0] / l, a[1] / l, a[2] / l];
-  },
-  frac: (f, C) => [0, 1, 2].map(k => f[0] * C[0][k] + f[1] * C[1][k] + f[2] * C[2][k]),
-};
 const VS_S = `#version 300 es
 in vec2 q;in vec3 c;in float r;in vec3 k;in float id;uniform mat3 R;uniform vec3 o;uniform float s,asp;out vec2 u;out vec3 col;out vec3 vc;out float rr;
 void main(){vec3 p=R*(c-o);vc=p;rr=r;u=q*1.02;col=k;vec2 x=(p.xy+u*r)*s;gl_Position=vec4(x.x/asp,x.y,-p.z*.002,1.);}`;
@@ -145,118 +22,6 @@ void main(){vec3 w,m;if(mode==0){vec3 d=b-a;float L=length(d);vec3 z=d/max(L,1e-
 const FS_M = `#version 300 es
 precision highp float;in vec3 nn;in vec3 col;in float pz;uniform vec3 bg;uniform float zf,fog,alpha,plain;out vec4 f;${LIGHT}
 void main(){vec3 n=normalize(nn);if(n.z<0.)n=-n;gl_FragDepth=.5-pz*.001;f=plain>1.5?vec4(col,alpha):plain>.5?vec4(col*(.5+.54*pow(.5+.5*dot(n,normalize(vec3(.35,.55,.85))),1.5)),alpha):vec4(shade(col,n,pz),alpha+(1.-alpha)*.5*pow(1.-n.z,2.));}`;
-/* isosurface of a periodic grid (fractional space) by marching tetrahedra -> {pos, nor} in Cartesian coordinates */
-/* surface where a 3D array crosses `level`. o.origin: corner of the array; o.periodic false: the array ends at its edges */
-export function isosurface(D, sh, C, level, o = {}) {
-  const [nx, ny, nz] = sh;
-  const origin = o.origin || [0, 0, 0];
-  const last = o.periodic === false ? 1 : 0;
-  const at = (i, j, k) =>
-    D[(((i % nx) + nx) % nx) * ny * nz + (((j % ny) + ny) % ny) * nz + (((k % nz) + nz) % nz)];
-  const pos = [];
-  const nor = [];
-  const inv = inv3(C);
-  const TET = [
-    [0, 5, 1, 6],
-    [0, 1, 2, 6],
-    [0, 2, 3, 6],
-    [0, 3, 7, 6],
-    [0, 7, 4, 6],
-    [0, 4, 5, 6],
-  ];
-  const CN = [
-    [0, 0, 0],
-    [1, 0, 0],
-    [1, 1, 0],
-    [0, 1, 0],
-    [0, 0, 1],
-    [1, 0, 1],
-    [1, 1, 1],
-    [0, 1, 1],
-  ];
-  const grad = (i, j, k) => [
-    (at(i + 1, j, k) - at(i - 1, j, k)) * nx,
-    (at(i, j + 1, k) - at(i, j - 1, k)) * ny,
-    (at(i, j, k + 1) - at(i, j, k - 1)) * nz,
-  ];
-  const val = new Array(8);
-  const cart = f => V.add(origin, V.frac([f[0] / nx, f[1] / ny, f[2] / nz], C));
-  const gc = g =>
-    V.norm(
-      [0, 1, 2].map(r => -(g[0] * inv[r][0] + g[1] * inv[r][1] + g[2] * inv[r][2]) * Math.sign(level || 1)),
-    );
-  for (let i = 0; i < nx - last; i++)
-    for (let j = 0; j < ny - last; j++)
-      for (let k = 0; k < nz - last; k++) {
-        let lo = 0;
-        for (let c = 0; c < 8; c++) {
-          val[c] = at(i + CN[c][0], j + CN[c][1], k + CN[c][2]);
-          if (val[c] > level) lo++;
-        }
-        if (!lo || lo === 8) continue;
-        const mid = (a, b) => {
-          const t = (level - val[a]) / (val[b] - val[a] || 1e-12);
-          const A = CN[a];
-          const B = CN[b];
-          const ga = grad(i + A[0], j + A[1], k + A[2]);
-          const gb = grad(i + B[0], j + B[1], k + B[2]);
-          return [
-            cart([i + A[0] + t * (B[0] - A[0]), j + A[1] + t * (B[1] - A[1]), k + A[2] + t * (B[2] - A[2])]),
-            gc([0, 1, 2].map(m => ga[m] + t * (gb[m] - ga[m]))),
-          ];
-        };
-        const tri = (...v) => {
-          for (const [p, n] of v) {
-            pos.push(...p);
-            nor.push(...n);
-          }
-        };
-        for (const T of TET) {
-          const up = T.filter(c => val[c] > level);
-          const dn = T.filter(c => val[c] <= level);
-          if (up.length === 1 || up.length === 3) {
-            const [a, r] = up.length === 1 ? [up[0], dn] : [dn[0], up];
-            tri(mid(a, r[0]), mid(a, r[1]), mid(a, r[2]));
-          } else if (up.length === 2) {
-            const p = mid(up[0], dn[0]);
-            const q = mid(up[0], dn[1]);
-            const r = mid(up[1], dn[1]);
-            const s = mid(up[1], dn[0]);
-            tri(p, q, r);
-            tri(p, r, s);
-          }
-        }
-      }
-  return { pos: new Float32Array(pos), nor: new Float32Array(nor) };
-}
-function inv3(C) {
-  const [a, b, c] = C;
-  const v = V.dot(a, V.cross(b, c));
-  const x = V.mul(V.cross(b, c), 1 / v);
-  const y = V.mul(V.cross(c, a), 1 / v);
-  const z = V.mul(V.cross(a, b), 1 / v);
-  return [
-    [x[0], y[0], z[0]],
-    [x[1], y[1], z[1]],
-    [x[2], y[2], z[2]],
-  ];
-}
-/* places that are taken, within a few hundredths of an Å */
-class Places {
-  constructor() {
-    this.taken = new Set();
-  }
-  has(p) {
-    const near = p.map(x => [...new Set([-0.03, 0.03].map(e => Math.floor((x + e) * 10)))]);
-    return near[0].some(i => near[1].some(j => near[2].some(k => this.taken.has(`${i},${j},${k}`))));
-  }
-  /* true if the place was free */
-  add(p) {
-    if (this.has(p)) return false;
-    this.taken.add(p.map(x => Math.floor(x * 10)).join());
-    return true;
-  }
-}
 /* Where the atoms of a vibration are: (place at rest, number in d.atoms, time in rad) -> place. The wave runs through the crystal as
    exp(2πi q·x) with the whole position x, so a copy in the next cell swings later, and at the border of the zone the opposite way. */
 export function swinging(d, vec, q, amp) {
@@ -572,7 +337,8 @@ export class Viewer {
         const d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]);
         this.magnify(Math.max(0.8, Math.min(1.25, d1 / (d0 || 1))), this.place(e));
         pts.set(e.pointerId, [e.clientX, e.clientY]);
-        return this.draw();
+        this.draw();
+        return;
       }
       const dx = e.clientX - p[0];
       const dy = e.clientY - p[1];
@@ -657,133 +423,11 @@ export class Viewer {
   build() {
     const d = this.data;
     if (!d) return;
-    const [na, nb, nc] = this.rep;
-    const C = d.cell;
-    this.sph = [];
-    this.sticks = [];
-    this.shafts = [];
-    this.heads = [];
-    this.hulls = [];
-    this.rims = [];
-    const largest = Math.max(1e-9, ...(d.spins || []).map(Math.abs));
-    const seen = new Set();
-    const places = new Places();
-    const solid = this.style === 'poly';
-    const thin = d.spins ? 0.035 : this.style === 'stick' ? 0.16 : solid ? 0.05 : 0.095;
-    const size = el =>
-      this.style === 'stick'
-        ? 0.16
-        : this.style === 'fill'
-          ? elRad(el) * 1.35
-          : solid
-            ? elRad(el) * 0.16 + 0.08
-            : elRad(el) * 0.33 + 0.13;
-    const join = (A, B, a, b) => {
-      const M = V.mul(V.add(A, B), 0.5);
-      const key = [A, B]
-        .map(p => p.map(x => x.toFixed(2)).join())
-        .sort()
-        .join('b');
-      if (seen.has(key)) return;
-      seen.add(key);
-      this.sticks.push(
-        [A, M, thin, rgb(elColor(d.atoms[a][0])), a, b],
-        [B, M, thin, rgb(elColor(d.atoms[b][0])), b, a],
-      );
-    };
-    const around = solid ? neighbours(d) : null;
-    /* the atoms outside the cell that finish the surroundings of those inside; for polyhedra also of those on its border */
-    const outer = this.style === 'fill' || d.spins ? [] : (d.near || []).filter(q => solid || !q[5]);
-    const shifts = [];
-    for (let i = 0; i < na; i++)
-      for (let j = 0; j < nb; j++)
-        for (let k = 0; k < nc; k++) {
-          const T = C ? V.frac([i, j, k], C) : [0, 0, 0];
-          const m = d.atoms.map((a, q) => {
-            const p = V.add([a[1], a[2], a[3]], T);
-            const r = size(a[0]);
-            if (places.add(p)) {
-              const m = d.spins ? d.spins[q] / largest : null;
-              const plain = m !== null && Math.abs(m) < 0.08;
-              this.sph.push({ p, r: m === null ? r : plain ? 0.13 : 0.3, el: a[0], i: q, plain });
-              if (m && !plain) this.moment(p, m, d.axis);
-            }
-            return p;
-          });
-          if (this.style !== 'fill')
-            for (const [a, b] of d.bonds || []) {
-              /* with moments: only the bonds between a magnetic atom and its other neighbours */
-              if (d.spins && Math.abs(d.spins[a]) > 0.3 === Math.abs(d.spins[b]) > 0.3) continue;
-              join(m[a], m[b], a, b);
-            }
-          shifts.push([T, m]);
-        }
-    for (const [T, m] of shifts) {
-      for (const [a, b, ...at] of outer) {
-        const p = V.add(at.slice(0, 3), T);
-        if (places.add(p)) {
-          this.sph.push({ p, r: size(d.atoms[b][0]), el: d.atoms[b][0], i: b });
-        }
-        join(m[a], p, a, b);
-      }
-      /* bonds from one cell to the next, where both atoms are drawn */
-      if (shifts.length > 1 && this.style !== 'fill')
-        for (const [a, b, ...at] of d.links || []) {
-          if (d.spins && Math.abs(d.spins[a]) > 0.3 === Math.abs(d.spins[b]) > 0.3) continue;
-          const p = V.add(at.slice(0, 3), T);
-          if (places.has(p)) join(m[a], p, a, b);
-        }
-      for (const [a, P] of around || []) {
-        const key = 'h' + m[a].map(x => x.toFixed(2)).join();
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const body = hull(
-          P.map(p => V.add(p, T)),
-          rgb(elColor(d.atoms[a][0])),
-        );
-        this.hulls.push(body);
-        this.rims.push(...body.rims);
-      }
-    }
-    this.edges = [];
-    if (this.showCell && C && !d.nocell) {
-      const F = [
-        [0, 0, 0],
-        [1, 0, 0],
-        [0, 1, 0],
-        [0, 0, 1],
-        [1, 1, 0],
-        [1, 0, 1],
-        [0, 1, 1],
-        [1, 1, 1],
-      ].map(f => V.frac(f, C));
-      for (const [a, b] of [
-        [0, 1],
-        [0, 2],
-        [0, 3],
-        [1, 4],
-        [1, 5],
-        [2, 4],
-        [2, 6],
-        [3, 5],
-        [3, 6],
-        [4, 7],
-        [5, 7],
-        [6, 7],
-      ])
-        this.edges.push([F[a], F[b]]);
-    }
+    const { sph, sticks, shafts, heads, hulls, rims } = new Contents(d, this.style, this.rep);
+    const framed = this.showCell && d.cell && !d.nocell;
+    Object.assign(this, { sph, sticks, shafts, heads, hulls, rims, edges: framed ? frame(d.cell) : [] });
     this.up = null;
     this.draw();
-  }
-  /* a magnetic moment: an arrow through the atom, one colour for each sense */
-  moment(p, m, axis) {
-    const u = V.mul(V.norm(axis || [0, 0, 1]), Math.sign(m));
-    const color = rgb(m > 0 ? MORE : LESS);
-    const half = 0.75 + 0.55 * Math.abs(m);
-    const neck = V.add(p, V.mul(u, half - 0.62));
-    this.shafts.push([V.add(p, V.mul(u, -half)), neck, 0.13, color]);
-    this.heads.push([neck, V.add(p, V.mul(u, half)), 0.34, color]);
   }
   fit() {
     const P = (this.sph || []).map(s => s.p).concat((this.edges || []).flat());
@@ -856,7 +500,7 @@ export class Viewer {
     this.picked.push(b.a);
     const [p, q, r] = this.picked.map(a => a.p);
     const names = this.picked.map(a => a.el).join('–');
-    const far = (x, y) => `${V.len(V.sub(x, y)).toFixed(3)} Å`;
+    const far = (from, to) => `${V.len(V.sub(from, to)).toFixed(3)} Å`;
     this.info.textContent = r
       ? `${names}: ${((180 / Math.PI) * Math.acos(Math.max(-1, Math.min(1, V.dot(V.norm(V.sub(p, q)), V.norm(V.sub(r, q))))))).toFixed(1)}°, ${far(p, q)} and ${far(q, r)}`
       : q
@@ -963,15 +607,15 @@ export class Viewer {
       .concat((this.edges || []).map(([a, b]) => [a, b, 0.02 * Math.max(1, this.radius / 7), line]))
       .concat(this.shafts || [], this.rims || []);
     /* cylinders from a to b; tip 1 narrows them to a cone */
-    const tubes = (E, tip) => {
-      if (!E.length) return;
+    const tubes = (L, tip) => {
+      if (!L.length) return;
       gl.uniform1f(u('tip'), tip);
-      const m = E.length;
+      const m = L.length;
       const a = new Float32Array(m * 3);
       const b = new Float32Array(m * 3);
       const r = new Float32Array(m);
       const k = new Float32Array(m * 3);
-      E.forEach((e, i) => {
+      L.forEach((e, i) => {
         a.set(e[0], i * 3);
         b.set(e[1], i * 3);
         r[i] = e[2];
@@ -1029,55 +673,6 @@ export const viewer = (d, o) => {
   if (d) v.set(d);
   return v;
 };
-/* the neighbours of every atom that has at least four, for polyhedra: [[atom, their places]]. Bonds to more electronegative atoms, as the server says. */
-function neighbours(d) {
-  const centre = new Set((d.near || []).map(q => q[0]));
-  const kinds = new Set([...centre].map(i => d.atoms[i][0]));
-  const out = d.atoms.map(() => []);
-  const place = i => d.atoms[i].slice(1, 4);
-  for (const [a, b] of d.bonds || []) {
-    if (d.atoms[a][0] === d.atoms[b][0]) continue;
-    out[a].push(place(b));
-    out[b].push(place(a));
-  }
-  for (const [a, , x, y, z] of d.near || []) out[a].push([x, y, z]);
-  return out
-    .map((P, i) => [i, P])
-    .filter(([i, P]) => kinds.has(d.atoms[i][0]) && P.length >= 4 && P.length <= 14);
-}
-/* the convex body around a few points -> a mesh. Every three points whose plane has all others on one side make a triangle. */
-function hull(P, color) {
-  const pos = [];
-  const nor = [];
-  const sides = new Map();
-  const middle = V.mul(P.reduce(V.add), 1 / P.length);
-  const n = P.length;
-  for (let i = 0; i < n; i++)
-    for (let j = i + 1; j < n; j++)
-      for (let k = j + 1; k < n; k++) {
-        const c = V.cross(V.sub(P[j], P[i]), V.sub(P[k], P[i]));
-        if (V.len(c) < 1e-3) continue;
-        let u = V.norm(c);
-        if (V.dot(u, V.sub(P[i], middle)) < 0) u = V.mul(u, -1);
-        if (P.some(p => V.dot(u, V.sub(p, P[i])) > 0.02)) continue;
-        pos.push(...P[i], ...P[j], ...P[k]);
-        nor.push(...u, ...u, ...u);
-        for (const [a, b] of [
-          [i, j],
-          [i, k],
-          [j, k],
-        ])
-          sides.set(a + '-' + b, [...(sides.get(a + '-' + b) || []), u]);
-      }
-  /* edges where two faces meet at an angle; the lines across a flat face are none */
-  const rims = [];
-  for (const [key, U] of sides)
-    if (U.some(u => V.dot(u, U[0]) < 0.99)) {
-      const [a, b] = key.split('-').map(Number);
-      rims.push([P[a], P[b], 0.018, color.map(x => 0.6 * x)]);
-    }
-  return { pos: new Float32Array(pos), nor: new Float32Array(nor), color, alpha: 0.5, rims };
-}
 /* names that stay at their places while the picture turns: [[text, [x, y, z]]…]. With several places for one name it stands left of the leftmost.
    Returns a function that replaces them */
 export function pinned(v, first = []) {

@@ -2,7 +2,9 @@
 const fs = require('fs');
 const path = require('path');
 
-const MODULES = fs.readdirSync(path.join(__dirname, '..', 'studio', 'static', 'js')).filter(f => f.endsWith('.js'));
+const MODULES = fs
+  .readdirSync(path.join(__dirname, '..', 'studio', 'static', 'js'))
+  .filter(f => f.endsWith('.js'));
 
 module.exports = page =>
   page.evaluate(async files => {

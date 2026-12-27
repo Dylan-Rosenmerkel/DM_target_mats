@@ -116,309 +116,276 @@ export function adsorbView(d) {
 const OTHER_ATOM = 'other atom';
 const OTHER_MOLECULE = 'other molecule';
 
-export function landingBuilder(id) {
-  const old = S.mem.landing;
-  const q = (S.mem.landing =
-    old && (!id || old.id === id)
-      ? old
-      : {
-          layer: true,
-          thickness: 8,
-          guest: 'atom:H',
-          pose: '',
-          turn: 0,
-          apart: 5,
-          ...old,
-          /* another crystal has other faces and other places */
-          id: id || (old && old.id) || 'cur-C-graphite',
-          hkl: null,
-          cut: 0,
-          chosen: null,
-          hold: null,
-        });
-  /* a structure taken from a run has no entry in the library: its formula stands in for a name */
-  const m = S.boot.materials.find(x => x.id === q.id) || { id: q.id, name: '' };
-  const heading = h('h2');
-  const top = h('div.panel.gap');
-  const cutting = h('div');
-  const out = h('div');
-  const known = S.boot.guests;
-  const guestName = () =>
-    q.guest.startsWith('atom:')
-      ? (known.find(g => g[0] === q.guest) || [0, q.guest.slice(5)])[1]
-      : (known.find(g => g[0] === q.guest) || [0, nameOf(q.guest)])[1];
-  /* another guest or another surface has other places and other poses */
-  const fresh = more => {
-    Object.assign(q, { chosen: null }, more);
-    draw();
-  };
-  const build = later(
-    () =>
-      into(out, async () => {
-        const host = await cellOf(q.id);
-        m.name = m.name || host.info.formula;
-        heading.textContent = hostName(m);
-        const { layer, ...request } = q;
-        const flat = host.info.flat;
-        const cut = !flat && !(layer && host.character === 'layered');
-        if (cut && !q.hkl) q.hkl = request.hkl = (await api('tools/face', { structure: host.structure })).hkl;
-        const d = await api('tools/adsorb', {
-          ...request,
-          layer: layer && host.character === 'layered',
-          structure: host.structure,
-        });
-        clear(cutting, surfaceFields(host, cut, d.extra.cuts || []));
-        return result(d, cut, host);
-      }),
-    300,
-  );
-  const surfaceFields = (host, cut, cuts) => [
-    host.character === 'layered' &&
-      field(
-        'It lands on',
-        seg(
-          [
-            [true, 'One layer'],
-            [false, 'A cut face'],
-          ],
-          q.layer,
-          v => fresh({ layer: v }),
-          'It lands on',
-        ),
-      ),
-    cut &&
-      h(
-        'div.fields',
-        millerField('Face', q.hkl, v => {
-          Object.assign(q, { hkl: v, cut: 0, chosen: null });
-          build();
-        }),
-        numField(
-          'Thickness (Å)',
-          q.thickness,
-          v => {
-            if (v > 3) {
-              q.thickness = v;
-              build();
-            }
-          },
-          { min: 4, step: 1 },
-        ),
-        cuts.length > 1 &&
-          field(
-            'Where to cut',
-            select(
-              cuts.map((x, i) => [String(i), x]),
-              String(Math.min(q.cut, cuts.length - 1)),
-              k => {
-                Object.assign(q, { cut: +k, chosen: null });
-                build();
-              },
-            ),
-          ),
-      ),
-  ];
+/* a new page starts with these; what was chosen before is kept in S.mem.landing */
+const START = { layer: true, thickness: 8, guest: 'atom:H', pose: '', turn: 0, apart: 5 };
+/* another crystal has other faces and other places */
+const NO_FACE = { hkl: null, cut: 0, chosen: null, hold: null };
+const isAtom = guest => guest.startsWith('atom:');
 
-  function result(d, cut, host) {
-    const x = d.extra.adsorb;
-    const taken = new Set(x.places.map(p => p.name));
-    const { view } = d;
-    const guest = view.owner.map(a => a >= x.bare);
-    /* the guest still has to find its place: no bonds to the surface yet */
-    const v = viewer(
-      { ...view, bonds: view.bonds.filter(b => guest[b[0]] === guest[b[1]]) },
-      { height: 400, piece: true },
-    );
-    v.look(...FROM_ABOVE);
-    v.zoom = v.start = 1.45; // a flat piece leaves room above and below
-    stress(
-      v,
-      view.owner.map((a, i) => i).filter(i => guest[i]),
-    );
-    const home = x.places[0].positions;
-    const height = d.structure.atoms.slice(0, x.bare).map(p => p[3] * d.structure.cell[2][2]);
-    const thick = Math.max(...height) - Math.min(...height);
-    const stand = p => {
-      v.off = view.owner.map(a =>
-        a < x.bare ? [0, 0, 0] : p.positions[a - x.bare].map((y, c) => y - home[a - x.bare][c]),
-      );
-      v.draw();
-    };
-    const choose = p => {
-      const now = d.places.filter(y => (y === p ? !taken.has(y.name) : taken.has(y.name))).map(y => y.name);
-      if (!now.length) return toast('At least one place is needed.');
-      q.chosen = now;
-      build();
-    };
-    const plane = cut ? `, (${q.hkl.join('')}) face` : '';
-    const layer = !cut && !host.info.flat ? ', one layer' : '';
-    // 'Water, H2O' in the menu, H2O in a title
-    const name = `${guestName().split(', ').pop()} on ${hostName(m)}${layer}${plane}`;
-    return h(
-      'div.grid.view',
-      h('div', v.el, h('p.muted.small', 'Point at a place in the list to see the guest there.')),
-      h(
-        'div.gap',
-        h('h2', name),
-        h(
-          'div',
-          h('p.muted.small', 'Places it starts from. Those that the crystal repeats are listed once.'),
-          h(
-            'div.places',
-            d.places.map(p =>
-              h(
-                'div',
-                { onmouseenter: () => stand(p), onfocusin: () => stand(p) },
-                check(p.name, taken.has(p.name), () => choose(p), p.what),
-              ),
-            ),
-          ),
-        ),
-        items(
-          [
-            { label: 'Size', value: ATOMS(d.info.natoms) },
-            {
-              label: 'Room for each guest',
-              value: x.repeat.join(' × '),
-              note: 'cells of the surface',
-            },
-            x.held.length > 0 &&
-              !host.info.flat && {
-                label: 'Held still',
-                value: ATOMS(x.held.length),
-                note: 'the lower half, which stands for the crystal below',
-              },
-          ].filter(Boolean),
-        ),
-        /* a structure that came flat: a layer of its own, or a slab that stands for a crystal? */
-        host.info.flat &&
-          thick > 3.5 &&
-          check(
-            'Hold the lower half still',
-            x.held.length > 0,
-            v => {
-              q.hold = v;
-              build();
-            },
-            `For a slab that stands for a thick crystal${x.held.length ? `: ${ATOMS(x.held.length)} stay where they are` : ''}. Leave it off for a layer.`,
-          ),
-        h(
-          'div.row',
-          h(
-            'button.primary',
-            { onclick: () => compute('adsorb', d, name, d.extra, m.gap_exp) },
-            'Find out where it sticks',
-          ),
-          h(
-            'button',
-            {
-              onclick: guard(async () =>
-                save(
-                  'surface.cif',
-                  (await api('tools/export', { structure: d.structure, format: 'cif' })).text,
-                ),
-              ),
-            },
-            'Download CIF',
-          ),
-        ),
-      ),
-    );
+/* q: what is asked for. A crystal in layers can offer one layer or a cut face; anything else is cut, unless it is flat already */
+class Landing {
+  constructor(id) {
+    const old = S.mem.landing;
+    const same = old && (!id || old.id === id);
+    this.q = S.mem.landing = same
+      ? old
+      : { ...START, ...old, id: id || old?.id || 'cur-C-graphite', ...NO_FACE };
+    /* a structure taken from a run has no entry in the library: its formula stands in for a name */
+    this.host = S.boot.materials.find(x => x.id === this.q.id) || { id: this.q.id, name: '' };
+    this.heading = h('h2');
+    this.form = h('div.panel.gap');
+    this.cutting = h('div');
+    this.out = h('div');
+    this.build = later(() => into(this.out, () => this.ask()), 300);
+    this.el = h('div', this.form, h('div', { style: { marginTop: '28px' } }, this.out));
+    this.drawForm();
+  }
+  /* a choice that changes the structure but not the form */
+  set(change) {
+    Object.assign(this.q, change);
+    this.build();
+  }
+  /* another guest or another surface has other places and other poses */
+  fresh(change) {
+    Object.assign(this.q, { chosen: null }, change);
+    this.drawForm();
+  }
+  guestName() {
+    const { guest } = this.q;
+    const known = S.boot.guests.find(g => g[0] === guest);
+    if (known) return known[1];
+    return isAtom(guest) ? guest.slice(5) : nameOf(guest);
   }
 
-  const guestFields = async box => {
-    const poses = q.guest.startsWith('atom:') ? [] : (await api('tools/poses', { guest: q.guest })).poses;
-    if (poses.length && !poses.some(p => p[0] === q.pose)) [[q.pose]] = poses;
+  /* ---- the form */
+  drawForm() {
+    const { q } = this;
+    const pose = h('div');
     clear(
-      box,
-      poses.length > 0 &&
-        h(
-          'div.fields',
-          field(
-            'How it meets the surface',
-            select(poses, q.pose, v => {
-              q.pose = v;
-              build();
-            }),
-          ),
-          numField(
-            'Turned by (°)',
-            q.turn,
-            v => {
-              q.turn = v ?? 0;
-              build();
-            },
-            { step: 15 },
-          ),
-        ),
-    );
-  };
-
-  function draw() {
-    const atom = q.guest.startsWith('atom:');
-    const listed = known.some(g => g[0] === q.guest);
-    const more_ = h('div');
-    clear(
-      top,
+      this.form,
       h(
         'div.row.between',
-        heading,
+        this.heading,
         h(
           'button',
           { onclick: () => pickDialog('Surface of which crystal?', x => go('interfaces?land=' + x.id)) },
           'Change the crystal',
         ),
       ),
-      cutting,
+      this.cutting,
       h(
         'div.fields',
-        field(
-          'What lands on it',
-          select(
-            [
-              ...known,
-              ...(listed ? [] : [[q.guest, guestName()]]),
-              [OTHER_ATOM, 'Another atom…'],
-              [OTHER_MOLECULE, 'Another molecule…'],
-            ],
-            q.guest,
-            v => {
-              if (v === OTHER_MOLECULE)
-                pickDialog('Which molecule?', x => fresh({ guest: x.id, pose: '' }), { filter: 'molecule' });
-              else fresh({ guest: v === OTHER_ATOM ? 'atom:C' : v, pose: '' });
-            },
-          ),
-        ),
-        atom &&
-          !listed &&
-          field(
-            'Element',
-            h('input', {
-              value: q.guest.slice(5),
-              maxLength: 2,
-              onchange: e => {
-                const t = e.target.value.trim();
-                fresh({ guest: `atom:${t[0] ? t[0].toUpperCase() + t.slice(1).toLowerCase() : ''}` });
-              },
-            }),
-          ),
+        this.guestFields(),
         numField(
           'Distance between copies (Å)',
           q.apart,
-          v => {
-            if (v > 1) {
-              q.apart = v;
-              build();
-            }
-          },
+          v => v > 1 && this.set({ apart: v }),
           { min: 2, step: 1 },
           'The cell repeats, and the guest with it. Short distances describe a crowded surface, long ones a single guest.',
         ),
       ),
-      more_,
+      pose,
     );
-    guard(guestFields)(more_).then(build);
+    guard(async () => clear(pose, await this.poseFields()))().then(this.build);
   }
-  draw();
-  return h('div', top, h('div', { style: { marginTop: '28px' } }, out));
+  guestFields() {
+    const { guest } = this.q;
+    const known = S.boot.guests;
+    const listed = known.some(g => g[0] === guest);
+    const choose = v => {
+      if (v === OTHER_MOLECULE)
+        pickDialog('Which molecule?', x => this.fresh({ guest: x.id, pose: '' }), { filter: 'molecule' });
+      else this.fresh({ guest: v === OTHER_ATOM ? 'atom:C' : v, pose: '' });
+    };
+    const element = e => {
+      const t = e.target.value.trim();
+      this.fresh({ guest: `atom:${t[0] ? t[0].toUpperCase() + t.slice(1).toLowerCase() : ''}` });
+    };
+    return [
+      field(
+        'What lands on it',
+        select(
+          [
+            ...known,
+            ...(listed ? [] : [[guest, this.guestName()]]),
+            [OTHER_ATOM, 'Another atom…'],
+            [OTHER_MOLECULE, 'Another molecule…'],
+          ],
+          guest,
+          choose,
+        ),
+      ),
+      isAtom(guest) &&
+        !listed &&
+        field('Element', h('input', { value: guest.slice(5), maxLength: 2, onchange: element })),
+    ];
+  }
+  /* how a molecule meets the surface; an atom has no poses */
+  async poseFields() {
+    const { q } = this;
+    const poses = isAtom(q.guest) ? [] : (await api('tools/poses', { guest: q.guest })).poses;
+    if (!poses.length) return null;
+    if (!poses.some(p => p[0] === q.pose)) [[q.pose]] = poses;
+    return h(
+      'div.fields',
+      field(
+        'How it meets the surface',
+        select(poses, q.pose, pose => this.set({ pose })),
+      ),
+      numField('Turned by (°)', q.turn, v => this.set({ turn: v ?? 0 }), { step: 15 }),
+    );
+  }
+  surfaceFields(layered, cut, cuts) {
+    const { q } = this;
+    const kinds = [
+      [true, 'One layer'],
+      [false, 'A cut face'],
+    ];
+    return [
+      layered &&
+        field(
+          'It lands on',
+          seg(kinds, q.layer, layer => this.fresh({ layer }), 'It lands on'),
+        ),
+      cut &&
+        h(
+          'div.fields',
+          millerField('Face', q.hkl, hkl => this.set({ hkl, cut: 0, chosen: null })),
+          numField('Thickness (Å)', q.thickness, v => v > 3 && this.set({ thickness: v }), {
+            min: 4,
+            step: 1,
+          }),
+          cuts.length > 1 &&
+            field(
+              'Where to cut',
+              select(
+                cuts.map((x, i) => [String(i), x]),
+                String(Math.min(q.cut, cuts.length - 1)),
+                k => this.set({ cut: +k, chosen: null }),
+              ),
+            ),
+        ),
+    ];
+  }
+
+  /* ---- the answer */
+  async ask() {
+    const { q, host } = this;
+    const crystal = await cellOf(q.id);
+    const { structure } = crystal;
+    host.name = host.name || crystal.info.formula;
+    this.heading.textContent = hostName(host);
+    const { layer, ...request } = q;
+    const layered = crystal.character === 'layered';
+    const cut = !crystal.info.flat && !(layer && layered);
+    if (cut && !q.hkl) q.hkl = request.hkl = (await api('tools/face', { structure })).hkl;
+    const d = await api('tools/adsorb', { ...request, layer: layer && layered, structure });
+    clear(this.cutting, this.surfaceFields(layered, cut, d.extra.cuts || []));
+    return this.result(d, cut, crystal.info.flat);
+  }
+  result(d, cut, flat) {
+    const { q, host } = this;
+    const { held, repeat } = d.extra.adsorb;
+    const picture = new LandingPicture(d);
+    const face = cut ? `, (${q.hkl.join('')}) face` : '';
+    const layer = !cut && !flat ? ', one layer' : '';
+    // 'Water, H2O' in the menu, H2O in a title
+    const name = `${this.guestName().split(', ').pop()} on ${hostName(host)}${layer}${face}`;
+    const download = guard(async () => {
+      const { text } = await api('tools/export', { structure: d.structure, format: 'cif' });
+      save('surface.cif', text);
+    });
+    return h(
+      'div.grid.view',
+      h('div', picture.el, h('p.muted.small', 'Point at a place in the list to see the guest there.')),
+      h(
+        'div.gap',
+        h('h2', name),
+        this.placesList(d, picture),
+        items(
+          [
+            { label: 'Size', value: ATOMS(d.info.natoms) },
+            { label: 'Room for each guest', value: repeat.join(' × '), note: 'cells of the surface' },
+            held.length > 0 &&
+              !flat && {
+                label: 'Held still',
+                value: ATOMS(held.length),
+                note: 'the lower half, which stands for the crystal below',
+              },
+          ].filter(Boolean),
+        ),
+        /* a structure that came flat: a layer of its own, or a slab that stands for a crystal? */
+        flat &&
+          picture.thickness > 3.5 &&
+          check(
+            'Hold the lower half still',
+            held.length > 0,
+            hold => this.set({ hold }),
+            `For a slab that stands for a thick crystal${held.length ? `: ${ATOMS(held.length)} stay where they are` : ''}. Leave it off for a layer.`,
+          ),
+        h(
+          'div.row',
+          h(
+            'button.primary',
+            { onclick: () => compute('adsorb', d, name, d.extra, host.gap_exp) },
+            'Find out where it sticks',
+          ),
+          h('button', { onclick: download }, 'Download CIF'),
+        ),
+      ),
+    );
+  }
+  /* the places from which it starts, each with a tick */
+  placesList(d, picture) {
+    const taken = new Set(d.extra.adsorb.places.map(p => p.name));
+    const turn = p => {
+      const chosen = d.places.map(y => y.name).filter(n => (n === p.name) !== taken.has(n));
+      if (chosen.length) this.set({ chosen });
+      else toast('At least one place is needed.');
+    };
+    return h(
+      'div',
+      h('p.muted.small', 'Places it starts from. Those that the crystal repeats are listed once.'),
+      h(
+        'div.places',
+        d.places.map(p =>
+          h(
+            'div',
+            { onmouseenter: () => picture.stand(p), onfocusin: () => picture.stand(p) },
+            check(p.name, taken.has(p.name), () => turn(p), p.what),
+          ),
+        ),
+      ),
+    );
+  }
 }
+/* the surface with its guest, which can be shown at every place where it may start */
+class LandingPicture {
+  constructor({ view, structure, extra }) {
+    const { bare, places } = extra.adsorb;
+    this.owner = view.owner;
+    this.bare = bare; // the number of atoms of the surface: the guest comes after them
+    this.home = places[0].positions;
+    const guest = view.owner.map(a => a >= bare);
+    /* the guest still has to find its place: no bonds to the surface yet */
+    const bonds = view.bonds.filter(b => guest[b[0]] === guest[b[1]]);
+    this.v = viewer({ ...view, bonds }, { height: 400, piece: true });
+    this.el = this.v.el;
+    this.v.look(...FROM_ABOVE);
+    this.v.zoom = this.v.start = 1.45; // a flat piece leaves room above and below
+    stress(
+      this.v,
+      [...guest.keys()].filter(i => guest[i]),
+    );
+    const heights = structure.atoms.slice(0, bare).map(p => p[3] * structure.cell[2][2]);
+    this.thickness = Math.max(...heights) - Math.min(...heights);
+  }
+  stand(p) {
+    this.v.off = this.owner.map(a => {
+      const i = a - this.bare;
+      return i < 0 ? [0, 0, 0] : p.positions[i].map((y, c) => y - this.home[i][c]);
+    });
+    this.v.draw();
+  }
+}
+export const landingBuilder = id => new Landing(id).el;

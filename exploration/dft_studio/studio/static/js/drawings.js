@@ -33,7 +33,8 @@ import { fn, S } from './state.js';
 import { stmView } from './stm.js';
 import { fmt } from './text.js';
 import { transportView } from './transport.js';
-import { CELLS, V, viewer } from './viewer.js';
+import { V } from './vectors.js';
+import { CELLS, viewer } from './viewer.js';
 
 export const READ_VIBRATIONS =
   'Each line is a way the atoms can vibrate, from long waves at Γ to short ones at the corners. Lines that start at zero are sound, and their slope is its speed. A line below zero would mean that the crystal does not hold in this shape.';

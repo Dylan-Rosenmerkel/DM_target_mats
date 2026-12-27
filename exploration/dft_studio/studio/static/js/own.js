@@ -1,17 +1,17 @@
 /* Add your own: functionals, interactions of dark matter, Hamiltonians, and calculations. Each is one file in the user's folder; nothing in Studio changes. */
-import { api, later, loadLibxc } from './api.js';
+import { api } from './api.js';
 import { calcLink, calcList, calcShelf, calcStart, needText } from './calculations.js';
 import { chart } from './charts.js';
 import { folderButtons } from './dialogs.js';
 import { add, clear, h } from './dom.js';
-import { ADD, ownButtons } from './entries.js';
-import { check, codeArea, field, FORMULA, numField, sciField, seg, select, textField } from './fields.js';
-import { about, PART } from './functionals.js';
+import { ADD, ownButtons, watcher } from './entries.js';
+import { check, codeArea, field, FORMULA, sciField, select, textField } from './fields.js';
 import { modelBench, modelShelf } from './hamiltonians.js';
+import { functionalEditor } from './ownfunctional.js';
 import { head, link, more, table } from './pieces.js';
 import { go, page } from './route.js';
 import { S } from './state.js';
-import { ang, math, words } from './text.js';
+import { ang, math } from './text.js';
 
 /* the entries of each kind, from the menus they appear in */
 const mine = kind =>
@@ -24,24 +24,23 @@ const mine = kind =>
 
 page('own', async (box, r) => {
   const [kind, id] = r.args;
-  if (kind === 'start') return calcStart(box, id, r.q.base);
-  if (!ADD[kind]) return drawOwn(box);
-  if (kind === 'hamiltonian') return id ? modelBench(box, id, r.q.base) : modelShelf(box, r.q.base);
-  if (kind === 'calculation') {
-    if (!id) return calcShelf(box, r.q.base);
-    const known = calcList().find(x => x.id === id);
-    const fresh = { new: 'A calculation', after: 'A calculation on a finished run' }[id];
-    if (!known && !fresh) return add(box, [head('Not found'), h('p', 'This entry does not exist any more.')]);
-    return add(box, [
-      head(known ? known.name : fresh, ADD[kind].what),
-      await calculationEditor(known, id === 'after'),
-    ]);
-  }
-  const entry = id && mine(kind).find(x => x.id === id);
-  if (id && !entry) return add(box, [head('Not found'), h('p', 'This entry does not exist any more.')]);
-  const title = entry ? entry.name : ADD[kind].name;
-  add(box, [head(title, ADD[kind].what), await EDITOR[kind](entry)]);
+  const { base } = r.q;
+  if (kind === 'start') await calcStart(box, id, base);
+  else if (!ADD[kind]) drawOwn(box);
+  else if (kind === 'hamiltonian') await (id ? modelBench(box, id, base) : modelShelf(box, base));
+  else if (kind === 'calculation' && !id) await calcShelf(box, base);
+  else await drawEditor(box, kind, id);
 });
+
+const NEW_CALCULATION = { new: 'A calculation', after: 'A calculation on a finished run' };
+/* id: an entry of this kind, none for a new one, or a key of NEW_CALCULATION */
+async function drawEditor(box, kind, id) {
+  const script = kind === 'calculation';
+  const entry = (script ? calcList() : mine(kind)).find(x => x.id === id);
+  const fresh = script ? NEW_CALCULATION[id] : !id && ADD[kind].name;
+  if (!entry && !fresh) add(box, [head('Not found'), h('p', 'This entry does not exist any more.')]);
+  else add(box, [head(entry ? entry.name : fresh, ADD[kind].what), await EDITOR[kind](entry, id)]);
+}
 
 function drawOwn(box) {
   const broken = Object.entries(S.boot.broken || {});
@@ -90,295 +89,6 @@ function drawOwn(box) {
       !S.snapshot && h('div.row', folderButtons(S.boot.own.folder, { own: true })),
     ),
   ]);
-}
-
-/* what a check found: passed, worth a look, or a plain statement */
-const findings = L =>
-  h(
-    'div.trust',
-    L.map(c =>
-      h(
-        'div',
-        h(
-          'span.tag.' + (c.ok == null ? 'info' : c.ok ? 'ok' : 'warn'),
-          c.ok == null ? 'Note' : c.ok ? 'Good' : 'Look',
-        ),
-        h('div', c.text),
-      ),
-    ),
-  );
-
-/* asks the server what it thinks of an entry whenever it changed; only the last answer is drawn */
-function watcher(kind, get, draw) {
-  let turn = 0;
-  return later(async () => {
-    const now = ++turn;
-    let r;
-    try {
-      r = await api('own_check', { kind, entry: get() });
-    } catch (e) {
-      r = { error: e.message };
-    }
-    if (now === turn) draw(r);
-  }, 300);
-}
-
-/* ---- a functional */
-/* the names in a formula that stand for numbers: not s, not a function such as exp(…), not the e of 1e-5 */
-export function namesIn(formula) {
-  const out = new Set();
-  for (const m of formula.matchAll(/[\p{L}_][\p{L}\p{N}_]*|\d*\.?\d+(?:[eE][+-]?\d+)?/gu))
-    if (!/^[\d.]/.test(m[0]) && m[0] !== 's' && !/^\s*\(/.test(formula.slice(m.index + m[0].length)))
-      out.add(m[0]);
-  return [...out];
-}
-const CORRELATIONS = ['GGA_C_PBE', 'GGA_C_PBE_SOL', 'GGA_C_LYP', 'GGA_C_PW91', 'LDA_C_PW'];
-
-async function functionalEditor(old) {
-  await loadLibxc();
-  const q = {
-    kind: 'hybrid',
-    name: '',
-    base: 'HSE06',
-    fraction: 0.3,
-    parts: [
-      ['GGA_X_PBE', 1],
-      ['GGA_C_PBE', 1],
-    ],
-    formula: '1 + kappa - kappa/(1 + mu*s^2/kappa)',
-    params: [
-      { id: 'kappa', default: 0.804 },
-      { id: 'mu', default: 0.2195 },
-    ],
-    correlation: 'GGA_C_PBE',
-    ...(old ? structuredClone(old.definition) : {}),
-  };
-  const form = h('div.gap');
-  const out = h('div', { 'aria-live': 'polite' });
-  const params = h('div.fields');
-  const look = watcher('functional', () => q, draw);
-  function draw(r) {
-    clear(
-      out,
-      r.error && h('div.msg.warn', r.error),
-      r.curves &&
-        chart({
-          series: Object.entries(r.curves).map(([name, y], i) => ({
-            name,
-            x: r.s,
-            y,
-            slot: i,
-            dash: i && '5 4',
-          })),
-          x: { label: 'Reduced gradient s' },
-          y: { label: 'Enhancement F(s)' },
-          title: 'Exchange compared with a uniform electron gas',
-          read: 'How much more exchange energy the electrons gain where their density changes quickly, compared with an even gas. At 1 the formula gives what LDA gives. PBE is drawn for comparison.',
-          file: 'enhancement',
-          height: 280,
-        }),
-      r.checks && r.checks.length > 0 && findings(r.checks),
-    );
-  }
-  /* one field for every name in the formula, apart from s */
-  const readNames = () => {
-    q.params = namesIn(q.formula).map(id => q.params.find(p => p.id === id) || { id, default: 1 });
-    clear(
-      params,
-      q.params.map(p =>
-        numField(math(p.id), p.default, v => {
-          p.default = v;
-          look();
-        }),
-      ),
-    );
-  };
-  const KIND = {
-    hybrid: () => [
-      h(
-        'p.muted',
-        'Exact exchange opens the gap: about 1 eV for 25 % in silicon. One over the electronic dielectric constant is a good first guess for the share.',
-      ),
-      h(
-        'div.fields',
-        field(
-          'Start from',
-          select(
-            [
-              ['HSE06', 'HSE06: exact exchange at short range'],
-              ['PBE0', 'PBE0: exact exchange at every range'],
-            ],
-            q.base,
-            v => {
-              q.base = v;
-              look();
-            },
-          ),
-        ),
-        numField(
-          'Exact exchange (%)',
-          +(100 * q.fraction).toFixed(6),
-          v => {
-            q.fraction = v == null ? null : v / 100;
-            look();
-          },
-          { min: 0, max: 100 },
-          'HSE06 and PBE0 have 25 %.',
-        ),
-      ),
-    ],
-    sum: () => {
-      const rows = h('div.gap');
-      const redraw = () =>
-        clear(
-          rows,
-          q.parts.map((p, i) =>
-            h(
-              'div.row',
-              h('code', { style: { flex: 1 } }, p[0]),
-              h('input', {
-                type: 'number',
-                step: 'any',
-                value: p[1],
-                style: { width: '100px' },
-                'aria-label': 'Weight of ' + p[0],
-                oninput: e => {
-                  p[1] = e.target.value === '' ? null : +e.target.value;
-                  look();
-                },
-              }),
-              h(
-                'button.sm.quiet',
-                {
-                  'aria-label': 'Remove ' + p[0],
-                  onclick: () => {
-                    q.parts.splice(i, 1);
-                    redraw();
-                    look();
-                  },
-                },
-                '✕',
-              ),
-            ),
-          ),
-        );
-      redraw();
-      return [
-        h(
-          'p.muted',
-          'Parts of the library with a weight for each. Quantum ESPRESSO can use it when all weights are 1.',
-        ),
-        rows,
-        more('Add a part', 'from the libxc library', () =>
-          partSearch(x => {
-            if (q.parts.some(p => p[0] === x.id)) return;
-            q.parts.push([x.id, 1]);
-            redraw();
-            look();
-          }),
-        ),
-      ];
-    },
-    formula: () => {
-      readNames();
-      const known = S.libxc
-        .filter(x => x.usable && !x.only && x.kind === 'C' && x.family !== 'MGGA')
-        .map(x => x.id);
-      return [
-        h(
-          'p.muted',
-          'The factor by which the exchange energy exceeds that of a uniform electron gas, as a function of s, the size of the density gradient. PBE and PBEsol differ in it by one number.',
-        ),
-        textField(
-          'F(s) =',
-          q.formula,
-          v => {
-            q.formula = v;
-            readNames();
-            look();
-          },
-          'Use + − * / ^, brackets, sqrt, exp, log, tanh, arctan. Every other name becomes a number that you set below.',
-          FORMULA,
-        ),
-        params,
-        field(
-          'Correlation',
-          select(
-            [...new Set([...CORRELATIONS, ...known])].map(x => [x, x]),
-            q.correlation,
-            v => {
-              q.correlation = v;
-              look();
-            },
-          ),
-        ),
-      ];
-    },
-  };
-  const drawForm = () => clear(form, KIND[q.kind]());
-  drawForm();
-  look();
-  const tryIt = id => {
-    go(`new?m=cur-Si-diamond&goal=scf&functional=${id}`);
-  };
-  return h(
-    'div.grid.g2',
-    h(
-      'div.card.gap',
-      textField('Name', q.name, v => (q.name = v), '', { placeholder: 'For example: HSE for GaAs' }),
-      seg(
-        [
-          ['hybrid', 'Share of exact exchange'],
-          ['sum', 'Library parts'],
-          ['formula', 'Formula'],
-        ],
-        q.kind,
-        v => {
-          q.kind = v;
-          drawForm();
-          look();
-        },
-        'How it is made',
-      ),
-      form,
-      ownButtons('functional', old, () => q, [['Save and try it on silicon', tryIt]]),
-    ),
-    h('div.card.gap', h('h2', 'How it looks'), out),
-  );
-}
-
-/* the parts of libxc that can be used, with a search */
-function partSearch(use) {
-  const out = h('div');
-  const draw = later(q => {
-    const hits = S.libxc
-      .filter(x => x.usable && !x.only && words(q).every(w => about(x).includes(w)))
-      .slice(0, 30);
-    clear(
-      out,
-      table(
-        ['Name', 'Part', 'Description', ''],
-        hits.map(x => [
-          h('code', x.id),
-          PART[x.kind],
-          x.name,
-          h('button.sm', { type: 'button', onclick: () => use(x) }, 'Add'),
-        ]),
-        { scroll: true },
-      ),
-    );
-  }, 120);
-  draw('');
-  return h(
-    'div.gap',
-    h('input', {
-      type: 'search',
-      placeholder: 'Search by name, author or year',
-      'aria-label': 'Search the library',
-      oninput: e => draw(e.target.value),
-    }),
-    out,
-  );
 }
 
 /* ---- an interaction */
@@ -579,9 +289,10 @@ function modelEditor(old) {
 }
 
 /* ---- a calculation */
-async function calculationEditor(known, after) {
+/* known: one that exists; else a new one, id 'after' for one that works on finished runs */
+async function calculationEditor(known, id) {
   const first = await api(
-    known ? `own_source?kind=calculation&id=${known.id}` : `own_template?earlier=${+!!after}`,
+    known ? `own_source?kind=calculation&id=${known.id}` : `own_template?earlier=${+(id === 'after')}`,
   );
   const old = known && !known.id.startsWith('own_studio_') ? known : null; // one that comes with Studio is saved as a copy
   let text = first.text;
@@ -625,8 +336,8 @@ async function calculationEditor(known, after) {
       ownButtons('calculation', old, () => text, [
         [
           'Save and use it',
-          id => {
-            location.hash = calcLink(calcList().find(x => x.id === id));
+          saved => {
+            location.hash = calcLink(calcList().find(x => x.id === saved));
           },
         ],
       ]),
@@ -652,4 +363,4 @@ async function calculationEditor(known, after) {
   );
 }
 
-const EDITOR = { functional: functionalEditor, model: modelEditor };
+const EDITOR = { functional: functionalEditor, model: modelEditor, calculation: calculationEditor };

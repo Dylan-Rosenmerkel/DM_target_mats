@@ -4,14 +4,15 @@ import { api, follower, later } from './api.js';
 import { TICK } from './bands.js';
 import { FLAT, shorts, zoneFrame } from './bodies.js';
 import { chart } from './charts.js';
-import { isDark, LESS, MORE } from './colors.js';
+import { isDark, LESS, MORE, rgb } from './colors.js';
 import { into, toast } from './dialogs.js';
 import { clear, h } from './dom.js';
 import { field, seg, slider } from './fields.js';
 import { more } from './pieces.js';
 import { rampKey, readable, stage } from './stage.js';
 import { fmt } from './text.js';
-import { pinned, rgb, V } from './viewer.js';
+import { V } from './vectors.js';
+import { pinned } from './viewer.js';
 
 /* from -1 to 1: orange, grey, blue. The middle is no colour, because it means none */
 export function twoWays(t) {

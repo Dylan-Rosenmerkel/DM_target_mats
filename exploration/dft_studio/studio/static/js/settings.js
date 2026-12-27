@@ -141,8 +141,8 @@ export class CalcPage {
     await this.update();
   }
 
-  /* new question or accuracy: ask for advice, then bring every line up to date */
-  async update() {
+  /* new question or accuracy: ask for advice, then bring every line up to date. anew: the options go back to the suggested ones too */
+  async update(anew) {
     const d = this.d;
     const single = d.mode === 'single';
     d.files = null;
@@ -154,7 +154,7 @@ export class CalcPage {
     this.drawTitle();
     this.drawRemarks();
     if (single) {
-      if (!(await d.advise())) return;
+      if (!(await d.advise(anew))) return;
       this.drawChosen();
     } else await this.makePlan();
     this.drawAccuracy();
@@ -511,8 +511,7 @@ export class CalcPage {
     const reset = guard(async () => {
       delete d.touched.kpts;
       delete d.touched.ecut;
-      d.params = null;
-      await this.update();
+      await this.update(true);
     });
     tell();
     return [
@@ -649,8 +648,7 @@ export class CalcPage {
       d.touched = Object.fromEntries(
         ['functional', 'engine', 'kpts', 'ecut'].filter(k => k in d.touched).map(k => [k, d.touched[k]]),
       );
-      d.params = null;
-      await this.update();
+      await this.update(true);
     });
     return [
       main,
@@ -715,7 +713,7 @@ export class CalcPage {
       const value = p.options[key] ?? standard;
       const [, name, unit] = label.match(/^(.*?)(?: \(([^)]*)\))?$/);
       const full = v => `${name} ${v}${unit ? ' ' + unit : ''}`;
-      const word = v => picks.find(q => q[0] === v)?.[1];
+      const word = v => picks.find(q => String(q[0]) === String(v))?.[1]; // a menu returns text also for numbers
       const same = String(value) === String(standard);
       if (kind === 'check' && value) chosen.push(name);
       else if (kind === 'pick' && value.length) chosen.push(`${name}: ${value.map(word).join(', ')}`);

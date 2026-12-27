@@ -24,4 +24,5 @@ and the response to electric fields; optics, TDDFT and GW; topological invariant
 function and the critical temperature of superconductors; surfaces, interfaces and defects; dark-matter rates from a Lagrangian. Its README
 lists what each of these was checked against, including the cases that came out wrong.
 
-Formatting and checks: `ruff format . && ruff check .` with the settings in `pyproject.toml`.
+Formatting and checks: `ruff format . && ruff check .` with the settings in `pyproject.toml`; for the JavaScript `npm install`, then
+`npm run format && npm run check` with those in `eslint.config.mjs` and `.prettierrc.json`.

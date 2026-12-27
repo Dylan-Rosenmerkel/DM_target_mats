@@ -1,9 +1,9 @@
 /* Small pictures: crystals in lists (shaded spheres on a canvas) and the main curve of a finished run (SVG). */
 import { api, later } from './api.js';
-import { glow, ramp } from './colors.js';
+import { glow, ramp, rgb } from './colors.js';
 import { css, h } from './dom.js';
+import { elColor, elRad } from './elements.js';
 import { fmt } from './text.js';
-import { elColor, elRad, rgb } from './viewer.js';
 
 const PICTURES = {}; // id -> drawing instructions from the server, or null
 const WAITING = new Map(); // id -> canvases that wait for it
@@ -54,7 +54,7 @@ const fetchPictures = later(async () => {
   const list = ids.map(id => [id, WAITING.get(id)]);
   WAITING.clear();
   if (!ids.length) return;
-  let got = {};
+  let got;
   try {
     got = await api('pictures', { ids });
   } catch (e) {

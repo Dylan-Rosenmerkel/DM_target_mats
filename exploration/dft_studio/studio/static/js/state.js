@@ -14,7 +14,9 @@ export const keep = {
   set(k, v) {
     try {
       localStorage.setItem('dfts.' + k, JSON.stringify(v));
-    } catch (e) {}
+    } catch {
+      /* a private window: the setting lasts as long as the page */
+    }
   },
 };
 

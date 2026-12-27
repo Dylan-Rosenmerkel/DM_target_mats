@@ -2,6 +2,7 @@
 import { api, follower, later } from './api.js';
 import { bandChart, gapWindow } from './bands.js';
 import { chart } from './charts.js';
+import { rgb } from './colors.js';
 import { guard, into } from './dialogs.js';
 import { add, clear, css, h } from './dom.js';
 import { ownButtons } from './entries.js';
@@ -12,7 +13,7 @@ import { head, items, link, more, table } from './pieces.js';
 import { go } from './route.js';
 import { goal, S } from './state.js';
 import { ang, fmt, formulas, math } from './text.js';
-import { rgb, viewer } from './viewer.js';
+import { viewer } from './viewer.js';
 
 const modelLink = (id, base) =>
   `#/own/hamiltonian/${encodeURIComponent(id)}${base ? '?base=' + encodeURIComponent(base) : ''}`;
@@ -66,416 +67,424 @@ export async function modelShelf(box, base) {
   ]);
 }
 
-/* the workbench: #/own/hamiltonian/ID?base=RUN, ID: own_NAME, one of the gallery, new, change, or run:JOB */
-export async function modelBench(box, id, base) {
-  const old = S.boot.hamiltonians.find(m => m.id === id);
-  const { bases } = await api('hamiltonians');
-  const q = { text: '', options: {}, base: base || null, vary: [] };
+/* what the workbench starts with. id: own_NAME, one of the gallery, new, change, or run:JOB; base: the run whose bands are changed */
+async function startingPoint(id, base) {
   if (id.startsWith('run:')) {
     const { job } = await api('job?id=' + encodeURIComponent(id.slice(4)));
-    Object.assign(q, {
-      text: job.extra.source,
-      options: { ...job.extra.options },
-      base: job.extra.base,
-      vary: job.extra.vary || [],
-    });
-  } else if (id === 'new' || id === 'change') {
-    q.text = (await api(`own_template?kind=hamiltonian&base=${+(id === 'change')}`)).text;
-  } else q.text = (await api(`own_source?kind=hamiltonian&id=${encodeURIComponent(id)}`)).text;
+    const { source, options, base: from, vary } = job.extra;
+    return { text: source, options: { ...options }, base: from, vary: vary || [] };
+  }
+  const change = +(id === 'change');
+  const { text } = await api(
+    change || id === 'new'
+      ? `own_template?kind=hamiltonian&base=${change}`
+      : `own_source?kind=hamiltonian&id=${encodeURIComponent(id)}`,
+  );
+  return { text, options: {}, base: base || null, vary: [] };
+}
+
+/* the workbench: #/own/hamiltonian/ID?base=RUN */
+export async function modelBench(box, id, base) {
+  const { bases } = await api('hamiltonians');
+  const q = await startingPoint(id, base);
   q.base ||= bases[0]?.id || null;
+  const bench = new Bench(id, q, bases);
+  add(box, bench.build());
+  into(bench.picture, () => bench.ask().then(() => (bench.r ? undefined : null)), 'Working out the bands…');
+}
 
-  let r = null; // the last answer that worked
-  let whole = true; // all bands near the gap, or the gap alone
-  let limits = null; // the energies on the chart stay where they are while a slider moves
-  const title = h('h1', ' ');
-  const about = h('p');
-  const picture = h('div.modelplot');
-  const facts = h('div', { 'aria-live': 'polite' });
-  const trouble = h('div', { 'aria-live': 'polite' });
-  const more_ = h('div.stack');
-  const controls = h('div.gap');
-  const varied = h('div');
-
-  /* ---- the picture */
-  const window_ = () => {
-    const g = r.gap;
-    if (!whole && !g.metal) return [g.vbm, g.cbm].map((y, i) => y - r.zero + (i ? 1.6 : -1.6) * g.gap);
-    const [lo, hi] = r.window;
-    const fits =
-      limits && Math.abs(limits[0] - lo) + Math.abs(limits[1] - hi) < 0.35 * (limits[1] - limits[0]);
-    return fits ? limits : [lo, hi];
-  };
-  const drawBands = () => {
-    limits = window_();
-    const g = r.gap;
-    const e = r.bands.e;
-    clear(
-      picture,
-      !r.axes.length
-        ? modelLevels(r.levels, r.gap, r.zero)
-        : bandChart({
-            x: r.bands.x,
-            ticks: r.bands.ticks,
-            e: [e],
-            lim: limits,
-            unit: r.paired ? 'Energy of an excitation (eV)' : 'Energy (eV)',
-            ...(g.metal ? { lines: [{ y: 0, label: 'Fermi level' }] } : gapWindow(g, r.zero)),
-            ref: 0,
-            names: r.before ? ['With the change'] : undefined,
-            over: r.before && { name: 'Before', x: r.bands.x, e: r.before },
-            read: r.before && READ_BEFORE,
-            file: 'model-bands',
-            height: 420,
-          }),
+/* q: the file (text), its options, the run it changes (base) and the options to go through (vary). bases: the runs that can be changed */
+class Bench {
+  constructor(id, q, bases) {
+    this.id = id;
+    this.q = q;
+    this.bases = bases;
+    this.r = null; // the last answer that worked
+    this.whole = true; // all bands near the gap, or the gap alone
+    this.limits = null; // the energies on the chart stay where they are while a slider moves
+    this.knobs = new Knobs(this);
+    this.title = h('h1', ' ');
+    this.about = h('p');
+    this.picture = h('div.modelplot');
+    this.facts = h('div', { 'aria-live': 'polite' });
+    this.trouble = h('div', { 'aria-live': 'polite' });
+    this.details = h('div.stack');
+    this.area = codeArea(q.text, text => {
+      q.text = text;
+      this.limits = null;
+      this.typed();
+    });
+    /* deep: also what takes a second or two, asked for once the sliders rest */
+    this.ask = follower(
+      deep => {
+        const { text, options, base } = q;
+        return api('hamiltonian', { entry: text, options, base, deep: deep === true || undefined });
+      },
+      (answer, deep) => this.take(answer, deep === true),
     );
-  };
-  const drawFacts = () => {
-    const g = r.gap;
-    const small = !g.metal && g.gap < 0.01;
-    clear(
-      facts,
-      items([
-        g.metal
-          ? { label: 'Gap', value: 'none', note: 'Filled and empty bands touch or overlap' }
-          : {
-              label: 'Gap',
-              value: small ? 1000 * g.gap : g.gap,
-              unit: small ? 'meV' : 'eV',
-              note: r.paired
-                ? 'To break a pair takes twice the smallest energy'
-                : g.direct
-                  ? 'Direct'
-                  : `Indirect; ${fmt(g.direct_gap, 4)} eV at one momentum`,
-            },
-        ...(r.invariants || []).map(v => ({ ...v, label: v.name })),
-        {
-          label: 'Orbitals in the cell',
-          value: r.number,
-          note: `${fmt(r.filled, 4)} ${r.filled === 1 ? 'band' : 'bands'} filled${r.double ? ', two electrons in each' : ''}`,
-        },
-      ]),
-      r.notes.length > 0 &&
+    this.settle = later(() => this.picture.isConnected && this.ask(true), 500);
+    this.change = later(() => this.ask(), 60);
+    this.typed = later(() => this.ask(), 500);
+  }
+
+  /* ---- the page */
+  build() {
+    return [
+      h(
+        'div.head',
+        h('div', this.title, this.about),
+        h('div.row', h('a.btn', { href: '#/own/hamiltonian' }, 'Other models')),
+      ),
+      h(
+        'div.grid.side.bench',
+        h('div.gap', this.bandsCard(), h('div.card.stack', this.fileFold(), this.details)),
         h(
-          'div.gap.small',
-          r.notes.map(t => h('p.note', ang(t))),
+          'div.stick.gap',
+          h('div.card.gap', h('h2', 'Turn the knobs'), this.knobs.controls),
+          this.launchCard(),
         ),
-      r.said && more('What the file printed', '', () => h('pre.small', r.said)),
+      ),
+    ];
+  }
+  bandsCard() {
+    const parts = [
+      [true, 'All'],
+      [false, 'The gap'],
+    ];
+    const zoom = whole => {
+      Object.assign(this, { whole, limits: null });
+      if (this.r) this.drawBands();
+    };
+    return h(
+      'div.card.gap',
+      h('div.row.between', h('h2', 'Bands'), seg(parts, true, zoom, 'Energies shown')),
+      this.trouble,
+      this.picture,
+      this.facts,
     );
-  };
-  /* what takes a second or two: asked for once the sliders rest */
-  const drawMore = () => {
-    clear(
-      more_,
-      r.couplings?.length > 0 &&
-        more('Energies between the orbitals', 'the strongest ones', () =>
-          table(
-            ['Between', 'and', 'Distance (Å)', 'Strength (eV)'],
-            r.couplings.map(([a, b, d, v]) => [formulas(a), formulas(b), fmt(d, 3), fmt(v, 4)]),
-            { num: [2, 3], scroll: true },
+  }
+  fileFold() {
+    const written = S.boot.hamiltonians.some(m => m.id === this.id);
+    this.file = more(
+      'The file',
+      'Python; every change shows at once',
+      () =>
+        h(
+          'div.gap',
+          this.area,
+          h(
+            'p.small.muted',
+            link('#/guide/hamiltonian', 'Everything a Hamiltonian can do'),
+            '. The file runs with your rights on this computer. Only use files whose code you have read.',
           ),
         ),
-      more('Names of the orbitals', 'to use in the file and in the options', () =>
-        h('p.small.mono', r.orbitals.join(', '), r.number > r.orbitals.length && ', …'),
-      ),
-      more('The lattice in 3D', `${r.structure.atoms.length} places in the cell`, async () => {
-        const d = await api('structure', { structure: r.structure });
-        return viewer(d.view, { height: 360, cells: { 1: 'c', 2: 'l' }[r.axes.length] }).el;
-      }),
+      written || ['new', 'change'].includes(this.id),
     );
-  };
+    return this.file;
+  }
+  launchCard() {
+    const { q } = this;
+    const old = S.boot.hamiltonians.find(m => m.id === this.id);
+    const launch = guard(async () => {
+      const { id: job } = await api('launch', {
+        goal: 'hamiltonian',
+        params: { options: q.options },
+        extra: { source: q.text, base: q.base, vary: q.vary },
+        start: true,
+      });
+      go('run/' + job);
+    });
+    return h(
+      'div.card.gap',
+      h('div.stack', this.knobs.varied),
+      h('button.primary', { onclick: launch }, 'Calculate everything'),
+      h(
+        'p.small.muted',
+        'Keeps a run with the bands, the states per energy, the topological number, the edges and the curvature.',
+      ),
+      ownButtons('hamiltonian', old, () => q.text, []),
+    );
+  }
 
-  /* ---- asking */
-  const ask = follower(
-    deep =>
-      api('hamiltonian', {
-        entry: q.text,
-        options: q.options,
-        base: q.base,
-        deep: deep === true || undefined,
-      }),
-    (x, deep) => {
-      if (x.about) header(x.about);
-      picture.classList.toggle('stale', !!x.broken);
-      if (x.broken) return complain(x.broken);
-      clear(trouble);
-      r = x;
-      drawBands();
-      drawFacts();
-      if (deep === true) drawMore();
-      else settle();
-      return undefined;
-    },
-  );
-  const settle = later(() => box.isConnected && ask(true), 500);
-  const change = later(() => ask(), 60);
-  const typed = later(() => ask(), 500);
-  const complain = text => {
+  /* ---- the answer */
+  take(answer, deep) {
+    if (answer.about) this.header(answer.about);
+    this.picture.classList.toggle('stale', !!answer.broken);
+    if (answer.broken) {
+      this.complain(answer.broken);
+      return;
+    }
+    clear(this.trouble);
+    this.r = answer;
+    this.drawBands();
+    clear(this.facts, modelFacts(answer));
+    if (deep) clear(this.details, modelDetails(answer));
+    else this.settle();
+  }
+  header(about) {
+    this.title.textContent = about.name;
+    clear(this.about, math(ang(about.what)));
+    this.knobs.take(about);
+  }
+  drawBands() {
+    const { r } = this;
+    this.limits = this.window();
+    clear(this.picture, r.axes.length ? this.bandsChart() : modelLevels(r.levels, r.gap, r.zero));
+  }
+  bandsChart() {
+    const { r } = this;
+    const g = r.gap;
+    return bandChart({
+      x: r.bands.x,
+      ticks: r.bands.ticks,
+      e: [r.bands.e],
+      lim: this.limits,
+      unit: r.paired ? 'Energy of an excitation (eV)' : 'Energy (eV)',
+      ...(g.metal ? { lines: [{ y: 0, label: 'Fermi level' }] } : gapWindow(g, r.zero)),
+      ref: 0,
+      names: r.before ? ['With the change'] : undefined,
+      over: r.before && { name: 'Before', x: r.bands.x, e: r.before },
+      read: r.before && READ_BEFORE,
+      file: 'model-bands',
+      height: 420,
+    });
+  }
+  /* the energies to show: the old ones as long as they nearly fit */
+  window() {
+    const { r, limits } = this;
+    const g = r.gap;
+    if (!this.whole && !g.metal) return [g.vbm, g.cbm].map((y, i) => y - r.zero + (i ? 1.6 : -1.6) * g.gap);
+    const [low, high] = r.window;
+    const moved = limits && Math.abs(limits[0] - low) + Math.abs(limits[1] - high);
+    return limits && moved < 0.35 * (limits[1] - limits[0]) ? limits : [low, high];
+  }
+
+  /* ---- a mistake in the file */
+  complain(text) {
     const line = +(text.match(/^Line (\d+)/) || [])[1];
+    const show = () => this.goTo(line);
     clear(
-      trouble,
+      this.trouble,
       h(
         'div.msg.warn',
         ang(text),
-        line > 0 && [' ', h('button.quiet.sm', { onclick: () => toLine(line) }, 'Show the line')],
+        line > 0 && [' ', h('button.quiet.sm', { onclick: show }, 'Show the line')],
       ),
     );
-  };
-  const toLine = n => {
-    file.open = true;
-    const L = q.text.split('\n');
-    const start = L.slice(0, n - 1).join('\n').length + (n > 1);
+  }
+  goTo(line) {
+    const { area } = this;
+    this.file.open = true;
+    const L = this.q.text.split('\n');
+    const start = L.slice(0, line - 1).join('\n').length + (line > 1);
     area.focus();
-    area.setSelectionRange(start, start + (L[n - 1] || '').length);
-    area.scrollTop = Math.max(0, (area.scrollHeight * (n - 8)) / L.length);
-  };
+    area.setSelectionRange(start, start + (L[line - 1] || '').length);
+    area.scrollTop = Math.max(0, (area.scrollHeight * (line - 8)) / L.length);
+  }
+}
+function modelFacts(r) {
+  const g = r.gap;
+  const small = g.gap < 0.01;
+  const kind = g.direct ? 'Direct' : `Indirect; ${fmt(g.direct_gap, 4)} eV at one momentum`;
+  const gap = g.metal
+    ? { label: 'Gap', value: 'none', note: 'Filled and empty bands touch or overlap' }
+    : {
+        label: 'Gap',
+        value: small ? 1000 * g.gap : g.gap,
+        unit: small ? 'meV' : 'eV',
+        note: r.paired ? 'To break a pair takes twice the smallest energy' : kind,
+      };
+  const filled = `${fmt(r.filled, 4)} ${r.filled === 1 ? 'band' : 'bands'} filled`;
+  return [
+    items([
+      gap,
+      ...(r.invariants || []).map(v => ({ ...v, label: v.name })),
+      {
+        label: 'Orbitals in the cell',
+        value: r.number,
+        note: filled + (r.double ? ', two electrons in each' : ''),
+      },
+    ]),
+    r.notes.length > 0 &&
+      h(
+        'div.gap.small',
+        r.notes.map(t => h('p.note', ang(t))),
+      ),
+    r.said && more('What the file printed', '', () => h('pre.small', r.said)),
+  ];
+}
+const modelDetails = r => [
+  r.couplings?.length > 0 &&
+    more('Energies between the orbitals', 'the strongest ones', () =>
+      table(
+        ['Between', 'and', 'Distance (Å)', 'Strength (eV)'],
+        r.couplings.map(([a, b, d, v]) => [formulas(a), formulas(b), fmt(d, 3), fmt(v, 4)]),
+        { num: [2, 3], scroll: true },
+      ),
+    ),
+  more('Names of the orbitals', 'to use in the file and in the options', () =>
+    h('p.small.mono', r.orbitals.join(', '), r.number > r.orbitals.length && ', …'),
+  ),
+  more('The lattice in 3D', `${r.structure.atoms.length} places in the cell`, async () => {
+    const d = await api('structure', { structure: r.structure });
+    return viewer(d.view, { height: 360, cells: { 1: 'c', 2: 'l' }[r.axes.length] }).el;
+  }),
+];
 
-  /* ---- the options of the file */
-  let shown = '';
-  let known = {};
-  function header(x) {
-    title.textContent = x.name;
-    clear(about, math(ang(x.what)));
-    known = x.options;
-    const key = JSON.stringify([x.options, x.base]);
-    if (key === shown) return;
-    shown = key;
+/* The options that a file declares, {key: {name, value, help, range, choices, whole}}: a control for each, and a range for one or two to go through */
+class Knobs {
+  constructor(bench) {
+    this.bench = bench;
+    this.q = bench.q;
+    this.known = {};
+    this.shown = ''; // what the controls were drawn for
+    this.controls = h('div.gap');
+    this.varied = h('div');
+  }
+  take(about) {
+    this.known = about.options;
+    const key = JSON.stringify([about.options, about.base]);
+    if (key === this.shown) return;
+    this.shown = key;
+    const { q, known } = this;
     for (const k of Object.keys(q.options)) if (!(k in known)) delete q.options[k];
     q.vary = q.vary.filter(v => v.key in known);
-    drawControls(x);
-    drawVary();
+    this.drawControls(about.base);
+    this.drawVary();
   }
-  function drawControls(x) {
-    const L = Object.entries(x.options);
-    clear(
-      controls,
-      x.base &&
-        (bases.length
-          ? field(
-              'Bands of this run',
-              select(
-                bases.map(b => [b.id, `${b.name}${b.spin ? ', with spin-orbit' : ''}`]),
-                q.base,
-                v => {
-                  q.base = v;
-                  limits = null;
-                  ask();
-                },
-              ),
-            )
-          : h(
-              'div.msg.warn',
-              'There is no finished run with atomic orbitals yet. ',
-              link('#/new?goal=wannier', 'Start one'),
-              ', then come back.',
-            )),
-      L.map(([k, o]) => control(k, o)),
-      L.length > 0 &&
-        h(
-          'button.quiet',
-          {
-            onclick: () => {
-              q.options = {};
-              drawControls(x);
-              change();
-            },
-          },
-          'Back to the values of the file',
-        ),
-    );
-  }
-  function control(k, o) {
-    const v = q.options[k] ?? o.value;
-    const set = x => {
-      q.options[k] = x;
-      change();
+  /* change: whether the file changes the bands of a run */
+  drawControls(change) {
+    const L = Object.entries(this.known);
+    const reset = () => {
+      this.q.options = {};
+      this.drawControls(change);
+      this.bench.change();
     };
-    if (typeof o.value === 'boolean') return check(ang(o.name), v, set, o.help && ang(o.help));
-    if (o.choices)
-      return field(
-        ang(o.name),
-        select(
-          o.choices.map(c => [c, ang(String(c))]),
-          v,
-          c => set(o.choices.find(w => String(w) === c)),
-        ),
-        o.help && ang(o.help),
-      );
-    if (typeof o.value === 'string')
-      return textField(ang(o.name), v, set, o.help && ang(o.help), { class: 'mono' });
-    const number = h('input.short', {
-      type: 'number',
-      step: o.whole ? 1 : 'any',
-      value: v,
-      'aria-label': o.name,
-      oninput: () => {
-        if (number.value === '' || !isFinite(number.value)) return;
-        if (bar) bar.value = number.value;
-        set(+number.value);
-      },
-    });
-    const [lo, hi] = o.range || [];
-    const bar =
-      o.range &&
-      slider(
-        v,
-        x => {
-          number.value = x;
-          set(x);
-        },
-        {
-          min: lo,
-          max: hi,
-          step: o.whole ? 1 : (hi - lo) / 200,
-          'aria-label': o.name,
-        },
-      );
-    return h(
-      'div.dial',
-      h('div.row.between', h('span', math(ang(o.name))), number),
-      bar,
-      o.help && h('span.hint', math(ang(o.help))),
+    clear(
+      this.controls,
+      change && this.baseField(),
+      L.map(([k, o]) => this.control(k, o)),
+      L.length > 0 && h('button.quiet', { onclick: reset }, 'Back to the values of the file'),
     );
+  }
+  baseField() {
+    const { bench, q } = this;
+    if (!bench.bases.length)
+      return h(
+        'div.msg.warn',
+        'There is no finished run with atomic orbitals yet. ',
+        link('#/new?goal=wannier', 'Start one'),
+        ', then come back.',
+      );
+    const choose = base => {
+      q.base = base;
+      bench.limits = null;
+      bench.ask();
+    };
+    const names = bench.bases.map(b => [b.id, `${b.name}${b.spin ? ', with spin-orbit' : ''}`]);
+    return field('Bands of this run', select(names, q.base, choose));
+  }
+  /* what fits the kind of the value: a tick, a choice, a text, or a number with a slider where its range is known */
+  control(key, o) {
+    const v = this.q.options[key] ?? o.value;
+    const [name, help] = [ang(o.name), o.help && ang(o.help)];
+    const set = x => {
+      this.q.options[key] = x;
+      this.bench.change();
+    };
+    if (typeof o.value === 'boolean') return check(name, v, set, help);
+    if (o.choices) {
+      const choices = o.choices.map(c => [c, ang(String(c))]);
+      return field(
+        name,
+        select(choices, v, c => set(o.choices.find(w => String(w) === c))),
+        help,
+      );
+    }
+    return typeof o.value === 'string' ? textField(name, v, set, help, { class: 'mono' }) : dial(o, v, set);
   }
 
   /* ---- going through values */
-  function drawVary() {
+  drawVary() {
+    const { q, known } = this;
     const L = Object.entries(known).filter(([, o]) => typeof o.value === 'number');
-    if (!L.length) return clear(varied);
-    const start = k => {
-      const [from, to] = known[k].range || [0, 2 * (known[k].value || 1)];
-      return { key: k, from, to, points: q.vary.length || L.length > 1 ? 41 : 81 };
-    };
-    const row = (v, i) =>
-      h(
-        'div.gap',
-        field(
-          i ? 'and' : 'Go through',
-          select(
-            [['', i ? 'nothing else' : 'nothing'], ...L.map(([k, o]) => [k, ang(o.name)])].filter(
-              ([k]) => !k || k === v?.key || !q.vary.some(w => w.key === k),
-            ),
-            v?.key || '',
-            k => {
-              if (!k) q.vary.splice(i, i ? 1 : 2);
-              else q.vary[i] = start(k);
-              if (q.vary.length === 2) for (const w of q.vary) w.points = Math.min(w.points, 41);
-              drawVary();
-            },
-          ),
-        ),
-        v &&
-          h(
-            'div.inrow',
-            numField('From', v.from, x => x != null && (v.from = x)),
-            numField('To', v.to, x => x != null && (v.to = x)),
-            numField('Values', v.points, x => x > 1 && (v.points = Math.round(x)), { min: 2, step: 1 }),
-          ),
-      );
-    return clear(
-      varied,
-      more(
-        'Vary an option',
-        q.vary.length
-          ? q.vary.map(v => ang(known[v.key].name)).join(' and ')
-          : 'the gap and the phases on the way',
-        () =>
-          h(
-            'div.gap',
+    const chosen = q.vary.map(v => ang(known[v.key].name)).join(' and ');
+    clear(
+      this.varied,
+      L.length > 0 &&
+        more(
+          'Vary an option',
+          chosen || 'the gap and the phases on the way',
+          () =>
             h(
-              'p.small',
-              'One option gives curves, two give a map. The run then shows how the gap opens and closes, and which phase lies on either side.',
+              'div.gap',
+              h(
+                'p.small',
+                'One option gives curves, two give a map. The run then shows how the gap opens and closes, and which phase lies on either side.',
+              ),
+              this.varyFields(L, 0),
+              q.vary.length > 0 && L.length > 1 && this.varyFields(L, 1),
             ),
-            row(q.vary[0], 0),
-            q.vary.length > 0 && L.length > 1 && row(q.vary[1], 1),
-          ),
-        q.vary.length > 0,
-      ),
+          q.vary.length > 0,
+        ),
     );
   }
-
-  /* ---- the file */
-  const area = codeArea(q.text, t => {
-    q.text = t;
-    limits = null;
-    typed();
-  });
-  const file = more(
-    'The file',
-    'Python; every change shows at once',
-    () =>
-      h(
-        'div.gap',
-        area,
+  /* L: the options that are numbers; i: the first or the second one to go through */
+  varyFields(L, i) {
+    const { q } = this;
+    const v = q.vary[i];
+    const free = L.filter(([k]) => k === v?.key || !q.vary.some(w => w.key === k));
+    const names = [['', i ? 'nothing else' : 'nothing'], ...free.map(([k, o]) => [k, ang(o.name)])];
+    const choose = k => {
+      if (!k) q.vary.splice(i, i ? 1 : 2);
+      else q.vary[i] = this.range(k, L.length > 1);
+      if (q.vary.length === 2) for (const w of q.vary) w.points = Math.min(w.points, 41);
+      this.drawVary();
+    };
+    return h(
+      'div.gap',
+      field(i ? 'and' : 'Go through', select(names, v?.key || '', choose)),
+      v &&
         h(
-          'p.small.muted',
-          link('#/guide/hamiltonian', 'Everything a Hamiltonian can do'),
-          '. The file runs with your rights on this computer. Only use files whose code you have read.',
+          'div.inrow',
+          numField('From', v.from, x => x != null && (v.from = x)),
+          numField('To', v.to, x => x != null && (v.to = x)),
+          numField('Values', v.points, x => x > 1 && (v.points = Math.round(x)), { min: 2, step: 1 }),
         ),
-      ),
-    ['new', 'change'].includes(id) || !!old,
+    );
+  }
+  range(key, several) {
+    const { range, value } = this.known[key];
+    const [from, to] = range || [0, 2 * (value || 1)];
+    return { key, from, to, points: this.q.vary.length || several ? 41 : 81 };
+  }
+}
+/* a number to type, with a slider below it where the range is known */
+function dial(o, v, set) {
+  const [low, high] = o.range || [];
+  const typed = h('input.short', {
+    type: 'number',
+    step: o.whole ? 1 : 'any',
+    value: v,
+    'aria-label': o.name,
+    oninput: () => {
+      if (typed.value === '' || !isFinite(typed.value)) return;
+      if (bar) bar.value = typed.value;
+      set(+typed.value);
+    },
+  });
+  const slide = x => {
+    typed.value = x;
+    set(x);
+  };
+  const step = o.whole ? 1 : (high - low) / 200;
+  const bar = o.range && slider(v, slide, { min: low, max: high, step, 'aria-label': o.name });
+  return h(
+    'div.dial',
+    h('div.row.between', h('span', math(ang(o.name))), typed),
+    bar,
+    o.help && h('span.hint', math(ang(o.help))),
   );
-
-  const launch = guard(async () => {
-    const { id: job } = await api('launch', {
-      goal: 'hamiltonian',
-      params: { options: q.options },
-      extra: { source: q.text, base: q.base, vary: q.vary },
-      start: true,
-    });
-    go('run/' + job);
-  });
-  add(box, [
-    h(
-      'div.head',
-      h('div', title, about),
-      h('div.row', h('a.btn', { href: '#/own/hamiltonian' }, 'Other models')),
-    ),
-    h(
-      'div.grid.side.bench',
-      h(
-        'div.gap',
-        h(
-          'div.card.gap',
-          h(
-            'div.row.between',
-            h('h2', 'Bands'),
-            seg(
-              [
-                [true, 'All'],
-                [false, 'The gap'],
-              ],
-              true,
-              v => {
-                whole = v;
-                limits = null;
-                if (r) drawBands();
-              },
-              'Energies shown',
-            ),
-          ),
-          trouble,
-          picture,
-          facts,
-        ),
-        h('div.card.stack', file, more_),
-      ),
-      h(
-        'div.stick.gap',
-        h('div.card.gap', h('h2', 'Turn the knobs'), controls),
-        h(
-          'div.card.gap',
-          h('div.stack', varied),
-          h('button.primary', { onclick: launch }, 'Calculate everything'),
-          h(
-            'p.small.muted',
-            'Keeps a run with the bands, the states per energy, the topological number, the edges and the curvature.',
-          ),
-          ownButtons('hamiltonian', old, () => q.text, []),
-        ),
-      ),
-    ),
-  ]);
-  into(picture, () => ask().then(() => (r ? undefined : null)), 'Working out the bands…');
 }
 
 export const READ_BEFORE =

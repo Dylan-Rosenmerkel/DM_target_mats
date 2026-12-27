@@ -45,6 +45,9 @@ const SKIP = /^(Start|Stop|Delete|Remove|Get the|Search$|Asking|Relax these|Undo
 /* right answers, also to a button that was pressed with nothing filled in, or where it makes no sense */
 const FAIR =
   /^(Error: )?(Copied$|This browser will tell you|First paste or build|That did not work. Choose files first|None of these elements carries|supercell factors must be at least|"" is not a chemical element)/;
+/* on the page for a new calculation: every program is pressed for every question, and the page says what it cannot do */
+const REFUSED =
+  /cannot do this combination in Studio\.$|: The built-in engine has no spin polarisation\. Use GPAW|^No pseudopotential file for|^Wannier functions with spin-orbit coupling need Quantum ESPRESSO here/;
 const MOST = 260; // presses on one page; a page that has more is reported
 
 (async () => {
@@ -174,7 +177,9 @@ const MOST = 260; // presses on one page; a page that has more is reported
             m => m.innerText.split('\n')[0],
           ),
         );
-        for (const b of bad) if (!/held back/.test(b) && !FAIR.test(b)) problems.add(`${where}: says "${b}"`);
+        for (const b of bad)
+          if (!/held back/.test(b) && !FAIR.test(b) && !(p.startsWith('new?') && REFUSED.test(b)))
+            problems.add(`${where}: says "${b}"`);
         await page.evaluate(() => document.getElementById('toast')?.replaceChildren());
         /* the parts of a run have addresses that begin like its own */
         const here = await page.evaluate(() => location.hash.slice(2));

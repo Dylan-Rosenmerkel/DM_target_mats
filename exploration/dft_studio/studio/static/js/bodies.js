@@ -1,7 +1,7 @@
 /* Results as bodies to turn with the mouse: stiffness and sound by direction, the bands above a plane of momenta, surfaces of one energy, cuts through a
    density. Built on the crystal viewer; the numbers come from stiffness.py and valleys.py. */
 import { api, follower, later } from './api.js';
-import { ABOVE, BELOW, isDark, LESS, MORE, ramp } from './colors.js';
+import { ABOVE, BELOW, isDark, LESS, MORE, ramp, rgb } from './colors.js';
 import { into, toast } from './dialogs.js';
 import { clear, h } from './dom.js';
 import { bytes, fermiSheet } from './fermi.js';
@@ -9,7 +9,8 @@ import { check, field, seg, select, slider } from './fields.js';
 import { more } from './pieces.js';
 import { rampKey, readable, spot, stage } from './stage.js';
 import { fmt, unit } from './text.js';
-import { bzView, pinned, rgb, V } from './viewer.js';
+import { V } from './vectors.js';
+import { bzView, pinned } from './viewer.js';
 
 /* numbers as valleys._short packs them */
 export function shorts(q) {

@@ -1,0 +1,16 @@
+{
+  "name": "dft-studio-checks",
+  "private": true,
+  "description": "Checks for the JavaScript of DFT Studio. The page itself needs none of this: the browser loads its modules as they are.",
+  "scripts": {
+    "lint": "eslint dft_studio",
+    "format": "prettier --write \"dft_studio/studio/static/{js/*.js,app.css}\" \"dft_studio/{preview.cjs,tests/*.cjs,tests/pages.json}\"",
+    "check": "eslint dft_studio && prettier --check \"dft_studio/studio/static/{js/*.js,app.css}\" \"dft_studio/{preview.cjs,tests/*.cjs,tests/pages.json}\""
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3"
+  }
+}

@@ -77,14 +77,17 @@ export function wayView(
     const from = performance.now() - (+slide.value % 1) * 1000 * seconds;
     button.textContent = 'Stop';
     const step = now => {
-      if (!v.el.isConnected) return stop();
-      if (!v.seen) return (timer = requestAnimationFrame(step)); // scrolled out of the window
+      if (!v.el.isConnected) {
+        stop();
+        return;
+      }
+      timer = requestAnimationFrame(step);
+      if (!v.seen) return; // scrolled out of the window
       const t = (now - from) / (1000 * seconds);
       const x = loop ? t % 1 : Math.min(1, t);
       slide.value = x;
       place(x);
-      if (!loop && x === 1) return stop();
-      timer = requestAnimationFrame(step);
+      if (!loop && x === 1) stop();
     };
     timer = requestAnimationFrame(step);
   };
@@ -107,7 +110,7 @@ export function barrierView(d) {
     );
   };
   const asked = x.pictures.asked && new Set(x.pictures.asked);
-  const dots = (name, keep, more) => {
+  const dots = (name, keep, style) => {
     const n = x.pictures.s.map((_, i) => i).filter(keep);
     return {
       name,
@@ -115,7 +118,7 @@ export function barrierView(d) {
       y: n.map(i => x.pictures.E[i]),
       slot: 0,
       points: true,
-      ...more,
+      ...style,
     };
   };
   const top = x.pictures.pass == null ? null : x.pictures.s[x.pictures.pass];

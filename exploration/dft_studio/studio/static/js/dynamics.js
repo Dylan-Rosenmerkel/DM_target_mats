@@ -53,8 +53,8 @@ export function motionView(d) {
   const x = d.extra.dynamics;
   const { t, T, E, total } = x.series;
   const id = d.job.id;
-  const lines = (table, X, first = 0) =>
-    Object.entries(table).map(([name, y], i) => ({ name, x: X, y, slot: i + first }));
+  const lines = (curves, X, first = 0) =>
+    Object.entries(curves).map(([name, y], i) => ({ name, x: X, y, slot: i + first }));
   const settled = [{ x: x.settle, label: 'averages start' }];
   const top = Object.keys(x.g).length === 1;
   return h(

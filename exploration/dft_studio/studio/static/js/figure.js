@@ -1,7 +1,14 @@
 /* A drawing of the page as a file: SVG with real colours, a picture, rows of numbers. */
-import { SVGNS } from './dom.js';
+import { h, SVGNS } from './dom.js';
 
-/* a drawing of the page as the text of a file: with colours in place of the names of colours, and a background unless `bare` */
+/* a text in a drawing */
+export function label(x, y, text, look = {}) {
+  const e = h('text', { x, y, 'font-size': 13, fill: 'var(--ink2)', 'text-anchor': 'middle', ...look });
+  e.textContent = text;
+  return e;
+}
+
+/* a drawing as the text of a file: with colours in place of the names of colours, and a background unless `bare` */
 export function svgText(svg, width, bare = false) {
   const c = svg.cloneNode(true);
   const cs = getComputedStyle(document.documentElement);

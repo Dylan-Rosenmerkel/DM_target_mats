@@ -7,10 +7,12 @@ import { guard } from './dialogs.js';
 import { clear, h } from './dom.js';
 import { bytes } from './fermi.js';
 import { field, select, slider } from './fields.js';
+import { isosurface } from './isosurface.js';
 import { more, table } from './pieces.js';
 import { rampKey, spot } from './stage.js';
 import { ang, fmt } from './text.js';
-import { isosurface, pinned, V, viewer } from './viewer.js';
+import { V } from './vectors.js';
+import { pinned, viewer } from './viewer.js';
 
 /* density or orbital from grids.json into a viewer; level as a fraction of the largest value */
 /* cut: {along: 0, 1, 2, at: 0 to 1} for a coloured plane in place of the surface */

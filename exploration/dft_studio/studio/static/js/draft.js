@@ -75,8 +75,9 @@ export class Draft {
     return c ? { cores: c.cores, cluster: c.name } : { cores: this.cores || undefined };
   }
 
-  /* ask for suggested settings; what the user has set by hand stays. False if they were asked for again in the meantime */
-  async advise() {
+  /* ask for suggested settings; what the user has set by hand stays, also the options unless `anew`. False if they were asked for again in the meantime.
+     The present settings stay until the answer is there: the page can be used while it waits */
+  async advise(anew) {
     const turn = (this.turn = (this.turn || 0) + 1);
     const { structure, gap, computed, unpaired } = this.material;
     const before = this.advice;
@@ -84,18 +85,25 @@ export class Draft {
     const advice = await api('advise', { ...about, goal: this.goal, quality: this.quality });
     if (turn !== this.turn) return false;
     this.advice = advice;
-    this.params = { ...this.advice.params, ...this.fixed(), options: this.suited(before) };
+    this.params = {
+      ...this.advice.params,
+      ...this.fixed(),
+      options: anew ? this.usual() : this.suited(before),
+    };
     if (this.params.functional === 'libxc') this.params.xc = this.xc;
     this.suitProgram();
     return true;
   }
 
-  /* options: the suggested ones, except where the user has changed the earlier suggestion */
+  /* options: the suggested ones, except where the user has changed the earlier suggestion. */
   suited(before) {
     const now = (this.params && this.params.options) || {};
     const old = (before && before.params.options) || {};
     const own = Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(old[k]));
-    return { ...this.defaults(), ...this.advice.params.options, ...Object.fromEntries(own) };
+    return { ...this.usual(), ...Object.fromEntries(own) };
+  }
+  usual() {
+    return { ...this.defaults(), ...this.advice.params.options };
   }
 
   /* what goes with the program: its atomic data decide how fine the waves must be, together with the functional, and programs smear in two ways. Studio's own engine takes a coarser grid for spectra and for exact exchange */

@@ -86,7 +86,39 @@ const expose = require('./expose.cjs');
   await page.waitForSelector('.cost');
   assert.deepEqual(await draft(d => [d.params.functional, !!d.params.own]), [chosen, false]);
 
-  /* 5. Rate Lab: the menu shows the material that is computed, also after a force that needs other data and back */
+  /* 5. back to the suggestions: until they arrive the page can be used, and what is chosen then stays */
+  await page.locator('summary h2:text-is("Grid")').click();
+  await button('Coarser');
+  let answer;
+  await page.route('**/api/advise', r => (answer = () => r.continue()));
+  await button('Back to the suggested grid');
+  for (let i = 0; !answer && i < 100; i++) await page.waitForTimeout(50);
+  await button('Coarser');
+  const coarse = await draft(d => d.params.kpts);
+  await answer();
+  await page.unroute('**/api/advise');
+  await settled(() => !('ecut' in S.mem.draft.touched) && S.mem.draft.advice.params.ecut);
+  await page.waitForTimeout(300);
+  assert.deepEqual(await draft(d => d.params.kpts), coarse);
+
+  /* 6. every menu among the options takes every one of its values: a menu returns text, also for the number 5 */
+  const menus = await page.evaluate(() => {
+    const seen = [];
+    for (const [goal_, list] of Object.entries(GOAL_OPTIONS))
+      for (const [key, , , , kind, picks] of list.filter(x => x[4] === 'menu'))
+        for (const [value, name] of picks) {
+          const d = Object.assign(new Draft(S.mem.structure), { goal: goal_ });
+          const calc = new CalcPage(h('div'), d);
+          calc.optionLists = () => ({ common: list.filter(x => x[0] === key), rest: [] });
+          const said = calc.optionWords({ options: { [key]: String(value) } }).join(' ');
+          seen.push([goal_, key, String(value), name, kind, said]);
+        }
+    return seen;
+  });
+  assert.ok(menus.some(([goal_, key, value]) => goal_ === 'heat' && key === 'volumes' && value === '5'));
+  assert.match(menus.find(x => x[1] === 'volumes' && x[2] === '5')[5], /: five/i);
+
+  /* 7. Rate Lab: the menu shows the material that is computed, also after a force that needs other data and back */
   const asked = [];
   page.on('request', r => {
     if (r.url().endsWith('/api/rates')) asked.push(JSON.parse(r.postData()));
@@ -110,7 +142,7 @@ const expose = require('./expose.cjs');
     if (!['nucleon', 'migdal'].includes(id)) assert.equal(q.source, 'job:example-Si-optics');
   }
 
-  /* 6. a link to a material wins over the force that was used last */
+  /* 8. a link to a material wins over the force that was used last */
   await force('nucleon');
   const q = await next(() => page.goto(`${base}/#/rates?m=job:example-BN-dfpt`));
   assert.equal(q.source, 'job:example-BN-dfpt');

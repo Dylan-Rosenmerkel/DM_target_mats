@@ -147,7 +147,10 @@ function optionField(key, o, value, put) {
 /* #/own/start/ID?base=RUN: choose the finished run and the options */
 export async function calcStart(box, id, base) {
   const x = calcList().find(g => g.id === id);
-  if (!x) return add(box, [head('Not found'), h('p', 'This calculation does not exist any more.')]);
+  if (!x) {
+    add(box, [head('Not found'), h('p', 'This calculation does not exist any more.')]);
+    return;
+  }
   const { runs, missing } = await api(
     `fitting?needs=${x.needs.join()}&programs=${encodeURIComponent(x.programs.join())}`,
   );
@@ -263,7 +266,7 @@ export function ownMap(m, file) {
   const top = Math.max(-lo, hi) || 1;
   const signed = Math.min(-lo, hi) > 0.03 * top; // a little noise around zero is no second sign
   const size = v => fmt(Math.abs(v) < 1e-4 * top ? 0 : v, 3);
-  const z = m.x.map((_, i) => m.y.map((_, j) => m.z[j][i])); // a colour map wants z[x][y]
+  const z = m.x.map((_x, i) => m.y.map((_y, j) => m.z[j][i])); // a colour map wants z[x][y]
   const near = (A, v) => {
     let i = 0;
     while (i < A.length - 2 && A[i + 1] < v) i++;

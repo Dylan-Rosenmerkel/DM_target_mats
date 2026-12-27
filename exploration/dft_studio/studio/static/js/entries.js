@@ -1,5 +1,5 @@
 /* What people add themselves: the kinds of entries, and the buttons to save, export and delete one. */
-import { api } from './api.js';
+import { api, later } from './api.js';
 import { guard, save, toast } from './dialogs.js';
 import { h } from './dom.js';
 import { go, show } from './route.js';
@@ -35,7 +35,6 @@ const PROGRAMS = ['calculation', 'hamiltonian']; // kinds that are Python files
 /* saving and deleting return the menus anew */
 function takeMenus({ functionals, models, goals, hamiltonians, broken }) {
   Object.assign(S.boot, { functionals, models, goals, hamiltonians, broken });
-  if (S.mem.draft) S.mem.draft.params = null; // the advice does not know the new ones
   if (S.mem.rates) for (const m of models) if (m.own) delete S.mem.rates.params[m.id];
 }
 
@@ -85,4 +84,19 @@ export function ownButtons(kind, old, get, next) {
         'Delete',
       ),
   );
+}
+
+/* asks the server what it thinks of an entry whenever it changed; only the last answer is drawn */
+export function watcher(kind, get, draw) {
+  let turn = 0;
+  return later(async () => {
+    const now = ++turn;
+    let r;
+    try {
+      r = await api('own_check', { kind, entry: get() });
+    } catch (e) {
+      r = { error: e.message };
+    }
+    if (now === turn) draw(r);
+  }, 300);
 }

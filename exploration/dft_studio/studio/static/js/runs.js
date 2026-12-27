@@ -1,12 +1,12 @@
 /* The page of one run: progress, results, checks, settings, files, and what to do next. Shown by RunPage. */
 import { api, every } from './api.js';
-import { calcList, suits } from './calculations.js';
 import { compareWith } from './compare.js';
 import { densityBox } from './density.js';
 import { ask, copy, dialog, folderButtons, guard, into, toast } from './dialogs.js';
 import { add, clear, h, icon } from './dom.js';
 import { field } from './fields.js';
 import { Live } from './live.js';
+import { nextSteps } from './nextsteps.js';
 import { openResults } from './open.js';
 import { gist, head, headline, items, link, meaning, more, table, tag } from './pieces.js';
 import { methodsBox } from './report.js';
@@ -107,145 +107,7 @@ const trustList = (T, run) =>
       ),
     ),
   );
-/* ---- what to do with a finished run */
-function nextSteps(d) {
-  if (d.state.collect_error) return null; // first its own results
-  const { job } = d;
-  const id = job.id;
-  const L = [];
-  const use = (label, g, why) =>
-    L.push([
-      h(
-        'button',
-        {
-          onclick: guard(async () => {
-            await structureFromRun(id);
-            go('new?goal=' + g);
-          }),
-        },
-        label,
-      ),
-      why,
-    ]);
-  const g = job.goal;
-  if (g === 'relax')
-    use(
-      'Compute with this structure',
-      'bands',
-      'Bands, optics and phonons should start from the relaxed crystal.',
-    );
-  if (g === 'scf' && !(d.results || {}).bands)
-    use('Draw the bands', 'bands', 'Shows where in momentum the gap lies and how heavy the carriers are.');
-  if (['bands', 'wannier', 'edges', 'berry'].includes(g))
-    use('Loss function', 'optics', 'What the crystal absorbs, and the start of a rate estimate.');
-  if (['wannier', 'edges', 'berry', 'hamiltonian'].includes(g) && !S.snapshot)
-    L.push([
-      h('a.btn', { href: '#/own/hamiltonian?base=' + encodeURIComponent(id) }, 'Add terms to these bands'),
-      'A field, strain, magnetism, pairing or your own: see at once what it does.',
-    ]);
-  if (g === 'topology')
-    use('GW gap', 'gw', 'Shows whether the order of the levels at the gap survives a better theory.');
-  if (g === 'gw')
-    use(
-      'Loss function',
-      'optics',
-      'Give the GW gap as the true gap there, and the absorption starts at the right energy.',
-    );
-  if (g === 'magnetic' && d.extra.magnetic && d.extra.magnetic.kind !== 'none')
-    use(
-      'Bands in this order',
-      'bands',
-      'Starts from the arrangement that came out lowest. The gap of a magnet depends on its order.',
-    );
-  if (g === 'stability' && d.extra.stability && d.extra.stability.elements.length > 1)
-    L.push([
-      h('a.btn', { href: '#/synthesis?run=' + encodeURIComponent(id) }, 'Can it be made?'),
-      'Adds heat, gases, starting materials and the first small crystals to these energies.',
-    ]);
-  if (g === 'stability')
-    use(
-      'Phonons',
-      'phonons',
-      'Low energy is one half of stability; the crystal must not fall apart by vibrating either.',
-    );
-  if (g === 'facets')
-    use(
-      'Relax the cell first',
-      'relax',
-      'A crystal at the lattice constant of its own functional has no strain that a slab could release.',
-    );
-  if (g === 'adsorb')
-    use(
-      'Bonds and charges',
-      'scf',
-      'The guest at its best place: how much charge it takes or gives, and what holds it.',
-    );
-  if (g === 'stm')
-    use('Levels against vacuum', 'slab', 'The same surface: its work function, and where its bands lie.');
-  if (g === 'eos') use('Relax the atoms', 'relax', 'The equation of state only scales the cell.');
-  if (g === 'tc')
-    use('Density of states', 'dos', 'Shows which orbitals carry the electrons at the Fermi level.');
-  if (g === 'phonons')
-    use(
-      'Heat and expansion',
-      'heat',
-      'Vibrations at several sizes: the length at room temperature, and why it grows.',
-    );
-  if (['phonons', 'heat'].includes(g))
-    use('Heat conduction', 'conduct', 'How vibrations collide, and how much heat they carry.');
-  if (g === 'phonons' || g === 'dfpt') use('Elastic constants', 'elastic', 'Checks the sound speeds.');
-  if (g === 'converge') {
-    const found = Object.entries(d.extra.recommend || {}).filter(([, v]) => v.converged);
-    if (found.length)
-      L.push([
-        h(
-          'button',
-          {
-            onclick: () =>
-              repeat(job, { goal: 'scf', params: Object.fromEntries(found.map(([k, v]) => [k, v.value])) }),
-          },
-          'Run with the settings found',
-        ),
-        found
-          .map(([k, v]) => (k === 'ecut' ? `Cutoff ${v.value} eV` : `${v.value.join(' × ')} k-points`))
-          .join(', ') + '.',
-      ]);
-  }
-  if (
-    d.extra.optics ||
-    d.extra.momentum ||
-    d.extra.migdal ||
-    (d.extra.dots || {}).momentum ||
-    (d.extra.phonons && g !== 'tc' && g !== 'dynamics')
-  )
-    L.unshift([
-      h('a.btn', { href: '#/rates?m=' + encodeURIComponent('job:' + id) }, 'Dark-matter rates'),
-      'Uses this response in the Rate Lab.',
-    ]);
-  if (
-    ['phonons', 'heat', 'conduct', 'dfpt', 'dynamics'].includes(g) ||
-    (g === 'magnetic' && (d.extra.magnetic || {}).kind !== 'none')
-  )
-    L.push([
-      h('a.btn', { href: '#/neutrons?run=' + encodeURIComponent(id) }, 'Neutrons'),
-      'What a spectrometer or a diffractometer would record.',
-    ]);
-  const fits = calcList().filter(x => suits(x, d.holds || []));
-  if (fits.length && !['own', 'hamiltonian'].includes(job.engine))
-    L.push([
-      h('a.btn', { href: '#/own/calculation?base=' + encodeURIComponent(id) }, 'Own calculation'),
-      `${fits.length > 1 ? `${fits.length} ready ones fit` : 'One ready one fits'} this run.`,
-    ]);
-  return L.length
-    ? [
-        h('h2', 'What next'),
-        h(
-          'div.next',
-          L.map(([b, t]) => h('div', b, h('p.muted.small', t))),
-        ),
-      ]
-    : null;
-}
+
 /* ---- page of one run */
 page('run', async (box, r) => {
   const id = r.args[0];

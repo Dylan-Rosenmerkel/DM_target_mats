@@ -52,6 +52,7 @@ export const ask = (title, value, does = 'Save') =>
     inp.select();
   });
 
+/* f, with a message where it fails; the answer is then undefined */
 export const guard =
   f =>
   async (...a) => {
@@ -60,6 +61,7 @@ export const guard =
     } catch (e) {
       toast(e.message);
       console.warn(e);
+      return undefined;
     }
   };
 

@@ -174,10 +174,10 @@ const expose = require('./expose.cjs');
     ['cur-GaAs-zincblende', '3', 2.46],
   ]) {
     const [drawn, there, atoms] = await run(
-      async ([id, rep, far]) => {
-        const d = await api('structure', { id, ops: [{ op: 'primitive' }] });
+      async ([material, cells, reach]) => {
+        const d = await api('structure', { id: material, ops: [{ op: 'primitive' }] });
         const v = viewer(d.view, {});
-        v.rep = CELLS[rep];
+        v.rep = CELLS[cells];
         v.build();
         const P = v.sph.map(s => s.p);
         let n = 0;
@@ -185,10 +185,10 @@ const expose = require('./expose.cjs');
           P.slice(i + 1).forEach(q => {
             const r = V.len(V.sub(p, q));
             if (r < 0.1) throw new Error('an atom is drawn twice');
-            if (r < far) n++;
+            if (r < reach) n++;
           }),
         );
-        const own = v.sticks.filter(s => V.len(V.sub(s[0], s[1])) < far / 2);
+        const own = v.sticks.filter(s => V.len(V.sub(s[0], s[1])) < reach / 2);
         return [own.length / 2, n, P.length];
       },
       [id, rep, far],

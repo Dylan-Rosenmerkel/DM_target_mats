@@ -1,7 +1,7 @@
 /* Reference and utility pages: methods, toolbox, settings. */
 import { api, later, loadLibxc } from './api.js';
 import { bandChart, READ_BANDS } from './bands.js';
-import { bandBending, carrierBox } from './build.js';
+import { bandBending, carrierBox } from './semiconductors.js';
 import { chart } from './charts.js';
 import { clusterCard } from './clusters.js';
 import { folderButtons, guard, into, toast } from './dialogs.js';

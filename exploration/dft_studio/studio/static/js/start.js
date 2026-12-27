@@ -10,9 +10,11 @@ import { notifies, summaries, watch } from './watch.js';
 
 /* these modules add pages, and nothing else uses them */
 import './calc.js';
+import './defects.js';
 import './gallery.js';
 import './home.js';
 import './info.js';
+import './interfaces.js';
 import './materials.js';
 import './neutrons.js';
 import './own.js';

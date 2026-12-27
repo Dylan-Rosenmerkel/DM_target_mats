@@ -55,206 +55,132 @@ const CONSTANTS = [
 ];
 const START = { potential: 9, compensation: 1 };
 
-export function transportView(x, id) {
-  const known = x.known || {};
-  const mine = Object.keys(known).some(k => k !== 'eps_inf') && ' from your other runs';
-  const q = {
-    T: 300,
-    N: x.sheet ? 1e13 : 1e18,
-    kind: 'n',
-    gap: x.gap,
-    tau: 10,
-    direction: x.directions[0],
-    constants: { ...START, ...Object.fromEntries(Object.entries(known).map(([k, v]) => [k, v.value])) },
-  };
-  let how = 'tau';
-  let shown = 'seebeck';
-  let along = x.metal ? 'temperature' : 'density';
-  let last = x.view;
-  const box = h('div');
-  const facts = h('div');
-  const choices = Object.keys(QUANTITY).filter(k => !x.metal || !['mobility', 'mass'].includes(k));
-
-  const draw = () => {
-    const s = last[along];
-    const [, label, log] = QUANTITY[shown];
-    const per = x.sheet ? 'cm²' : 'cm³';
-    const who = q.kind === 'n' ? 'electrons' : 'holes';
-    clear(
-      box,
-      s[shown]
-        ? chart({
-            series: [{ x: s.x, y: s[shown] }],
-            x: {
-              label: along === 'temperature' ? 'Temperature (K)' : `Free ${who} per ${per}`,
-              log: along === 'density',
-            },
-            y: { label: label(x), log: !!log && s[shown].every(v => v == null || v > 0) },
-            vlines: [{ x: along === 'temperature' ? last.T : last.N }],
-            hlines: shown === 'seebeck' ? [{ y: 0 }] : [],
-            read: READ_TRANSPORT[shown],
-            file: `${id}-${shown}`,
-            height: 290,
-          })
-        : h('p.muted', 'Not defined for a single layer.'),
+/* x: the answer of the server about a run. q: the choices that it is asked with; how: where the time between collisions comes from, 'tau' (one
+   number) or 'estimate'; shown and along: the curve and its axis */
+class TransportView {
+  constructor(x, id) {
+    this.x = x;
+    this.id = id;
+    this.known = x.known || {}; // constants of the material from other runs
+    const found = Object.entries(this.known).map(([k, v]) => [k, v.value]);
+    this.q = {
+      T: 300,
+      N: x.sheet ? 1e13 : 1e18,
+      kind: 'n',
+      gap: x.gap,
+      tau: 10,
+      direction: x.directions[0],
+      constants: { ...START, ...Object.fromEntries(found) },
+    };
+    this.how = 'tau';
+    this.shown = 'seebeck';
+    this.along = x.metal ? 'temperature' : 'density';
+    this.last = x.view;
+    this.ask = later(
+      follower(
+        () => api('tools/transport', this.request()),
+        r => {
+          if (r.broken) toast(r.broken);
+          else this.take(r);
+        },
+      ),
+      300,
     );
-    const here = last.here;
-    if (!here) {
+    this.curve = h('div');
+    this.facts = h('div');
+    this.lifetime = h('div.gap');
+    this.el = this.build();
+    this.drawLifetime();
+    this.draw();
+  }
+  request() {
+    const { constants, ...rest } = this.q;
+    if (this.how === 'tau') return { id: this.id, ...rest };
+    delete rest.tau;
+    const { potential, ...c } = constants;
+    return { id: this.id, ...rest, material: { ...c, potential_n: potential, potential_p: potential } };
+  }
+  take(answer) {
+    this.last = answer;
+    this.draw();
+  }
+  /* an emptied field: what was there still counts */
+  set(key) {
+    return v => {
+      if (v == null) return;
+      this.q[key] = v;
+      this.ask();
+    };
+  }
+
+  /* ---- the answer */
+  draw() {
+    clear(this.curve, this.curveChart());
+    if (!this.last.here)
       clear(
-        facts,
+        this.facts,
         h(
           'div.msg.warn',
           'So many carriers fill the bands beyond the energies that were kept. Choose fewer.',
         ),
       );
-      return;
-    }
-    if (x.metal && last === x.view) return; // the same numbers stand above
-    const rows = [];
+    else if (!this.x.metal || this.last !== this.x.view) clear(this.facts, this.numbers()); // else the same numbers stand above
+  }
+  curveChart() {
+    const { x, q, last, along, shown } = this;
+    const s = last[along];
+    const y = s[shown];
+    if (!y) return h('p.muted', 'Not defined for a single layer.');
+    const heat = along === 'temperature';
+    const [, label, log] = QUANTITY[shown];
+    const who = q.kind === 'n' ? 'electrons' : 'holes';
+    return chart({
+      series: [{ x: s.x, y }],
+      x: { label: heat ? 'Temperature (K)' : `Free ${who} per ${x.sheet ? 'cm²' : 'cm³'}`, log: !heat },
+      y: { label: label(x), log: !!log && y.every(v => v == null || v > 0) },
+      vlines: [{ x: heat ? last.T : last.N }],
+      hlines: shown === 'seebeck' ? [{ y: 0 }] : [],
+      read: READ_TRANSPORT[shown],
+      file: `${this.id}-${shown}`,
+      height: 290,
+    });
+  }
+  numbers() {
+    const { x, q, how } = this;
+    const { mobility, sigma, seebeck, tau, limits } = this.last.here;
     const given = how === 'tau' && `for a collision every ${fmt(q.tau, 3)} fs`;
-    if (here.mobility) rows.push(['Mobility', here.mobility[q.kind], 'cm²/Vs', given]);
-    rows.push(['Conductivity', here.sigma, x.sheet ? 'S, square sheet' : 'S/cm', given]);
-    rows.push(['Seebeck coefficient', here.seebeck, 'μV/K']);
-    if (how === 'estimate') rows.push(['Time between collisions', here.tau, 'fs']);
-    clear(
-      facts,
-      items(rows.map(([a, v, u, note]) => ({ label: a, value: +v.toPrecision(3), unit: u, note }))),
-      here.limits &&
+    const rows = [
+      mobility && ['Mobility', mobility[q.kind], 'cm²/Vs', given],
+      ['Conductivity', sigma, x.sheet ? 'S, square sheet' : 'S/cm', given],
+      ['Seebeck coefficient', seebeck, 'μV/K'],
+      how === 'estimate' && ['Time between collisions', tau, 'fs'],
+    ];
+    return [
+      items(
+        rows
+          .filter(Boolean)
+          .map(([label, v, unit, note]) => ({ label, value: +v.toPrecision(3), unit, note })),
+      ),
+      limits &&
         table(
           ['What stops the carriers', 'Mobility if only this did (cm²/Vs)'],
-          Object.entries(here.limits).map(([k, v]) => [LIMIT[k], fmt(v, 2)]),
+          Object.entries(limits).map(([k, v]) => [LIMIT[k], fmt(v, 2)]),
           { num: [1] },
         ),
-    );
-  };
-  const answer = follower(
-    () => {
-      const { constants, ...rest } = q;
-      if (how === 'estimate') {
-        const { potential, ...c } = constants;
-        rest.material = { ...c, potential_n: potential, potential_p: potential };
-        delete rest.tau;
-      }
-      return api('tools/transport', { id, ...rest });
-    },
-    r => {
-      if (r.broken) return toast(r.broken);
-      last = r;
-      return draw();
-    },
-  );
-  const ask = later(answer, 300);
-  const set = k => v => {
-    if (v == null) return; // an emptied field: what was there still counts
-    q[k] = v;
-    ask();
-  };
-  const inputs = h('div.gap');
-  const gap =
-    !x.metal &&
-    numField(
-      'Gap (eV)',
-      +q.gap.toPrecision(4),
-      set('gap'),
-      { min: 0 },
-      'Decides how many carriers heat alone sets free.',
-    );
-  const fields = () =>
-    clear(
-      inputs,
-      how === 'tau'
-        ? h(
-            'div.fields',
-            gap,
-            numField(
-              'Time between collisions (fs)',
-              q.tau,
-              set('tau'),
-              { min: 0.01 },
-              x.metal
-                ? 'Around 10 in good metals at room temperature.'
-                : '10 in poor, 100 and more in good semiconductors.',
-            ),
-          )
-        : [
-            h(
-              'div.fields',
-              gap,
-              CONSTANTS.map(([k, label, hint]) =>
-                numField(
-                  label,
-                  q.constants[k],
-                  v => {
-                    q.constants[k] = v;
-                    ask();
-                  },
-                  { min: 0 },
-                  known[k]
-                    ? h('span.hint', 'From ', h('a', { href: '#/run/' + known[k].run }, 'your run'), '.')
-                    : hint,
-                ),
-              ),
-            ),
-            h(
-              'p.muted.small',
-              'Textbook formulas with one band and one kind of valley: expect the right size and the right trend, within a factor of two or three.',
-            ),
-          ],
-    );
-  fields();
-  draw();
-  const pickX = seg(
-    [
-      ['density', 'By carriers'],
-      ['temperature', 'By temperature'],
-    ],
-    along,
-    v => {
-      along = v;
-      draw();
-    },
-    'Horizontal axis',
-  );
-  return h(
-    'div.gap',
-    h(
-      'div.fields',
-      !x.metal &&
-        field(
-          'Carriers',
-          seg(
-            [
-              ['n', 'Electrons'],
-              ['p', 'Holes'],
-            ],
-            q.kind,
-            set('kind'),
-            'Carriers',
-          ),
-        ),
-      !x.metal && numField(`How many, per ${x.sheet ? 'cm²' : 'cm³'}`, short(q.N), set('N'), { min: 0 }),
-      numField('Temperature (K)', q.T, set('T'), { min: 10, max: 1500 }),
-      x.directions.length > 1 && field('Direction', select(x.directions, q.direction, set('direction'))),
-    ),
-    facts,
-    h(
-      'div.row',
-      select(
-        choices.map(k => [k, QUANTITY[k][0]]),
-        shown,
-        v => {
-          shown = v;
-          draw();
-        },
-        { 'aria-label': 'Quantity', style: { width: 'auto' } },
-      ),
-      !x.metal && pickX,
-    ),
-    box,
-    more(
-      'Time between collisions',
-      x.metal || x.sheet ? `${q.tau} fs unless you know better` : `choose it, or estimate it${mine || ''}`,
-      () =>
+    ];
+  }
+
+  /* ---- the choices */
+  build() {
+    const { x } = this;
+    const closed = x.metal || x.sheet; // no estimate for metals and layers
+    return h(
+      'div.gap',
+      this.carrierFields(),
+      this.facts,
+      this.curveFields(),
+      this.curve,
+      more('Time between collisions', this.lifetimeHint(), () =>
         h(
           'div.gap',
           h(
@@ -262,50 +188,131 @@ export function transportView(x, id) {
             'The bands do not say how often a carrier is thrown off course. ',
             LIFETIME[x.metal ? 'metal' : 'other'],
           ),
-          !x.metal &&
-            !x.sheet &&
-            seg(
-              [
-                ['tau', 'One number'],
-                ['estimate', 'Estimate it'],
-              ],
-              how,
-              v => {
-                how = v;
-                fields();
-                ask();
-              },
-              'Source of the lifetime',
-            ),
-          inputs,
-        ),
-    ),
-    !x.metal &&
-      !x.sheet &&
-      more('For a detector', 'the numbers CCDarkSens asks for', () =>
-        h(
-          'div.gap',
-          h(
-            'p',
-            'Entries of a TransportCard (src/dmtargets/transport.py). The masses give the number of thermal carriers and so the dark current; the mobility follows the choices above.',
-          ),
-          h(
-            'pre',
-            [
-              `Eg_eV = ${fmt(q.gap, 4)}`,
-              `m_dos_e = ${x.dos_mass.n.toFixed(3)}`,
-              `m_dos_h = ${x.dos_mass.p.toFixed(3)}`,
-              last.here &&
-                `mu_cm2Vs = ${Math.round(last.here.mobility[q.kind])}   # ${q.kind === 'n' ? 'electrons' : 'holes'}, ${last.T} K`,
-              q.constants.eps_0 && `eps_r = ${q.constants.eps_0}`,
-            ]
-              .filter(Boolean)
-              .join('\n'),
-          ),
+          !closed && this.sourceField(),
+          this.lifetime,
         ),
       ),
-  );
+      !closed && more('For a detector', 'the numbers CCDarkSens asks for', () => this.card()),
+    );
+  }
+  carrierFields() {
+    const { x, q } = this;
+    const kinds = [
+      ['n', 'Electrons'],
+      ['p', 'Holes'],
+    ];
+    const per = x.sheet ? 'cm²' : 'cm³';
+    return h(
+      'div.fields',
+      !x.metal && field('Carriers', seg(kinds, q.kind, this.set('kind'), 'Carriers')),
+      !x.metal && numField(`How many, per ${per}`, short(q.N), this.set('N'), { min: 0 }),
+      numField('Temperature (K)', q.T, this.set('T'), { min: 10, max: 1500 }),
+      x.directions.length > 1 && field('Direction', select(x.directions, q.direction, this.set('direction'))),
+    );
+  }
+  curveFields() {
+    const { x } = this;
+    const choices = Object.keys(QUANTITY).filter(k => !x.metal || !['mobility', 'mass'].includes(k));
+    const axes = [
+      ['density', 'By carriers'],
+      ['temperature', 'By temperature'],
+    ];
+    const change = key => v => {
+      this[key] = v;
+      this.draw();
+    };
+    return h(
+      'div.row',
+      select(
+        choices.map(k => [k, QUANTITY[k][0]]),
+        this.shown,
+        change('shown'),
+        { 'aria-label': 'Quantity', style: { width: 'auto' } },
+      ),
+      !x.metal && seg(axes, this.along, change('along'), 'Horizontal axis'),
+    );
+  }
+  lifetimeHint() {
+    if (this.x.metal || this.x.sheet) return `${this.q.tau} fs unless you know better`;
+    const mine = Object.keys(this.known).some(k => k !== 'eps_inf');
+    return `choose it, or estimate it${mine ? ' from your other runs' : ''}`;
+  }
+  sourceField() {
+    const sources = [
+      ['tau', 'One number'],
+      ['estimate', 'Estimate it'],
+    ];
+    const change = how => {
+      this.how = how;
+      this.drawLifetime();
+      this.ask();
+    };
+    return seg(sources, this.how, change, 'Source of the lifetime');
+  }
+  drawLifetime() {
+    const { x, q, known } = this;
+    const gap =
+      !x.metal &&
+      numField(
+        'Gap (eV)',
+        +q.gap.toPrecision(4),
+        this.set('gap'),
+        { min: 0 },
+        'Decides how many carriers heat alone sets free.',
+      );
+    if (this.how === 'tau') {
+      const usual = x.metal
+        ? 'Around 10 in good metals at room temperature.'
+        : '10 in poor, 100 and more in good semiconductors.';
+      const tau = numField('Time between collisions (fs)', q.tau, this.set('tau'), { min: 0.01 }, usual);
+      clear(this.lifetime, h('div.fields', gap, tau));
+      return;
+    }
+    const constant = ([key, label, hint]) =>
+      numField(
+        label,
+        q.constants[key],
+        v => {
+          q.constants[key] = v;
+          this.ask();
+        },
+        { min: 0 },
+        known[key]
+          ? h('span.hint', 'From ', h('a', { href: '#/run/' + known[key].run }, 'your run'), '.')
+          : hint,
+      );
+    clear(
+      this.lifetime,
+      h('div.fields', gap, CONSTANTS.map(constant)),
+      h(
+        'p.muted.small',
+        'Textbook formulas with one band and one kind of valley: expect the right size and the right trend, within a factor of two or three.',
+      ),
+    );
+  }
+  /* what src/dmtargets/transport.py wants to know about the material */
+  card() {
+    const { x, q, last } = this;
+    const { eps_0 } = q.constants;
+    const who = q.kind === 'n' ? 'electrons' : 'holes';
+    const lines = [
+      `Eg_eV = ${fmt(q.gap, 4)}`,
+      `m_dos_e = ${x.dos_mass.n.toFixed(3)}`,
+      `m_dos_h = ${x.dos_mass.p.toFixed(3)}`,
+      last.here && `mu_cm2Vs = ${Math.round(last.here.mobility[q.kind])}   # ${who}, ${last.T} K`,
+      eps_0 && `eps_r = ${eps_0}`,
+    ];
+    return h(
+      'div.gap',
+      h(
+        'p',
+        'Entries of a TransportCard (src/dmtargets/transport.py). The masses give the number of thermal carriers and so the dark current; the mobility follows the choices above.',
+      ),
+      h('pre', lines.filter(Boolean).join('\n')),
+    );
+  }
 }
+export const transportView = (x, id) => new TransportView(x, id).el;
 const short = v => v.toExponential().replace('+', ''); // 1e18, the way people type it
 const LIMIT = {
   acoustic: 'Sound waves',

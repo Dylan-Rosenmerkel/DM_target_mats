@@ -65,8 +65,8 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
       try {
         await page.waitForFunction(
           () => {
-            const page = document.querySelector('main');
-            const t = (page.offsetParent ? page : document.querySelector('#list')).innerText; // in a small window the list is a page
+            const main = document.querySelector('main');
+            const t = (main.offsetParent ? main : document.querySelector('#list')).innerText; // in a small window the list is a page
             return t.length > 30 && !/^Loading/.test(t);
           },
           null,

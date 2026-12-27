@@ -231,6 +231,23 @@ function questionStep(box, d) {
   ]);
 }
 
+/* the calculation that is being set up: the one from before, changed by what the link asks for (a goal, a functional) */
+function draftOf({ goal: asked, functional }) {
+  const { draft, structure, reuse, after } = S.mem;
+  let d = !draft || draft.material !== structure || reuse ? new Draft(structure, reuse) : draft;
+  if (asked && (d.goal !== asked || d.mode !== 'single')) d = d.ask('single', 'goal', asked);
+  if (functional) {
+    const chosen = d.asked;
+    d = d.ask('single', 'goal', d.goal);
+    Object.assign(d, { touched: { functional, engine: 'gpaw' }, asked: chosen });
+  }
+  if (asked) d.asked = true;
+  if (after && after.goal === asked) d.base = after.base; // the finished run it builds on
+  Object.assign(S.mem, { draft: d, reuse: null, after: null });
+  return d;
+}
+
+/* #/new/STEP?m=MATERIAL&goal=GOAL&functional=ID */
 page('new', async (box, r) => {
   const [step] = r.args;
   const { m: named, goal: asked } = r.q;
@@ -243,20 +260,7 @@ page('new', async (box, r) => {
   /* a link names a material as it is in the library, not one that was changed or relaxed since */
   if (named && S.mem.structure?.link !== named) await chooseMaterial(named);
   if (!S.mem.structure || step === 'material') return materialStep(box, asked);
-  if (!S.mem.draft || S.mem.draft.material !== S.mem.structure || S.mem.reuse)
-    S.mem.draft = new Draft(S.mem.structure, S.mem.reuse);
-  S.mem.reuse = null;
-  if (asked && (S.mem.draft.goal !== asked || S.mem.draft.mode !== 'single'))
-    S.mem.draft = S.mem.draft.ask('single', 'goal', asked);
-  if (r.q.functional) {
-    const { goal: g, asked: chosen } = S.mem.draft;
-    const touched = { functional: r.q.functional, engine: 'gpaw' };
-    S.mem.draft = Object.assign(S.mem.draft.ask('single', 'goal', g), { touched, asked: chosen });
-  }
-  const d = S.mem.draft;
-  if (asked) d.asked = true;
-  if (S.mem.after && S.mem.after.goal === asked) d.base = S.mem.after.base; // the finished run it builds on
-  S.mem.after = null;
+  const d = draftOf(r.q);
   /* a surface, junction or defect has to be built from the crystal first */
   if (d.asked && BUILDER[d.goal] && d.mode === 'single' && !d.build) {
     S.mem.draft = null;

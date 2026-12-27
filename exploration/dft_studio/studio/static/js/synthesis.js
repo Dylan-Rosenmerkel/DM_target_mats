@@ -391,9 +391,13 @@ class Making {
     let x;
     try {
       x = await api('synthesis_path', { id: this.id, T: q.T, p: q.p, start });
-      if (q.start !== start) return null; // others were chosen in the meantime
     } catch (e) {
-      return q.start === start && clear(out, h('p.muted.small', e.message));
+      x = { broken: e.message };
+    }
+    if (q.start !== start) return; // others were chosen in the meantime
+    if (x.broken) {
+      clear(out, h('p.muted.small', x.broken));
+      return;
     }
     const names = [...new Set([x.start, ...x.steps.map(s => s.left)].flatMap(o => Object.keys(o)))];
     const mine = d.phases[0];
@@ -656,8 +660,8 @@ page('synthesis', async (box, r) => {
   const { runs } = await api('synthesis_runs');
   const first = runs.find(x => x.id === r.q.run) || runs[0];
   clear(box);
-  if (!first)
-    return add(box, [
+  if (!first) {
+    add(box, [
       head('Can it be made?', 'What first principles say about the way to a crystal.'),
       h(
         'div.card.gap',
@@ -669,5 +673,7 @@ page('synthesis', async (box, r) => {
         h('div.row', h('a.btn', { href: '#/new?goal=stability' }, goal('stability').name)),
       ),
     ]);
+    return;
+  }
   await new Making(first.id, runs).start(box);
 });

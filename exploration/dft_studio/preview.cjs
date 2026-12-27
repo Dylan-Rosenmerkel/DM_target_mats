@@ -245,19 +245,21 @@ function onePage(name) {
    that do not depend on each other in a circle and no name exported twice, see tests/test_modules.py */
 function joined(entries, read) {
   const done = new Set();
-  const out = ["'use strict';"];
+  const parts = ["'use strict';"];
   const add = file => {
     if (done.has(file)) return;
     done.add(file);
     let js = read(file);
     for (const m of js.matchAll(/^import (?:\{[^}]*\} from )?'\.\/([\w.]+)';$/gm)) add(m[1]);
     js = js.replace(/^import (?:\{[^}]*\} from )?'[^']+';\n/gm, '');
-    const names = [...js.matchAll(/^export (?:const|let|class|(?:async )?function\*?) ([\w$]+)/gm)].map(m => m[1]);
+    const names = [...js.matchAll(/^export (?:const|let|class|(?:async )?function\*?) ([\w$]+)/gm)].map(
+      m => m[1],
+    );
     js = js.replace(/^export /gm, '');
-    out.push(`const { ${names.join(', ')} } = (() => {\n${js}return { ${names.join(', ')} };\n})();`);
+    parts.push(`const { ${names.join(', ')} } = (() => {\n${js}return { ${names.join(', ')} };\n})();`);
   };
   entries.forEach(add);
-  return out.join('\n');
+  return parts.join('\n');
 }
 
 /* the answers of a copy that is already there */
@@ -281,7 +283,10 @@ async function everything(page, boot) {
   for (const p of PAGES) await visit(page, p);
   for (const g of boot.goals) await visit(page, `new?m=cur-Si-diamond&goal=${g.id}`, calculation);
   await expose(page);
-  const [shown, asked] = await page.evaluate(() => [SHOWPIECES, ASKED_FIRST]);
+  const [shown, asked] = await page.evaluate(async () => {
+    const { SHOWPIECES, ASKED_FIRST } = await import('/js/home.js');
+    return [SHOWPIECES, ASKED_FIRST];
+  });
   for (const m of [...shown, ...POPULAR]) {
     await visit(page, 'material/' + m);
     for (const g of asked) await visit(page, `new?m=${m}&goal=${g}`, calculation);
@@ -292,7 +297,10 @@ async function everything(page, boot) {
 const WAYS = { home: firstPage, gallery, run, new: calculation };
 
 (async () => {
-  if (how === '--file') return onePage(rest[0]);
+  if (how === '--file') {
+    await onePage(rest[0]);
+    return;
+  }
   const browser = await chromium.launch({
     args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
   });
@@ -319,7 +327,7 @@ const WAYS = { home: firstPage, gallery, run, new: calculation };
     });
     return r.ok ? r.text() : null;
   };
-  for (const m of boot.materials.filter(m => m.source !== 'prototype'))
+  for (const m of boot.materials.filter(x => x.source !== 'prototype'))
     for (const body of [{ id: m.id }, m.source === 'porous' && { id: m.id, ops: [{ op: 'conventional' }] }]) {
       const text = body && (await post('structure', body));
       if (text) answers.set(key('structure', JSON.stringify(body)), text);

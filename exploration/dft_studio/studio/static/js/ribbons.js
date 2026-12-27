@@ -97,8 +97,8 @@ export function ribbonBuilder(id) {
     const { info } = d.extra;
     const now = String(info.plane);
     const step = d.usual.find(u => String(u.plane) === now);
-    const chip = (label, on, go) =>
-      h('button.chip', { type: 'button', 'aria-pressed': String(on), onclick: go }, label);
+    const chip = (label, on, onclick) =>
+      h('button.chip', { type: 'button', 'aria-pressed': String(on), onclick }, label);
     clear(
       form,
       h(

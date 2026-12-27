@@ -1,13 +1,14 @@
 /* The faces of a crystal: the shape that costs the least, in 3D, and how the atoms sit on each face. Numbers come from facets.py. */
 import { api } from './api.js';
-import { isDark, ramp } from './colors.js';
+import { isDark, ramp, rgb } from './colors.js';
 import { into } from './dialogs.js';
 import { clear, css, h } from './dom.js';
 import { seg, slider } from './fields.js';
 import { more, table } from './pieces.js';
 import { rampKey, spot, stage } from './stage.js';
 import { fmt } from './text.js';
-import { rgb, V, viewer } from './viewer.js';
+import { V } from './vectors.js';
+import { viewer } from './viewer.js';
 
 const JOULE = 16.02176634; // J/m² in one eV/Å²
 /* colours belong to the faces, in the order in which they were computed; the ninth and later ones share a grey */
@@ -102,10 +103,10 @@ function particle(x, diameter) {
 
 function shapeView(x) {
   const { polygons } = x.body;
-  const [a, b, c] = x.body.axes;
   /* from the front, a little from the right and from above; the third edge of the cell points up */
-  const look = V.add(V.add(V.mul(a, 0.5), b), V.mul(c, 0.45));
-  const v = stage({ radius: 1.15, look, up: c, height: 440 });
+  const [first, second, up] = x.body.axes;
+  const look = V.add(V.add(V.mul(first, 0.5), second), V.mul(up, 0.45));
+  const v = stage({ radius: 1.15, look, up, height: 440 });
   let by = 'face';
   const known = x.faces.filter(f => f.takes != null).map(f => f.takes);
   const low = Math.min(...known);

@@ -161,7 +161,7 @@ const { chromium } = require('playwright');
   ]) {
     await page.click('button.seek');
     await page.fill('dialog.seek input', text);
-    const L = await page.$$eval('dialog.seek li b', L => L.map(e => e.innerText));
+    const L = await page.$$eval('dialog.seek li b', E => E.map(e => e.innerText));
     assert(
       L.slice(0, 2).some(x => x.startsWith(first)),
       `${text}: ${L.join(' | ')}`,

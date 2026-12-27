@@ -1,85 +1,120 @@
-/* A colour map over two axes, with its key, the value under the mouse, and export. */
+/* A colour map z[ix][iy] over two axes, with its key, the value under the mouse, and export. One hue, light to dark (the reverse on a dark page).
+
+     heat({x, y, z, xlabel, ylabel, zlabel, title, read, max, log, height, on(x, y)})
+
+   Other colours: paint() gives, for the theme of the moment, a function (x, y) => [r, g, b]; tell(x, y) the last line of the tooltip, key the legend
+   (an element, or a function that makes it for the theme of the moment). numbers(): rows for the CSV file, where z is not all or not there. */
 import { howToRead } from './charts.js';
 import { ramp } from './colors.js';
 import { guard, save } from './dialogs.js';
 import { clear, h } from './dom.js';
-import { csvLine, drawn, svgText } from './figure.js';
+import { csvLine, drawn, label, svgText } from './figure.js';
 import { S } from './state.js';
 import { fmt } from './text.js';
 import { niceTicks } from './ticks.js';
 
-/* a colour map as columns: every pair of the axes with its value */
-const mapRows = o => [
-  [o.xlabel || 'x', o.ylabel || 'y', o.zlabel || 'value'],
-  ...o.x.flatMap((x, i) => o.y.map((y, j) => [x, y, o.z[i][j]])),
-];
+const MARGIN = { l: 66, r: 14, t: 10, b: 40 };
+const clamp = v => Math.max(0, Math.min(1, v));
+/* the number of the last entry of a rising list that is not above v */
+function place(L, v) {
+  let a = 0;
+  let b = L.length - 1;
+  while (b - a > 1) {
+    const c = (a + b) >> 1;
+    if (L[c] > v) b = c;
+    else a = c;
+  }
+  return a;
+}
 
-export function heat(o) {
-  const H = o.height || 320;
-  const m = { l: 66, r: 14, t: 10, b: 40 };
-  const file = o.file || 'map';
-  const numbers = o.numbers || (o.z.length > 2 && (() => mapRows(o)));
-  const tools = h(
-    'div.tools',
-    numbers &&
-      h(
-        'button',
-        {
-          title: 'Download the numbers',
-          onclick: () => save(file + '.csv', numbers().map(csvLine).join('\n'), 'text/csv'),
-        },
-        'CSV',
-      ),
-    h('button', { title: 'Download as picture', onclick: guard(() => png()) }, 'PNG'),
-  );
-  const box = h('div.chart.map', o.title && h('div.ct', o.title), tools);
-  const wrap = h('div', { style: { position: 'relative', height: H + 'px' } });
-  const canvas = h('canvas', { style: { position: 'absolute', left: m.l + 'px', top: m.t + 'px' } });
-  const over = h('div', { style: { position: 'absolute', inset: 0 } });
-  const tip = h('div.tip', { hidden: true });
-  wrap.append(canvas, over, tip);
-  box.append(wrap);
-  const top = o.max || o.z.reduce((m, row) => Math.max(m, ...row), 0) || 1;
-  const x0 = o.x[0];
-  const x1 = o.x[o.x.length - 1];
-  const y0 = o.y[0];
-  const y1 = o.ymax || o.y[o.y.length - 1];
-  const find = (A, v) => {
-    let a = 0;
-    let b = A.length - 1;
-    while (b - a > 1) {
-      const c = (a + b) >> 1;
-      if (A[c] > v) b = c;
-      else a = c;
-    }
-    return a;
-  };
-  const value = (x, y) => {
-    const i = find(o.x, x);
-    const j = find(o.y, y);
-    const u = Math.max(0, Math.min(1, (x - o.x[i]) / (o.x[i + 1] - o.x[i] || 1)));
-    const v = Math.max(0, Math.min(1, (y - o.y[j]) / (o.y[j + 1] - o.y[j] || 1)));
-    const A = o.z[i];
-    const B = o.z[Math.min(i + 1, o.x.length - 1)];
-    const k = Math.min(j + 1, o.y.length - 1);
-    return (1 - u) * ((1 - v) * A[j] + v * A[k]) + u * ((1 - v) * B[j] + v * B[k]);
-  };
-  const shade = (x, y) => {
-    const z = value(x, y);
-    return ramp(
-      o.log ? Math.max(0, 1 + Math.log10(Math.max(z, 1e-9) / top) / 3) : Math.sqrt(Math.max(z, 0) / top),
+class ColourMap {
+  constructor(o) {
+    this.o = o;
+    this.height = o.height || 320;
+    this.file = o.file || 'map';
+    this.top = o.max || o.z.reduce((m, row) => Math.max(m, ...row), 0) || 1;
+    [this.x0, this.x1] = [o.x[0], o.x.at(-1)];
+    [this.y0, this.y1] = [o.y[0], o.ymax || o.y.at(-1)];
+    this.w = 0;
+    this.h = this.height - MARGIN.t - MARGIN.b;
+    this.canvas = h('canvas', {
+      style: { position: 'absolute', left: MARGIN.l + 'px', top: MARGIN.t + 'px' },
+    });
+    this.over = h('div', { style: { position: 'absolute', inset: 0 } });
+    this.tip = h('div.tip', { hidden: true });
+    this.wrap = h(
+      'div',
+      { style: { position: 'relative', height: this.height + 'px' } },
+      this.canvas,
+      this.over,
+      this.tip,
     );
-  };
-  let w = 0;
-  const hh = H - m.t - m.b;
-  function draw() {
-    w = Math.max(40, (wrap.clientWidth || 600) - m.l - m.r);
-    if (o.equal) w = Math.min(w, (hh * (x1 - x0)) / (y1 - y0));
-    canvas.width = Math.round(w);
+    this.key = h('div');
+    this.drawKey();
+    this.box = h(
+      'div.chart.map',
+      o.title && h('div.ct', o.title),
+      this.tools(),
+      this.wrap,
+      this.key,
+      howToRead(o.read),
+    );
+    this.followMouse();
+    this.followPage();
+  }
+  tools() {
+    const { o } = this;
+    const numbers = o.numbers || (o.z.length > 2 && (() => this.rows()));
+    const csv = () => save(this.file + '.csv', numbers().map(csvLine).join('\n'), 'text/csv');
+    return h(
+      'div.tools',
+      numbers && h('button', { title: 'Download the numbers', onclick: csv }, 'CSV'),
+      h('button', { title: 'Download as picture', onclick: guard(() => this.png()) }, 'PNG'),
+    );
+  }
+  /* every pair of the axes with its value */
+  rows() {
+    const { o } = this;
+    return [
+      [o.xlabel || 'x', o.ylabel || 'y', o.zlabel || 'value'],
+      ...o.x.flatMap((x, i) => o.y.map((y, j) => [x, y, o.z[i][j]])),
+    ];
+  }
+
+  /* ---- values and colours */
+  value(x, y) {
+    const { x: X, y: Y, z } = this.o;
+    const [i, j] = [place(X, x), place(Y, y)];
+    const u = clamp((x - X[i]) / (X[i + 1] - X[i] || 1));
+    const v = clamp((y - Y[j]) / (Y[j + 1] - Y[j] || 1));
+    const [A, B] = [z[i], z[Math.min(i + 1, X.length - 1)]];
+    const k = Math.min(j + 1, Y.length - 1);
+    return (1 - u) * ((1 - v) * A[j] + v * A[k]) + u * ((1 - v) * B[j] + v * B[k]);
+  }
+  shade(x, y) {
+    const z = this.value(x, y);
+    return ramp(
+      this.o.log
+        ? Math.max(0, 1 + Math.log10(Math.max(z, 1e-9) / this.top) / 3)
+        : Math.sqrt(Math.max(z, 0) / this.top),
+    );
+  }
+
+  /* ---- the drawing */
+  draw() {
+    const { o, x0, x1, y0, y1 } = this;
+    this.w = Math.max(40, (this.wrap.clientWidth || 600) - MARGIN.l - MARGIN.r);
+    if (o.equal) this.w = Math.min(this.w, (this.h * (x1 - x0)) / (y1 - y0));
+    this.drawColours();
+    this.drawAxes();
+  }
+  drawColours() {
+    const { o, canvas, x0, x1, y0, y1, h: hh } = this;
+    canvas.width = Math.round(this.w);
     canvas.height = hh;
     const g = canvas.getContext('2d');
     const im = g.createImageData(canvas.width, hh);
-    const color = o.paint ? o.paint() : shade;
+    const color = o.paint ? o.paint() : (x, y) => this.shade(x, y);
     for (let i = 0; i < canvas.width; i++)
       for (let j = 0; j < hh; j++) {
         const c = color(x0 + (i / (canvas.width - 1)) * (x1 - x0), y0 + (1 - j / (hh - 1)) * (y1 - y0));
@@ -90,7 +125,13 @@ export function heat(o) {
         im.data[p + 3] = 255;
       }
     g.putImageData(im, 0, 0);
-    const W = w + m.l + m.r;
+  }
+  drawAxes() {
+    const { o, w, h: hh, height: H, x0, x1, y0, y1 } = this;
+    const { l: left, t: top } = MARGIN;
+    const W = w + left + MARGIN.r;
+    const sx = x => left + ((x - x0) / (x1 - x0)) * w;
+    const sy = y => top + hh - ((y - y0) / (y1 - y0)) * hh;
     const s = h('svg', {
       viewBox: `0 0 ${W} ${H}`,
       height: H,
@@ -98,160 +139,164 @@ export function heat(o) {
       'aria-label': o.title || 'Colour map',
       ...(o.equal && { style: { width: W + 'px' } }), // narrower than its frame: not centred in it
     });
-    const T = (x, y, t, a = {}) => {
-      const e = h('text', { x, y, 'font-size': 13, fill: 'var(--ink2)', 'text-anchor': 'middle', ...a });
-      e.textContent = t;
-      return e;
-    };
     const line = (a, b, c, e) =>
       h('line', { x1: a, y1: b, x2: c, y2: e, stroke: 'var(--ink3)', 'stroke-width': 1 });
-    for (const [v, t] of o.xticks || niceTicks(x0, x1, Math.max(2, Math.round(w / 84))).map(v => [v, null])) {
-      const x = m.l + ((v - x0) / (x1 - x0)) * w;
-      if (t != null) s.append(line(x, m.t, x, m.t + hh));
-      s.append(T(x, m.t + hh + 18, t ?? fmt(v, 4)));
+    for (const [v, t] of o.xticks ||
+      niceTicks(x0, x1, Math.max(2, Math.round(w / 84))).map(at => [at, null])) {
+      const x = sx(v);
+      if (t != null) s.append(line(x, top, x, top + hh));
+      s.append(label(x, top + hh + 18, t ?? fmt(v, 4)));
     }
     for (const l of o.hlines || []) {
-      const y = m.t + hh - ((l.y - y0) / (y1 - y0)) * hh;
-      if (y < m.t || y > m.t + hh) continue;
-      const e = line(m.l, y, m.l + w, y);
+      const y = sy(l.y);
+      if (y < top || y > top + hh) continue;
+      const e = line(left, y, left + w, y);
       e.setAttribute('stroke-dasharray', '5 4');
       s.append(e);
     }
-    if (o.over)
-      o.over(
-        s,
-        x => m.l + ((x - x0) / (x1 - x0)) * w,
-        y => m.t + hh - ((y - y0) / (y1 - y0)) * hh,
-      );
+    o.over?.(s, sx, sy);
     for (const v of niceTicks(y0, y1, Math.round(hh / 44)))
-      s.append(T(m.l - 7, m.t + hh - ((v - y0) / (y1 - y0)) * hh + 4, fmt(v, 4), { 'text-anchor': 'end' }));
+      s.append(label(left - 7, sy(v) + 4, fmt(v, 4), { 'text-anchor': 'end' }));
     s.append(
-      T(m.l + w / 2, H - 4, o.xlabel),
-      T(0, 0, o.ylabel, { transform: `translate(12 ${m.t + hh / 2}) rotate(-90)` }),
+      label(left + w / 2, H - 4, o.xlabel),
+      label(0, 0, o.ylabel, { transform: `translate(12 ${top + hh / 2}) rotate(-90)` }),
     );
-    clear(over, s);
+    clear(this.over, s);
   }
-  const at = e => {
-    const r = wrap.getBoundingClientRect();
-    return [
-      Math.max(0, Math.min(1, (e.clientX - r.left - m.l) / w)),
-      Math.max(0, Math.min(1, 1 - (e.clientY - r.top - m.t) / hh)),
-      r,
-    ];
-  };
-  over.addEventListener('pointermove', e => {
-    const [u, v, r] = at(e);
-    const x = x0 + u * (x1 - x0);
-    const y = y0 + v * (y1 - y0);
-    clear(
-      tip,
-      !o.xticks && h('div', `${o.xlabel}: ${fmt(x, 3)}`),
-      h('div', `${o.ylabel}: ${fmt(y, 3)}`),
-      h('b', o.tell ? o.tell(x, y) : `${o.zlabel || 'Value'}: ${fmt(value(x, y), 3)}`),
-    );
-    tip.hidden = false;
-    tip.style.left = Math.min(r.width - 190, e.clientX - r.left + 14) + 'px';
-    tip.style.top = e.clientY - r.top + 12 + 'px';
-  });
-  over.addEventListener('pointerleave', () => (tip.hidden = true));
-  if (o.on)
-    over.addEventListener('click', e => {
-      const [u, v] = at(e);
-      o.on(x0 + u * (x1 - x0), y0 + v * (y1 - y0));
-    });
-  const key = h('div');
-  const usual = () => {
+  drawKey() {
+    const { key } = this.o;
+    clear(this.key, typeof key === 'function' ? key() : key || this.usualKey());
+  }
+  usualKey() {
+    const { o, top } = this;
+    const scale = o.log ? 'three decades' : 'square-root scale';
+    const hues = [0, 0.25, 0.5, 0.75, 1].map(t => `rgb(${ramp(t).map(Math.round)})`).join();
+    const strip = {
+      width: '130px',
+      height: '9px',
+      borderRadius: '3px',
+      background: `linear-gradient(90deg, ${hues})`,
+    };
     const e = h(
       'div.row.tiny.muted',
       { style: { marginTop: '4px' } },
       '0',
-      h('span', {
-        style: {
-          width: '130px',
-          height: '9px',
-          borderRadius: '3px',
-          background: `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map(t => `rgb(${ramp(t).map(Math.round)})`).join()})`,
-        },
-      }),
+      h('span', { style: strip }),
       h('span', fmt(top, 3)),
-      o.zlabel && h('span', o.zlabel, o.log ? ', three decades' : ', square-root scale'),
+      o.zlabel && h('span', o.zlabel, `, ${scale}`),
     );
-    const scale = o.log ? 'three decades' : 'square-root scale';
     e.ramp = ['0', [fmt(top, 3), [o.zlabel, scale].filter(Boolean).join(', ')].join(' '), ramp];
     return e;
-  };
-  const drawKey = () => clear(key, typeof o.key === 'function' ? o.key() : o.key || usual());
-  drawKey();
-  box.append(key, howToRead(o.read) || '');
+  }
+
+  /* ---- what it reacts to */
+  followMouse() {
+    const { o, over, tip } = this;
+    const at = e => {
+      const r = this.wrap.getBoundingClientRect();
+      const u = clamp((e.clientX - r.left - MARGIN.l) / this.w);
+      const v = clamp(1 - (e.clientY - r.top - MARGIN.t) / this.h);
+      return [this.x0 + u * (this.x1 - this.x0), this.y0 + v * (this.y1 - this.y0), r];
+    };
+    over.addEventListener('pointermove', e => {
+      const [x, y, r] = at(e);
+      clear(
+        tip,
+        !o.xticks && h('div', `${o.xlabel}: ${fmt(x, 3)}`),
+        h('div', `${o.ylabel}: ${fmt(y, 3)}`),
+        h('b', o.tell ? o.tell(x, y) : `${o.zlabel || 'Value'}: ${fmt(this.value(x, y), 3)}`),
+      );
+      tip.hidden = false;
+      tip.style.left = Math.min(r.width - 190, e.clientX - r.left + 14) + 'px';
+      tip.style.top = e.clientY - r.top + 12 + 'px';
+    });
+    over.addEventListener('pointerleave', () => (tip.hidden = true));
+    if (o.on) over.addEventListener('click', e => o.on(...at(e).slice(0, 2)));
+  }
+  followPage() {
+    const watch = new ResizeObserver(() => this.draw());
+    const recolour = () => {
+      this.draw();
+      this.drawKey();
+    };
+    watch.observe(this.wrap);
+    window.addEventListener('themechange', recolour);
+    S.cleanup.push(() => {
+      watch.disconnect();
+      window.removeEventListener('themechange', recolour);
+    });
+  }
+
   /* title, colours, axes and key on one canvas, three times as fine as on the screen */
-  async function png() {
-    const scale = [key, ...key.querySelectorAll('*')].find(e => e.ramp);
-    const names = [...key.querySelectorAll('i.sq')].map(s => [
-      getComputedStyle(s).backgroundColor,
-      s.parentNode.textContent,
-    ]);
+  async png() {
+    const { o, key, w, h: hh, height: H } = this;
     const c = h('canvas');
     const g = c.getContext('2d');
     const plain = '13px Helvetica, Arial, sans-serif';
     g.font = plain;
-    const long = t => g.measureText(t).width;
-    const keyWidth = scale
-      ? long(scale.ramp[0]) + long(scale.ramp[1]) + 150
-      : names.reduce((n, [, t]) => n + long(t) + 35, 0);
+    const row = keyRow(key, t => g.measureText(t).width);
     const head = o.title ? 28 : 0;
-    const size = [w + m.l + m.r, H];
-    const all = [Math.max(size[0], m.l + keyWidth) + 10, head + H + (keyWidth ? 40 : 8)];
+    const width = w + MARGIN.l + MARGIN.r;
+    const all = [Math.max(width, MARGIN.l + row.width) + 10, head + H + (row.width ? 40 : 8)];
     [c.width, c.height] = all.map(v => Math.round(3 * v)); // this also forgets the font
     const color = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     g.scale(3, 3);
     g.fillStyle = color('--surface');
     g.fillRect(0, 0, ...all);
-    g.drawImage(canvas, m.l, head + m.t, w, hh);
-    g.drawImage(await drawn(svgText(over.querySelector('svg'), size[0], true)), 0, head, ...size);
-    let x = m.l;
-    const word = (t, y, ink) => {
-      g.fillStyle = color(ink);
+    g.drawImage(this.canvas, MARGIN.l, head + MARGIN.t, w, hh);
+    g.drawImage(await drawn(svgText(this.over.querySelector('svg'), width, true)), 0, head, width, H);
+    if (o.title) {
+      g.font = `600 15${plain.slice(2)}`;
+      g.fillStyle = color('--ink');
+      g.fillText(o.title, MARGIN.l, 19);
+    }
+    g.font = plain;
+    row.draw(g, MARGIN.l, head + H + 22, color('--ink2'));
+    c.toBlob(b => save(this.file + '.png', b));
+  }
+}
+
+/* The key of a map as a row on a canvas: a strip of colours between its ends, or coloured squares with their names. long: the width of a text */
+function keyRow(key, long) {
+  const strip = [key, ...key.querySelectorAll('*')].find(e => e.ramp)?.ramp;
+  const names = [...key.querySelectorAll('i.sq')].map(s => [
+    getComputedStyle(s).backgroundColor,
+    s.parentNode.textContent,
+  ]);
+  const width = strip
+    ? long(strip[0]) + long(strip[1]) + 150
+    : names.reduce((n, [, t]) => n + long(t) + 35, 0);
+  const draw = (g, from, y, ink) => {
+    let x = from;
+    const word = t => {
+      g.fillStyle = ink;
       g.fillText(t, x, y);
       x += long(t) + 10;
     };
-    if (o.title) {
-      g.font = `600 15${plain.slice(2)}`;
-      word(o.title, 19, '--ink');
-      x = m.l;
-    }
-    g.font = plain;
-    const y = head + H + 22;
-    if (scale) {
-      const [low, high, colour] = scale.ramp;
-      word(low, y, '--ink2');
+    if (strip) {
+      const [low, high, colour] = strip;
+      word(low);
       for (let i = 0; i < 130; i++) {
         g.fillStyle = `rgb(${colour(i / 129).map(Math.round)})`;
         g.fillRect(x + i, y - 10, 1.5, 11);
       }
       x += 140;
-      word(high, y, '--ink2');
+      word(high);
     }
-    for (const [ink, t] of names) {
-      g.fillStyle = ink;
+    for (const [colour, t] of names) {
+      g.fillStyle = colour;
       g.fillRect(x, y - 10, 11, 11);
       x += 17;
-      word(t, y, '--ink2');
+      word(t);
       x += 8;
     }
-    c.toBlob(b => save(file + '.png', b));
-  }
-  const ro = new ResizeObserver(draw);
-  ro.observe(wrap);
-  const redraw = () => draw();
-  const recolour = () => {
-    draw();
-    drawKey();
   };
-  window.addEventListener('themechange', recolour);
-  S.cleanup.push(() => {
-    ro.disconnect();
-    window.removeEventListener('themechange', recolour);
-  });
-  box.redraw = redraw;
-  return box;
+  return { width, draw };
+}
+
+/* the element of a map; redraw() belongs to it */
+export function heat(o) {
+  const map = new ColourMap(o);
+  map.box.redraw = () => map.draw();
+  return map.box;
 }

@@ -40,10 +40,14 @@ export const LEVEL = {
 
 /* the page of a new calculation with the structure and settings of a run; fix: {params, goal} to change */
 export const repeat = guard(async (job, { params, goal: other, cores = job.cores, label } = {}) => {
-  if (job.goal === 'hamiltonian') return go('own/hamiltonian/' + encodeURIComponent('run:' + job.id));
+  if (job.goal === 'hamiltonian') {
+    go('own/hamiltonian/' + encodeURIComponent('run:' + job.id));
+    return;
+  }
   if (job.engine === 'own') {
     S.mem.again = { goal: job.goal, options: job.extra.options };
-    return go(`own/start/${job.goal}?base=${encodeURIComponent(job.extra.base)}`);
+    go(`own/start/${job.goal}?base=${encodeURIComponent(job.extra.base)}`);
+    return;
   }
   await structureFromRun(job.id);
   const g = other || job.goal;

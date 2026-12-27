@@ -780,8 +780,8 @@ page('neutrons', async (box, r) => {
   ]);
   const { runs } = await api('neutron_runs');
   const first = runs.find(x => x.id === r.q.run) || runs[0];
-  if (!first)
-    return clear(box, [
+  if (!first) {
+    clear(box, [
       head('Neutrons', 'What a spectrometer records of a crystal.'),
       h(
         'div.card.gap',
@@ -794,6 +794,8 @@ page('neutrons', async (box, r) => {
         ),
       ),
     ]);
+    return;
+  }
   const x = await api('neutrons?id=' + encodeURIComponent(first.id));
   clear(box);
   new Spectrometer(first.id, x, runs).start(box);

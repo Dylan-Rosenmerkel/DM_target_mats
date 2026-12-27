@@ -1,9 +1,9 @@
 /* The Fermi surface of a metal inside its first Brillouin zone: one colour for each band, or the speed of the electrons. */
-import { ramp } from './colors.js';
+import { ramp, rgb } from './colors.js';
 import { clear, css, h } from './dom.js';
 import { seg } from './fields.js';
 import { fmt } from './text.js';
-import { bzView, rgb } from './viewer.js';
+import { bzView } from './viewer.js';
 
 export const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
 
