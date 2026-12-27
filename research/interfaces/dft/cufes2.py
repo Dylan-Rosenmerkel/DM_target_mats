@@ -11,8 +11,10 @@ The (110) planes hold as many cations as anions, so the CuFeS2/GaP(110) interfac
 Limits: PBE+U places Ev(CuFeS2) to perhaps +-0.3 eV; no spin-orbit; GaP needs its own PBE -> HSE06 shift.
 
   hyb : bulk valence top in HSE06 against PBE+U
+  c001: the same line-up through the (001) face, 4 + 4 planes, both contact planes half S, half P (Ga below, metal above). That plane is neutral
+        (Ga gives 3/4 and the metals on average 2/4 electron per bond), but it carries a dipole that the (110) face does not have.
 
-    python cufes2.py --stage own --np 4 ; --stage str ; --stage sl ; --stage hyb         -> ../results/dft_cufes2.json
+    python cufes2.py --stage own --np 4 ; --stage str ; --stage sl ; --stage hyb ; --stage c001         -> ../results/dft_cufes2.json
 """
 import argparse
 import json
@@ -75,14 +77,14 @@ def squeeze(v, s):
     return v + (s - 1) * (v @ n) * n
 
 
-def own_cell():
+def own_cell(a=A_OWN, c=C_OWN):
     from ase.spacegroup import crystal
-    c = crystal(['Cu', 'Fe', 'S'], [(0, 0, 0), (0, 0, .5), (X_S, .25, .125)], spacegroup=122, cellpar=[A_OWN, A_OWN, C_OWN, 90, 90, 90], primitive_cell=True)
-    sym, n = c.get_chemical_symbols(), 0
+    x = crystal(['Cu', 'Fe', 'S'], [(0, 0, 0), (0, 0, .5), (X_S, .25, .125)], spacegroup=122, cellpar=[a, a, c, 90, 90, 90], primitive_cell=True)
+    sym, n = x.get_chemical_symbols(), 0
     for i, s in enumerate(sym):
         if s == 'Fe':
             n += 1; sym[i] = 'Fe%d' % n
-    return c.cell.array, sym, c.get_scaled_positions()
+    return x.cell.array, sym, x.get_scaled_positions()
 
 
 def text(tag, cell, sym, frac, k, ecut, U, calc='scf', nstep=30, from_file=False, gentle=False):
@@ -268,10 +270,49 @@ def hybrid_shift(h, si=-0.382):
     return dict(hse=x['Ev'] - u['Ev'] - si, tuned=p['Ev'] + f * (x['Ev'] - p['Ev']) - u['Ev'] - si, share=f, gap_hse=x['gap'])
 
 
+def superlattice001(s, nf=4, ng=4):
+    """nf cation planes of CuFeS2 (spacing scaled by s) and ng of GaP along [001], a x a in the plane; both contact anion planes hold one S and one P.
+    Cation planes are numbered 0, 1, ...; the anion plane above plane p has the number p + 0.5."""
+    N = nf + ng; h = [s if p < nf - 1 else (1 + s) / 2 if p in (nf - 1, N - 1) else 1. for p in range(N)]
+    z = np.concatenate([[0], np.cumsum(h)]) / 2                 # units of a
+    sym, cart, plane = [], [], []
+    for p in range(N):
+        for j, (x, y) in enumerate([(0, 0), (.5, .5)] if p % 2 == 0 else [(0, .5), (.5, 0)]):
+            sym.append(cation((x, y, p / 2)) if p < nf else 'Ga'); cart.append([x, y, z[p]]); plane.append(p)
+            sym.append(['S', 'P'][j] if p in (nf - 1, N - 1) else 'S' if p < nf else 'P')
+            cart.append([(x + .25) % 1, (y + .25) % 1, (z[p] + z[p + 1]) / 2]); plane.append(p + .5)
+    cell = np.diag([1, 1, z[-1]])
+    return A_SI * cell, sym, np.array(cart) @ np.linalg.inv(cell), np.array(plane)
+
+
+def stage_c001(np_, wd, nf=4, ng=4):
+    """All at 60 Ry; compare with ecut60.offset, the (110) face at the same cut-off (90 Ry moved that one by -0.10 eV)."""
+    r = load(); U = r['U']; c = r.setdefault('c001', {'U': U, 'E': {}}); E, start = c['E'], None
+    for s in (0.92, 0.94, 0.96):
+        if str(s) not in E:
+            t = 'c001_%g' % s; cell, sym, frac = own_cell(A_SI, 2 * A_SI * s)
+            out = Q.run_pw(t, text(t, cell, sym, resume(t, wd, len(sym), frac if start is None else start), (3, 3, 3), 60, U, 'relax'), np_, wd)
+            E[str(s)] = [Q.energy(out), np.array(Q.last_positions(out, len(sym))).tolist()]; save(r); print(t, E[str(s)][0], flush=True)
+        start = E[str(s)][1]
+    k = sorted(E, key=float); q = np.polyfit([float(x) for x in k], [E[x][0] for x in k], 2)
+    c['squeeze'] = float(np.clip(-q[1] / 2 / q[0], .90, .99)); near = min(k, key=lambda x: abs(float(x) - c['squeeze']))
+    if 'str' not in c:
+        cell, sym, _ = own_cell(A_SI, 2 * A_SI * c['squeeze'])
+        c['str'] = reference('c001_ref', cell, sym, E[near][1], (4, 4, 4), U, np_, wd, 60)
+        c['own_U%.0f' % U] = reference('own_ref60', *own_cell(), (4, 4, 4), U, np_, wd, 60)
+        c['GaP'] = r['ecut60']['GaP']; save(r); print('squeeze', c['squeeze'], c['str'], c['own_U%.0f' % U], flush=True)
+    if 'sl' not in c:
+        cell, sym, frac, plane = superlattice001(c['squeeze'], nf, ng); t = 'c001_sl'
+        out = Q.run_pw(t, text(t, cell, sym, resume(t, wd, len(sym), frac), (3, 3, 1), 60, U, 'relax'), np_, wd)
+        c['sl'] = stack(t, sym, np.array(Q.last_positions(out, len(sym))), plane, wd)
+    c['offset'] = offset(c, nf, ng); c['shift_110'] = c['offset']['own_lattice'] - r['ecut60']['offset']['own_lattice']
+    save(r); print(dict(c['offset'], shift_110=c['shift_110'], gap=c['sl']['gap']), flush=True)
+
+
 def offset(r, nf, ng):
     """Ev(CuFeS2) - Ev(GaP): bulk valence tops placed on the site potentials of the middle planes. Metals and anions separately (their spread = error)."""
     p, V, an = np.array(r['sl']['plane']), np.array(r['sl']['V']), np.array([s in ('S', 'P') for s in r['sl']['sym']])
-    f, g = np.isin(p, range(1, nf - 1)), np.isin(p, range(nf + 1, nf + ng - 1))
+    f, g = (p >= 1) & (p <= nf - 2), (p >= nf + 1) & (p <= nf + ng - 2)      # (001) stack: anion planes have half-integer numbers
     d = [(r['str']['Ev'] + V[f & m].mean() - r['str'][k]) - (r['GaP']['Ev'] + V[g & m].mean() - r['GaP'][k]) for m, k in ((~an, 'Vcat'), (an, 'Van'))]
     o, st = r['own_U%.0f' % r['U']], r.get('str90', r['str'])  # both at 90 Ry
     strain = np.mean([(o['Ev'] - o[k]) - (st['Ev'] - st[k]) for k in ('Vcat', 'Van')])
@@ -280,7 +321,7 @@ def offset(r, nf, ng):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--stage', choices=['own', 'str', 'sl', 'hyb'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
+    ap.add_argument('--stage', choices=['own', 'str', 'sl', 'hyb', 'c001'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
     a = ap.parse_args()
     Q.NK = a.nk; os.makedirs(WORK, exist_ok=True)
-    dict(own=stage_own, str=stage_str, sl=stage_sl, hyb=stage_hyb)[a.stage](a.np, WORK)
+    dict(own=stage_own, str=stage_str, sl=stage_sl, hyb=stage_hyb, c001=stage_c001)[a.stage](a.np, WORK)
