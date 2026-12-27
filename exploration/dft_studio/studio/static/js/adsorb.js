@@ -62,6 +62,23 @@ function placeBars(L, chosen, on) {
   return h('div.holds', { role: 'group', 'aria-label': 'Place where the guest starts' }, rows);
 }
 
+/* the guest on its way to where it rests, from place n */
+export async function landingFilm(d, n, more = {}) {
+  const film = await api(`landed?id=${encodeURIComponent(d.job.id)}&n=${n}`);
+  return wayView(film, {
+    first: 1,
+    seconds: 2,
+    look: FROM_ABOVE,
+    each: v => {
+      stress(v, film.movers);
+      v.zoom = v.start = 1.45;
+    },
+    say: f =>
+      f > 0.995 ? 'At rest' : f < 0.005 ? 'Where it was put' : 'On its way, drawn as a straight line',
+    ...more,
+  });
+}
+
 export function adsorbView(d) {
   const x = d.extra.adsorb;
   if (!x) return null;
@@ -81,20 +98,7 @@ export function adsorbView(d) {
       !moved &&
         `The nearest atom is ${p.bond[1]}, ${p.bond[2].toFixed(2)} Å away, and ${p.lifted} of the surface moves by ${p.lifts.toFixed(2)} Å.`,
     );
-    into(picture, async () => {
-      const film = await api(`landed?id=${encodeURIComponent(d.job.id)}&n=${n}`);
-      return wayView(film, {
-        first: 1,
-        seconds: 2,
-        look: FROM_ABOVE,
-        each: v => {
-          stress(v, film.movers);
-          v.zoom = v.start = 1.45;
-        },
-        say: f =>
-          f > 0.995 ? 'At rest' : f < 0.005 ? 'Where it was put' : 'On its way, drawn as a straight line',
-      });
-    });
+    into(picture, () => landingFilm(d, n));
   };
   show_(best);
   return h(

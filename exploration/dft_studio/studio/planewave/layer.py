@@ -12,7 +12,8 @@ class Layer:
     """at: where the layer is, as a fraction of the third side of the cell, which must stand upright on the other two.
 
     With M = sum of charge times height, for ions and electrons, the energy is 2 pi M^2 / volume. The potential and the forces are its derivatives, so all
-    three belong together whatever the shape of the step, as long as no electrons sit there."""
+    three belong together whatever the shape of the step, as long as no electrons sit there. The tails of the electrons always reach the layer a little,
+    so where a symmetry swaps the two sides M is taken as zero and not computed: the rest of 1e-7 would break the symmetry that the program relies on."""
 
     def __init__(self, crystal, at):
         c = self.crystal = crystal
@@ -20,6 +21,7 @@ class Layer:
             raise ValueError('A dipole layer needs a cell whose third side stands upright on the other two.')
         if abs(sum(p.z for p in c.kinds) - c.electrons) > 1e-9:
             raise ValueError('A dipole layer needs a cell without a charge.')
+        self.even = bool((c.rotations[:, 2, 2] == -1).any())
         height, at = c.cell[2, 2], at + c.moved[2]
         self.ions = np.array([p.z for p in c.kinds], float)
         # the height above the middle between two layers: a straight line that jumps back by the height of the cell at each layer
@@ -30,6 +32,8 @@ class Layer:
 
     def moment(self, rho):
         """Of the whole cell, from the density of the electrons rho(G)."""
+        if self.even:
+            return 0.0
         return self.ions @ self.heights - self.crystal.volume * np.vdot(rho[self.waves], self.line).real
 
     def __call__(self, rho):

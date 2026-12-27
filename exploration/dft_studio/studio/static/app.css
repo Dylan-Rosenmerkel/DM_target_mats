@@ -1482,6 +1482,7 @@ div.note {
   font-size: 0.94rem;
   background: var(--info-soft);
   max-width: 84ch;
+  overflow-wrap: anywhere;
 }
 .msg.warn {
   box-shadow: inset 3px 0 var(--s4);

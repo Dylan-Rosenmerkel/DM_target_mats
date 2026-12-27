@@ -234,11 +234,17 @@ class Calculation:
         def log(step, energy, change, products):
             self.say(f'step {step:3d}  energy {energy * HARTREE:.6f} eV  change {change * HARTREE:.2e} eV')
 
-        def cycle(before, last, look=True, tol=accuracy, **more):
+        def cycle(before, last, look=True, tol=accuracy, patient=False, **more):
+            """last: there is no other way, so a cycle that does not settle is an error. patient: one that gets nowhere goes on nevertheless."""
             if self.hybrid:
                 more['tell'] = self.say
             else:
-                more |= {'look': look, 'share': self._share(crystal, kpts or self.kpts), 'shift': self.shift}
+                more |= {
+                    'look': look,
+                    'share': self._share(crystal, kpts or self.kpts),
+                    'shift': self.shift,
+                    'patient': last or patient,
+                }
             r = (ground_state_with_exchange if self.hybrid else ground_state)(
                 crystal,
                 kpts or self.kpts,
@@ -251,9 +257,8 @@ class Calculation:
                 **more,
             )
             torn = 'torn' in r
-            self.say(
-                'converged' if r['converged'] else 'no gap: a level is half full' if torn else 'not converged'
-            )
+            ends = 'no gap: a level is half full' if torn else f'not converged after {r["steps"]} steps'
+            self.say('converged' if r['converged'] else ends)
             if last and not r['converged'] and not torn:
                 took = (
                     f'{r["rounds"]} rounds of the exact exchange' if 'rounds' in r else f'{r["steps"]} steps'
@@ -303,7 +308,7 @@ class Calculation:
             self.say(f'once more by way of a smearing of {10 * width * HARTREE:g} eV')
             r = None
             r = cycle(None, last=True, width=10 * width, **more)
-            r = cycle(r, last=False, width=width, **more)
+            r = cycle(r, last=False, patient=True, width=width, **more)
             if not r['converged']:
                 a, b = width * HARTREE, 10 * width * HARTREE
                 raise NotConverged(

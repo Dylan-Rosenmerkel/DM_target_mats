@@ -1,4 +1,5 @@
 /* Finished calculations as live pictures on one page: what the program can find out, seen before anything is read. */
+import { landingFilm } from './adsorb.js';
 import { api } from './api.js';
 import { materialOf } from './ask.js';
 import { wayView } from './barriers.js';
@@ -13,6 +14,7 @@ import { add, clear, h } from './dom.js';
 import { stepPicture } from './dots.js';
 import { DRAW } from './drawings.js';
 import { rimPicture } from './edges.js';
+import { shapePicture } from './facets.js';
 import { fermiView } from './fermi.js';
 import { energy, seg } from './fields.js';
 import { head, items, link } from './pieces.js';
@@ -20,6 +22,7 @@ import { plasmonMap } from './plasmons.js';
 import { page } from './route.js';
 import { spot } from './stage.js';
 import { goal, S } from './state.js';
+import { reliefPicture } from './stm.js';
 import { fmt, formulas } from './text.js';
 import { viewer } from './viewer.js';
 
@@ -273,6 +276,22 @@ export const GALLERY = [
     draw: hopPicture,
   },
   {
+    topic: 'materials',
+    run: 'example-graphene-stm',
+    title: 'Graphene under a microscope',
+    text: 'What the tip of a tunnelling microscope traces as it scans the sheet, with every carbon atom as a small hill.',
+    facts: ['Relief of the picture', 'When the tip rises by 1 Å'],
+    draw: reliefPicture,
+  },
+  {
+    topic: 'materials',
+    run: 'example-Si-shape',
+    title: 'Why crystals have the shape they have',
+    text: 'Every face costs energy, and cheap faces grow large. From the energies of its faces follows the shape of a silicon grain.',
+    facts: ['Lowest surface energy', 'Largest face of the shape'],
+    draw: d => shapePicture(d.extra.facets, !still()),
+  },
+  {
     topic: 'electrons',
     run: 'example-Si-gw',
     title: 'A band gap that agrees with experiment',
@@ -317,6 +336,22 @@ export const GALLERY = [
     text: 'Four arrangements were compared. In the lowest one, neighbouring moments point in opposite directions.',
     facts: ['Ordering temperature', 'Measured'],
     draw: orderPicture,
+  },
+  {
+    topic: 'quantum',
+    run: 'example-Fe-bands',
+    title: 'Why iron is magnetic',
+    text: 'The two directions of the spin have different energies. More electrons fit below the Fermi level in one of them than in the other.',
+    facts: ['Total moment', 'States at the Fermi level'],
+    draw: d => DRAW.bands(d.results, d),
+  },
+  {
+    topic: 'atoms',
+    run: 'example-graphene-H',
+    title: 'A hydrogen atom lands on graphene',
+    text: 'It binds to one carbon atom and pulls it out of the sheet. Two of them would rather leave as a molecule.',
+    facts: ['Adsorption energy', 'Against half a molecule of H2'],
+    draw: d => landingFilm(d, 0, { height: 300, running: !still(), seconds: 3, loop: true, bare: true }),
   },
   {
     topic: 'quantum',

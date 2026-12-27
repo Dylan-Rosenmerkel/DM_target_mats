@@ -1,0 +1,28 @@
+[    0.0 s] 0/4 Self-consistent ground state
+[    0.0 s] cycle 1, goal 1.00e-09 eV
+[   27.7 s] step   1  energy -3410.449079 eV  change 3.87e-01 eV
+[   34.6 s] step   2  energy -3410.505566 eV  change 1.15e-01 eV
+[   43.5 s] step   3  energy -3410.621944 eV  change 2.83e-02 eV
+[   50.7 s] step   4  energy -3410.642186 eV  change 7.83e-04 eV
+[   57.0 s] step   5  energy -3410.643251 eV  change 2.17e-04 eV
+[   67.5 s] step   6  energy -3410.643604 eV  change 5.71e-05 eV
+[   77.5 s] step   7  energy -3410.643612 eV  change 1.16e-05 eV
+[   90.4 s] step   8  energy -3410.643632 eV  change 3.29e-07 eV
+[  101.2 s] step   9  energy -3410.643633 eV  change 6.24e-08 eV
+[  115.7 s] step  10  energy -3410.643633 eV  change 9.27e-09 eV
+[  127.4 s] step  11  energy -3410.643633 eV  change 4.96e-09 eV
+[  136.2 s] step  12  energy -3410.643633 eV  change 5.29e-11 eV
+[  136.3 s] converged
+[  136.4 s] 9.1501 electrons with spin up, 6.8499 with spin down
+[  136.4 s] 1/4 Exact solutions for the reduced basis
+[  136.9 s]   4 momenta,   80 functions, largest error 91.04 meV
+[  137.1 s]   6 momenta,  119 functions, largest error 4.74 meV
+[  137.3 s]   7 momenta,  139 functions, largest error 0.71 meV
+[  137.4 s]   8 momenta,  153 functions, largest error 0.28 meV
+[  138.5 s]   4 momenta,   80 functions, largest error 83.99 meV
+[  138.8 s]   6 momenta,  120 functions, largest error 3.50 meV
+[  139.0 s]   7 momenta,  140 functions, largest error 0.59 meV
+[  139.3 s]   8 momenta,  153 functions, largest error 0.15 meV
+[  139.9 s] 2/4 Bands on the path
+[  141.8 s] 3/4 Bands on a mesh of 52 x 52 x 52: 3472 momenta
+[  161.5 s] 3/4 Bands on a mesh of 52 x 52 x 52: 3472 momenta

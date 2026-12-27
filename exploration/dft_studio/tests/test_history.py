@@ -212,3 +212,30 @@ def test_a_crystal_that_turns_out_to_have_no_gap(calculation, tmp_path, monkeypa
     assert runs[0].metal
     assert [x is None for x in seen] == [True, bool(U), True]
     assert energies[0] == pytest.approx(energies[1], abs=1e-6)
+
+
+def test_a_cycle_that_gets_nowhere():
+    falling = [2.0**-n for n in range(40)]
+    assert not any(scf.stale(falling[:n]) for n in range(41))
+    slow = [0.8**n for n in range(40)]  # 12 steps gain a factor of 15
+    assert not any(scf.stale(slow[:n]) for n in range(41))
+    flipping = [1, 0.1, *[0.01, 0.5] * 20]
+    assert [scf.stale(flipping[:n]) for n in (16, 17, 18, 30)] == [False, False, True, True]
+    late = [1, *[0.5] * 15, 0.1, 0.01, 0.001]  # it has found the way after all
+    assert not scf.stale(late)
+
+
+def test_another_way_after_a_cycle_that_gets_nowhere(calculation, monkeypatch):
+    """The cycle for insulators is given up, the one with a smearing takes over. Where there is no other way it goes on."""
+    fresh = calculation(smearing=0.02).ground_state(with_forces=False)[1]['energy']
+    monkeypatch.setattr(scf, 'stale', lambda errors: len(errors) > 2)
+    run, said = calculation(smearing=0), []
+    run.say = said.append
+    assert run.ground_state(with_forces=False)[1]['energy'] == pytest.approx(fresh, abs=1e-8)
+    assert not any('not converged' in x for x in said)
+    run, said = calculation(smearing=0.02), []
+    run.say = said.append
+    energy = run.ground_state(with_forces=False)[1]['energy']
+    assert energy == pytest.approx(fresh, abs=2e-6)
+    # first as an insulator, then with the smearing; there is nothing after the wide one, and the last starts from it
+    assert [x for x in said if 'converged' in x] == [*['not converged after 3 steps'] * 2, *['converged'] * 2]

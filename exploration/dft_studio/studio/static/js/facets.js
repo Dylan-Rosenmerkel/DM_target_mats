@@ -101,22 +101,22 @@ function particle(x, diameter) {
   };
 }
 
-function shapeView(x) {
+/* the body with its faces: {v: the stage, key: what the colours mean, by(what): colours by 'face' or by what an electron 'takes', takes} */
+function shapeStage(x, height) {
   const { polygons } = x.body;
   /* from the front, a little from the right and from above; the third edge of the cell points up */
   const [first, second, up] = x.body.axes;
   const look = V.add(V.add(V.mul(first, 0.5), second), V.mul(up, 0.45));
-  const v = stage({ radius: 1.15, look, up, height: 440 });
-  let by = 'face';
+  const v = stage({ radius: 1.15, look, up, height });
   const known = x.faces.filter(f => f.takes != null).map(f => f.takes);
   const low = Math.min(...known);
   const high = Math.max(...known);
   const key = h('div.gap');
-  const paint = () => {
+  const by = what => {
     v.meshes = [
       bodyMesh(polygons, 1, p => {
         const f = x.faces[p.face];
-        if (by === 'face') return rgb(faceColor(p.face));
+        if (what === 'face') return rgb(faceColor(p.face));
         const t = high - low < 1e-3 ? 0.5 : (f.takes - low) / (high - low);
         return ramp(0.1 + 0.9 * t).map(c => c / 255);
       }),
@@ -124,7 +124,7 @@ function shapeView(x) {
     const seen = x.faces.map((f, i) => [f, i]).filter(([f]) => f.share > 0.0005);
     clear(
       key,
-      by === 'face'
+      what === 'face'
         ? h(
             'div.stack.small',
             seen
@@ -157,6 +157,20 @@ function shapeView(x) {
       ? `${p.name}: ${joule(f.gamma)}, ${takesName(x).toLowerCase()} ${fmt(f.takes, 3)} eV`
       : '';
   };
+  by('face');
+  return { v, key, by, takes: known.length > 1 && high - low > 1e-3 };
+}
+
+/* the body and its key alone, turning until somebody takes hold of it */
+export function shapePicture(x, turning) {
+  const { v, key } = shapeStage(x, 340);
+  v.spin = turning;
+  v.loop();
+  return h('div.gap', v.el, key);
+}
+
+function shapeView(x) {
+  const { v, key, by, takes } = shapeStage(x, 440);
   const size = h('p');
   const grow = t => {
     const d = 10 ** t; // nm
@@ -168,24 +182,19 @@ function shapeView(x) {
     );
   };
   grow(1);
-  paint();
   return h(
     'div.grid.view',
     v.el,
     h(
       'div.gap',
-      known.length > 1 &&
-        high - low > 1e-3 &&
+      takes &&
         seg(
           [
             ['face', 'Faces'],
             ['takes', takesName(x)],
           ],
+          'face',
           by,
-          k => {
-            by = k;
-            paint();
-          },
           'Colour',
         ),
       key,

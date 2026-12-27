@@ -257,6 +257,24 @@ const expose = require('./expose.cjs');
     0,
   ]);
 
+  /* compounds and the molecules of a gas get their subscripts; functionals, directions and names of numbers stay as they are */
+  const set = await run(() =>
+    [
+      'SrSn2As2: is it stable?',
+      'Against half a molecule of H2',
+      'PW91 and BP86',
+      'Z2 invariant, C6',
+      'Face (110) of Cl2',
+    ].map(t => h('p', formulas(t)).innerHTML),
+  );
+  assert.deepEqual(set, [
+    '<span>SrSn<sub>2</sub>As<sub>2</sub></span>: is it stable?',
+    'Against half a molecule of <span>H<sub>2</sub></span>',
+    'PW91 and BP86',
+    'Z2 invariant, C6',
+    'Face (110) of <span>Cl<sub>2</sub></span>',
+  ]);
+
   /* an address with a lone % opens like any other */
   await page.goto(`${base}/#/guide/start%`);
   await page.waitForSelector('article h1');

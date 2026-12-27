@@ -20,10 +20,10 @@ const ELEMENTS = new Set(
   ).split(' '),
 );
 
-/* text with its formulas set as formulas: "SrSn2As2: is it stable?". PW91 and BP86 are functionals, not compounds */
+/* text with its formulas set as formulas: "SrSn2As2: is it stable?", "half a molecule of H2". PW91 and BP86 are functionals, not compounds */
 export const formulas = t =>
   String(t || '')
-    .split(/\b((?:[A-Z][a-z]?\d*){2,})\b/)
+    .split(/\b((?:[A-Z][a-z]?\d*){2,}|(?:H|N|O|F|Cl|Br|I)2)\b/)
     .map((s, i) =>
       i % 2 &&
       /\d/.test(s) &&

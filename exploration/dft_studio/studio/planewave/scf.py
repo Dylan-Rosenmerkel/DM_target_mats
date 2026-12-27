@@ -32,6 +32,7 @@ CARE_SPIN = 0.01  # the same with spin-orbit coupling: PbTe needs 6 steps instea
 CROWD = 64  # electrons: with more of them the states must be better, because the errors of all states add up in the density
 PATIENCE = 2  # steps in which the error must fall by the factor PROGRESS. Else the states must be better, too
 PROGRESS = 4
+STALE = 12  # steps that must halve the error in a cycle for which there is another way
 UTMOST = 1 / 8  # of the first CARE: if that does not help, the errors of the states are not the reason
 SHARE = 0.7  # of the change of the density that a step of the cycle takes over
 # The same as long as there are no earlier steps: with d electrons 0.7 can throw the density far off
@@ -1066,6 +1067,12 @@ class Cycle:
             self.now = self.potentials(self.rho, self.held)
 
 
+def stale(errors):
+    """Whether a cycle gets nowhere: its last steps have not even halved the error. Of 768 cycles that settled this holds for one, and those
+    that did not settle in 60 steps are found out after 17 to 36."""
+    return len(errors) > STALE + 5 and 2 * min(errors[-STALE:]) > min(errors[:-STALE])
+
+
 def ground_state(
     crystal,
     size,
@@ -1087,13 +1094,14 @@ def ground_state(
     add=0.0,
     twins=True,
     look=True,
+    patient=True,
 ):
     """The self-consistent ground state on a grid of momenta.
 
     tol: electrostatic energy of the last change of the density (Hartree). log(step, energy, change of the density, products with H): called after
     every step. bands: how many at least; with a smearing more are added where the highest still holds electrons. before: the result for a similar
     crystal to start from (see carried), or the History of several; without it the free atoms. look: the states to start from may lack one whose
-    symmetry none of them has, so look for it. each: the Team that shares the work. share: makes the Points, here or in other processes. kinetic:
+    symmetry none of them has, so look for it. patient: go on to the last round, also where nothing gets better any more. each: the Team that shares the work. share: makes the Points, here or in other processes. kinetic:
     also return the density of the kinetic energy, which functionals that need it use anyway. pull: energy of the attraction between the atoms
     that comes on top, and its forces. fock: for every momentum the vectors of a fixed exact exchange, add: a constant energy that goes with them.
     twins: compute with real numbers wherever that is possible. Returns a dictionary with the total energy and its parts, the bands [k, band], the
@@ -1106,13 +1114,15 @@ def ground_state(
     more = {'width': width, 'smearing': smearing, 'bands': bands, 'tol': tol, 'fock': fock, 'look': look}
     s = Cycle(c, k, w, points, energy, **more)
     s.start(before, kinetic or energy.functional.tau)
+    errors = []
     for step in range(1, rounds + 1):
         if not s.solve():
             continue
         s.respond()
         if log:  # the old density is enough for this energy
             log(step, s.total(s.rho, s.held, s.now.parts)[0] + pull[0] + add, s.error, sum(s.products))
-        if s.settled():
+        errors.append(s.error)
+        if s.settled() or (s.error > tol and not patient and stale(errors)):
             break
         s.forward()
     onwards, after = s.next(), s.potentials(s.new, s.new_held)

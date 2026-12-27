@@ -75,6 +75,10 @@ def test_every_example_has_a_result_picture():
         if 'map' in p:
             assert min(map(min, p['map'])) == 0 and max(map(max, p['map'])) == 100
             continue
+        if 'relief' in p:
+            n, z = p['relief']['n'], p['relief']['z']
+            assert len(z) == n * n and {'0', '9'} <= set(z) and np.linalg.det(p['relief']['cell']) > 0
+            continue
         if 'gap' in p:
             assert p['gap'] > 0
             continue

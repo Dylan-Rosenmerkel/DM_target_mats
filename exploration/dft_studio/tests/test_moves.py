@@ -177,6 +177,28 @@ def test_dipole_layer():
         solve(uneven(17.0), charge=1)
 
 
+BILAYER = [[1 / 3, 2 / 3, -1.2], [2 / 3, 1 / 3, 1.2]]
+SANDWICH = [
+    [1 / 3, 2 / 3, -2.0],
+    [0, 0, 0],
+    [1 / 3, 2 / 3, 2.0],
+]  # the sides are images in a mirror, and there is no inversion centre
+
+
+@pytest.mark.parametrize('atoms, centre', [(BILAYER, True), (SANDWICH, False)])
+def test_a_slab_with_equal_sides_has_no_dipole(tmp_path, monkeypatch, atoms, centre):
+    """Not even the little that comes from the tails of the electrons at the layer. With it searches for states got stuck: the potential was no longer
+    exactly symmetric, and with an inversion centre two states are computed at a time, as the real and the imaginary part of one."""
+    monkeypatch.chdir(tmp_path)
+    height = 9.0  # so little empty space that the tails meet
+    cell = [[3.84, 0, 0], [-1.92, 1.92 * 3**0.5, 0], [0, 0, height]]
+    places = [('Si', x, y, (z + 3.1) / height) for x, y, z in atoms]
+    given = {**LOW, 'smearing': 0.2, 'kpts': (2, 2, 1), 'layer': 3.1 / height + 0.501}
+    c, r = Calculation(cell, places, **given).ground_state(with_forces=False)
+    assert c.inversion == centre and r['parts']['layer'] == 0
+    assert (np.abs(r['V'].imag).max() < 1e-12) == centre
+
+
 def test_symmetry_that_pictures_share():
     """An atom that walks along an axis of the crystal keeps the turns around it, in every picture the same ones."""
     cube = bulk('Si', a=A, cubic=True)

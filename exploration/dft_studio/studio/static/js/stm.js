@@ -159,12 +159,19 @@ const shown = (e, on) => {
 };
 const volts = v => `${v > 0 ? '+' : '−'}${Math.abs(v)} V`;
 
+const viewOf = async (d, side) =>
+  new TunnelView(new Tunnel(await api(`stm?id=${encodeURIComponent(d.job.id)}&side=${side}`)), d);
+
+/* the relief alone, with its colours and the button that starts the scan */
+export async function reliefPicture(d) {
+  const { relief: picture, key, play } = await viewOf(d, 0);
+  return h('div.gap', picture.el, key, h('div.row', play));
+}
+
 export function stmView(d) {
-  const id = encodeURIComponent(d.job.id);
   const box = h('div');
   const sides = d.extra.stm.sides > 1;
-  const load = side =>
-    into(box, async () => new TunnelView(new Tunnel(await api(`stm?id=${id}&side=${side}`)), d).el);
+  const load = side => into(box, async () => (await viewOf(d, side)).el);
   load(0);
   return h(
     'div.gap',

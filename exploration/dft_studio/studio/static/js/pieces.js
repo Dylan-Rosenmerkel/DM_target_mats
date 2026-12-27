@@ -66,7 +66,7 @@ function item(i) {
   const v = saidValue(i);
   return h(
     'div.it',
-    h('div.l', i.label),
+    h('div.l', formulas(i.label)),
     h(
       'div',
       { class: 'v' + (num || String(v).length < 13 ? '' : ' t') + (/^[A-Za-z ]{7,}$/.test(v) ? ' w' : '') },
