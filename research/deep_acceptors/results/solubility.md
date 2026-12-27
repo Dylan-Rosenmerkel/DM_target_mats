@@ -25,3 +25,4 @@ Share of X on silicon sites (acceptors), with the Fermi level EF above the valen
 |---|---|---|---|---|---|
 | Cu | 1+ | 1.00 | 0.00 | 0.02 | 0.06 |
 | Zn | 2+ | 1.99 | 0.95 | 0.98 | 0.99 |
+| Cd | 2+ | 3.10 | 1.00 | 1.00 | 1.00 |
