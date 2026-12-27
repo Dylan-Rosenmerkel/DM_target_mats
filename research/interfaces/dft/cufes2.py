@@ -86,12 +86,14 @@ def text(tag, cell, sym, frac, k, ecut, U, calc='scf', nstep=30):
     nel = sum(ZVAL[s] for s in sym)
     fe = [e for e in els if e.startswith('Fe')]
     mag = ''.join(f' starting_magnetization({els.index(e) + 1})={v},' for e, v in (('Fe1', .5), ('Fe2', -.5)) if e in els)
-    spin = f' nspin=2,{mag}' if fe else ''
+    # equal numbers of up and down Fe: no net moment. Left free, it drifted to 0.2 muB in the stack and the SCF crept for 60 iterations
+    spin = f' nspin=2, tot_magnetization=0,{mag}' if fe else ''
+    conv = '1d-6' if calc == 'relax' else '1d-8'
     hub = 'HUBBARD {ortho-atomic}\n' + ''.join(f' U {e}-3d {U}\n' for e in fe) if fe and U else ''
     return (f"&control\n calculation='{calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{Q.env()[2]}', tprnfor=.true., disk_io='low',\n"
             f" forc_conv_thr=2d-3, etot_conv_thr=1d-4, nstep={nstep}\n/\n&system\n ibrav=0, nat={len(sym)}, ntyp={len(els)}, ecutwfc={ecut},{spin}\n"
             f" nbnd={nel // 2 + 12}, occupations='smearing', smearing='gauss', degauss=0.002\n/\n"
-            f"&electrons\n conv_thr=1d-8, mixing_beta=0.3, mixing_mode='local-TF', electron_maxstep=200\n/\n&ions\n/\n"
+            f"&electrons\n conv_thr={conv}, mixing_beta=0.3, mixing_ndim=12, mixing_mode='local-TF', electron_maxstep=200\n/\n&ions\n{' upscale=10' if calc == 'relax' else ''}\n/\n"
             'ATOMIC_SPECIES\n' + ''.join(f" {e} {MASS[e]} {e.rstrip('12')}.upf\n" for e in els) +
             'CELL_PARAMETERS angstrom\n' + ''.join(' %.9f %.9f %.9f\n' % tuple(v) for v in cell) +
             'ATOMIC_POSITIONS crystal\n' + ''.join(' %s %.9f %.9f %.9f\n' % (s, *p) for s, p in zip(sym, frac)) +
