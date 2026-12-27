@@ -394,7 +394,7 @@ def read_phonons(run):
 def _with_crystals(D, crystals, label, **more):
     """crystals: {name: (crystal, label)}. The average potential of each of them, and of the large cell, puts their levels on one scale."""
     for name, (crystal, text) in crystals.items():
-        grid, system = reference_grid(D.job, crystal['cell']), {'nbnd': D.bands(4, crystal)}
+        grid, system = reference_grid(D.job, crystal), {'nbnd': D.bands(4, crystal)}
         D.pw(name, text, s=crystal, kpts=grid, prefix=name, system=system)
         D.picture(name + '_v', 11, f'Average potential of {text}', name, name)
     kind = 'relax' if D.o.get('relax') else 'scf'

@@ -1,9 +1,9 @@
 data_image0
-_chemical_formula_structural       Si2
-_chemical_formula_sum              "Si2"
-_cell_length_a       3.8402969286241397
-_cell_length_b       3.8402969286241397
-_cell_length_c       3.8402969286241397
+_chemical_formula_structural       NaCl
+_chemical_formula_sum              "Na1 Cl1"
+_cell_length_a       3.988082245892128
+_cell_length_b       3.988082245892128
+_cell_length_c       3.988082245892128
 _cell_angle_alpha    59.99999999999999
 _cell_angle_beta     59.99999999999999
 _cell_angle_gamma    59.99999999999999
@@ -23,5 +23,5 @@ loop_
   _atom_site_fract_y
   _atom_site_fract_z
   _atom_site_occupancy
-  Si  Si1       1.0  0.0  0.0  0.0  1.0000
-  Si  Si2       1.0  0.25  0.25  0.24999999999999994  1.0000
+  Na  Na1       1.0  0.0  0.0  0.0  1.0000
+  Cl  Cl1       1.0  0.5  0.5  0.5  1.0000

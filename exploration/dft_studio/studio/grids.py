@@ -4,6 +4,7 @@ import math
 
 import numpy as np
 
+from . import structures as S
 from .accuracy import QUALITY
 from .symmetries import spglib
 
@@ -78,13 +79,44 @@ def kgrid(cell, dk, flat=None):
     return n
 
 
-def reference_grid(job, cell, flat=None):
-    """k-points for the crystal that a surface, an interface or a ribbon is compared with: as close together as those of the run itself, so that both
-    are equally accurate. cell: of that crystal; for surfaces and interfaces its first two vectors are those of the run."""
+def upwards(at, k, dk):
+    """k-points (k[0], k[1], n) for a crystal whose first two sides are those of a surface. n: as many as in the cell that stands upright, where they are not
+    more than dk apart, because an error of the energy counts once for every layer of the slab. Up to half as many again where that leaves fewer to
+    compute: in a cell that leans most n break the symmetry."""
+    layers = S.straight(at.cell[:]) or 1
+    least = layers * max(1, math.ceil(reciprocal_lengths(at.cell[:])[2] / (layers * dk) - 1e-6))
+    R, best = turns(at), None
+    for n in range(least, least * 3 // 2 + 1):
+        grid = (int(k[0]), int(k[1]), n)
+        if best is None or math.prod(grid) / np.count_nonzero(keeping(grid, R)) < best[0]:
+            best = min(best or (math.inf,), (different(grid, R), grid))
+    return best[1], best[0]
+
+
+def behind_surface(at, k, dk):
+    """(crystal, k-points) for the crystal at that a surface is compared with, from structures.oriented(), in the cell that takes a program the least time.
+    Its first two sides stay as they are, so that the grid along the surface is that of the slab. For the face (210) of copper the cell that
+    stands upright has ten atoms, and two are enough in one that leans. The upright cell stays unless another one saves a good part of the work."""
+
+    def work(s):
+        n, count = upwards(s, k, dk)
+        # the products with the Hamiltonian: states times plane waves, in a box that is larger than their sphere where the cell leans
+        box = np.prod(s.cell.lengths()) / s.get_volume()
+        return count * len(s) ** 2 * box, len(s), n, s
+
+    ways = [work(s) for s in S.stacks(at)]
+    found = min(ways, key=lambda x: x[:2])
+    found = found if found[0] < 0.75 * ways[-1][0] else ways[-1]
+    return found[3], found[2]
+
+
+def reference_grid(job, crystal, flat=None):
+    """k-points for the crystal (a dictionary) that a surface, an interface or a ribbon is compared with: as close together as those of the run itself, so
+    that both are equally accurate. For surfaces and interfaces the first two sides of its cell are those of the run."""
     k, b = job['params']['kpts'], reciprocal_lengths(job['structure']['cell'])
-    along = [0] if job['goal'] == 'ribbon' else [0, 1]
-    n = kgrid(cell, max(b[i] / k[i] for i in along), flat)
-    return tuple(n) if job['goal'] == 'ribbon' else (int(k[0]), int(k[1]), n[2])
+    if job['goal'] == 'ribbon':
+        return tuple(kgrid(crystal['cell'], b[0] / k[0], flat))
+    return upwards(S.from_dict(crystal), k, max(b[0] / k[0], b[1] / k[1]))[0]
 
 
 def element_grid(reference, hybrid):

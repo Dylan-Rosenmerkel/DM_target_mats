@@ -1029,6 +1029,15 @@ def own_plane(at, hkl):
     return tuple(int(x) for x in h // np.gcd.reduce(h))
 
 
+def straight(cell, most=12):
+    """How many cells above each other bring the atoms straight above where they started, for a cell whose first two sides lie in the plane z = 0. None:
+    more than `most`."""
+    along = np.linalg.solve(cell[:2, :2].T, cell[2, :2])  # the third side, in units of the first two
+    return next(
+        (n for n in range(1, most + 1) if np.allclose(n * along, np.round(n * along), atol=2e-3)), None
+    )
+
+
 def oriented(at, hkl, max_layers=12, tilted=False):
     """The bulk crystal re-cut with (hkl) in the xy plane: a periodic cell whose third vector is exactly along z (tilted=True: accept a tilted
     third vector when there is no such cell). Miller indices refer to the conventional cell. (ase.build.surface is not used here: it makes the
@@ -1040,19 +1049,16 @@ def oriented(at, hkl, max_layers=12, tilted=False):
         u = recut(at, own_plane(at, hkl))  # an order of the moments belongs to its own cell
     else:
         u = recut(conventional(at), hkl)
-    c = u.cell[:]
-    for n in range(1, max_layers + 1):
-        # in-plane part of the stacking vector, in units of the surface cell
-        f = np.linalg.solve(c[:2, :2].T, n * c[2, :2])
-        if np.allclose(f, np.round(f), atol=2e-3):
-            s = u.repeat((1, 1, n))
-            d = s.cell[:].copy()
-            d[2] = [0, 0, d[2, 2]]
-            s.set_cell(d)  # the atoms stay where they are
-            s.wrap(eps=1e-6)
-            s = _reduce_slab(s)
-            i = np.lexsort((np.round(s.get_scaled_positions()[:, 0], 4), np.round(s.positions[:, 2], 3)))
-            return s[i]
+    n = straight(u.cell[:], max_layers)
+    if n:
+        s = u.repeat((1, 1, n))
+        d = s.cell[:].copy()
+        d[2] = [0, 0, d[2, 2]]
+        s.set_cell(d)  # the atoms stay where they are
+        s.wrap(eps=1e-6)
+        s = _reduce_slab(s)
+        i = np.lexsort((np.round(s.get_scaled_positions()[:, 0], 4), np.round(s.positions[:, 2], 3)))
+        return s[i]
     if tilted:
         return u
     raise StructureError(
@@ -1198,6 +1204,39 @@ def plane_repeat(at):
         return height
     steps = [t[2] % 1.0 for r, t in zip(x['rotations'], x['translations']) if r[2].tolist() == [0, 0, 1]]
     return height * min([s for s in steps if 1e-3 < s < 1 - 1e-3], default=1.0)
+
+
+def stacks(at):
+    """The same crystal in every cell with the same first two sides, from the smallest to the given one. The third side of each is the shortest one that a
+    translation of the crystal allows, so it may lean."""
+    C, f, mark = at.cell[:], at.get_scaled_positions(), kinds(at)
+    found = spglib and spglib.get_symmetry((C, f, mark), symprec=1e-3)
+    ways = (
+        [t % 1 for R, t in zip(found['rotations'], found['translations']) if (np.eye(3) == R).all()]
+        if found
+        else []
+    )
+    n = max(1, len({round(t[2], 4) % 1 for t in ways}))  # so many layers follow each other in the given cell
+    side = np.array(list(itertools.product(range(-2, 3), repeat=2)))
+    out = []
+    for i in range(1, n):
+        if n % i:
+            continue
+        above = [t for t in ways if abs(t[2] - i / n) < 1e-3]
+        leaning = np.concatenate([side @ C[:2] + t @ C for t in above])
+        long = np.linalg.norm(leaning, axis=1)
+        # of equal ones always the same, whatever the rounding
+        v = min(leaning[long < long.min() + 1e-3], key=lambda x: tuple(-np.round(x, 3)))
+        s = at.copy()
+        s.set_cell([C[0], C[1], v])
+        s.wrap(eps=1e-5)
+        g = s.get_scaled_positions()
+        d = (g[:, None] - g + 0.5) % 1 - 0.5
+        same = (np.linalg.norm(d @ s.cell[:], axis=-1) < 0.05) & (mark[:, None] == mark)
+        first = np.flatnonzero(same.argmax(axis=1) == np.arange(len(s)))
+        if len(first) * n == len(s) * i:
+            out.append(s[first])
+    return [*out, at]
 
 
 def slab(at, hkl, thickness=15.0, vacuum=15.0, passivate=False, cut=0):

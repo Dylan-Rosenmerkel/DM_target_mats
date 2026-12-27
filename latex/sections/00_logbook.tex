@@ -2,6 +2,30 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-27 -- Exploration: a smaller crystal behind every surface}
+\textbf{Question.} The energy of a surface, the work function and the offset at a junction are differences between a slab and the crystal it was cut from. Why did this crystal take 191~s for the face (210) of silicon, and 5 to 15~s for the other faces?\\
+\textbf{Answer.} Its cell stood upright on the face, and the atoms of (210) stand straight above each other only after 20 atoms. The same crystal fits into a cell of two atoms when the third side may lean. The two sides along the face stay, so slab and crystal keep the same k-points along it, and their errors still cancel.\\
+\textbf{A leaning cell is not always faster.} Most grids of k-points break its symmetry (silicon (100): 89 instead of 30 different ones), and the box around the sphere of plane waves grows. Studio therefore counts, for every cell with this face: different k-points $\times$ (atoms)$^2$ $\times$ box. The upright cell stays unless another one saves a quarter of this product.\\
+\textbf{Measured} (built-in engine, PBE, one core, seconds of computing time):
+\begin{center}\begin{tabular}{lrrrrr}
+crystal behind the face & atoms & time & atoms & time & change of the energy\\\hline
+Si (210) & 20 & 268 & 2 & 60 & $0.000$~meV per atom\\
+Si (211) & 12 & 58 & 4 & 19 & $-0.027$~meV per atom\\
+MgO (100) & 4 & 16 & 2 & 11 & $+0.106$~meV per atom\\
+MgO (210) & 20 & 405 & 2 & 74 & $+0.086$~meV per atom\\
+Fe (210), not magnetic & 10 & 260 & 2 & 45 & $-0.001$~meV per atom\\
+Cu (211) & 6 & 229 & 1 & 39 & $+0.771$~meV per atom\\
+\end{tabular}\end{center}
+\textbf{A first version was wrong by 0.2~\%.} It chose the k-points across the face by the usual spacing: 8 for the small cell of silicon (210) at quick settings. The upright cell needed 2, which is as dense as 10 in the small one. The energy per atom was off by 1.0~meV instead of 0.06, and since every layer of the slab is compared with it, the surface energy fell by 0.005~J/m$^2$. GPAW, Quantum ESPRESSO and our engine agreed on this shift, because all three got the same grid: agreement between programs says nothing about a choice they share. The small cell now gets at least as many points per length as the upright one.\\
+With that the surface energy of silicon (210) at quick settings is the same with both crystals to four decimals: 2.0157 (our engine), 2.0073 (GPAW) and 2.0214~J/m$^2$ (Quantum ESPRESSO).\\
+\textbf{Metals scatter more, in both cells.} Copper stands out in the table, so the number of points across the face was varied, against 96 of them in the small cell: $-0.54$, $+0.88$ and $+0.42$~meV per atom with 36, 40 and 48. Aluminium (211) at the same width of the smearing (0.27~eV), against 108 points: the small cell gives $+2.4$, $-2.2$, $+2.5$, $+0.2$, $-0.2$, $-0.8$, $+0.8$ with 30, 33, 36, 40, 45, 54, 72 points, the upright one $-1.9$ and $+0.9$ with 5 and 6. The scatter belongs to the sampling of the Fermi surface and not to the cell. For the surface energy of a metal to better than 1~\% the grid along the face has to be denser as well.\\
+\textbf{Files.} \texttt{studio/structures.py} (\texttt{stacks}, \texttt{straight}), \texttt{studio/grids.py} (\texttt{behind\_surface}, \texttt{upwards}), used by surfaces, junctions and crystal shapes with GPAW, Quantum ESPRESSO and our engine; tests \texttt{test\_grids.py}.
+
+\subsection*{2026-12-27 -- Exploration: the computed shape of silicon is not the real one}
+\textbf{What happened.} A run at standard settings gave surface energies of 1.458 (210), 1.593 (111), 1.781 (110) and 2.153~J/m$^2$ (100), and from them a body whose surface is to 89~\% made of (210).\\
+\textbf{Why it is wrong.} The energies belong to the smallest cell of every face. Real silicon surfaces regroup: (100) pairs its outer atoms, (111) forms a pattern of 49 cells. Every face gains a different amount, so the order of the faces, and with it the shape, can change. The calculation is converged, and the question put to it was the wrong one.\\
+\textbf{What changed.} The page of a crystal shape warns when every atom has four neighbours, as in silicon and gallium arsenide, and the gallery shows table salt instead, whose cube faces keep the order of the crystal.
+
 \subsection*{2026-12-27 -- Exploration: how much faster could the search for the states still become?}
 \textbf{Question.} Most of the time of a DFT step goes into products of the Hamiltonian with the states. Two ideas from numerical mathematics were left on our list: a search with polynomial filters instead of the block Davidson method, and a self-consistency cycle that converges to second order.\\
 \textbf{Polynomial filter (dropped).} A Chebyshev polynomial of $H$ damps everything above the wanted levels, and the dense algebra of the search gets smaller. Built into a copy of our program for eight slightly shaken silicon atoms, with the best of the degrees tried (8, 16, 30) and the same energy to $10^{-6}$~eV:

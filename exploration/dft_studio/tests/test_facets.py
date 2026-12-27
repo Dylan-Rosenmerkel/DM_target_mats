@@ -248,6 +248,24 @@ def test_warnings_of_the_page():
     assert {'Faces with two different sides', 'Atoms at rest', 'Missing faces'} <= set(notes)
 
 
+@pytest.mark.parametrize(
+    'at, rebuild',
+    [
+        (bulk('Si', a=5.43), True),
+        (bulk('GaAs', 'zincblende', a=5.65), True),
+        (MAGNESIA, False),
+        (COPPER, False),
+    ],
+)
+def test_faces_that_rebuild(at, rebuild):
+    """The dimers of silicon (100) and the like need a wider cell than the smallest one."""
+    job, r = made(at, {'1 1 1': 1.6, '1 0 0': 2.1, '1 1 0': 1.8})
+    extra, notes = {}, []
+    facets.sections(job, r, extra)
+    facets.trust(extra, lambda kind, title, *a: notes.append((kind, title)))
+    assert (('warn', 'Faces that rebuild') in notes) == rebuild
+
+
 def test_layers_that_moved(tmp_path):
     job, r = made(COPPER, {'1 0 0': 1.45})
     z = np.array(r['faces'][0]['positions'])[:, 2]

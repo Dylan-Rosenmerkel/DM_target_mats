@@ -22,7 +22,7 @@ from collections import Counter
 import numpy as np
 
 from . import structures as S
-from .grids import kgrid
+from .grids import behind_surface, kgrid
 from .items import item
 from .symmetries import spglib
 
@@ -158,16 +158,16 @@ def plan(s, p):
                 f'The slab for {label(x["hkl"])} has {len(slab)} atoms. Make the slabs thinner, or name the faces you need.'
             )
         k = kgrid(bulk.cell[:], dk)
-        way = S.cuts(bulk)[0]
+        way, least = S.cuts(bulk)[0], behind_surface(bulk, k, dk)
         out.append(
             dict(
                 x,
                 name=label(x['hkl']),
-                bulk=S.to_dict(bulk),
+                bulk=S.to_dict(least[0]),
                 slab=S.to_dict(slab),
-                kbulk=k,
+                kbulk=list(least[1]),
                 kslab=[k[0], k[1], 1],
-                cells=int(slab.info['nperiods']),
+                cells=int(slab.info['nperiods']) * len(bulk) // len(least[0]),
                 area=float(np.linalg.norm(np.cross(*slab.cell[:2]))),
                 thickness=float(slab.info['thickness']),
                 even=bool(way['even']),
@@ -279,6 +279,8 @@ def summary(job, r):
         'atom_volume': float(at.get_volume() / len(at)),
         'atom_mass': float(at.get_masses().mean()),
         'hexagonal': bool(abs(S.conventional(at).cell.cellpar()[5] - 120) < 0.01),
+        # every atom holds four neighbours, as in silicon and gallium arsenide
+        'directed': bool((np.bincount(S.neighbours(at)[0], minlength=len(at)) == 4).all()),
     }
 
 
@@ -397,6 +399,13 @@ def trust(extra, add):
             'Faces with two different sides',
             f'{", ".join(odd)}: no cut gives this crystal two equal sides there, so the energy is the mean of both, and the shape treats them as equal. '
             'Such faces often carry charge; real ones lower their energy by rebuilding, by losing atoms or by catching some from the air.',
+        )
+    if x.get('directed'):
+        add(
+            'warn',
+            'Faces that rebuild',
+            'On crystals like this one, silicon among them, the outer atoms pair up or regroup in patterns wider than the cell that was computed. That lowers '
+            'every face by a different amount, so the real shape can differ a lot from this one.',
         )
     if not x['relaxed']:
         add(

@@ -1,4 +1,4 @@
-"""Si: faces and shape of the crystal: Faces and shape of the crystal with the built-in engine and PBE. Written by DFT Studio.
+"""NaCl: faces and shape of the crystal: Faces and shape of the crystal with the built-in engine and PBE. Written by DFT Studio.
 
 python calc.py [cores]
 The program is in the folder planewave next to this file. It needs Python with numpy, scipy, spglib and ASE. Numbers go to results.json."""
@@ -18,27 +18,28 @@ from planewave.atoms import Engine
 from planewave.calculation import NotConverged
 
 # ---- settings
-ECUT = 410  # plane-wave cutoff, eV
-KPTS = (5, 5, 5)  # momenta along each reciprocal vector
+ECUT = 1088  # plane-wave cutoff, eV
+KPTS = (7, 7, 7)  # momenta along each reciprocal vector
 SMEARING = 0.01  # eV; used only when there is no gap
 PROGRAM = {
     'cores': int(sys.argv[1]) if len(sys.argv) > 1 else 1,
     'cutoff': ECUT,
     'smearing': SMEARING,
-    'accuracy': 1e-07,  # electrostatic energy of the last change of the density, eV
+    'accuracy': 1e-09,  # electrostatic energy of the last change of the density, eV
     'pseudos': {
-        'Si': 'pseudo/Si_dojo_SR.upf',
+        'Na': 'pseudo/Na_dojo_SR.upf',
+        'Cl': 'pseudo/Cl_dojo_SR.upf',
     },
     'functional': 'PBE',
 }
 
 # ---- structure: cell vectors in Angstrom, positions as fractions of them
-atoms = Atoms(['Si'] * 2, pbc=True,
-    cell=[[0.0, 2.7155, 2.7155],
-         [2.7155, 0.0, 2.7155],
-         [2.7155, 2.7155, 0.0]],
+atoms = Atoms(['Na'] + ['Cl'], pbc=True,
+    cell=[[0.0, 2.82, 2.82],
+         [2.82, 0.0, 2.82],
+         [2.82, 2.82, 0.0]],
     scaled_positions=[[0.0, 0.0, 0.0],
-         [0.25, 0.25, 0.25]])
+         [0.5, 0.5, 0.5]])
 
 T0 = time.time()
 RESULTS = {}
@@ -116,6 +117,30 @@ def edges(e, k, nel, ef, per_band):
             'k_cbm': np.round(k[ic[1]], 5).tolist(), 'direct': bool(np.allclose(k[iv[1]], k[ic[1]], atol=1e-4)), 'fermi': float(ef.max())}
 
 
+def revived(at):
+    """Every step starts from the electrons of the one before, so moments that vanish once stay away. Where all of them have, this starts once more from
+    the moments that were given, as pw.x does. True if that lowers the energy: then the atoms have to go on."""
+    parts, start = [at.calc], at.get_initial_magnetic_moments()
+    if not start.any():
+        return False
+    for x in parts:                                           # the program may stand in a sum, with a van der Waals term or a part of the stress
+        parts += getattr(getattr(x, 'mixer', None), 'calcs', [])
+    calc = next(x for x in parts if hasattr(x, 'create_new_calculation'))
+    if np.abs(calc.get_magnetic_moments()).max() > 0.05:
+        return False
+    before = at.get_potential_energy()
+    for size in (1, 1e-3):                                    # the second start leads back, should the moments cost energy
+        at.set_initial_magnetic_moments(size * start)
+        calc.create_new_calculation(at)
+        for x in parts:
+            if x is not calc:
+                x.results = {}
+        change = at.get_potential_energy() - before
+        if change < 0.001:
+            break
+    return change < -0.001
+
+
 def downhill(target, fmax, steps, log, each=None, at=None):
     """Move the atoms, and the cell when target is a FrechetCellFilter, until the largest force is below fmax; True when that worked.
     The search starts from the stiffness of the bonds (bonds.py), which takes a third to a half of the usual steps.
@@ -125,140 +150,97 @@ def downhill(target, fmax, steps, log, each=None, at=None):
         f = np.linalg.norm(target.get_forces(), axis=1).max()
         progress(*at[:2], f'{at[2]}, relaxation step {mover.nsteps}: largest force {f:.3f} eV/A')
 
-    mover = Downhill(target, logfile=log)
-    if each or at:
-        mover.attach(each or show)
-    return bool(mover.run(fmax=fmax, steps=steps))
+    for turn in range(2):
+        mover = Downhill(target, logfile=log)
+        if each or at:
+            mover.attach(each or show)
+        done = bool(mover.run(fmax=fmax, steps=steps))
+        if turn or not revived(getattr(target, 'atoms', target)):
+            return done
 
 
 # ---- for every face: the crystal cut parallel to it, and a slab made of whole cells of that crystal with empty space on both sides
-bulk_1 = Atoms(['Si'] * 6, pbc=True,
-    cell=[[3.840296928624, 0.0, 0.0],
-         [-1.920148464312, 3.325794698264, 0.0],
-         [0.0, 0.0, 9.406767935907]],
-    scaled_positions=[[0.333333333333, 0.666666666667, 0.083333333333],
-         [0.666666666667, 0.333333333333, 0.166666666667],
-         [0.666666666667, 0.333333333333, 0.416666666667],
-         [0.0, 0.0, 0.5],
-         [0.0, 0.0, 0.75],
-         [0.333333333333, 0.666666666667, 0.833333333333]])
-slab_1 = Atoms(['Si'] * 12, pbc=True,
-    cell=[[3.840296928624, 0.0, 0.0],
-         [-1.920148464312, 3.325794698264, 0.0],
-         [0.0, 0.0, 28.461843887836]],
-    scaled_positions=[[0.666666666667, 0.333333333333, 0.210808548583],
-         [0.0, 0.0, 0.238350591575],
-         [0.0, 0.0, 0.320976720552],
-         [0.333333333333, 0.666666666667, 0.348518763544],
-         [0.333333333333, 0.666666666667, 0.43114489252],
-         [0.666666666667, 0.333333333333, 0.458686935512],
-         [0.666666666667, 0.333333333333, 0.541313064488],
-         [0.0, 0.0, 0.56885510748],
-         [0.0, 0.0, 0.651481236456],
-         [0.333333333333, 0.666666666667, 0.679023279448],
-         [0.333333333333, 0.666666666667, 0.761649408425],
-         [0.666666666667, 0.333333333333, 0.789191451417]])
-bulk_2 = Atoms(['Si'] * 4, pbc=True,
-    cell=[[3.840296928624, 0.0, 0.0],
-         [0.0, 3.840296928624, 0.0],
-         [0.0, 0.0, 5.431]],
-    scaled_positions=[[0.5, 0.5, 0.0],
-         [0.5, 0.0, 0.25],
-         [0.0, 0.0, 0.5],
-         [0.0, 0.5, 0.75]])
-slab_2 = Atoms(['Si'] * 8, pbc=True,
-    cell=[[3.840296928624, 0.0, 0.0],
-         [0.0, 3.840296928624, 0.0],
-         [0.0, 0.0, 21.50425]],
-    scaled_positions=[[0.5, 0.0, 0.27901461339],
-         [0.0, 0.0, 0.342153295279],
-         [0.0, 0.5, 0.405291977167],
-         [0.5, 0.5, 0.468430659056],
-         [0.5, 0.0, 0.531569340944],
-         [0.0, 0.0, 0.594708022833],
-         [0.0, 0.5, 0.657846704721],
-         [0.5, 0.5, 0.72098538661]])
-bulk_3 = Atoms(['Si'] * 4, pbc=True,
-    cell=[[3.840296928624, 0.0, 0.0],
-         [0.0, 5.431, 0.0],
-         [0.0, 0.0, 3.840296928624]],
-    scaled_positions=[[0.0, 0.5, 0.0],
-         [0.5, 0.25, 0.0],
-         [0.0, 0.75, 0.5],
-         [0.5, 0.0, 0.5]])
-slab_3 = Atoms(['Si'] * 12, pbc=True,
-    cell=[[3.840296928624, 0.0, 0.0],
-         [0.0, 5.431, 0.0],
-         [0.0, 0.0, 21.60074232156]],
-    scaled_positions=[[0.0, 0.75, 0.277768231789],
-         [0.5, 0.0, 0.277768231789],
-         [0.0, 0.5, 0.366660939074],
-         [0.5, 0.25, 0.366660939074],
-         [0.0, 0.75, 0.455553646358],
-         [0.5, 0.0, 0.455553646358],
-         [0.0, 0.5, 0.544446353642],
-         [0.5, 0.25, 0.544446353642],
-         [0.0, 0.75, 0.633339060926],
-         [0.5, 0.0, 0.633339060926],
-         [0.0, 0.5, 0.722231768211],
-         [0.5, 0.25, 0.722231768211]])
-bulk_4 = Atoms(['Si'] * 20, pbc=True,
-    cell=[[5.431, 0.0, 0.0],
-         [-2.7155, 6.072042592901, 0.0],
-         [0.0, 0.0, 12.144085185801]],
-    scaled_positions=[[0.5, 0.0, 0.0],
-         [0.6, 0.7, 0.05],
-         [0.2, 0.4, 0.1],
-         [0.3, 0.1, 0.15],
-         [0.9, 0.8, 0.2],
-         [0.0, 0.5, 0.25],
-         [0.6, 0.2, 0.3],
-         [0.7, 0.9, 0.35],
-         [0.3, 0.6, 0.4],
-         [0.4, 0.3, 0.45],
-         [0.0, 0.0, 0.5],
-         [0.1, 0.7, 0.55],
-         [0.7, 0.4, 0.6],
-         [0.8, 0.1, 0.65],
-         [0.4, 0.8, 0.7],
-         [0.5, 0.5, 0.75],
-         [0.1, 0.2, 0.8],
-         [0.2, 0.9, 0.85],
-         [0.8, 0.6, 0.9],
-         [0.9, 0.3, 0.95]])
-slab_4 = Atoms(['Si'] * 20, pbc=True,
-    cell=[[5.431, 0.0, 0.0],
-         [-2.7155, 6.072042592901, 0.0],
-         [0.0, 0.0, 23.536880926511]],
-    scaled_positions=[[0.6, 0.7, 0.254919078647],
-         [0.2, 0.4, 0.280717070368],
-         [0.3, 0.1, 0.306515062089],
-         [0.9, 0.8, 0.332313053811],
-         [0.0, 0.5, 0.358111045532],
-         [0.6, 0.2, 0.383909037254],
-         [0.7, 0.9, 0.409707028975],
-         [0.3, 0.6, 0.435505020696],
-         [0.4, 0.3, 0.461303012418],
-         [0.0, 0.0, 0.487101004139],
-         [0.1, 0.7, 0.512898995861],
-         [0.7, 0.4, 0.538696987582],
-         [0.8, 0.1, 0.564494979304],
-         [0.4, 0.8, 0.590292971025],
-         [0.5, 0.5, 0.616090962746],
-         [0.1, 0.2, 0.641888954468],
-         [0.2, 0.9, 0.667686946189],
-         [0.8, 0.6, 0.693484937911],
-         [0.9, 0.3, 0.719282929632],
-         [0.5, 0.0, 0.745080921353]])
+bulk_1 = Atoms(['Na'] + ['Cl'], pbc=True,
+    cell=[[3.988082245892, 0.0, 0.0],
+         [0.0, 3.988082245892, 0.0],
+         [1.994041122946, 1.994041122946, 2.82]],
+    scaled_positions=[[0.0, 0.0, 0.0],
+         [0.5, 0.5, 0.0]])
+slab_1 = Atoms(['Cl'] + ['Na'] * 2 + ['Cl'] * 2 + ['Na'] * 2 + ['Cl'], pbc=True,
+    cell=[[3.988082245892, 0.0, 0.0],
+         [0.0, 3.988082245892, 0.0],
+         [0.0, 0.0, 20.46]],
+    scaled_positions=[[0.0, 0.0, 0.293255131965],
+         [0.5, 0.5, 0.293255131965],
+         [0.0, 0.0, 0.431085043988],
+         [0.5, 0.5, 0.431085043988],
+         [0.0, 0.0, 0.568914956012],
+         [0.5, 0.5, 0.568914956012],
+         [0.0, 0.0, 0.706744868035],
+         [0.5, 0.5, 0.706744868035]])
+bulk_2 = Atoms(['Na'] + ['Cl'] * 2 + ['Na'], pbc=True,
+    cell=[[3.988082245892, 0.0, 0.0],
+         [0.0, 5.64, 0.0],
+         [0.0, 0.0, 3.988082245892]],
+    scaled_positions=[[0.0, 0.0, 0.0],
+         [0.0, 0.5, 0.0],
+         [0.5, 0.0, 0.5],
+         [0.5, 0.5, 0.5]])
+slab_2 = Atoms(['Cl'] + ['Na'] * 2 + ['Cl'] * 2 + ['Na'] * 2 + ['Cl'] * 2 + ['Na'] * 2 + ['Cl'], pbc=True,
+    cell=[[3.988082245892, 0.0, 0.0],
+         [0.0, 5.64, 0.0],
+         [0.0, 0.0, 21.97020561473]],
+    scaled_positions=[[0.5, 0.0, 0.273097125499],
+         [0.5, 0.5, 0.273097125499],
+         [0.0, 0.0, 0.363858275299],
+         [0.0, 0.5, 0.363858275299],
+         [0.5, 0.0, 0.4546194251],
+         [0.5, 0.5, 0.4546194251],
+         [0.0, 0.0, 0.5453805749],
+         [0.0, 0.5, 0.5453805749],
+         [0.5, 0.0, 0.636141724701],
+         [0.5, 0.5, 0.636141724701],
+         [0.0, 0.0, 0.726902874501],
+         [0.0, 0.5, 0.726902874501]])
+bulk_3 = Atoms(['Na'] + ['Cl'] + ['Na'] + ['Cl'], pbc=True,
+    cell=[[5.64, 0.0, 0.0],
+         [2.82, 6.305711696549, 0.0],
+         [2.82, -1.26114233931, 2.52228467862]],
+    scaled_positions=[[0.0, 0.0, 0.0],
+         [0.5, 0.0, 0.0],
+         [0.0, 0.5, 0.5],
+         [0.5, 0.5, 0.5]])
+slab_3 = Atoms(['Na'] + ['Cl'] * 2 + ['Na'] + ['Cl'] + ['Na'] * 2 + ['Cl'] * 2 + ['Na'] + ['Cl'] + ['Na'] * 2 + ['Cl'] + ['Na'] + ['Cl'] * 2 + ['Na'] * 2 + ['Cl'], pbc=True,
+    cell=[[5.64, 0.0, 0.0],
+         [2.82, 6.305711696549, 0.0],
+         [0.0, 0.0, 23.350281053789]],
+    scaled_positions=[[0.3, 0.4, 0.256956221905],
+         [0.8, 0.4, 0.256956221905],
+         [0.1, 0.8, 0.310965950371],
+         [0.6, 0.8, 0.310965950371],
+         [0.4, 0.2, 0.364975678836],
+         [0.9, 0.2, 0.364975678836],
+         [0.2, 0.6, 0.418985407302],
+         [0.7, 0.6, 0.418985407302],
+         [0.0, 0.0, 0.472995135767],
+         [0.5, 0.0, 0.472995135767],
+         [0.3, 0.4, 0.527004864233],
+         [0.8, 0.4, 0.527004864233],
+         [0.1, 0.8, 0.581014592698],
+         [0.6, 0.8, 0.581014592698],
+         [0.4, 0.2, 0.635024321164],
+         [0.9, 0.2, 0.635024321164],
+         [0.2, 0.6, 0.689034049629],
+         [0.7, 0.6, 0.689034049629],
+         [0.0, 0.0, 0.743043778095],
+         [0.5, 0.0, 0.743043778095]])
 FACES = [                                                      # name, bulk, slab, their k-points, what else is known
-    ('(111)', bulk_1, slab_1, (5, 5, 2), (5, 5, 1),
-     {'hkl': [1, 1, 1], 'family': [[1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1], [-1, 1, 1], [-1, 1, -1], [-1, -1, 1], [-1, -1, -1]], 'area': 12.77203916497714, 'cells': 2, 'thickness': 16.4618438878365, 'even': True, 'polar': False, 'ends': ['Si', 'Si']}),
-    ('(100)', bulk_2, slab_2, (5, 5, 3), (5, 5, 1),
-     {'hkl': [1, 0, 0], 'family': [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [-1, 0, 0]], 'area': 14.747880499999996, 'cells': 2, 'thickness': 9.50425, 'even': True, 'polar': False, 'ends': ['Si', 'Si']}),
-    ('(110)', bulk_3, slab_3, (5, 3, 5), (5, 3, 1),
-     {'hkl': [1, 1, 0], 'family': [[1, 1, 0], [1, 0, 1], [1, 0, -1], [1, -1, 0], [0, 1, 1], [0, 1, -1], [0, -1, 1], [0, -1, -1], [-1, 1, 0], [-1, 0, 1], [-1, 0, -1], [-1, -1, 0]], 'area': 20.856652619357703, 'cells': 3, 'thickness': 9.60074232156035, 'even': True, 'polar': False, 'ends': ['Si', 'Si']}),
-    ('(210)', bulk_4, slab_4, (4, 3, 2), (4, 3, 1),
-     {'hkl': [2, 1, 0], 'family': [[2, 1, 0], [2, 0, 1], [2, 0, -1], [2, -1, 0], [1, 2, 0], [1, 0, 2], [1, 0, -2], [1, -2, 0], [0, 2, 1], [0, 2, -1], [0, 1, 2], [0, 1, -2], [0, -1, 2], [0, -1, -2], [0, -2, 1], [0, -2, -1], [-1, 2, 0], [-1, 0, 2], [-1, 0, -2], [-1, -2, 0], [-2, 1, 0], [-2, 0, 1], [-2, 0, -1], [-2, -1, 0]], 'area': 32.97726332204357, 'cells': 1, 'thickness': 11.536880926511289, 'even': True, 'polar': False, 'ends': ['Si', 'Si']}),
+    ('(100)', bulk_1, slab_1, (6, 6, 12), (6, 6, 1),
+     {'hkl': [1, 0, 0], 'family': [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [-1, 0, 0]], 'area': 15.904799999999998, 'cells': 4, 'thickness': 8.459999999999999, 'even': True, 'polar': False, 'ends': ['ClNa', 'ClNa']}),
+    ('(110)', bulk_2, slab_2, (6, 5, 6), (6, 5, 1),
+     {'hkl': [1, 1, 0], 'family': [[1, 1, 0], [1, 0, 1], [1, 0, -1], [1, -1, 0], [0, 1, 1], [0, 1, -1], [0, -1, 1], [0, -1, -1], [-1, 1, 0], [-1, 0, 1], [-1, 0, -1], [-1, -1, 0]], 'area': 22.4927838668316, 'cells': 3, 'thickness': 9.97020561473032, 'even': True, 'polar': False, 'ends': ['ClNa', 'ClNa']}),
+    ('(210)', bulk_3, slab_3, (5, 4, 10), (5, 4, 1),
+     {'hkl': [2, 1, 0], 'family': [[2, 1, 0], [2, 0, 1], [2, 0, -1], [2, -1, 0], [1, 2, 0], [1, 0, 2], [1, 0, -2], [1, -2, 0], [0, 2, 1], [0, 2, -1], [0, 1, 2], [0, 1, -2], [0, -1, 2], [0, -1, -2], [0, -2, 1], [0, -2, -1], [-1, 2, 0], [-1, 0, 2], [-1, 0, -2], [-1, -2, 0], [-2, 1, 0], [-2, 0, 1], [-2, 0, -1], [-2, -1, 0]], 'area': 35.56421396853865, 'cells': 5, 'thickness': 11.350281053788931, 'even': True, 'polar': False, 'ends': ['ClNa', 'ClNa']}),
 ]
 
 
@@ -288,7 +270,7 @@ for i, (name, bulk, slab, kbulk, kslab, facts) in enumerate(FACES):
         calc = attach(slab, kpts={'size': kslab, 'gamma': True}, **more)
         energy = float(slab.get_potential_energy())
         x['unrelaxed'] = energy
-        downhill(slab, 0.05, 60, f'relax_{i + 1}.log', at=(2 * i + 1, 2 * len(FACES), label))
+        downhill(slab, 0.02, 60, f'relax_{i + 1}.log', at=(2 * i + 1, 2 * len(FACES), label))
         energy = float(slab.get_potential_energy())
         e, k = eigenvalues(calc)
         gap = edges(e, k, calc.get_number_of_electrons(), fermi_level(calc), calc.holds)

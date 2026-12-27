@@ -535,7 +535,7 @@ def slab(p, s, o, f, c):
     rel = o.get('relax')
     if not x.get('bulk_reference'):
         raise ValueError('a surface calculation needs the bulk reference cell (use the slab builder)')
-    grid = reference_grid(c.job, x['bulk_reference']['cell'])
+    grid = reference_grid(c.job, x['bulk_reference'])
     even = (x.get('info') or {}).get('even', True)
     return (
         (DOWNHILL.strip('\n') + '\n\n\n' if rel else '')
@@ -583,10 +583,10 @@ def interface(p, s, o, f, c):
 
 # ---- the two strained bulk crystals: band edges relative to their own average potential
 progress(0, 3, 'Bulk {x['nameA']}')
-{atoms_text('bulk_a', x['refA'], M.initial_moments(x['refA'], p))}ref_a = bulk_reference(bulk_a, {reference_grid(c.job, x['refA']['cell'])}, 'bulk_a.txt')
+{atoms_text('bulk_a', x['refA'], M.initial_moments(x['refA'], p))}ref_a = bulk_reference(bulk_a, {reference_grid(c.job, x['refA'])}, 'bulk_a.txt')
 save(bulk_a=ref_a)
 progress(1, 3, 'Bulk {x['nameB']} (strained to match)')
-{atoms_text('bulk_b', x['refB'], M.initial_moments(x['refB'], p))}ref_b = bulk_reference(bulk_b, {reference_grid(c.job, x['refB']['cell'])}, 'bulk_b.txt')
+{atoms_text('bulk_b', x['refB'], M.initial_moments(x['refB'], p))}ref_b = bulk_reference(bulk_b, {reference_grid(c.job, x['refB'])}, 'bulk_b.txt')
 save(bulk_b=ref_b)
 
 # ---- both materials in one periodic cell: how their average potentials line up

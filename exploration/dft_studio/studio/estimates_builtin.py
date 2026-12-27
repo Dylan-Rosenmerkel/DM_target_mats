@@ -212,7 +212,7 @@ def _compared(goal, p, structure, extra):
         q = adsorption.parts(job)
         return [(q[name]['structure'], (1, 1, 1)) for name in ('free', 'pair') if q[name]]
     crystals = [extra[k] for k in ('bulk_reference', 'refA', 'refB') if k in extra]
-    return [(x, reference_grid(job, x['cell'])) for x in crystals]
+    return [(x, reference_grid(job, x)) for x in crystals]
 
 
 def _others(w, goal):

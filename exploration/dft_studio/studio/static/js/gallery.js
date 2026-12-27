@@ -285,9 +285,9 @@ export const GALLERY = [
   },
   {
     topic: 'materials',
-    run: 'example-Si-shape',
-    title: 'Why crystals have the shape they have',
-    text: 'Every face costs energy, and cheap faces grow large. From the energies of its faces follows the shape of a silicon grain.',
+    run: 'example-NaCl-shape',
+    title: 'Why grains of salt are cubes',
+    text: 'Every face of a crystal costs energy, and cheap faces grow large. In table salt no other face can compete with those of the cube.',
     facts: ['Lowest surface energy', 'Largest face of the shape'],
     draw: d => shapePicture(d.extra.facets, !still()),
   },

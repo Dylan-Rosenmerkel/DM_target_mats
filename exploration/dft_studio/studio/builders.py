@@ -77,7 +77,7 @@ def surface(at, hkl, thickness=12.0, vacuum=14.0, passivate=False, dk=0.25, cut=
     return (
         s,
         {
-            'bulk_reference': S.to_dict(u),
+            'bulk_reference': S.to_dict(grids.behind_surface(u, k, dk)[0]),
             'period': float(s.info['period']),
             'hkl': [int(x) for x in hkl],
             'cuts': endings(S.cuts(u)),
@@ -104,8 +104,8 @@ def junction(A, B, hklA, hklB, nameA, nameB, dk=0.25, index=0, **kw):
         s,
         {
             'info': info,
-            'refA': S.to_dict(ra),
-            'refB': S.to_dict(rb),
+            'refA': S.to_dict(grids.behind_surface(ra, k, dk)[0]),
+            'refB': S.to_dict(grids.behind_surface(rb, k, dk)[0]),
             'nameA': nameA,
             'nameB': nameB,
             'hklA': list(hklA),

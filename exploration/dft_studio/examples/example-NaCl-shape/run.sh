@@ -2,9 +2,9 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=16
 #SBATCH --time=24:00:00
-#SBATCH --job-name=Si-faces-and-shape-of-the-crys
+#SBATCH --job-name=NaCl-faces-and-shape-of-the-cr
 # Add the lines your cluster needs here (account, partition, module load ...).
-# Si: faces and shape of the crystal. Written by DFT Studio. Runs the whole job without Studio.
+# NaCl: faces and shape of the crystal. Written by DFT Studio. Runs the whole job without Studio.
 # At the end it packs the outputs into results.tgz: open that file on the Runs page to see the results there.
 set -e
 # a queue runs a copy of this script from somewhere else, but tells where it was submitted
@@ -24,7 +24,7 @@ finished() {
 trap 'code=$?; pack || true; date +%s >> .times; echo $code > .finished' EXIT
 rm -f .finished
 date +%s > .times
-NP=${SLURM_NTASKS:-2}
+NP=${SLURM_NTASKS:-3}
 MPIRUN=${MPIRUN:-mpirun}
 
 echo "Built-in engine"
