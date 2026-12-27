@@ -242,6 +242,12 @@ def last_energy(text):
     return float(found[-1]) * RY if found else None
 
 
+def last_moments(text):
+    """How large the moments in the cell are together, whichever way they point, at the last geometry in an output of pw.x (Bohr magnetons), or None."""
+    found = re.findall(r'absolute magnetization\s+=\s+([\d.]+)', text)
+    return float(found[-1]) if found else None
+
+
 def last_forces(text, n):
     """The forces on the n atoms at the last geometry in an output of pw.x, eV/A, or None. The parts of which every force consists follow in lines of the
     same shape, so only the first n lines count."""

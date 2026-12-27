@@ -23,7 +23,8 @@ class Shells:
     """The shells of a crystal that have a U.
 
     values: {element: (name of the shell such as '3D', U in Hartree)}. The occupations of all shells are one row of real numbers, so that they can be
-    mixed with the density. split() gives the matrices [spin and orbital, spin and orbital] back; without spinors those of one spin."""
+    mixed with the density. split() gives the matrices [spin and orbital, spin and orbital] back; without spinors those of one spin, and in a magnet all
+    of those for spin up and then all for spin down."""
 
     def __init__(self, crystal, values):
         self.crystal, self.values = crystal, values
@@ -45,7 +46,8 @@ class Shells:
                 self.columns += [(atom, i, m) for m in range(2 * l + 1)]
         self.mine = np.concatenate([s[3] for s in self.shells]) if self.shells else np.zeros(0, int)
         self.atoms = np.array([c[0] for c in self.columns])
-        self.sizes = [self.spins * (2 * s[1] + 1) for s in self.shells]
+        self.all = self.shells * crystal.spins  # in a magnet those with spin up, then those with spin down
+        self.sizes = [self.spins * (2 * s[1] + 1) for s in self.all]
         self.length = sum(n * n for n in self.sizes) * (2 if crystal.spinor else 1)
         self.images = self._images()
 
@@ -68,15 +70,17 @@ class Shells:
 
     def free(self):
         """The occupations in the free atoms."""
-        out = []
-        for atom, l, _, columns in self.shells:
+        out, moments = [], self.crystal.moments
+        for i, (atom, l, _, columns) in enumerate(self.all):
             count = self.crystal.kinds[atom].orbitals[self.columns[columns[0]][1]][2]
-            out.append(np.eye(self.spins * (2 * l + 1)) * min(count / (4 * l + 2), 1.0))
+            if moments is not None:
+                count += moments[atom] * (1 if i < len(self.shells) else -1)
+            out.append(np.eye(self.spins * (2 * l + 1)) * np.clip(count / (4 * l + 2), 0.0, 1.0))
         return self.joined(out)
 
     def nothing(self):
-        """Potentials without effect."""
-        return [np.zeros((n, n)) for n in self.sizes]
+        """Potentials without effect, for one direction of the spin."""
+        return [np.zeros((n, n)) for n in self.sizes[: len(self.shells)]]
 
     def carried(self, numbers, before):
         """The occupations of another crystal with the same atoms as those of this one. Without spin-orbit coupling there both spins are alike."""
@@ -87,10 +91,7 @@ class Shells:
     def weights(self):
         """The energy that a change of every number costs, for the mixing (Hartree)."""
         each = np.concatenate(
-            [
-                np.full(n * n * (2 if self.spins == 2 else 1), abs(s[2]))
-                for n, s in zip(self.sizes, self.shells)
-            ]
+            [np.full(n * n * (2 if self.spins == 2 else 1), abs(s[2])) for n, s in zip(self.sizes, self.all)]
         )
         return each if self.spins == 1 else each / 2
 
@@ -98,14 +99,14 @@ class Shells:
     def energy(self, numbers):
         """(energy, strengths of the projectors [spin and orbital, spin and orbital] of every shell)."""
         E, V = 0.0, []
-        for n, (_, _, U, _) in zip(self.split(numbers), self.shells):
-            E += U / 2 * (2 / self.spins) * (np.trace(n) - np.vdot(n, n)).real
+        for n, (_, _, U, _) in zip(self.split(numbers), self.all):
+            E += U / 2 * self.crystal.holds * (np.trace(n) - np.vdot(n, n)).real
             V.append(U * (np.eye(len(n)) / 2 - n))
         return E, V
 
     def inside(self, V, numbers):
         """The energy of the electrons in the potential."""
-        return 2 / self.spins * sum(np.vdot(v, n).real for v, n in zip(V, self.split(numbers)))
+        return self.crystal.holds * sum(np.vdot(v, n).real for v, n in zip(V, self.split(numbers)))
 
     # ---- orbitals
     def functions(self, m, q, places=True):
@@ -133,11 +134,11 @@ class Shells:
     # ---- occupations
     def of_state(self, P, states, weights):
         """The contribution of the states of one momentum [spin and wave, state], not symmetrised. weights: electrons per state times the weight of the
-        momentum; without spinors half of them have each spin."""
+        momentum; without spinors half of them have each spin, unless it is a magnet."""
         a = (P.conj().T @ states.reshape(len(P), -1, order='F')).reshape(
             self.spins * P.shape[1], -1, order='F'
         )
-        a = a * np.sqrt(weights / (2 / self.spins))
+        a = a * np.sqrt(weights / self.crystal.holds)
         count, out, start = P.shape[1], [], 0
         for _, l, _, _ in self.shells:
             rows = np.concatenate(
@@ -171,8 +172,9 @@ class Shells:
         """The part of the occupations that every symmetry, and time running backwards, leave alone."""
         out = [np.zeros(x.shape, complex) for x in matrices]
         for to, D in self.images:
-            for i, (j, d) in enumerate(zip(to, D)):
-                out[j] += d @ matrices[i] @ d.conj().T
+            for start in range(0, len(matrices), len(to)):
+                for i, (j, d) in enumerate(zip(to, D), start):
+                    out[start + j] += d @ matrices[i] @ d.conj().T
         out = [x / len(self.images) for x in out]
         if self.spins == 1:
             return self.joined([(x + x.conj()) / 2 for x in out])

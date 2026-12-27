@@ -70,13 +70,19 @@ VOIGT = ((0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1))
 
 
 def for_phonopy(d):
-    """The structure {cell, atoms} as phonopy wants it. With masses: phonopy has none for elements without stable isotopes."""
+    """The structure {cell, atoms} as phonopy wants it. With masses: phonopy has none for elements without stable isotopes. With `moments` it uses only
+    symmetries that keep them, and larger cells inherit them."""
     from phonopy.structure.atoms import PhonopyAtoms
 
     symbols = [a[0] for a in d['atoms']]
     masses = [atomic_masses[atomic_numbers[s]] for s in symbols]
+    moments = d.get('moments')
     return PhonopyAtoms(
-        symbols=symbols, cell=d['cell'], scaled_positions=[a[1:4] for a in d['atoms']], masses=masses
+        symbols=symbols,
+        cell=d['cell'],
+        scaled_positions=[a[1:4] for a in d['atoms']],
+        masses=masses,
+        magnetic_moments=moments if any(moments or []) else None,
     )
 
 

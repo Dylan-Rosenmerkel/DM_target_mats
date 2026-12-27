@@ -166,6 +166,9 @@ What was checked, and against what:
 - Berry curvature and spin Hall conductivity with the built-in engine (`planewave/patches.py`): a layer of MoS₂ has 16.8 Å² at K, within 0.5 % of the phase
   that exact states pick up around a small loop there. Platinum with PBE has a spin Hall conductivity of 2285 ± 4 (ħ/e) S/cm on 150³ momenta and 2288 on
   450³, after two minutes on three cores.
+- Magnets with the built-in engine (a density for each direction of the spin) against pw.x 7.6 with the same files and settings: iron, nickel, antiferromagnetic
+  chromium, MnO and NiO (with and without U) and the oxygen molecule (PBE and PBE0) agree within 0.04 meV per atom in the total energy, 0.0003 eV/Å in the forces,
+  0.006 GPa in the pressure and 0.15 meV in the bands up to 1 eV above the Fermi level, and in the moments to all printed digits.
 - Large cells and molecules (`planewave/team.py`, `planewave/projectors.py`): a cell with one or two momenta divides the work on each of them among the
   processors, and projectors that find no room in memory are made when they are needed. Ground state and forces at zero momentum against pw.x with
   the same files and cutoffs, in seconds: 64 atoms of silicon 37 / 41 on one core and 16 / 13 on four, 54 atoms of MgO 71 / 71 and 30 / 26, benzene

@@ -420,6 +420,39 @@ class Exchange:
         return anywhere.between(self, *functions, **more)
 
 
+class Exchanges:
+    """The exact exchange of a magnet. Electrons feel that of the electrons with the same direction of the spin only. All lists hold first what belongs to
+    spin up, then what belongs to spin down. alone: the Exchange of each direction."""
+
+    shaped = staticmethod(Exchange.shaped)
+
+    def __init__(self, crystal, *settings, **more):
+        self.alone = [Exchange(crystal, *settings, **more) for _ in range(2)]
+
+    @staticmethod
+    def _halves(*lists):
+        """For each direction its half of the lists."""
+        n = len(lists[0]) // 2
+        return [[[x[i] for i in some] for x in lists] for some in (range(n), range(n, 2 * n))]
+
+    def take(self, points, states, occupations):
+        for X, mine in zip(self.alone, self._halves(points, states, occupations)):
+            X.take(*mine)
+
+    def everywhere(self, points, states, occupations):
+        out = []
+        for X, mine in zip(self.alone, self._halves(points, states, occupations)):
+            if max(f.max() for f in mine[2]) > EMPTY:
+                out += X.everywhere(*mine)
+            else:  # there are no electrons with this spin, as in a hydrogen atom
+                out += [(np.zeros((len(x), 1), x.dtype), np.zeros(x.shape[1])) for x in mine[1]]
+        return out
+
+    def held(self, points, states, weights):
+        parts = [X.held(*mine) for X, mine in zip(self.alone, self._halves(points, states, weights))]
+        return lambda crystal: sum(energy(crystal) for energy in parts)
+
+
 def ground_state_with_exchange(
     crystal,
     size,
@@ -440,7 +473,8 @@ def ground_state_with_exchange(
 
     The sum of the exchange always runs over the whole grid of the states. With half as many momenta along each direction it takes an eighth of the
     time, but the gap of silicon (HSE06, 6 x 6 x 6) is then 1.43 instead of 1.31 eV."""
-    X = Exchange(crystal, size, functional.share, average, each=each)
+    kind = Exchange if crystal.spins == 1 else Exchanges
+    X = kind(crystal, size, functional.share, average, each=each)
 
     def cycle(functional, tol, before, **fixed):
         return scf.ground_state(
@@ -460,7 +494,7 @@ def ground_state_with_exchange(
     if before:  # its states, on the plane waves of this crystal
         k, weights = crystal.kpoints(size)
         points = scf.Points(crystal, k, twins=False)
-        states = scf.carried(crystal, points, before)[3]
+        states = scf.carried(crystal, points, before)[-1]
         if all(x is not None for x in states):
             f = before['occupations']
             if crystal.spinor and not before['crystal'].spinor:

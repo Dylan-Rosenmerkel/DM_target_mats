@@ -57,22 +57,23 @@ def stress(crystal, result, more=(), each=ALONE):
     come on top, such as that of D3 or of the exact exchange."""
     c, energy, ways = crystal, result['energy_of'], allowed(crystal)
     cells = [(strained(c, STEP * e), strained(c, -STEP * e)) for e in ways]
-    density = np.array([x for x in (result['density'], result['kinetic']) if x is not None])
 
     def of_density(s):
-        parts, _, _ = Energy(s, energy.functional, each)(density * (c.volume / s.volume))
+        parts, _, _ = Energy(s, energy.functional, each)(result['rho'] * (c.volume / s.volume))
         return sum(parts.values()) + s.ewald + sum(f(s) for f in more)
 
     out = np.array([(of_density(a) - of_density(b)) / (2 * STEP) for a, b in cells])
     weights = result['weights'][:, None] * result['occupations']
     points, states = result['points'], result['states']
-    out += sum(points.every(_of_states, states, weights, ways=ways, W=result['W'], U=result['U']))
+    felt = {name: result[name] for name in 'VWU'}
+    out += sum(points.every(_of_states, states, weights, ways=ways, **felt))
     return np.tensordot(out, ways, 1) / c.volume
 
 
-def _of_states(point, states, weights, ways, W, U):
+def _of_states(point, states, weights, ways, V, W, U):
     """The derivative of the energy of the states of one momentum by each of the strains, [strain]."""
     use = weights > 1e-12
+    _, W, U = point.crystal.felt(point.spin, V, W, U)
     states = states[:, use] * np.sqrt(weights[use])
     out = np.tensordot(ways, _moving(point, states, W), 2)
     for i, e in enumerate(ways):
@@ -118,7 +119,7 @@ def _beyond(point, states, weights, energies, V, W, U):
     c = point.crystal
     use, top = weights > 1e-12, c.cutoff * (1 + SHELL)
     q2 = (((c.m + point.k) @ c.reciprocal) ** 2).sum(axis=1)
-    wide = Momentum(c, point.k, c.m[q2 <= 2 * top])
+    wide = Momentum(c, point.k, c.m[q2 <= 2 * top], spin=point.spin)
     old = 2 * wide.kinetic <= 2 * c.cutoff  # both lists have the same order
     x = np.zeros((wide.dimension, use.sum()), wide.kind)
     x[np.tile(old, wide.parts)] = states[:, use]

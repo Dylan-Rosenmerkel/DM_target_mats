@@ -9,6 +9,7 @@ import math
 import re
 from types import SimpleNamespace
 
+from .. import methods as M
 from . import gpaw_barrier, gpaw_conduct, gpaw_dynamics, gpaw_goals, gpaw_heat, import_lines
 from . import gpaw_pieces as pieces
 
@@ -82,7 +83,7 @@ LEVELS = '''
 def eigenvalues(calc):
     """Band energies e[spin, momentum, band] (eV) and the momenta (fractions of the reciprocal vectors)."""
     k = calc.get_ibz_k_points()
-    return np.array([[calc.get_eigenvalues(i) for i in range(len(k))]]), k
+    return np.array([[calc.get_eigenvalues(i, s) for i in range(len(k))] for s in range(calc.get_number_of_spins())]), k
 
 
 def fermi_level(calc):
@@ -95,7 +96,7 @@ def eigenvalues(calc):
     """Band energies e[spin, momentum, band] (eV), some empty bands included, and the momenta (fractions of the reciprocal vectors)."""
     calc.find_empty(4)
     k = calc.get_ibz_k_points()
-    return np.array([[calc.get_eigenvalues(i) for i in range(len(k))]]), k
+    return np.array([[calc.get_eigenvalues(i, s) for i in range(len(k))] for s in range(calc.get_number_of_spins())]), k
 
 
 def fermi_level(calc):
@@ -207,7 +208,7 @@ def script(job, goal, functional, program, hybrid):
         'smearing': float(p['smearing']),
         'accuracy': ACCURACY[g] * atoms if g in ACCURACY else 0.1 * float(p['conv']),
         'settings': program,
-        'atoms': pieces.atoms_text('atoms', s),
+        'atoms': pieces.atoms_text('atoms', s, M.initial_moments(s, p)),
     }
     text = f'\n{text.strip(chr(10))}\n\n{last}'
     also = gpaw_conduct.ALSO if g == 'conduct' else ()

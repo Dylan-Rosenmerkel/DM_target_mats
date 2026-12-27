@@ -18,7 +18,7 @@ import weakref
 
 import numpy as np
 
-from .scf import Points
+from .scf import Points, spins_of
 from .team import ALONE
 
 PACKAGE = __package__
@@ -29,7 +29,7 @@ HALF = 0.5  # work on a momentum whose states are real, over that on another one
 
 
 def serve():
-    """What a helper does until the first process closes the line. It gets (momenta to take over or None, (function, what is the same for all momenta),
+    """What a helper does until the first process closes the line. It gets (crystal, momenta and spins to take over or None, (function, what is the same for all momenta),
     what belongs to each of its momenta), and answers (True, result) or (False, (error, where it happened))."""
     line, answers = sys.stdin.buffer, os.fdopen(os.dup(1), 'wb')
     os.dup2(2, 1)  # what anyone prints must not get between the answers
@@ -43,7 +43,7 @@ def serve():
             if new:
                 points = None  # their memory is needed now
                 crystal, more = pickle.loads(new[0])
-                points = Points(crystal, new[1], **more)
+                points = Points(crystal, new[1], spins=new[2], **more)
             f, same = pickle.loads(common)
             answer = True, f(points, *lists, **same)
         except Exception as e:  # noqa: BLE001 - the first process raises it
@@ -139,7 +139,8 @@ class Shared:
         new = [None] * len(self.mine)
         if self.helpers.holding != self.number:
             crystal = pickle.dumps((self.crystal, self.more), pickle.HIGHEST_PROTOCOL)
-            new = [(crystal, [self.k[i] for i in some]) for some in self.mine]
+            spins = spins_of(self.crystal, self.k)
+            new = [(crystal, [self.k[i] for i in some], [spins[i] for i in some]) for some in self.mine]
             self.helpers.holding = self.number
         common = pickle.dumps((f, same), pickle.HIGHEST_PROTOCOL)
         return self.helpers.ask(new, common, [[[x[i] for i in some] for x in lists] for some in self.mine])

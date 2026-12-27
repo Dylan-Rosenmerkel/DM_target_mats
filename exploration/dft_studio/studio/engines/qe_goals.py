@@ -24,6 +24,7 @@ from .qe_output import (
     keep_density,
     last_energy,
     last_forces,
+    last_moments,
     projections,
     relaxation,
     rested,
@@ -286,13 +287,17 @@ def eos(D):
 
 def read_eos(run):
     cell, scales = np.array(run.s['cell']), run.meta['scales']
-    volume, V, E = abs(np.linalg.det(cell)), [], []
+    volume, V, E, moments = abs(np.linalg.det(cell)), [], [], []
     for i, x in enumerate(scales):
-        energy = last_energy(run.text(f'vol{i}.out'))
+        text = run.text(f'vol{i}.out')
+        energy = last_energy(text)
         if energy is not None:
             E.append(energy)
             V.append(volume * x**3)
+            moments.append(last_moments(text))
     out = {'eos': {'V': V, 'E': E}}
+    if moments and None not in moments:
+        out['eos']['moments'] = moments
     if len(V) < len(scales):
         return out
     v0, e0, bulk = EquationOfState(V, E, eos='birchmurnaghan').fit()

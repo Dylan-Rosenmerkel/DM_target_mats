@@ -325,6 +325,15 @@ def _spin(v):
             f'{" and ".join(may)} can carry one. The numbers only hold if the moments vanish in a run that allows them.',
             {'label': 'Check it', 'goal': 'scf', 'params': {'spin': True, 'soc': False}},
         )
+    found = v.r.get('magnetic_moments') or []
+    if p.get('spin') and found and max(map(abs, found)) < 0.1 and goal != 'magnetic':
+        v.add(
+            'info',
+            'The moments vanished',
+            'The atoms started with magnetic moments and ended with none. Either the material has none with this functional, or the cycle ended in a state '
+            'that is not the lowest. The goal "Magnetic order" tries several starts and compares their energies.',
+            {'label': 'Compare magnetic orders', 'goal': 'magnetic'} if may else None,
+        )
     if p.get('soc') and v.engine == 'gpaw' and v.els & {'Pb', 'Bi', 'Tl', 'Hg'}:
         v.add(
             'info',

@@ -24,6 +24,8 @@ def displaced(s, repeats, distance):
         'cell': np.array(big.cell).tolist(),
         'atoms': [[e, *q] for e, q in zip(big.symbols, big.scaled_positions.tolist())],
     }
+    if big.magnetic_moments is not None:
+        cell['moments'] = np.ravel(big.magnetic_moments).tolist()
     return cell, [(int(a), *map(float, x)) for a, *x in ph.displacements]
 
 

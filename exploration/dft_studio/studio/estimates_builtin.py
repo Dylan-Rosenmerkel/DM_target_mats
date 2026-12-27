@@ -25,7 +25,8 @@ PREPARED = 0.5  # and for one that several before it have prepared
 
 class Work:
     """One run of the engine. filled: filled states at a momentum. spare: empty ones that the basis for the bands takes in. scf: seconds of one
-    self-consistent run of the cell. real: whether the states are real numbers, which halves the arithmetic."""
+    self-consistent run of the cell. real: whether the states are real numbers, which halves the arithmetic. spins: 2 for a magnet, whose states are
+    computed for each direction of the spin; differ: 2 if the bands of both differ as well."""
 
     def __init__(self, at, p, npw, nk, ne, extra=None):
         self.at, self.p, self.o, self.extra = at, p, p.get('options') or {}, extra
@@ -35,8 +36,14 @@ class Work:
         self.filled, self.spare = (ne, 16) if self.soc else (math.ceil(ne / 2), 8)
         self.real = S.inversion_centre(at) is not None and not self.soc
         self.hybrid = bool(M.functional_of(p).get('hybrid'))
-        self.metal = bool(ne % 2) or float(p.get('smearing') or 0) > 0.05
-        self.steps = 6 if self.soc else 8
+        moments = M.initial_moments(S.to_dict(at), p) or [] if p.get('spin') else []
+        self.spins = 2 if p.get('spin') else 1
+        self.differ = 1 if any(moments) and abs(sum(moments)) < 1e-6 else self.spins
+        if self.spins == 2:
+            self.filled += math.ceil(abs(sum(moments)) / 2)
+        # a magnet is computed with a smearing, because nobody knows beforehand how it divides its electrons
+        self.metal = bool(ne % 2) or float(p.get('smearing') or 0) > 0.05 or self.spins == 2
+        self.steps = 6 if self.soc else 12 if self.spins == 2 else 8
         self.density = 1.5e-5 * self.npw  # seconds of a step for the potential and the mixing
         self.scf = self._cycle()
 
@@ -79,14 +86,14 @@ class Work:
         return math.prod(self.p['kpts']) * self.filled
 
     def _cycle(self):
-        states = self.nk * self.bands(self.filled) * self.npw
+        states = self.spins * self.nk * self.bands(self.filled) * self.npw
         t = self.steps * (states * self.wave(self.p['kpts'], self.filled, self.real) + self.density)
         if M.kinetic(self.p):
             t *= 2  # the product with the potential of the kinetic energy takes six more transforms
         if self.hybrid:
             # five rounds with new exchange and a cycle of the electrons in each. Then some empty states meet all filled ones
             pairs = T.ibz_pairs(self.at, self.p['kpts']) * self.filled**2
-            t = 5 * t + 5 * self.product * pairs + 4 * self.product * self.sums
+            t = 5 * t + self.spins * self.product * (5 * pairs + 4 * self.sums)
         return t
 
     def moved(self, cell, count=1, zero=True):
@@ -95,11 +102,11 @@ class Work:
         size = [math.ceil(a / b - 1e-9) for a, b in zip(self.p['kpts'], cell)]
         n, k = math.prod(cell), math.prod(size)
         filled = n * self.filled
-        states = S.distinct(size, zero) * (self.bands(filled) - 2) * n * self.npw
+        states = self.spins * S.distinct(size, zero) * (self.bands(filled) - 2) * n * self.npw
         one = self.steps * (states * self.wave(size, filled, zero=zero) + n * self.density)
         one *= 2 if M.kinetic(self.p) else 1
         if self.hybrid:
-            one = 5 * one + 5 * n * self.product * (k**2 + 3) / 4 * filled**2
+            one = 5 * one + 5 * self.spins * n * self.product * (k**2 + 3) / 4 * filled**2
         return one * (1 + NEAR * (count - 1))
 
     def shaken(self, cell):
@@ -115,13 +122,13 @@ class Work:
         if self.hybrid:  # the exchange in that basis: first the products of all states from a few points, then the sums over the filled ones
             both = 3e-5 * (self.filled + spare) + 2.5e-6 * self.sums
             t += 3 + self.points * both * (1.5 if self.soc else 1)
-        return t
+        return self.differ * t
 
     @property
     def small(self):
         """The bands at one momentum from that basis, which has about nine functions for each band, or ten."""
         each = (10.5 if self.soc else 9.3) * (self.filled + self.spare)
-        return 0.001 + 1e-9 * each**3 * (2 if self.hybrid and not self.soc else 1)
+        return self.differ * (0.001 + 1e-9 * each**3 * (2 if self.hybrid and not self.soc else 1))
 
     def mesh(self, spacing):
         """Momenta so far apart (1/A)."""
@@ -326,6 +333,7 @@ def _need(at, p, sizes, cores, grid, centre, cycles, n=1):
     it. Real numbers take half: in a crystal with an inversion centre, there for all but the projectors, which have a column for the real and one for
     the imaginary part; and where all momenta are zero or at a face, there for all but the states."""
     npw, ne, nk = sizes
+    nk *= 2 if p.get('spin') else 1  # a magnet has states and projectors for each direction of the spin
     parts, filled = (2, ne) if p.get('soc') else (1, ne / 2)
     single = 8e-9 * npw * nk
     projectors = single * n * sum(map(_projectors, at.numbers))

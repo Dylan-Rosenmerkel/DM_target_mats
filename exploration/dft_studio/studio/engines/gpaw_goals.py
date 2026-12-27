@@ -378,12 +378,17 @@ for i, size in enumerate(GRIDS):
 
 
 def eos(p, s, o, f, c):
+    first, moment, also = 'V, E = [], []', '', ''
+    if p.get('spin'):
+        first = 'V, E, M = [], [], []      # M: how large the moments of all atoms are together'
+        moment = 'M.append(float(np.abs(atoms.get_magnetic_moments()).sum()))\n    '
+        also = ", 'moments': M"
     return f"""
 # ---- energy against volume (all volumes use the same cutoff and k-points)
 from ase.eos import EquationOfState
 SCALES = np.linspace({1 - float(o.get('range', 0.04)):g}, {1 + float(o.get('range', 0.04)):g}, {int(o.get('npoints', 7))})      # of the lattice constant
 start = atoms.copy()
-V, E = [], []
+{first}
 for i, x in enumerate(SCALES):
     progress(i, len(SCALES), f'Lattice scaled by {{x:.3f}}')
     atoms = start.copy()
@@ -391,10 +396,10 @@ for i, x in enumerate(SCALES):
     calc = attach(atoms)
     E.append(float(atoms.get_potential_energy()))
     V.append(float(atoms.get_volume()))
-    save(eos={{'V': V, 'E': E}}, metal=is_metal(calc))
+    {moment}save(eos={{'V': V, 'E': E{also}}}, metal=is_metal(calc))
 v0, e0, b0 = EquationOfState(V, E, eos='birchmurnaghan').fit()
 x0 = (v0 / start.get_volume()) ** (1 / 3)
-save(eos={{'V': V, 'E': E, 'V0': float(v0), 'E0': float(e0), 'B_GPa': float(b0 * 160.21766), 'scale': float(x0), 'cellpar': (np.array(start.cell.cellpar()) * [x0, x0, x0, 1, 1, 1]).tolist(),
+save(eos={{'V': V, 'E': E{also}, 'V0': float(v0), 'E0': float(e0), 'B_GPa': float(b0 * 160.21766), 'scale': float(x0), 'cellpar': (np.array(start.cell.cellpar()) * [x0, x0, x0, 1, 1, 1]).tolist(),
           'inside': bool(min(V) < v0 < max(V)), 'natoms': len(start)}}, energy_eV=float(e0))
 """
 

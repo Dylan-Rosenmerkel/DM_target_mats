@@ -850,7 +850,8 @@ def test_a_strong_magnet_has_bands_for_all_its_electrons(goal):
         if (engine, goal) not in CASES:
             continue
         build = workflow.prepare(request(at, goal, engine))[1]
-        electrons, moment = build['meta']['nel'], 2.5 * len(at)  # no electrons without pseudopotentials
+        electrons = build['meta']['nel']  # none without pseudopotentials
+        moment = at.get_initial_magnetic_moments().sum()  # 2.3 for each atom
         for name, text in build['files'].items():
             found = re.findall(r'\bnbnd = (\d+)|\bnband (\d+)', text)
             if '&SYSTEM' in text or engine == 'abinit':

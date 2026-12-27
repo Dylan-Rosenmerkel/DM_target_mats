@@ -264,6 +264,27 @@ def test_motion(folder, learn):
         assert len(x['confirmed']) == 5 and (folder / 'learned_forces.npz').exists()
 
 
+def test_motion_of_a_magnet(folder):
+    """Two silicon atoms alone in a box, whose outermost electrons have parallel spins. Their number stays, and the energy with it."""
+    at = Atoms('Si2', cell=[5.5, 5, 6.5], positions=[[1, 1, 1], [1, 1, 3.35]], pbc=True)
+    o = {
+        'supercell': [1, 1, 1],
+        'picoseconds': 0.03,
+        'settle': 0,
+        'learn': False,
+        'step': 2,
+        'ensemble': 'alone',
+    }
+    r = run(job('dynamics', at, o, kpts=[1, 1, 1], spin=True, unpaired=2), folder)
+    at.set_initial_magnetic_moments([1, 1])
+    at.calc = Engine(kpts=(1, 1, 1), symmetry=False, unpaired=True, **LOW)
+    _, _, of_place, total = np.array(r['md']['series']).T
+    assert r['finished'] and at.get_potential_energy() == pytest.approx(r['energy_eV'], abs=1e-4)
+    assert at.get_magnetic_moment() == pytest.approx(2, abs=1e-6)
+    # another number of unpaired electrons on the way would show
+    assert np.ptp(of_place) > 0.03 > 10 * np.ptp(total)
+
+
 def test_barrier(folder):
     """Dense silicon, a metal, in which one of four atoms is missing: another one hops into its place. Both ways of searching find the same pass."""
     at = Atoms('Si3', cell=[3.8] * 3, scaled_positions=[[0, 0, 0], [0.5, 0.5, 0], [0.5, 0, 0.5]], pbc=True)
@@ -333,10 +354,11 @@ def test_interface(folder):
     assert r['finished'] and r['bulk_a']['vbm_rel'] == pytest.approx(r['bulk_b']['vbm_rel'], abs=1e-3)
 
 
-def test_defect(folder):
+@pytest.mark.parametrize('spin', [False, True])
+def test_defect(folder, spin):
     """A vacancy with and without an extra electron, and the crystal of the atom that went."""
     at, extra, k = builders.defect(
         bulk('Si', a=A, cubic=True), 'vacancy', {'index': 0, 'n': [1, 1, 1], 'charges': [0, -1]}
     )
-    r = run(job('defect', at, {}, extra, kpts=[2, 2, 2], smearing=0.1), folder)
+    r = run(job('defect', at, {}, extra, kpts=[2, 2, 2], smearing=0.1, spin=spin), folder)
     assert r['finished'] and set(r['charges']) == {'0', '-1'} and len(r['host']) > 4

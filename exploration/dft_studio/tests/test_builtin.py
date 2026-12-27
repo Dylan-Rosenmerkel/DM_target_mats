@@ -1,5 +1,6 @@
 """The built-in engine as Studio uses it: scripts, results in the common format, and the squeezed crystal. Silicon at a low cutoff."""
 
+import ast
 import json
 import os
 import re
@@ -204,10 +205,28 @@ def test_scripts(files, goal):
     assert re.findall(r'^run\.(\w+)', text, re.M)[-1] == want
 
 
+def test_a_magnet_in_a_script(files):
+    """The moments that the atoms start with, in a supercell those of every copy, and the number of unpaired electrons where it is given."""
+
+    def script(goal, *also):
+        j = job(goal)
+        j['params'].update(spin=True, unpaired=2)
+        j['structure'].update(moments=[1.5, -0.5])
+        tree = ast.parse(builtin.build(j, *also)['files']['calc.py'])
+        calls = (x for x in ast.walk(tree) if isinstance(x, ast.Call))
+        call = next(x for x in calls if getattr(x.func, 'id', '') == 'Calculation')
+        return {k.arg: ast.literal_eval(k.value) for k in call.keywords if k.arg in ('moments', 'unpaired')}
+
+    assert script('bands') == {'moments': [1.5, -0.5], 'unpaired': 2}
+    big = script('phonons')
+    half = len(big['moments']) // 2
+    assert half > 1 and big == {'moments': [1.5] * half + [-0.5] * half, 'unpaired': 2 * half}
+
+
 @pytest.mark.parametrize(
     'more, why',
     [
-        ({'spin': True}, 'no spin polarisation'),
+        ({'spin': True, 'soc': True}, 'not both together'),
         ({'functional': 'TB09'}, 'does not have'),
         ({'functional': 'libxc', 'xc': ['HYB_GGA_XC_LC_VV10']}, 'VV10'),
     ],

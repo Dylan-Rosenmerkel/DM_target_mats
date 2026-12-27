@@ -139,16 +139,17 @@ def sensible(n, sigma, tau=None):
 
 
 class Part:
-    """One functional of the library, for a density without spin. constants: {name: value} of those that differ from the published ones."""
+    """One functional of the library. constants: {name: value} of those that differ from the published ones. polarised: for two densities, one for each
+    direction of the spin."""
 
-    def __init__(self, name, constants=None):
+    def __init__(self, name, constants=None, polarised=False):
         L = load()
         number = L.xc_functional_get_number(name.encode())
         if number < 0:
             raise ValueError(f'{name} is not in this version of libxc')
         self.name, self.p = name, L.xc_func_alloc()
-        if L.xc_func_init(self.p, number, 1):
-            raise ValueError(f'{name} cannot be used for a density without spin')
+        if L.xc_func_init(self.p, number, 2 if polarised else 1):
+            raise ValueError(f'{name} cannot be used for a density {"with" if polarised else "without"} spin')
         L.xc_func_set_dens_threshold(self.p, FEW)
         info = L.xc_func_get_info(self.p)
         known = [
@@ -182,18 +183,19 @@ class Part:
     nonlocal_ = False
 
     def __call__(self, n, sigma, tau):
-        """(energy per volume, derivatives by density, sigma and tau)."""
+        """(energy per volume, derivatives by density, sigma and tau). For a polarised functional n and tau are [point, spin] and sigma is [point, 3], from
+        the slopes of up and up, up and down, down and down."""
         L = load()
-        e, vn, vs, vt, vl = (np.zeros(len(n)) for _ in range(5))
+        e, (vn, vs, vt, vl) = np.zeros(len(n)), (np.zeros(x.shape) for x in (n, sigma, n, n))
         at = lambda *arrays: [x.ctypes.data_as(ctypes.c_void_p) for x in arrays]  # noqa: E731
         if self.family == LDA:
             L.xc_lda_exc_vxc(self.p, len(n), *at(n, e, vn))
         elif self.family == GGA:
             L.xc_gga_exc_vxc(self.p, len(n), *at(n, sigma, e, vn, vs))
         else:
-            unused = np.zeros(len(n))  # the second derivatives of the density
+            unused = np.zeros(n.shape)  # the second derivatives of the density
             L.xc_mgga_exc_vxc(self.p, len(n), *at(n, sigma, unused, tau, e, vn, vs, vl, vt))
-        return e * n, vn, vs, vt
+        return e * n.reshape(len(n), -1).sum(axis=1), vn, vs, vt
 
 
 class Distant:
@@ -205,21 +207,30 @@ class Distant:
     def __init__(self, name):
         self.kind, self.shape = self.KINDS[name], None
         L = self.library = _FOUND.get('vdwxc') or _FOUND.setdefault('vdwxc', _open('vdwxc'))
-        L.vdwxc_new.restype, L.vdwxc_new.argtypes = ctypes.c_void_p, [ctypes.c_int]
+        for new in (L.vdwxc_new, L.vdwxc_new_spin):
+            new.restype, new.argtypes = ctypes.c_void_p, [ctypes.c_int]
         L.vdwxc_set_unit_cell.argtypes = [ctypes.c_void_p, *[ctypes.c_int] * 3, *[ctypes.c_double] * 9]
         L.vdwxc_init_serial.argtypes = [ctypes.c_void_p]
         L.vdwxc_calculate.restype, L.vdwxc_calculate.argtypes = ctypes.c_double, [ctypes.c_void_p] * 5
+        L.vdwxc_calculate_spin.restype, L.vdwxc_calculate_spin.argtypes = (
+            ctypes.c_double,
+            [ctypes.c_void_p] * 9,
+        )
         L.vdwxc_finalize.argtypes = [ctypes.c_void_p]
 
     def __call__(self, rho, sigma, cell):
-        """(energy of the cell, derivatives by density and sigma for one volume element) on a grid [n1, n2, n3]."""
-        L = self.library
-        p = ctypes.c_void_p(L.vdwxc_new(self.kind))
-        L.vdwxc_set_unit_cell(p, *rho.shape, *np.ravel(cell))
+        """(energy of the cell, derivatives by density and sigma for one volume element) on a grid [n1, n2, n3]. For a magnet [2, n1, n2, n3], where sigma
+        is that of the electrons with one direction of the spin."""
+        L, polarised = self.library, rho.ndim == 4
+        p = ctypes.c_void_p((L.vdwxc_new_spin if polarised else L.vdwxc_new)(self.kind))
+        L.vdwxc_set_unit_cell(p, *rho.shape[-3:], *np.ravel(cell))
         L.vdwxc_init_serial(p)
         rho, sigma = np.ascontiguousarray(rho, float).copy(), np.ascontiguousarray(sigma, float).copy()
         vn, vs = np.zeros(rho.shape), np.zeros(rho.shape)
-        e = L.vdwxc_calculate(p, *(x.ctypes.data_as(ctypes.c_void_p) for x in (rho, sigma, vn, vs)))
+        given = [y for x in (rho, sigma, vn, vs) for y in (x if polarised else [x])]
+        e = (L.vdwxc_calculate_spin if polarised else L.vdwxc_calculate)(
+            p, *(x.ctypes.data_as(ctypes.c_void_p) for x in given)
+        )
         L.vdwxc_finalize(ctypes.byref(p))
         return e, vn, vs
 
@@ -229,7 +240,7 @@ class Library:
     be changed: 'HYB_GGA_XC_HSE06(_beta=0.3)' has 30 % of exact exchange instead of 25 %, 'MGGA_X_R2SCAN+MGGA_C_R2SCAN+RVV10(b=11.95)' the partner
     of r2SCAN for the attraction between distant electrons (distant.py)."""
 
-    def __init__(self, name):
+    def __init__(self, name, polarised=False):
         self.parts = []
         for x in name.replace(' ', '').split('+'):
             m = re.fullmatch(r'(?:(-?[\d.]+(?:e-?\d+)?)\*)?(\w+)(?:\(([\w=.,-]+)\))?', x)
@@ -245,7 +256,7 @@ class Library:
             elif part == 'RVV10':
                 here = RVV10(**constants)
             else:
-                here = Part(part, constants)
+                here = Part(part, constants, polarised)
             self.parts.append((float(m[1] or 1), here))
         self.tau = any(p.tau for _, p in self.parts)
         # exact exchange: (share of all of it, share of the part at short distance, omega) as in exchange.Coulomb, or None
@@ -283,3 +294,53 @@ class Library:
         for x, y in zip(out, (local[0], *back(*local[1:]))):
             x[use] += y
         return (*out[:3], out[3] if self.tau else None)
+
+
+class Polarised(Library):
+    """The same for two densities, one for each direction of the spin."""
+
+    def __init__(self, name):
+        super().__init__(name, True)
+
+    def __call__(self, rho, sigma, tau=None, cell=None, team=ALONE):
+        """Energy per volume, and its derivatives by the densities [spin], by sigma [up up, up down, down down] and by the kinetic energies [spin], or None.
+        rho, tau: [spin, ...], sigma: [3, ...]."""
+        shape = rho.shape[1:]
+        e, by_n, by_s, by_t = np.zeros(shape), np.zeros(rho.shape), np.zeros(sigma.shape), np.zeros(rho.shape)
+        use = rho.sum(axis=0) > FEW
+        n, own, across = np.maximum(rho[:, use], FEW / 2), np.maximum(sigma[::2, use], 1e-20), sigma[1, use]
+        # Exchange is that of two crystals without spin, each with twice the density of one direction. So the limits of sensible() are for those
+        asked = [sensible(2 * n[i], 4 * own[i], 2 * tau[i, use] if self.tau else None) for i in (0, 1)]
+        s = np.array([x[0] for x in asked]) / 4
+        t = np.array([x[1] for x in asked]) / 2
+        mixed = across * np.sqrt(s[0] * s[1] / (own[0] * own[1]))
+        given = n.T.copy(), np.stack([s[0], mixed, s[1]], axis=1), t.T.copy()
+        local = [np.zeros(n.shape[1]), *(np.zeros(x.shape) for x in given)]
+        for weight, part in self.parts:
+            if isinstance(part, Distant):
+                more, vn, vs = part(np.maximum(rho, FEW / 2), np.maximum(sigma[::2], 1e-20), cell)
+                e += weight * more / abs(np.linalg.det(cell))
+                by_n += weight * vn
+                by_s[::2] += weight * vs
+                continue
+            if part.nonlocal_:  # it knows only the density of all electrons
+                total = sigma[0] + 2 * sigma[1] + sigma[2]
+                more, vn, vs = part(np.maximum(rho.sum(axis=0), FEW), np.maximum(total, 1e-20), cell)
+                e += weight * more / abs(np.linalg.det(cell))
+                by_n += weight * vn
+                by_s += weight * vs * np.array([1, 2, 1]).reshape(-1, *[1] * len(shape))
+                continue
+            for x, y in zip(local, team.points(part, *given)):
+                x += weight * y
+        e[use] += local[0]
+        by_mixed = local[2][:, 1]
+        for i in (0, 1):
+            _, _, back = asked[i]
+            # mixed depends on what sensible() made of sigma, and on sigma itself
+            through = by_mixed * mixed / 2
+            x, y, z = back(local[1][:, i] / 2, (local[2][:, 2 * i] + through / s[i]) / 4, local[3][:, i] / 2)
+            by_n[i, use] += 2 * x
+            by_s[2 * i, use] += 4 * y - through / own[i]
+            by_t[i, use] += 2 * z
+        by_s[1, use] += by_mixed * np.sqrt(s[0] * s[1] / (own[0] * own[1]))
+        return e, by_n, by_s, by_t if self.tau else None

@@ -222,7 +222,7 @@ All plane-wave programs solve the same equations. With the same functional and g
 
 - **GPAW**: easiest. Its datasets cover almost every element, so there is nothing to look for. Best for optics, TDDFT, excitons and TB09. The files for Li, Be and Ga leave out a shell that matters, which made GaN 1.4 % too large; Studio makes better ones at the start of a run.
 - **Quantum ESPRESSO**: fast and parallel. Best for large cells, and for vibrations and superconductivity with spin-orbit coupling. You need one pseudopotential file per element.
-- **Built-in engine**: Studio's own. Nothing to install, and one short run gives gap, bands, density of states and masses, another the optical properties. For crystals with up to about ten atoms, with or without spin-orbit coupling, but without magnetism. [How it works](#/guide/builtin).
+- **Built-in engine**: Studio's own. Nothing to install, and one short run gives gap, bands, density of states and masses, another the optical properties. For crystals with up to about ten atoms, with or without spin-orbit coupling, and for magnets. [How it works](#/guide/builtin).
 - **ABINIT**: a good independent check with the same pseudopotential files as Quantum ESPRESSO.
 - **VASP**: needs a licence. Studio writes the input files; you run them on your cluster and open the results here.
 
@@ -456,9 +456,29 @@ A very large cell or a molecule has only one or two momenta. The engine then div
 
 The total energies agree to 0.01 meV per atom. If memory gets short, the engine keeps less and computes it again when it is needed, which costs a few per cent of the time.
 
+## Magnets
+
+With the switch *Magnetic* on, electrons with spin up and with spin down have densities, potentials and bands of their own. Where the moments alternate and a shift or an inversion exchanges them, the bands of both directions are the same, and the engine computes them once. The same input in Quantum ESPRESSO, with the same files, cutoffs and momenta (moments: the size of all in the cell together, in Bohr magnetons; coarse grids, for comparison only):
+
+| Material | Energy per atom, difference | Moments, built-in engine | Moments, Quantum ESPRESSO |
+|---|---|---|---|
+| Iron, two atoms, one displaced | −0.03 meV | 4.56 | 4.56 |
+| Nickel | −0.04 meV | 0.65 | 0.65 |
+| Chromium, antiferromagnet | −0.02 meV | 1.19 | 1.19 |
+| MnO, antiferromagnet | −0.02 meV | 9.05 | 9.05 |
+| NiO, antiferromagnet | −0.02 meV | 2.84 | 2.84 |
+| NiO with U = 5 eV | −0.02 meV | 3.40 | 3.40 |
+| Oxygen molecule | −0.01 meV | 2.05 | 2.05 |
+| Oxygen molecule, PBE0 | −0.01 meV | 2.09 | 2.09 |
+
+The page shows the moment of every atom. No program can say sharply where one atom ends and the next begins: the engine shares out the electrons in the ratio of free atoms (Hirshfeld), GPAW counts those in a sphere around the nucleus. The moments of single atoms therefore differ by some hundredths to a tenth of a Bohr magneton between programs, that of the whole cell does not.
+
+**Iron needs care.** With PBE its moment grows quickly with the volume just where the crystal is at rest. The energy curve bends there, so the bulk modulus depends on the volumes that you choose. The pseudopotential file matters as well. At a lattice constant of 2.866 Å the curvature of the energy gives 98 GPa with the PseudoDojo file and 168 GPa with GPAW; half a cubic Ångström further out GPAW too falls to 108 GPa. The page of an energy-volume run shows how the moments change along the curve.
+
 ## What it cannot do
 
-- No magnetism. Use GPAW or Quantum ESPRESSO for magnets.
+- Moments that point in any direction, and spin-orbit coupling in a magnet. All moments lie along one line, up or down.
+- Optics, transport, Berry curvature and topology of a magnet.
 - No excitons. Use GPAW for these.
 - It uses the cores of one computer only. The other programs can also run on several computers of a cluster at once.
 `,

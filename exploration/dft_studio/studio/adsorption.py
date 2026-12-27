@@ -397,7 +397,7 @@ def build(surface, name, pose=None, turn=0.0, apart=APART, chosen=None, how=None
         )
     slab = small.repeat((*n, 1))
     if magnetic(slab) and not slab.get_initial_magnetic_moments().any():
-        slab.set_initial_magnetic_moments([M.MAGMOM.get(e, 0.0) for e in slab.symbols])
+        slab.set_initial_magnetic_moments(M.initial_moments(S.to_dict(slab), {'spin': True}))
     how = how if how in ('bond', 'near', 'touch') else start(at, unpaired, small)
     # the guest sits in the middle of the cell, so that pictures show what surrounds it
     centre = [(k // 2) / k for k in n]

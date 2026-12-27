@@ -591,6 +591,7 @@ export class CalcPage {
       this.drawSettings(true);
     };
     const f = fn(p.functional);
+    const blind = (engine(p.engine).spinless || []).includes(d.goal);
     const main = h(
       'div.fields',
       numField(
@@ -625,13 +626,13 @@ export class CalcPage {
         ),
       /* a program that cannot do it shows the switch only to turn it off again */
       !goal(d.goal).spinless &&
-        (p.spin || !engine(p.engine).spinless) &&
+        (p.spin || !blind) &&
         check(
           'Magnetic (spin-polarised)',
           p.spin,
           v => changed('spin', v),
-          engine(p.engine).spinless
-            ? 'This program treats both spin directions alike. Switch this off, or choose another one.'
+          blind
+            ? 'For this question the program treats both spin directions alike. Switch this off, or choose another one.'
             : ang(
                 why.spin || 'For open shells: Cr, Mn, Fe, Co, Ni, rare earths, radicals. Doubles the time.',
               ),

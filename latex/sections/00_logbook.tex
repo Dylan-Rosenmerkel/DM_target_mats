@@ -2,6 +2,26 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-27 -- Exploration: magnets with our plane-wave program}
+\textbf{Question.} Until now the built-in engine of DFT Studio treated both directions of the spin alike. Can it compute magnets, and does it agree with Quantum ESPRESSO?\\
+\textbf{Basic idea.} Electrons with spin up and spin down get densities $n_\uparrow, n_\downarrow$, potentials $V_\sigma=\partial E/\partial n_\sigma$ and bands of their own. The functional $E_\mathrm{xc}[n_\uparrow,n_\downarrow]$ rewards unequal densities, because electrons with parallel spins avoid each other. \textbf{In the program} every momentum stands twice in the lists, once for each direction; density, forces, stress, Hubbard $U$, exact exchange (one sum for each direction), the van der Waals functionals and the reduced basis for the bands follow from that. In an antiferromagnet a shift or an inversion exchanges the two directions, and then one set of bands serves both. The number of unpaired electrons can be fixed, for molecules.\\
+\textbf{Check against pw.x} (same files, cutoffs and momenta; coarse grids, since only the difference matters; size of all moments in the cell):
+\begin{center}\begin{tabular}{lccc}\hline
+ & $\Delta E$ per atom (meV) & moments, ours ($\mu_B$) & moments, pw.x\\\hline
+Fe$_2$, one atom displaced & $-0.03$ & 4.80 & 4.80\\
+Ni & $-0.04$ & 0.76 & 0.76\\
+Cr, antiferromagnet & $-0.02$ & 1.19 & 1.19\\
+MnO, antiferromagnet & $-0.02$ & 9.05 & 9.05\\
+NiO, displaced & $-0.02$ & 2.84 & 2.84\\
+NiO, $U=5$~eV & $-0.02$ & 3.40 & 3.40\\
+O$_2$ (PBE / PBE0) & $-0.01$ / $-0.01$ & 2.05 / 2.09 & 2.05 / 2.09\\\hline
+\end{tabular}\end{center}
+Forces agree within 0.0003~eV/\AA, the pressure within 0.006~GPa, bands up to 1~eV above the Fermi level within 0.15~meV. With no moment the program gives the ordinary result (silicon with a displaced atom; PBE, PBE0, HSE06, vdW-DF2, exact exchange: within 0.0004~meV). Work function of a nickel (111) slab: 4.98~eV, GPAW 5.03~eV. For Fe$_2$ with TPSS pw.x stopped with an error, so that there is no comparison.\\
+\textbf{Iron near its magnetic transition.} The PBE moment of iron grows fast with the volume just where the crystal is at rest: from 2.3 to 2.55~$\mu_B$ between 11.8 and 12.2~\AA$^3$, and with GPAW from 2.26 to 2.46 between 12.2 and 12.7~\AA$^3$. The energy curve bends there. The local bulk modulus at 11.77~\AA$^3$ is 98~GPa with the PseudoDojo file (97 from the stress) and 168~GPa with GPAW, which falls to 108~GPa at 12.25~\AA$^3$. A bulk modulus of iron therefore depends on the pseudopotential and on the range of the volumes. At 2.866~\AA{} the moment is 2.30~$\mu_B$ with the PseudoDojo file ($23^3$ momenta) and 2.22 with GPAW ($12^3$, same smearing).\\
+\textbf{A fault found on the way, for every program.} Studio let nickel start with $0.8~\mu_B$ in every material. That suits the metal. In NiO with parallel moments (PBE, $8^3$, 0.01~eV) our cycle wandered for 60 steps and then ended without any moment, 0.18~eV too high, and nothing said so. Two changes were needed. The larger start alone (2~$\mu_B$) worked at 900~eV but not at 1350~eV; coming by way of a smearing of 0.1~eV as well, the cycle finds $1.86~\mu_B$ in 13 steps. GPAW (450~eV, otherwise the same) does not settle from $0.8~\mu_B$ in 120 steps and stays at 1.25~$\mu_B$, 0.03~eV too high; from 2~$\mu_B$ it reaches $1.83~\mu_B$ in 15 steps. Magnetic atoms beside N, O, F, P, S, Cl, As, Se, Br, Te or I now start with the high spin of the ion, and the page says when moments have vanished. \textbf{Earlier magnetic runs of such compounds that ended with a small moment or none should be repeated.}\\
+\textbf{Not yet:} spin-orbit coupling in a magnet, moments that do not lie along one line, and light, transport, Berry curvature and topology of a magnet.\\
+\textbf{Files.} \texttt{exploration/dft\_studio/studio/planewave/}; tests in \texttt{test\_magnets.py}, \texttt{test\_spin\_density.py}, \texttt{test\_moves.py}.\\
+
 \subsection*{2026-12-27 -- Exploration: Berry curvature and spin Hall conductivity with our plane-wave program}
 \textbf{Question.} In an electric field electrons also drift sideways, by the Berry curvature $\boldsymbol\Omega$ of their band, and opposite spins drift to opposite sides (spin Hall effect). DFT Studio took both from Wannier functions. Can the built-in engine give them directly from its states, and do the two ways agree?\\
 \textbf{Method.} The reduced basis turns the crystal into one matrix $H(\mathbf k)$ whose functions do not depend on $\mathbf k$. Then

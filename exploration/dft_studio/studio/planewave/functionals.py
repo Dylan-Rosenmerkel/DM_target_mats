@@ -125,8 +125,40 @@ class Written:
         return out
 
 
-def functional(name):
-    """'PBE' or another one from this file, or parts of libxc with a plus between them: 'GGA_X_WC+GGA_C_PBE', '0.5*GGA_X_PBE+GGA_C_PBE'."""
+class Nothing:
+    """Exact exchange alone, in a magnet: the density itself has no energy of exchange and correlation."""
+
+    tau, share = False, SHARES['EXX']
+
+    def by_grid(self):
+        return [(1, self)]
+
+    def __call__(self, rho, sigma, tau=None, cell=None, team=ALONE):
+        return np.zeros(rho.shape[1:]), np.zeros(rho.shape), np.zeros(sigma.shape), None
+
+
+# The same ones in libxc. It builds PBE on a fit to the even electron gas with more digits than Perdew and Wang printed, which are those used here and in
+# other programs. The difference is 0.03 meV in a cell of silicon: little, but energies with and without magnetism must be comparable
+PRINTED = '+LDA_C_PW+-1*LDA_C_PW_MOD'
+ELSEWHERE = {
+    'LDA': 'LDA_X+LDA_C_PW',
+    'PBE': 'GGA_X_PBE+GGA_C_PBE' + PRINTED,
+    'PBEsol': 'GGA_X_PBE_SOL+GGA_C_PBE_SOL' + PRINTED,
+    'revPBE': 'GGA_X_PBE_R+GGA_C_PBE' + PRINTED,
+    'RPBE': 'GGA_X_RPBE+GGA_C_PBE' + PRINTED,
+    'PBE0': 'HYB_GGA_XC_PBEH' + PRINTED,
+}
+
+
+def functional(name, polarised=False):
+    """'PBE' or another one from this file, or parts of libxc with a plus between them: 'GGA_X_WC+GGA_C_PBE', '0.5*GGA_X_PBE+GGA_C_PBE'. polarised: for two
+    densities, one for each direction of the spin, see library.Polarised."""
+    if polarised and name == 'EXX':
+        return Nothing()
+    if polarised:
+        from .library import Polarised
+
+        return Polarised(ELSEWHERE.get(name, name))
     if name in FUNCTIONALS:
         return Written(FUNCTIONALS[name], SHARES.get(name))
     from .library import Library

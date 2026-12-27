@@ -80,8 +80,8 @@ def test_a_walk(silicon, width):
     points = [scf.Momentum(c, x, twins=True) for x in k]
     assert min(p.dimension for p in points) > scf.FULL
     fresh = ground_state(c, (2, 1, 1), **{**given, 'tol': 1e-12})
-    rho, _, _, states, expected = past.start(c, points)
-    plain = carried(c, points, past.last)[0]
+    (rho,), _, states, expected = past.start(c, points)
+    (plain,) = carried(c, points, past.last)[0]
     assert error(c, rho - fresh['density']) < 1e-3 * error(c, plain - fresh['density'])
     assert 0 < expected < 1e-3 * error(c, plain - fresh['density'])
     filled = 6

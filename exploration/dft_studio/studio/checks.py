@@ -416,6 +416,10 @@ def _spin(r):
         r.error(
             'Moments that point both ways are set up for GPAW, VASP and ABINIT here, not for Quantum ESPRESSO.'
         )
+    if p.get('spin') and r.goal in en.get('spinless', ()):
+        r.error(
+            f'{en["name"]} answers this question without magnetic moments only. Switch them off, or choose another program.'
+        )
     if p.get('soc'):
         if r.goal not in M.SPIN_ORBIT.get(r.engine, ()) and r.engine in M.SPIN_ORBIT:
             other = ' Quantum ESPRESSO can include it.' if r.goal in M.SPIN_ORBIT['qe'] else ''

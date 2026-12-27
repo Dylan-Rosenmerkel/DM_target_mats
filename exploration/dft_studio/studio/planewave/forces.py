@@ -17,8 +17,7 @@ def forces(crystal, result, each=ALONE):
         out += result['energy_of'].layer.forces(result['density'])
     out += sum(result['points'].every(_projectors, result['states'], weights))
     if c.shells:
-        D = assembled(result['U'], c.spinor)
-        out -= sum(result['points'].every(_shells, result['states'], weights, D=D))
+        out -= sum(result['points'].every(_shells, result['states'], weights, V=result['V'], U=result['U']))
     if len(c.rotations) > 1:
         out = _symmetrise(c, out)
     return out - out.mean(axis=0)
@@ -27,16 +26,20 @@ def forces(crystal, result, each=ALONE):
 def _local(c, result, each):
     """Those of the parts of an atom that move with it as a whole: dE/dx = sum f*(G) shape(G) (-iG) exp(-iGx)."""
     rho, parts_of = result['density'], result['energy_of']
-    potential_xc = result['V'] - parts_of.electrostatic(rho)
+    # the inner electrons and those of a free atom are the same for both directions of the spin, so of the potentials of a magnet they meet the mean
+    V, V_used, W = (
+        None if x is None else np.atleast_2d(x).mean(axis=0) for x in map(result.get, ('V', 'V_used', 'W'))
+    )
+    potential_xc = V - parts_of.electrostatic(rho)
     # the density is not perfectly self-consistent: the free atoms carry the change of the potential with them
-    late = result['V'] - result['V_used']
+    late = V - V_used
     pulls = {}  # for each element: the sum over its parts, but for the place of the atom
     for p in c.species:
         parts = [(rho, p.local_at), (late, p.density_at)]
         if p.core is not None:
             parts.append((potential_xc, p.core_at))
-            if result['W'] is not None:
-                parts.append((result['W'], p.core_kinetic_at))
+            if W is not None:
+                parts.append((W, p.core_kinetic_at))
         pulls[p] = sum(np.conj(f) * shape(c.lengths)[c.shell] for f, shape in parts)
 
     def on(atom):
@@ -70,10 +73,10 @@ def _projectors(p, states, weights):
     return out
 
 
-def _shells(p, states, weights, D):
-    """The same for the shells with a Hubbard U, whose strengths are D."""
-    use = weights > 1e-12
-    return p.crystal.shells.slopes(p, states[:, use], weights[use], D)
+def _shells(p, states, weights, V, U):
+    """The same for the shells with a Hubbard U, whose strengths are U."""
+    use, U = weights > 1e-12, p.crystal.felt(p.spin, V, None, U)[2]
+    return p.crystal.shells.slopes(p, states[:, use], weights[use], assembled(U, p.crystal.spinor))
 
 
 def _symmetrise(c, F):

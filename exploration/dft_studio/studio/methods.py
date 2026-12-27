@@ -10,7 +10,7 @@ import os
 import numpy as np
 from ase.data import atomic_numbers
 
-from . import REPO, ROOT, own_calculations, own_functionals
+from . import REPO, ROOT, magnetism, own_calculations, own_functionals
 from .files import data, read_json
 
 _D = os.path.join(ROOT, 'data')
@@ -327,7 +327,7 @@ ENGINES = [
             'Same energies as Quantum ESPRESSO with the same files: within 0.002 meV per atom for eleven test crystals',
         ],
         'weak': [
-            'No magnetism: use the other programs for magnets',
+            'Magnetic moments for the ground state and everything that moves atoms, but not for light, transport or topology, nor together with spin-orbit coupling',
             'Works on one computer only. From about 50 atoms on it is not faster than the other programs',
         ],
         'goals': [
@@ -351,7 +351,7 @@ ENGINES = [
             'interface',
             'defect',
         ],
-        'spinless': True,
+        'spinless': ['optics', 'transport', 'topology', 'berry'],  # goals without magnetic moments
     },
     {
         'id': 'abinit',
@@ -807,7 +807,7 @@ def default_U(elements):
     return {e: HUBBARD_START[e] for e in usual}
 
 
-MAGMOM = {
+MAGMOM = {  # in metals and alloys
     'Cr': 3.0,
     'Mn': 4.0,
     'Fe': 2.5,
@@ -821,11 +821,16 @@ MAGMOM = {
 }
 
 
+TAKERS = set('N O F P S Cl As Se Br Te I'.split())  # atoms that take electrons from a metal
+
+
 def starting_moments(symbols, p):
     """Magnetic moment that the atoms of each element start with (Bohr magnetons), {} without spin.
 
     A molecule with a known number of unpaired electrons shares them among its atoms other than hydrogen; every program is told to
-    keep their total. Everything else starts as a ferromagnet and is free to change."""
+    keep their total. Everything else starts as a ferromagnet and is free to change. In compounds in which a metal gives electrons away, the d electrons
+    that remain belong to one atom and its moment is large: there the start is the high spin of the ion. From a start that is too small the cycle can end
+    in a state with a small moment or none. NiO (PBE, moments parallel, built-in engine) lost its moment from 0.8 and found 1.86 from 2, 0.18 eV lower."""
     if not p.get('spin'):
         return {}
     n, els = p.get('unpaired'), sorted(set(symbols))
@@ -833,6 +838,11 @@ def starting_moments(symbols, p):
         heavy = [e for e in els if e != 'H'] or els
         share = n / sum(symbols.count(e) for e in heavy)
         return {e: round(share, 6) for e in heavy}
+    if TAKERS & set(els):
+        ions = {e: float(magnetism.MOMENT[e]) for e in els if e in magnetism.MOMENT}
+        large = {e: m for e, m in ions.items() if m >= 2}
+        if ions:
+            return large or ions  # beside large moments Cu, Ce and Ir seldom have one of their own
     return {e: MAGMOM[e] for e in els if e in MAGMOM} or dict.fromkeys(els, 1.0)
 
 

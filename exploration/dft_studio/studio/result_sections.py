@@ -183,13 +183,15 @@ def _moments(run):
     r = run.r
     if r.get('total_moment') is None or r.get('magnetic'):
         return []
-    symbols = run.at.get_chemical_symbols()
+    symbols, whose = run.at.get_chemical_symbols(), 'Inside the atomic sphere'
+    if run.job['engine'] == 'builtin':
+        whose = 'Its share of the electrons (Hirshfeld)'
     each = [
-        item(f'{symbols[i]} {i + 1}', m, 'Bohr magnetons', 'Inside the atomic sphere')
+        item(f'{symbols[i]} {i + 1}', m, 'muB', whose)
         for i, m in enumerate(r.get('magnetic_moments') or [])
         if abs(m) > 0.02
     ]
-    total = item('Total moment', r['total_moment'], 'Bohr magnetons per cell')
+    total = item('Total moment', r['total_moment'], 'muB', 'Bohr magnetons in the whole cell')
     return [section('magnetism', 'Magnetism', [total, *each[:24]])]
 
 
@@ -280,6 +282,10 @@ def _equation_of_state(run):
             ),
         ]
     items.append(item('Points off the fitted curve', small(x['miss']), 'meV/atom', 'Typical distance'))
+    m = e.get('moments')
+    if m and max(m) - min(m) > 0.02 * max(m):
+        note = 'From the smallest to the largest volume. Where it changes fast, the curve has a bend, and the numbers above depend on the range of volumes'
+        items.append(item('Moments of all atoms', f'{m[0]:.2f} to {m[-1]:.2f}', 'muB', note))
     return [section('eos', 'Equation of state', items)]
 
 

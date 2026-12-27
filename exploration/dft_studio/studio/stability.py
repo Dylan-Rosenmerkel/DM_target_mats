@@ -243,7 +243,7 @@ def phases(s, p, own=None):
         elif given and any(given):
             x['moments'] = [float(m) for m in given]
         elif not x['gas'] and any(e in M.MAGMOM for e in symbols):
-            x['moments'] = [M.MAGMOM.get(e, 0.0) for e in symbols]
+            x['moments'] = M.initial_moments({'atoms': x['structure']['atoms']}, {'spin': True})
     return out, left
 
 

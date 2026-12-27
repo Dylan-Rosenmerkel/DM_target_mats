@@ -62,22 +62,48 @@ def smear(x, kind='gauss'):
     raise ValueError(f'unknown smearing {kind}')
 
 
-def fill(energies, weights, electrons, width=0.0, kind='gauss', holds=2):
-    """(occupations 0 to `holds` [k, band], Fermi level, energy correction). energies: [k, band]. holds: electrons in a full state.
+def whole_bands(energies, n, spins=1, unpaired=None):
+    """(number of full bands in each direction of the spin, the highest level in them, the lowest above them), for n full bands in all. Infinite where
+    there is none. A magnet can divide them in many ways; this is the one with the widest gap, unless `unpaired` says how many more there are of the first
+    kind. In a metal the second level is below the first. energies: [k, band], with the momenta of one direction after those of the other."""
+    parts, most = energies.reshape(spins, -1, energies.shape[-1]), energies.shape[-1]
+    highest = [np.append(-math.inf, x.max(axis=0)) for x in parts]
+    lowest = [np.append(x.min(axis=0), math.inf) for x in parts]
+    ways = [(n,)] if spins == 1 else [(a, n - a) for a in range(max(0, n - most), min(n, most) + 1)]
+    if unpaired is not None:
+        ways = [((n + unpaired) // 2, (n - unpaired) // 2)]
+    levels = [
+        (max(x[i] for x, i in zip(highest, way)), min(x[i] for x, i in zip(lowest, way))) for way in ways
+    ]
+    best = max(range(len(ways)), key=lambda i: levels[i][1] - levels[i][0])
+    return ways[best], *map(float, levels[best])
+
+
+def fill(energies, weights, electrons, width=0.0, kind='gauss', holds=2, spins=1, unpaired=None):
+    """(occupations 0 to `holds` [k, band], Fermi level, energy correction). energies: [k, band]. holds: electrons in a full state. spins: 2 for a magnet,
+    whose momenta stand in the list twice, see whole_bands(). unpaired: the electrons of each direction are kept apart, this many more with spin up. Each
+    direction then has a Fermi level of its own, and the higher one is returned.
 
     Cold smearing fills states a little below the Fermi level with more than one electron per spin. The number of electrons therefore also comes out
     right with the Fermi level 0.93 widths above the highest filled band, although there is a gap. Such a filling changes with every meV and the
     cycle never settles, so across a gap the bands are filled as they are without smearing."""
+    if unpaired is not None:
+        parts = [
+            fill(e, w, (electrons + more) / 2, width, kind, holds)
+            for e, w, more in zip(np.split(energies, 2), np.split(weights, 2), (unpaired, -unpaired))
+        ]
+        f, levels, corrections = zip(*parts)
+        return np.concatenate(f), max(levels), sum(corrections)
     n = electrons / holds
     filled = int(round(n))
     whole = abs(filled - n) < 1e-8
     if not width and not whole:
         raise ValueError('an odd number of electrons needs a smearing')
-    top = float(energies[:, filled - 1].max())
-    bottom = float(energies[:, filled].min()) if energies.shape[1] > filled else None
-    if not width or (kind == 'cold' and whole and bottom is not None and bottom - top > INSULATOR * width):
+    counts, top, bottom = whole_bands(energies, filled, spins)
+    if not width or (kind == 'cold' and whole and INSULATOR * width < bottom - top < math.inf):
         f = np.zeros_like(energies)
-        f[:, :filled] = holds
+        for part, count in zip(f.reshape(spins, -1, f.shape[1]), counts):
+            part[:, :count] = holds
         return f, (top + bottom) / 2 if width else top, 0.0
     a, b = energies.min() - 10 * width, energies.max() + 10 * width
     for _ in range(100):
@@ -96,11 +122,12 @@ class Momentum:
     single() multiplies states by it in single precision, which is enough to find them; double() gives the last digits. With an inversion centre at
     the origin all of it is real. Without one it is real at some momenta, such as zero, in terms of cosines and sines (see Twins)."""
 
-    def __init__(self, crystal, k, m=None, twins=False, team=None, kept=BOTH):
+    def __init__(self, crystal, k, m=None, twins=False, team=None, kept=BOTH, spin=0):
         """m: the plane waves. If they are not given, all below the cutoff at this momentum. twins: use cosines and sines where that makes all of it real.
         States of real numbers then hold their shares; those of complex numbers always hold plane waves, and own() goes from one to the other.
-        team: who may help with the work. kept: which projectors stay in memory, see projectors.Piece."""
-        c = crystal
+        team: who may help with the work. kept: which projectors stay in memory, see projectors.Piece. spin: in a magnet, 0 for electrons with spin up and 1
+        for those with spin down."""
+        c, self.spin = crystal, spin
         self.crystal, self.k, self.team = c, np.array(k, float), team or ALONE
         if m is None:
             m = c.m[(((c.m + self.k) @ c.reciprocal) ** 2).sum(axis=1) <= 2 * c.cutoff]
@@ -142,7 +169,9 @@ class Momentum:
 
     def set(self, V, W=None, fock=None, shells=None):
         """Takes over the potential V(G), and W(G), the derivative of the energy by the kinetic energy of the electrons, if the functional has one:
-        the kinetic part of H is then -div (1 + W) grad / 2. fock: see feel(). shells: the potentials of the shells with a Hubbard U."""
+        the kinetic part of H is then -div (1 + W) grad / 2. fock: see feel(). shells: the potentials of the shells with a Hubbard U. Those of a magnet may
+        be given for both directions of the spin."""
+        V, W, shells = self.crystal.felt(self.spin, V, W, shells)
         self.V, self.W = V, W
         if shells is not None:
             self.projectors.set(shells)
@@ -293,15 +322,21 @@ class Momentum:
         return H
 
 
+def spins_of(crystal, k):
+    """The direction of the spin that belongs to each momentum of a list. That of a magnet has all momenta twice, first for spin up, then for spin down."""
+    return [int(i >= len(k) / crystal.spins) for i in range(len(k))]
+
+
 class Points(list):
     """The Momentum at each of the momenta k of a crystal. helpers.Shared is the same in several processes. Therefore all work goes through every() and
     parts(), with functions that stand on their own in a module."""
 
-    def __init__(self, crystal, k, each=ALONE, twins=True, room=None):
-        """each: the Team that shares the work. twins: see Momentum. room: for the projectors, see kept()."""
+    def __init__(self, crystal, k, each=ALONE, twins=True, room=None, spins=None):
+        """each: the Team that shares the work. twins: see Momentum. room: for the projectors, see kept(). spins: of each momentum, see spins_of()."""
+        room = kept(crystal, len(k)) if room is None else room
         super().__init__(
-            Momentum(crystal, x, twins=twins, team=each, kept=kept(crystal, len(k)) if room is None else room)
-            for x in k
+            Momentum(crystal, x, twins=twins, team=each, kept=room, spin=s)
+            for x, s in zip(k, spins_of(crystal, k) if spins is None else spins)
         )
         self.crystal, self.each = crystal, each
 
@@ -526,28 +561,26 @@ def filled(crystal):
 
 class Mixer:
     """Pulay mixing of the density, with the error measured by its electrostatic energy. rho: [1, plane wave], or [2, plane wave] with the density of
-    the kinetic energy, whose error is that of the density it would have in an even gas, times the exchange energy between two such errors. packed()
-    makes one row of numbers of it and the occupations of the shells with a Hubbard U.
+    the kinetic energy, whose error is that of the density it would have in an even gas, times the exchange energy between two such errors. A magnet
+    has each of them for spin up and for spin down. What is mixed is their sum and their difference: only the sum has an electrostatic energy, and only
+    the sum is screened. An error of the difference counts like one of the sum with a wave length of one bohr. packed() makes one row of numbers of it
+    all and of the occupations of the shells with a Hubbard U.
 
     forget: steps whose error is this many times that of the best one are left out. With smeared occupations they belong to another filling of the
     levels, and the mixing assumes that all steps answer to the density in the same way."""
 
     def __init__(self, crystal, share=0.7, screening=0.0, memory=8, forget=None, rows=1):
-        g2, self.rows, self.count = crystal.g2, rows, rows * len(crystal.g2)
+        g2, self.rows, self.count, self.spins = crystal.g2, rows, rows * len(crystal.g2), crystal.spins
         # Fermi momentum squared of an even gas that fills the part of the cell where there are electrons
         flat = (3 * np.pi**2 * crystal.electrons / crystal.volume / filled(crystal)) ** (2 / 3)
-        self.weight = np.array(
-            [
-                np.where(g2 > 1e-10, 1 / np.maximum(g2, 1e-10), 0),
-                np.full(len(g2), 1 / (4 * flat * (0.3 * flat) ** 2)),
-            ]
-        )[:rows].ravel()
-        self.step = (
-            share
-            * np.array(
-                [g2 / (g2 + screening**2) if screening else np.where(g2 > 1e-10, 1.0, 0), np.ones(len(g2))]
-            )[:rows].ravel()
-        )
+        charge, even = np.where(g2 > 1e-10, 1 / np.maximum(g2, 1e-10), 0), np.ones(len(g2))
+        moving = even / (4 * flat * (0.3 * flat) ** 2)
+        screened = g2 / (g2 + screening**2) if screening else np.where(g2 > 1e-10, 1.0, 0)
+        if self.spins == 1:
+            weights, steps = [charge, moving], [screened, even]
+        else:
+            weights, steps = [charge, even / (2 * np.pi) ** 2, moving, moving], [screened, even, even, even]
+        self.weight, self.step = np.ravel(weights[:rows]), share * np.ravel(steps[:rows])
         if crystal.shells:
             cost = crystal.shells.weights() / (2 * np.pi * crystal.volume)
             self.weight, self.step = (
@@ -569,13 +602,19 @@ class Mixer:
         """Forgets all steps: what they say about the answer of the electrons is no longer true."""
         self.old, self.change, self.known = [], [], []
 
-    @staticmethod
-    def packed(rho, shells):
+    def packed(self, rho, shells):
+        if self.spins == 2:
+            up, down = rho[::2], rho[1::2]
+            rho = np.stack([up + down, up - down], axis=1)
         return np.append(rho.ravel(), shells)
 
     def unpacked(self, x):
         """(rho, occupations of the shells)."""
-        return x[: self.count].reshape(self.rows, -1), x[self.count :].real
+        rho, shells = x[: self.count].reshape(self.rows, -1), x[self.count :].real
+        if self.spins == 2:
+            both, more = rho[::2], rho[1::2]
+            rho = np.stack([both + more, both - more], axis=1).reshape(self.rows, -1) / 2
+        return rho, shells
 
     def error(self, d):
         return float((self.weight * np.abs(d) ** 2).sum())
@@ -611,7 +650,8 @@ class Energy:
     def __init__(self, crystal, functional='PBE', team=ALONE):
         c = self.crystal = crystal
         self.team = team
-        self.functional = functionals.functional(functional) if isinstance(functional, str) else functional
+        by_name = isinstance(functional, str)
+        self.functional = functionals.functional(functional, c.spins == 2) if by_name else functional
         self.local = c.from_atoms('local')
         self.core = c.from_atoms('core')
         self.coulomb = np.where(c.g2 > 1e-10, 4 * np.pi / np.maximum(c.g2, 1e-10), 0)
@@ -621,35 +661,45 @@ class Energy:
 
     def _exchange_correlation(self, rho):
         """(energy of the cell, potential V(G) on the density, W(G) on the density of the kinetic energy or None). The density is known exactly at
-        the points of any grid. The integral over a functional of it is not, and some functionals need more points for it than others."""
+        the points of any grid. The integral over a functional of it is not, and some functionals need more points for it than others. In a magnet half of
+        the inner electrons belong to each direction of the spin."""
         c, team = self.crystal, self.team
-        total = rho[0] + self.core
-        E, V, W = 0.0, np.zeros(len(total), complex), None
+        total = rho[: c.spins] + self.core / c.spins
+        E, V, W = 0.0, np.zeros(total.shape, complex), None
         for f, grid in self.pieces:
-            n, *slope = team(lambda g: c.real(total if g is None else 1j * g * total, grid), (None, *c.G.T))  # noqa: B023
-            tau = c.real(rho[1] + self.core_kinetic, grid) if f.tau else None
-            e, by_n, by_s, by_t = f(n, sum(s**2 for s in slope), tau, c.cell, team)
+            asked = [(n, g) for n in total for g in (None, *c.G.T)]
+            found = team(lambda x: c.real(x[0] if x[1] is None else 1j * x[1] * x[0], grid), asked)  # noqa: B023
+            found = np.array(list(found)).reshape(c.spins, 4, *grid)
+            n, slope = found[:, 0], found[:, 1:]
+            tau = None
+            if f.tau:
+                tau = np.array([c.real(x + self.core_kinetic / c.spins, grid) for x in rho[c.spins :]])
+            e, by_n, flow, by_t = _of_slopes(f, n, slope, tau, c.cell, team)
             E += c.volume * e.mean()
-            by_slope = team(lambda g, s: -1j * g * c.waves(2 * by_s * s), c.G.T, slope)  # noqa: B023
-            V += c.waves(by_n) + sum(by_slope)
+            asked = [(s, i) for s in range(c.spins) for i in range(3)]
+            by_slope = team(lambda x: -1j * c.G[:, x[1]] * c.waves(flow[x]), asked)  # noqa: B023
+            by_slope = np.array(list(by_slope)).reshape(c.spins, 3, -1)
+            V += np.array([c.waves(x) for x in by_n]) + by_slope.sum(axis=1)
             if by_t is not None:
-                W = c.waves(by_t) if W is None else W + c.waves(by_t)
-        return E, V, W
+                by_t = np.array([c.waves(x) for x in by_t])
+                W = by_t if W is None else W + by_t
+        return (E, V, W) if c.spins == 2 else (E, V[0], None if W is None else W[0])
 
     def __call__(self, rho):
         """({local, hartree, xc} energies, potential V(G), its counterpart W(G) for the kinetic energy or None) for the density rho(G), a row, or two
-        rows with the density of the kinetic energy."""
+        rows with the density of the kinetic energy. In a magnet there are two rows of each of them, for spin up and for spin down."""
         c = self.crystal
-        hartree = self.coulomb * rho[0]
+        n = rho[: c.spins].sum(axis=0)
+        hartree = self.coulomb * n
         E, xc, W = self._exchange_correlation(rho)
         V = self.local + hartree + xc
         energies = {
-            'local': c.volume * np.vdot(rho[0], self.local).real,
-            'hartree': c.volume * np.vdot(rho[0], hartree).real / 2,
+            'local': c.volume * np.vdot(n, self.local).real,
+            'hartree': c.volume * np.vdot(n, hartree).real / 2,
             'xc': E,
         }
         if self.layer:
-            energies['layer'], step = self.layer(rho[0])
+            energies['layer'], step = self.layer(n)
             V += step
         return energies, V, W
 
@@ -657,6 +707,20 @@ class Energy:
         """The part of V(G) without exchange and correlation, for a density rho(G): what ions and electrons do to an electron."""
         V = self.local + self.coulomb * rho
         return V + self.layer(rho)[1] if self.layer else V
+
+
+def _of_slopes(f, n, slope, tau, cell, team):
+    """(energy per volume, its derivatives by the densities n [spin, ...], by their slopes [spin, direction, ...], and by the kinetic energies tau [spin, ...]
+    or None) of a functional f."""
+    if len(n) == 1:
+        e, by_n, by_s, by_t = f(
+            n[0], (slope[0] ** 2).sum(axis=0), None if tau is None else tau[0], cell, team
+        )
+        return e, by_n[None], 2 * by_s * slope, None if by_t is None else by_t[None]
+    up, down = slope
+    sigma = np.array([(up * up).sum(axis=0), (up * down).sum(axis=0), (down * down).sum(axis=0)])
+    e, by_n, by_s, by_t = f(n, sigma, tau, cell, team)
+    return e, by_n, np.array([2 * by_s[0] * up + by_s[1] * down, 2 * by_s[2] * down + by_s[1] * up]), by_t
 
 
 def density_of(point, states, weights):
@@ -695,22 +759,28 @@ def waves_of(point):
 
 
 def densities(points, weights, kinetic):
-    """[1 or 2, plane wave]: the density of the states of the last search, and that of their kinetic energy, not symmetrised. weights: of all states."""
+    """[1 or 2, plane wave]: the density of the states of the last search, and that of their kinetic energy, not symmetrised. In a magnet there is one row for
+    spin up and one for spin down of each. weights: of all states."""
     c, out = points.crystal, []
     states = [p.found[:, : len(w)] for p, w in zip(points, weights)]
     for count in (density_of, kinetic_of) if kinetic else (density_of,):
-        boxes = {}  # one for each size of grid
+        boxes = [{} for _ in range(c.spins)]  # one for each size of grid
         for p, box in zip(points, points.each.momenta(count, points, states, weights, size=c.size)):
-            boxes[p.size] = boxes.get(p.size, 0.0) + box.astype(float)
-        out.append(sum(c.waves(box) for box in boxes.values()))
+            mine = boxes[p.spin]
+            mine[p.size] = mine.get(p.size, 0.0) + box.astype(float)
+        out += [sum((c.waves(box) for box in mine.values()), np.zeros(len(c.m), complex)) for mine in boxes]
     return np.array(out)
 
 
 def in_shells(points, weights):
     """The occupations of the shells with a Hubbard U by the states of the last search, not symmetrised."""
-    shells = points.crystal.shells
-    parts = [shells.of_state(p.P, p.found[:, : len(w)], w) for p, w in zip(points, weights)]
-    return [sum(x) for x in zip(*parts)]
+    shells, out = points.crystal.shells, []
+    for spin in range(points.crystal.spins):
+        parts = [
+            shells.of_state(p.P, p.found[:, : len(w)], w) for p, w in zip(points, weights) if p.spin == spin
+        ]
+        out += [sum(x) for x in zip(*parts)] or shells.nothing()
+    return out
 
 
 def kinetic_of(point, states, weights):
@@ -728,15 +798,17 @@ def localisation(result):
     c, boxes = result['crystal'], {}
     for p, x, w, f in zip(result['points'], result['states'], result['weights'], result['occupations']):
         boxes[p.size] = boxes.get(p.size, 0.0) + kinetic_of(p, x, w * f).astype(float)
-    kinetic = c.real(c.symmetrise(sum(c.waves(box) for box in boxes.values())))
-    n = np.maximum(c.real(result['density']), 1e-10)
-    slopes = sum(c.real(1j * g * result['density']) ** 2 for g in c.G.T)
-    even = 0.3 * (3 * np.pi**2) ** (2 / 3) * n ** (5 / 3)
-    return 1 / (1 + ((kinetic - slopes / (8 * n)) / even) ** 2)
+    kinetic, alone, even = c.real(c.symmetrise(sum(c.waves(box) for box in boxes.values()))), 0.0, 0.0
+    for spin in range(2):  # without magnetism both halves are the same
+        rho = result['rho'][spin] if c.spins == 2 else result['density'] / 2
+        n = np.maximum(c.real(rho), 5e-11)
+        alone = alone + sum(c.real(1j * g * rho) ** 2 for g in c.G.T) / (8 * n)
+        even = even + 0.3 * (6 * np.pi**2) ** (2 / 3) * n ** (5 / 3)
+    return 1 / (1 + ((kinetic - alone) / even) ** 2)
 
 
 # What carried() needs of a ground state
-START = ('crystal', 'density', 'kinetic', 'k', 'waves', 'starts', 'occupations', 'shells')
+START = ('crystal', 'rho', 'k', 'waves', 'starts', 'occupations', 'shells')
 
 
 def taken_over(crystal, other, f):
@@ -774,23 +846,33 @@ def states_from(crystal, point, other, m, x):
 
 
 def carried(crystal, points, before):
-    """(density, density of the kinetic energy or None, occupations of the shells with a Hubbard U, states at every momentum) to start from, out of the
+    """(density with that of the kinetic energy if there is one, occupations of the shells with a Hubbard U, states at every momentum) to start from, out of the
     ground state of the same atoms at slightly other places, in a slightly other cell, with another cutoff, or without the spin-orbit coupling that the
     crystal has. before: the entries START of its result. The free atoms go with their nuclei; what the crystal has changed about them is taken over."""
     c, b = crystal, before['crystal']
-    rho = c.from_atoms('density') + taken_over(c, b, before['density'] - b.from_atoms('density'))
-    kinetic = None if before.get('kinetic') is None else taken_over(c, b, before['kinetic'])
+    rho = np.array([taken_over(c, b, x) for x in before['rho'] - in_rows(b.free_atoms(), len(before['rho']))])
+    rho += in_rows(c.free_atoms(), len(rho))
     held = c.shells.carried(before['shells'], b) if c.shells else np.zeros(0)
     states = [None] * len(points)
     if len(points) == len(before['k']) and np.allclose([p.k for p in points], before['k'], rtol=0, atol=1e-9):
         states = [states_from(c, p, b, m, x) for p, m, x in zip(points, before['waves'], before['starts'])]
-    return rho, kinetic, held, states
+    return rho, held, states
+
+
+def in_rows(density, rows):
+    """The density with so many rows, the others of which are zero."""
+    return np.concatenate([density, np.zeros((rows - len(density), density.shape[1]))])
 
 
 def even_gas(crystal, rho):
     """The density of the kinetic energy of electrons that are spread out almost evenly, with the first correction for the slope of the density. Where the
-    density falls off steeply, as around a molecule, it is that of one orbital: no electrons can have less."""
+    density falls off steeply, as around a molecule, it is that of one orbital: no electrons can have less. rho: of electrons with both directions of the
+    spin; for those with one of them [spin, plane wave]."""
     c = crystal
+    if (
+        rho.ndim == 2
+    ):  # the others do not matter, so it is half of what twice as many electrons with both directions have
+        return np.array([even_gas(c, len(rho) * x) / len(rho) for x in rho])
     n = c.real(rho)
     some = (
         n > 1e-6
@@ -827,8 +909,8 @@ class Potentials(typing.NamedTuple):
 
     def inside(self, c, rho, held):
         """The energy of the electrons with this density in these potentials."""
-        slow = 0 if self.W is None else np.vdot(self.W, rho[1]).real
-        return c.volume * (np.vdot(self.V, rho[0]).real + slow) + (
+        slow = 0 if self.W is None else np.vdot(self.W, rho[c.spins :]).real
+        return c.volume * (np.vdot(self.V, rho[: c.spins]).real + slow) + (
             c.shells.inside(self.U, held) if c.shells else 0
         )
 
@@ -843,8 +925,11 @@ class Cycle:
     def __init__(self, c, k, w, points, energy, *, width, smearing, bands, tol, fock, look):
         self.c, self.k, self.w, self.points, self.energy = c, k, w, points, energy
         self.width, self.smearing, self.tol, self.fock, self.look = width, smearing, tol, fock, look
-        filled = int(math.ceil(c.electrons / c.holds - 1e-9))
-        self.bands = bands or (max(filled + 8 // c.holds, int(1.2 * filled)) if width else filled)
+        more = (
+            0 if c.moments is None else abs(c.moments.sum())
+        )  # electrons with one direction of the spin than with the other
+        filled = int(math.ceil((c.electrons + more) / c.room - 1e-9))
+        self.bands = bands or (max(filled + 8 // c.room, int(1.2 * filled)) if width else filled)
         self.nothing = [None] * len(k)
         self.care = (CARE_SPIN if c.spinor else CARE) / math.sqrt(max(1, c.electrons / CROWD))
         self.utmost, self.best, self.idle = UTMOST * self.care, math.inf, 0
@@ -854,23 +939,24 @@ class Cycle:
 
     def start(self, before, kinetic):
         """The first density, from the free atoms or from an earlier result."""
-        c, self.starts, self.error, tau = self.c, self.nothing, 1e-2, None
+        c, self.starts, self.error = self.c, self.nothing, 1e-2
         if before is None:
-            rho, held = c.from_atoms('density'), c.shells.free() if c.shells else np.zeros(0)
+            rho, held = c.free_atoms(), c.shells.free() if c.shells else np.zeros(0)
         elif isinstance(before, dict):
-            rho, tau, held, self.starts = carried(c, self.points, before)
+            rho, held, self.starts = carried(c, self.points, before)
         else:
-            rho, tau, held, self.starts, expected = before.start(c, self.points, self.points.each)
+            rho, held, self.starts, expected = before.start(c, self.points, self.points.each)
             if expected is not None:
                 # the states need not be better than the density, nor worse than the last step wants them
                 self.error = max(expected, NEAR**2 * self.tol)
-        rho = c.symmetrise(rho)
+        rho, tau = (np.array([c.symmetrise(x) for x in y]) for y in (rho[: c.spins], rho[c.spins :]))
         self.held = c.shells.symmetrised(c.shells.split(held)) if c.shells else held
-        rho *= c.electrons / (rho[0].real * c.volume)
-        rows = [rho, even_gas(c, rho) if tau is None else c.symmetrise(tau)] if kinetic else [rho]
-        self.rho, self.kinetic = np.array(rows), kinetic
+        rho *= c.electrons / (rho[:, 0].real.sum() * c.volume)
+        if kinetic:
+            rho = np.concatenate([rho, tau if len(tau) else even_gas(c, rho)])
+        self.rho, self.kinetic = rho, kinetic
         more = {} if not self.width else FULL_METAL if filled(c) > 0.95 else METAL_AND_SPACE
-        self.mix = Mixer(c, SHARE, rows=len(rows), **more)
+        self.mix = Mixer(c, SHARE, rows=len(rho), **more)
         if before is not None and not isinstance(before, dict):
             self.mix.learn(before.pairs_for(c))
         self.now = self.potentials(self.rho, self.held)
@@ -887,10 +973,11 @@ class Cycle:
         c, a, b = self.c, self.now, self.drawn
         if b is None:
             return math.inf
-        by = np.abs(c.real(a.V - b.V)).max()
+        change = lambda f: max(np.abs(c.real(x)).max() for x in np.atleast_2d(f))  # noqa: E731
+        by = change(a.V - b.V)
         if c.shells:
             by += max(np.linalg.norm(x - y, 2) for x, y in zip(a.U, b.U))
-        return by if a.W is None else by + c.cutoff * np.abs(c.real(a.W - b.W)).max()
+        return by if a.W is None else by + c.cutoff * change(a.W - b.W)
 
     def solve(self):
         """The states in the potentials of now. False: there were too few of them to hold all electrons, so this step has to be done again."""
@@ -921,7 +1008,14 @@ class Cycle:
         self.e = self.levels = e
         self.drawn = self.now
         self.f, self.level, self.smeared = fill(
-            e, self.w, self.c.electrons, self.width, self.smearing, self.c.holds
+            e,
+            self.w,
+            self.c.electrons,
+            self.width,
+            self.smearing,
+            self.c.holds,
+            self.c.spins,
+            self.c.unpaired,
         )
         return not self.width or e[:, -1].min() >= self.level + EDGE * self.width or not self.more_bands()
 
@@ -938,7 +1032,8 @@ class Cycle:
         c, shares = self.c, self.w[:, None] * self.f
         new = sum(self.points.parts(densities, shares, kinetic=self.kinetic))
         self.new, self.new_held = np.array([c.symmetrise(x) for x in new]), self.held
-        self.new[0] *= c.electrons / (self.new[0][0].real * c.volume)  # the rounding of single precision
+        # the rounding of single precision
+        self.new[: c.spins] *= c.electrons / (self.new[: c.spins, 0].real.sum() * c.volume)
         if c.shells:
             self.new_held = c.shells.symmetrised([sum(x) for x in zip(*self.points.parts(in_shells, shares))])
         self.change = self.mix.packed(self.new - self.rho, self.new_held - self.held)
@@ -1002,9 +1097,10 @@ def ground_state(
     also return the density of the kinetic energy, which functionals that need it use anyway. pull: energy of the attraction between the atoms
     that comes on top, and its forces. fock: for every momentum the vectors of a fixed exact exchange, add: a constant energy that goes with them.
     twins: compute with real numbers wherever that is possible. Returns a dictionary with the total energy and its parts, the bands [k, band], the
-    momenta, the density, and the potentials V(G) and W(G) (see Momentum.set)."""
+    momenta, the density, and the potentials V(G) and W(G) (see Momentum.set). 'rho' is the density as the cycle has it, see Energy. In a magnet all
+    momenta stand there twice, first for the electrons with spin up, then for those with spin down, and V and W have a row for each direction."""
     c = crystal
-    k, w = c.kpoints(size, shift)
+    k, w = (np.concatenate([x] * c.spins) for x in c.kpoints(size, shift))
     points = share(c, k, each=each, twins=twins, room=kept(c, len(k)))
     energy = Energy(c, functional, each)
     more = {'width': width, 'smearing': smearing, 'bands': bands, 'tol': tol, 'fock': fock, 'look': look}
@@ -1043,8 +1139,9 @@ def ground_state(
         'U': after.U,
         'shells': s.new_held,
         'fock': fock,
-        'density': s.new[0],
-        'kinetic': s.new[1] if s.kinetic else None,
+        'rho': s.new,
+        'density': s.new[: c.spins].sum(axis=0),
+        'kinetic': s.new[c.spins :].sum(axis=0) if s.kinetic else None,
         'next': onwards,
         'pairs': s.mix.pairs(),
         'energy_of': energy,

@@ -65,7 +65,7 @@ def evened(places, kinds):
     for i, x in enumerate(places):
         apart = places + x
         apart -= np.rint(apart)
-        far = np.abs(apart).sum(axis=1) + [0 if kind is kinds[i] else np.inf for kind in kinds]
+        far = np.abs(apart).sum(axis=1) + [0 if kind == kinds[i] else np.inf for kind in kinds]
         out[i] -= apart[np.argmin(far)] / 2
     return out
 
@@ -93,12 +93,33 @@ class Crystal:
     spinor: with spin-orbit coupling. Every state then has a part with spin up and one with spin down and holds one electron, not two.
     U: {element: (shell such as '3D', Hubbard U in Hartree)}, see hubbard.py.
     charge: of the cell, in units of the elementary charge. It sits in a uniform background that makes the whole neutral.
-    layer: for a slab with two different sides, where its dipole layer is (a fraction of the third side of the cell), see layer.py."""
+    layer: for a slab with two different sides, where its dipole layer is (a fraction of the third side of the cell), see layer.py.
+    moments: of a magnet, those that the atoms start with, in Bohr magnetons. The electrons with spin up and with spin down then have a density, a
+    potential and states of their own, so that a state holds one electron, too. Atoms with different moments are different atoms for the symmetry.
+    unpaired: how many electrons more have spin up than spin down, if that number is to stay; else the energy decides."""
 
     def __init__(
-        self, cell, places, kinds, cutoff, symmetry=True, *, spinor=False, U=None, charge=0, layer=None
+        self,
+        cell,
+        places,
+        kinds,
+        cutoff,
+        symmetry=True,
+        *,
+        spinor=False,
+        U=None,
+        charge=0,
+        layer=None,
+        moments=None,
+        unpaired=None,
     ):
-        self.spinor, self.holds, self.layer = spinor, 1 if spinor else 2, layer
+        if spinor and moments is not None:
+            raise ValueError('A magnet with spin-orbit coupling is more than this program can do.')
+        self.moments = None if moments is None else np.array(moments, float)
+        self.spins, self.unpaired = 1 if moments is None else 2, unpaired
+        self.spinor, self.layer = spinor, layer
+        self.holds = 1 if spinor or self.spins == 2 else 2  # electrons in a state
+        self.room = 1 if spinor else 2  # electrons in a band, with both directions of the spin
         self.cell, self.places, self.kinds, self.cutoff = (
             np.array(cell, float),
             np.array(places, float),
@@ -109,7 +130,8 @@ class Crystal:
         self.reciprocal = 2 * np.pi * np.linalg.inv(self.cell).T
         self.electrons = sum(p.z for p in self.kinds) - charge
         self.species = list(dict.fromkeys(self.kinds))
-        numbers = [self.species.index(p) + 1 for p in self.kinds]
+        alike = [*zip(map(id, self.kinds), [0.0] * len(self.kinds) if moments is None else self.moments)]
+        numbers = [list(dict.fromkeys(alike)).index(x) + 1 for x in alike]
         if isinstance(symmetry, bool):
             symmetry = symmetry_of(self.cell, self.places, numbers) if symmetry else NONE
         self.rotations, self.shifts, self.moved = symmetry.rotations, symmetry.shifts, symmetry.moved
@@ -120,7 +142,7 @@ class Crystal:
             for R, t in zip(self.rotations, self.shifts)
         )
         if self.inversion:
-            self.places = evened(self.places, self.kinds)
+            self.places = evened(self.places, numbers)
         # plane waves of the density: |G|^2 / 2 < 4 cutoff
         top = np.sqrt(8 * cutoff)
         reach = (top * np.linalg.norm(self.cell, axis=1) / (2 * np.pi)).astype(int) + 1
@@ -132,7 +154,7 @@ class Crystal:
         self.G = self.m @ self.reciprocal
         waves = len(self.m) / 8 * (2 if spinor else 1)
         # About so many numbers are the filled states of one momentum
-        self.size = waves * math.ceil(self.electrons / self.holds)
+        self.size = waves * math.ceil(self.electrons / self.room)
         self.reach = reach = np.abs(self.m).max(axis=0)
         self.grid = tuple(good_size(2 * int(n) + 1, self.shifts[:, x]) for x, n in enumerate(reach))
         self.right = np.flatnonzero(self.m[:, 2] >= 0)  # half of them tell all about a real function
@@ -185,6 +207,22 @@ class Crystal:
             out += shapes[name](self.lengths)[self.shell] * self.structure[p]
         return out / self.volume
 
+    def free_atoms(self):
+        """[spin, plane wave]: the density of the free atoms, and in a magnet one for each direction of the spin."""
+        n = self.from_atoms('density')
+        if self.spins == 1:
+            return n[None]
+        shapes = {p: p.density_at(self.lengths)[self.shell] / p.z / self.volume for p in self.species}
+        more = sum(m * shapes[p] * self.phases(x) for m, p, x in zip(self.moments, self.kinds, self.places))
+        return np.array([n + more, n - more]) / 2
+
+    def felt(self, spin, V, W, U):
+        """What the electrons with this direction of the spin feel, out of the potentials of a magnet. Those of other crystals are the same for all."""
+        if self.spins == 1 or V.ndim == 1:
+            return V, W, U
+        n = len(U or ()) // 2
+        return V[spin], None if W is None else W[spin], U and U[spin * n : (spin + 1) * n]
+
     def turned(self, i):
         """What symmetry number i does to a function f(G): (where the value of every plane wave goes, the factor it gets)."""
         to = self.number[tuple((self.m @ self.rotations[i] + self.reach).T)]
@@ -218,6 +256,26 @@ class Crystal:
             where.append(self.index(self.m[heads] @ self.rotations[some[0]]))
             mean.append(sum(self.phases(self.shifts[i], heads) for i in some) / len(some) / len(ways))
         return np.array(where).T, np.array(mean).T, star, factor
+
+    @functools.cached_property
+    def balanced(self):
+        """Whether a shift or an inversion takes every atom of a magnet to one of the same kind with the opposite moment. The bands of both directions of
+        the spin are then the same at every momentum."""
+        if self.spins == 1 or not self.moments.any():
+            return self.spins == 2
+        first = int(np.abs(self.moments).argmax())
+        partners = [
+            [q is p and abs(n + m) < 1e-9 for q, n in zip(self.kinds, self.moments)]
+            for p, m in zip(self.kinds, self.moments)
+        ]
+        for j in np.flatnonzero(partners[first]):
+            for sign in (1, -1):
+                way = sign * self.places + self.places[j] - sign * self.places[first]
+                apart = way[:, None] - self.places
+                near = np.linalg.norm((apart - np.rint(apart)) @ self.cell, axis=2) < 1e-4
+                if (near & partners).any(axis=1).all():
+                    return True
+        return False
 
     def symmetrise(self, f):
         """The part of f(G) that every symmetry of the crystal leaves alone."""

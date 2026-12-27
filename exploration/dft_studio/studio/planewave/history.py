@@ -13,7 +13,7 @@ import math
 import numpy as np
 
 from .crystal import BOHR, HARTREE
-from .scf import FULL, START, carried, states_from, taken_over
+from .scf import FULL, START, carried, in_rows, states_from, taken_over
 from .team import ALONE
 
 ROOM = 8  # arrangements that are remembered
@@ -83,8 +83,7 @@ class History:
         self.kind = _kind(c, r['k'])
         rho, held = r['next']
         one = {name: r[name] for name in START}
-        one |= {'density': rho[0], 'kinetic': rho[1] if len(rho) == 2 else None, 'shells': held}
-        one['change'] = rho[0] - c.from_atoms('density')
+        one |= {'rho': rho, 'shells': held, 'change': rho - in_rows(c.free_atoms(), len(rho))}
         one['starts'] = [x.astype(np.complex64 if np.iscomplexobj(x) else np.float32) for x in r['starts']]
         self.past.append(one)
         self.densities = _grown(self.densities, self._densities(c))
@@ -98,7 +97,7 @@ class History:
     def _densities(self, c):
         """The electrostatic energy between the changes of the last density and of all others, all of them put into the crystal c."""
         weight = 2 * np.pi * c.volume * np.where(c.g2 > 1e-10, 1 / np.maximum(c.g2, 1e-10), 0)
-        changes = [taken_over(c, b['crystal'], b['change']) for b in self.past]
+        changes = [taken_over(c, b['crystal'], b['change'][: c.spins].sum(axis=0)) for b in self.past]
         return np.array([np.vdot(x * weight, changes[-1]).real for x in changes])
 
     def _projectors(self, c, points):
@@ -129,7 +128,7 @@ class History:
         if not self.past:
             return []
         c, last = crystal, self.last['crystal']
-        size, rows = len(last.m), 1 if self.last['kinetic'] is None else 2
+        size, rows = len(last.m), len(self.last['rho'])
 
         def fitted(x):
             parts = [c.symmetrise(taken_over(c, last, x[i * size : (i + 1) * size])) for i in range(rows)]
@@ -141,7 +140,7 @@ class History:
         return [(fitted(a), fitted(b)) for a, b in self.pairs]
 
     def start(self, crystal, points, each=ALONE):
-        """(density, density of the kinetic energy or None, occupations of the shells, states at every momentum, the error to expect of that density
+        """(density with that of the kinetic energy if there is one, occupations of the shells, states at every momentum, the error to expect of that density
         in Hartree or None) for a new arrangement."""
         c, n = crystal, len(self.past)
         if n == 1 or self.kind != _kind(c, [p.k for p in points]):
@@ -150,11 +149,10 @@ class History:
         setting, miss = lessons(D[:n, :n], self.densities)
         w = weights(D, new, known, setting)
 
-        def mixed(name):
-            return sum(x * taken_over(c, b['crystal'], b[name]) for x, b in zip(w, self.past))
-
-        rho = c.from_atoms('density') + mixed('change')
-        kinetic = None if self.last['kinetic'] is None else mixed('kinetic')
+        rows = len(self.last['rho'])
+        rho = in_rows(c.free_atoms(), rows)
+        for x, b in zip(w, self.past):
+            rho += [x * taken_over(c, b['crystal'], change) for change in b['change']]
         held = sum(x * b['shells'] for x, b in zip(w, self.past))
         share = weights(D, new, known, lessons(D[:n, :n], self.projectors)[0])
         near, filled = self.past[int(np.argmin(D[new, :n]))], _filled(c)
@@ -174,7 +172,7 @@ class History:
             return out
 
         each = each.worth(max(x.size for x in near['starts']))
-        return rho, kinetic, held, list(each(states, range(len(points)), points)), miss
+        return rho, held, list(each(states, range(len(points)), points)), miss
 
 
 class Rooms:
@@ -206,11 +204,11 @@ def _kind(crystal, k):
     """Arrangements of one kind can learn from each other. With an inversion centre the states are real numbers only as long as it stays where it is."""
     c = crystal
     centre = tuple(np.round(c.moved, 9)) if c.real_matrix else None
-    return c.cutoff, c.spinor, centre, *np.round(k, 9).ravel()
+    return c.cutoff, c.spinor, c.spins, centre, *np.round(k, 9).ravel()
 
 
 def _filled(crystal):
-    return math.ceil(crystal.electrons / crystal.holds - 1e-9)
+    return math.ceil(crystal.electrons / crystal.room - 1e-9)
 
 
 def _grown(M, row):
