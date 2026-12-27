@@ -174,6 +174,14 @@ def stage_own(np_, wd):
         r['U'] = min((2.0, 3.0, 4.0), key=lambda u: abs(r['own_U%.0f' % u]['gap'] - .55)); save(r); print('U', r['U'], flush=True)
 
 
+def minimum(E, lo, hi):
+    """Spacing at the minimum of a parabola through {spacing: energy}."""
+    c = np.polyfit([float(x) for x in E], list(E.values()), 2)
+    if c[0] <= 0:
+        raise ValueError(f'no minimum: the energies bend downward {E}')
+    return float(np.clip(-c[1] / 2 / c[0], lo, hi))
+
+
 def stage_str(np_, wd):
     r = load(); U = r['U']; t3 = np.array([.5, .5, 1.])
     sym, frac, _ = zincblende(t3, lambda p: True)
@@ -184,8 +192,7 @@ def stage_str(np_, wd):
             out = Q.run_pw(t, text(t, A_SI * np.array([T1, T2, squeeze(t3, s)]), sym, resume(t, wd, len(sym), start), (3, 3, 3), 90, U, 'relax'), np_, wd)
             E[str(s)] = [Q.energy(out), np.array(Q.last_positions(out, len(sym))).tolist()]; save(r); print(t, E[str(s)][0], flush=True)
         start = E[str(s)][1]
-    s = sorted(E, key=float); c = np.polyfit([float(x) for x in s], [E[x][0] for x in s], 2)
-    r['squeeze'] = float(np.clip(-c[1] / 2 / c[0], .92, 1.01))
+    s = sorted(E, key=float); r['squeeze'] = minimum({x: E[x][0] for x in s}, .92, 1.01)
     near = min(s, key=lambda x: abs(float(x) - r['squeeze']))
     if 'str' not in r:
         r['str'] = reference('str_ref', A_SI * np.array([T1, T2, squeeze(t3, r['squeeze'])]), sym, E[near][1], (4, 4, 4), U, np_, wd)
@@ -286,7 +293,7 @@ def superlattice001(s, nf=4, ng=4):
 
 
 def stage_c001(np_, wd, nf=4, ng=4):
-    """All at 60 Ry; compare with ecut60.offset, the (110) face at the same cut-off (90 Ry moved that one by -0.10 eV)."""
+    """All at 60 Ry except the spacing; compare with ecut60.offset, the (110) face at the same cut-off (90 Ry moved that one by -0.10 eV)."""
     r = load(); U = r['U']; c = r.setdefault('c001', {'U': U, 'E': {}}); E, start = c['E'], None
     for s in (0.92, 0.94, 0.96):
         if str(s) not in E:
@@ -294,8 +301,12 @@ def stage_c001(np_, wd, nf=4, ng=4):
             out = Q.run_pw(t, text(t, cell, sym, resume(t, wd, len(sym), frac if start is None else start), (3, 3, 3), 60, U, 'relax'), np_, wd)
             E[str(s)] = [Q.energy(out), np.array(Q.last_positions(out, len(sym))).tolist()]; save(r); print(t, E[str(s)][0], flush=True)
         start = E[str(s)][1]
-    k = sorted(E, key=float); q = np.polyfit([float(x) for x in k], [E[x][0] for x in k], 2)
-    c['squeeze'] = float(np.clip(-q[1] / 2 / q[0], .90, .99)); near = min(k, key=lambda x: abs(float(x) - c['squeeze']))
+    e90 = c.setdefault('E90', {})                               # 60 Ry is too coarse for the spacing: its three energies bend downward (54 and 7 meV steps)
+    for k in E:
+        if k not in e90:
+            t = f'c001_{k}_90'; cell, sym, _ = own_cell(A_SI, 2 * A_SI * float(k))
+            e90[k] = Q.energy(Q.run_pw(t, text(t, cell, sym, E[k][1], (3, 3, 3), 90, U), np_, wd)); save(r); print(t, e90[k], flush=True)
+    c['squeeze'] = minimum(e90, .90, .99); near = min(E, key=lambda x: abs(float(x) - c['squeeze']))
     if 'str' not in c:
         cell, sym, _ = own_cell(A_SI, 2 * A_SI * c['squeeze'])
         c['str'] = reference('c001_ref', cell, sym, E[near][1], (4, 4, 4), U, np_, wd, 60)

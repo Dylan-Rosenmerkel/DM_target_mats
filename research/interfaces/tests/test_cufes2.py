@@ -111,3 +111,9 @@ def test_offset_planes():
     ref = dict(Ev=1., Vcat=0., Van=3.)
     o = C.offset(dict(U=2, sl=dict(plane=plane, V=V, sym=sym), str=ref, GaP=ref, own_U2=ref), 4, 4)
     assert o['strained'] == pytest.approx(.5) and o['own_lattice'] == pytest.approx(.5)
+
+
+def test_minimum():
+    assert C.minimum({'0.92': .0009, '0.94': .0001, '0.96': .0001}, .9, .99) == pytest.approx(.95)
+    with pytest.raises(ValueError):
+        C.minimum({'0.92': -.952, '0.94': -.898, '0.96': -.891}, .9, .99)                # the 60 Ry energies
