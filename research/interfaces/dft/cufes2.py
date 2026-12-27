@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 import xml.etree.ElementTree as ET
 
@@ -81,7 +82,7 @@ def own_cell():
     return c.cell.array, sym, c.get_scaled_positions()
 
 
-def text(tag, cell, sym, frac, k, ecut, U, calc='scf', nstep=30):
+def text(tag, cell, sym, frac, k, ecut, U, calc='scf', nstep=30, from_file=False):
     els = sorted(set(sym), key=sym.index)
     nel = sum(ZVAL[s] for s in sym)
     fe = [e for e in els if e.startswith('Fe')]
@@ -93,7 +94,7 @@ def text(tag, cell, sym, frac, k, ecut, U, calc='scf', nstep=30):
     return (f"&control\n calculation='{calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{Q.env()[2]}', tprnfor=.true., disk_io='low',\n"
             f" forc_conv_thr=2d-3, etot_conv_thr=1d-4, nstep={nstep}\n/\n&system\n ibrav=0, nat={len(sym)}, ntyp={len(els)}, ecutwfc={ecut},{spin}\n"
             f" nbnd={nel // 2 + 12}, occupations='smearing', smearing='gauss', degauss=0.002\n/\n"
-            f"&electrons\n conv_thr={conv}, mixing_beta=0.3, mixing_ndim=12, mixing_mode='local-TF', electron_maxstep=200\n/\n&ions\n{' upscale=10' if calc == 'relax' else ''}\n/\n"
+            f"&electrons\n conv_thr={conv}, mixing_beta={.2 if from_file else .3}, mixing_ndim=12, mixing_mode='local-TF', electron_maxstep=200{", startingpot='file'" if from_file else ''}\n/\n&ions\n{' upscale=10' if calc == 'relax' else ''}\n/\n"
             'ATOMIC_SPECIES\n' + ''.join(f" {e} {MASS[e]} {e.rstrip('12')}.upf\n" for e in els) +
             'CELL_PARAMETERS angstrom\n' + ''.join(' %.9f %.9f %.9f\n' % tuple(v) for v in cell) +
             'ATOMIC_POSITIONS crystal\n' + ''.join(' %s %.9f %.9f %.9f\n' % (s, *p) for s, p in zip(sym, frac)) +
@@ -137,9 +138,9 @@ def save(r):
     json.dump(r, open(RES, 'w'), indent=1)
 
 
-def reference(tag, cell, sym, frac, k, U, np_, wd):
-    """SCF at 90 Ry: band edges and mean site potential of cations and anions."""
-    Q.run_pw(tag, text(tag, cell, sym, frac, k, 90, U), np_, wd)
+def reference(tag, cell, sym, frac, k, U, np_, wd, ecut=90):
+    """SCF: band edges and mean site potential of cations and anions."""
+    Q.run_pw(tag, text(tag, cell, sym, frac, k, ecut, U), np_, wd)
     Ev, Ec = edges(tag, wd)
     pot, at = Q.potential_and_atoms(tag, wd)
     v = site_potentials(pot, at); an = np.array([s in ('S', 'P') for s in sym])
@@ -202,18 +203,32 @@ def superlattice(s, nf=4, ng=4):
     return A_SI * cell, sym, cart @ np.linalg.inv(cell) % 1, plane
 
 
+def stack(tag, sym, pos, plane, wd):
+    """Site potentials, gap and moments of a finished run of the stack."""
+    Ev, Ec = edges(tag, wd)
+    pot, at = Q.potential_and_atoms(tag, wd)
+    return dict(plane=plane.tolist(), sym=sym, V=[float(x) for x in site_potentials(pot, at)], frac=pos.tolist(), gap=Ec - Ev, mag=moment(os.path.join(wd, tag + '.out')))
+
+
 def stage_sl(np_, wd):
-    r = load(); U = r['U']; nf, ng = 4, 4
+    """The line-up twice: from the relaxation itself (60 Ry, 2x2x1, references at 60 Ry) and from a final run (90 Ry, 3x3x1)."""
+    r = load(); U = r['U']; nf, ng = 4, 4; t3 = np.array([.5, .5, 1.])
     cell, sym, frac, plane = superlattice(r['squeeze'], nf, ng)
+    out = Q.run_pw('sl_rlx', text('sl_rlx', cell, sym, resume('sl_rlx', wd, len(sym), frac), (2, 2, 1), 60, U, 'relax'), np_, wd)
+    pos = np.array(Q.last_positions(out, len(sym)))
+    lo = r.setdefault('ecut60', {'U': U})
+    if 'offset' not in lo:
+        lo['sl'] = stack('sl_rlx', sym, pos, plane, wd)
+        sf, sg = zincblende(t3, lambda p: True)[0], zincblende(t3, lambda p: False)
+        lo['str'] = reference('str_ref60', A_SI * np.array([T1, T2, squeeze(t3, r['squeeze'])]), sf, r['str']['frac'], (4, 4, 4), U, np_, wd, 60)
+        lo['GaP'] = reference('gap_ref60', A_SI * np.array([T1, T2, t3]), sg[0], sg[1], (4, 4, 4), 0, np_, wd, 60)
+        lo['own_U%.0f' % U] = r['own_U%.0f' % U]                # the strain shift is taken at 90 Ry in offset()
+        lo['offset'] = offset(dict(lo, str90=r['str']), nf, ng); save(r); print('60 Ry', lo['offset'], 'gap', lo['sl']['gap'], flush=True)
     if 'sl' not in r:
-        out = Q.run_pw('sl_rlx', text('sl_rlx', cell, sym, resume('sl_rlx', wd, len(sym), frac), (2, 2, 1), 60, U, 'relax'), np_, wd)
-        pos = np.array(Q.last_positions(out, len(sym)))
-        Q.run_pw('sl_ref', text('sl_ref', cell, sym, pos, (3, 3, 1), 90, U), np_, wd)
-        Ev, Ec = edges('sl_ref', wd)
-        pot, at = Q.potential_and_atoms('sl_ref', wd)
-        v = site_potentials(pot, at)
-        r['sl'] = dict(plane=plane.tolist(), sym=sym, V=[float(x) for x in v], frac=pos.tolist(), gap=Ec - Ev, mag=moment(os.path.join(wd, 'sl_ref.out')))
-        save(r)
+        a, b = (os.path.join(wd, f'tmp_{t}', f'{t}.save') for t in ('sl_rlx', 'sl_ref'))
+        shutil.rmtree(b, ignore_errors=True); shutil.copytree(a, b)                       # from atomic densities the 90 Ry run left the right state
+        Q.run_pw('sl_ref', text('sl_ref', cell, sym, pos, (3, 3, 1), 90, U, from_file=True), np_, wd)
+        r['sl'] = stack('sl_ref', sym, pos, plane, wd); save(r)
     r['offset'] = offset(r, nf, ng); save(r); print(r['offset'], flush=True)
 
 
@@ -222,8 +237,8 @@ def offset(r, nf, ng):
     p, V, an = np.array(r['sl']['plane']), np.array(r['sl']['V']), np.array([s in ('S', 'P') for s in r['sl']['sym']])
     f, g = np.isin(p, range(1, nf - 1)), np.isin(p, range(nf + 1, nf + ng - 1))
     d = [(r['str']['Ev'] + V[f & m].mean() - r['str'][k]) - (r['GaP']['Ev'] + V[g & m].mean() - r['GaP'][k]) for m, k in ((~an, 'Vcat'), (an, 'Van'))]
-    o = r['own_U%.0f' % r['U']]
-    strain = np.mean([(o['Ev'] - o[k]) - (r['str']['Ev'] - r['str'][k]) for k in ('Vcat', 'Van')])
+    o, st = r['own_U%.0f' % r['U']], r.get('str90', r['str'])  # both at 90 Ry
+    strain = np.mean([(o['Ev'] - o[k]) - (st['Ev'] - st[k]) for k in ('Vcat', 'Van')])
     return dict(strained=float(np.mean(d)), by_site=[float(x) for x in d], own_lattice=float(np.mean(d) + strain))
 
 
