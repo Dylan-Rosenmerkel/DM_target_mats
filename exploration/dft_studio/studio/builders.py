@@ -211,9 +211,9 @@ def defect(at, kind, a, length=10.0, dk=0.35):
     )
 
 
-def placed(at, goal):
+def placed(at, goal, engine):
     """The crystal with its atoms where the calculation needs them in the cell."""
-    return wannier.around_origin(at) if goal in M.WANNIER else at
+    return wannier.around_origin(at) if goal in M.WANNIER and engine != 'builtin' else at
 
 
 def relaxed(job, r):

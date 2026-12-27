@@ -94,6 +94,10 @@ def subject(goal, functional):
     si = bulk('CuCl', 'zincblende', a=5.41) if functional.get('needs_U') else silicon()
     if goal == 'relax':
         si.positions[1] += [0.08, 0.03, 0]
+    if goal == 'berry' and not functional.get(
+        'needs_U'
+    ):  # silicon has a centre of inversion, and with it no curvature
+        return bulk('AlP', 'zincblende', a=5.46), {}
     if goal == 'magnetic':
         return bulk('Fe', a=2.866), {}
     if goal == 'stability':
@@ -191,6 +195,8 @@ def trial(functional, engine, goal, timeout):
             'N' not in at.symbols
         ):  # the last check of a metal, with thousands of momenta, takes longer than all the rest
             params['options'] = {**params['options'], 'dense': 'never'}
+    if goal == 'berry' and engine == 'builtin':
+        params['soc'] = True
     if f.get('hybrid') and goal == 'relax':
         # Exact exchange over 64 points without symmetry takes the better part of an hour
         params['kpts'] = [2, 2, 2]

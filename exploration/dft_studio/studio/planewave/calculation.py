@@ -3,6 +3,7 @@
 import json
 import math
 import os
+import threading
 import time
 
 import numpy as np
@@ -19,6 +20,7 @@ from .history import ROOM, History, Rooms
 from .lapack import lowest_eigenpairs
 from .momenta import Momenta
 from .nearby import movement
+from .patches import WINDOW, patches_of
 from .products import GOAL
 from .pseudo import Pseudo
 from .reduced import Reduced, Wedge, rim
@@ -42,6 +44,7 @@ UNEVEN = 1.5  # the exchange lowers no empty state by more than this multiple of
 MISS = 1e-3 / HARTREE  # error of the bands by the exact exchange above which it is computed once more, better
 SAME = 1e-4  # singular values below this are not a new direction of the basis
 FINE = 4e-6  # Hartree: error of the bands whose curvature matters
+ONE_BY_ONE = threading.Lock()  # for the files: threads that share the work report how far they are
 
 
 class Calculation:
@@ -120,9 +123,10 @@ class Calculation:
 
     @staticmethod
     def _write(name, content):
-        with open(name + '.tmp', 'w', encoding='utf-8') as f:
-            json.dump(content, f)
-        os.replace(name + '.tmp', name)
+        with ONE_BY_ONE:
+            with open(name + '.tmp', 'w', encoding='utf-8') as f:
+                json.dump(content, f)
+            os.replace(name + '.tmp', name)
 
     # ---- the ground state
     def crystal(self, cell=None, places=None, cutoff=None, like=True, spinor=None):
@@ -692,10 +696,10 @@ class Calculation:
             gap['k_' + x] = np.round(out[x][1] - np.rint(out[x][1]), 5).tolist()
         return gap, out
 
-    def _edges(self, b, k, E, size, masses):
+    def _edges(self, b, k, E, size, masses, flat=None):
         """The gap, and the energies close to its edges, whose curvature gives the masses."""
         n = self.filled
-        gap, out = self._extremes(b, k, E, size, n)
+        gap, out = self._extremes(b, k, E, size, n, flat)
         self.save(edges=gap)
         if not masses:
             return
@@ -720,7 +724,7 @@ class Calculation:
         self.progress(0, n, 'Self-consistent ground state')
         c, r = self.ground_state(with_forces=False)
         self.progress(1, n, 'Exact solutions for the reduced basis')
-        b, near = self._as_far_as(c, r, window / HARTREE)
+        b, near = self._as_far_as(c, r, window / HARTREE, flat)
         self._describe(b)
         self.progress(3, n, 'How fast the states are')
         found = movement(
@@ -749,15 +753,19 @@ class Calculation:
             }
         )
 
-    def _as_far_as(self, c, r, beyond):
+    def _as_far_as(self, c, r, beyond, flat=None, steps=4):
         """A reduced basis whose bands go this far (Hartree) above the gap or the Fermi level, and these levels: [Fermi level] or [top of the filled
-        bands, bottom of the empty ones]. How many bands that takes is known only when it is there."""
+        bands, bottom of the empty ones]. How many bands that takes is known only when it is there. flat: the direction across a single layer. steps: of the
+        calculation, of which this is the third."""
         count, known = self.filled + 8 // c.holds, ()
         while True:
             b = self._basis(c, r, count, known, tol=FINE)
             if self.hybrid:
                 self._exchange(b, r)
-            size, k, w, E, v = self._mesh(b, 0.06, lambda text: self.progress(2, 4, text))
+            size = self._size(c, 0.06)
+            if flat is not None:
+                size[flat] = 1
+            k, w, E, v = self._on_mesh(b, size, lambda text: self.progress(2, steps, text))
             self._gap_of_mesh(E)
             if self.metal:
                 self._density_of_states(c, size, w, E, v)
@@ -772,7 +780,7 @@ class Calculation:
             count = 1 + math.ceil(count * ((near[-1] + beyond - bottom) / (top - bottom)) ** 1.5)
             known = [(b.m, b.basis)]
         if not self.metal:
-            self._edges(b, k, E, size, masses=False)
+            self._edges(b, k, E, size, masses=False, flat=flat)
             near = [self.results['edges'][x] / HARTREE for x in ('vbm', 'cbm')]
         return b, near
 
@@ -830,6 +838,47 @@ class Calculation:
             found |= wind_of(b, self.filled, layer=layer, spacing=spacing * BOHR, each=self.each, tell=tell)
             found.setdefault('nu', found['nu_flow'])
             self.save(topology=found)
+
+    # ---- how the bands turn electrons
+    def berry(self, path, reach=0.1, spacing=0.01, layer=None):
+        """The bands of the whole zone with their Berry curvature and their spin, as patches.Patches in the file patches.npz, and with spin-orbit coupling the
+        current of the spin across an electric field.
+
+        path: momenta (fractions) for the bands. reach: distance between the patches, spacing: of the mesh for the current of the spin, 1/bohr. layer: the
+        direction across the vacuum of a single layer."""
+        n = 5
+        self.progress(0, n, 'Self-consistent ground state')
+        c, r = self.ground_state(with_forces=False)
+        self.progress(1, n, 'Exact solutions for the reduced basis')
+        b, near = self._as_far_as(c, r, WINDOW / HARTREE, layer, n)
+        self._describe(b)
+        self.progress(3, n, 'Bands on the path')
+        self.save(path=self._along(b, path))
+        label = 'Curvature and spin around single momenta'
+        found, current = patches_of(
+            b,
+            near,
+            self.electrons / self.holds,
+            reach=reach,
+            flat=layer,
+            spacing=spacing,
+            each=self.each,
+            tell=lambda share: self.progress(4 + share, n, label),
+        )
+        found.save('patches.npz')
+        # how good the bands are between the momenta of the patches
+        k = np.random.default_rng(0).random((60, 3)) * [i != layer for i in range(3)]
+        e = b.solve(k, common=True, n=found.first + found.n)[:, found.first :]
+        close = (e > near[0] - WINDOW / HARTREE) & (e < near[-1] + WINDOW / HARTREE)
+        self.save(
+            patches={
+                'grid': found.grid.tolist(),
+                'momenta': len(found.start),
+                'states': [found.first, found.n],
+                'miss': float(np.abs(found.energies(k) - e * HARTREE)[close].max(initial=0)),
+                'spin_current': current,
+            }
+        )
 
     # ---- light
     def optics(

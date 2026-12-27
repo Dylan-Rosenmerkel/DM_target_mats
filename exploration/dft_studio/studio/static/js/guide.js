@@ -949,9 +949,23 @@ Studio says so on the page if symmetry forbids it.
 
 ## What to choose
 
-- **Spin-orbit coupling on**, with Quantum ESPRESSO. GPAW gives the curvature without the spins.
+- **Spin-orbit coupling on**.
 - The curvature is only as good as the gap. PBE gaps are too small, so curvature comes out too large.
-- The grid for the orbitals decides how well the bands are followed between its points. Repeat with a finer one before quoting numbers.
+
+## Which program
+
+| | Built-in engine | Quantum ESPRESSO | GPAW |
+|---|---|---|---|
+| Spin | yes | yes | no |
+| Hybrid functionals | yes | no | yes |
+| Between the exact momenta | the exact matrix of the crystal, expanded around the nearest one | Wannier functions | Wannier functions |
+| What to refine | distance of the exact momenta | grid for the orbitals | grid for the orbitals |
+
+For a single layer of MoS₂ the built-in engine agrees with the change of the exact states around a small loop to 0.5 %. Wannier functions on a 6 × 6 grid give 4 to 11 % more.
+
+The spin Hall conductivity needs all empty bands. The built-in engine takes them all into account; Wannier functions stop after a few. In the gap of an insulator large contributions cancel, and what remains is mostly the error of stopping: MoS₂ goes from −5 to 0.2 (ħ/e) S/cm between 28 bands and all of them.
+
+The sign is the usual one: positive for platinum.
 
 ## What is left out
 

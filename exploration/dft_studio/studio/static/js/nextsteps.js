@@ -107,8 +107,10 @@ function calculations(d) {
     return [h('button', { onclick: start }, label), why];
   });
 }
+/* needs the orbitals of a Wannier model, which a run of the built-in engine does not have */
 const terms = d =>
   ['wannier', 'edges', 'berry', 'hamiltonian'].includes(d.job.goal) &&
+  !d.results?.patches &&
   !S.snapshot && [
     page('#/own/hamiltonian?base=' + runOf(d), 'Add terms to these bands'),
     'A field, strain, magnetism, pairing or your own: see at once what it does.',

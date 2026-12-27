@@ -333,6 +333,8 @@ def _transport(r):
 
 
 def _wannier(r):
+    if r.engine == 'builtin':  # gives the curvature without them
+        return
     if r.p.get('spin'):
         r.error('Wannier functions of magnetic crystals are not set up in Studio.')
     if r.p.get('soc') and r.engine != 'qe':

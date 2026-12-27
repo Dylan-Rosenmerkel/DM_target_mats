@@ -356,6 +356,9 @@ def test_bands_at_momenta_that_were_not_in_the_grid(silicon, coupled, name, spin
     way = np.linalg.inv(c.reciprocal)
     ends = [b.solve((k + s * h * way)[:3], common=True, fold=False)[:, 0] for s in (1, -1)]
     assert np.allclose((ends[0] - ends[1]) / (2 * h), v, atol=2e-5)
+    # patches.py asks for the states below a set, and there may be none
+    H, push = next(b.at(k[None] @ c.reciprocal, True))
+    assert np.shape(push(np.zeros((len(H), 0)))) == (3, len(H), 0)
 
 
 def test_forces_and_stress_are_slopes_of_the_energy(silicon):

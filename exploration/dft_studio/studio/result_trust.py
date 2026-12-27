@@ -208,8 +208,17 @@ def _exact_exchange(v):
 
 
 def _reduced_basis(v):
-    b = v.r.get('reduced_basis')
-    if b:
+    b, x = v.r.get('reduced_basis'), v.r.get('patches')
+    if x:
+        miss = 1000 * x['miss'] + b['error_meV']
+        v.judge(
+            miss < 10,
+            'Bands between the exact momenta',
+            f'Curvature and spin come from a small matrix around each of {x["momenta"]} momenta. Near the gap or the Fermi level its energies are within '
+            f'{float(f"{miss:.1g}"):g} meV of the exact ones at 60 momenta in between.',
+            ' Choose a smaller distance of the exact momenta.',
+        )
+    elif b:
         error = float(f'{b["error_meV"]:.1g}')
         v.judge(
             b['error_meV'] < 5,

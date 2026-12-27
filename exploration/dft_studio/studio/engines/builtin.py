@@ -23,6 +23,7 @@ from .qe_output import WIDTH, smooth
 from .upf import choose_pseudos, hubbard
 
 REACH = 8.0  # 1/Angstrom: largest momentum of the loss function, unless told otherwise
+BERRY = {'reach': (0.1, 0.08), 'spacing': (0.01, 0.005)}  # 1/bohr, for a crystal and for a single layer
 GOALS = (
     'scf',
     'relax',
@@ -35,6 +36,7 @@ GOALS = (
     'optics',
     'transport',
     'topology',
+    'berry',
     *builtin_moves.GOALS,
 )
 STEP = {
@@ -230,6 +232,13 @@ def _task(g, p, o, K, meta, s):
         more += ', wind=True' if o.get('route') == 'both' else ''
         return f'run.topology(spacing={float(o.get("spacing") or 0.15):g}{more})  # 1/Angstrom'
     path = ',\n    '.join('(' + ', '.join(f'{v:.9g}' for v in k) + ')' for k in K)
+    if g == 'berry':
+        flat = S.vacuum_axis(S.from_dict(s))
+        more = '' if flat is None else f', layer={flat}'
+        reach, spacing = (float(o.get(name) or usual[flat is not None]) for name, usual in BERRY.items())
+        return (
+            f'path = [\n    {path},\n]\nrun.berry(path, reach={reach:g}, spacing={spacing:g}{more})  # 1/bohr'
+        )
     soc = bool(p.get('soc'))
     filled = math.ceil(meta['nel'] / (1 if soc else 2))  # with spin-orbit coupling a state holds one electron
     empty = int(o['empty']) * (1 + soc) if o.get('empty') else max(8 * (1 + soc), round(0.6 * filled))
@@ -293,13 +302,17 @@ class _Finished:
         if self.q.get('kpts'):
             out['nk_ibz'] = len(self.q['kpts'])
         out.update(
-            {k: self.q[k] for k in ('mass_stencil', 'optics', 'transport', 'topology') if self.q.get(k)}
+            {
+                k: self.q[k]
+                for k in ('mass_stencil', 'optics', 'transport', 'topology', 'patches')
+                if self.q.get(k)
+            }
         )
         return out
 
     def gap(self):
         out, e, x = {}, self.edges, self.q.get('edges_without')
-        if self.metal and self.goal in ('scf', 'bands', 'dos', 'optics', 'transport', 'topology'):
+        if self.metal and self.goal in ('scf', 'bands', 'dos', 'optics', 'transport', 'topology', 'berry'):
             out['gap'] = {'metal': True, 'gap': 0.0, 'fermi': self.fermi}
         elif e:
             gap = e['cbm'] - e['vbm']

@@ -184,9 +184,8 @@ class Long:
         K, P = self._near(k)
         a = P @ y
         left = P.reshape(-1, P.shape[2]).conj().T
-        return np.array(
-            [-left @ (a * v[:, None, None]).reshape(-1, y.shape[1]) for v in self.v.slopes(K)[1].T]
-        )
+        size = left.shape[1], y.shape[1]  # either may be 0
+        return np.array([-left @ (a * v[:, None, None]).reshape(size) for v in self.v.slopes(K)[1].T])
 
 
 def _places(degree, low):

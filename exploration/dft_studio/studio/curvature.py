@@ -292,8 +292,8 @@ def hall(model, fermi, grid, spin=False, reversal=False):
     halves of the grid.
 
     -> two arrays [m, 3] (S/cm): the anomalous part for (yz, zx, xy), current along the first axis and field along the second. spin: in
-    (hbar / e) S/cm, the current of the spin along (x, y, z) instead of charge, for the same pairs of axes. reversal: a crystal without magnetism,
-    where -k gives the same current of spin as k."""
+    (hbar / e) S/cm, the current of the spin along (x, y, z) instead of charge, for the same pairs of axes; positive for platinum. reversal: a crystal
+    without magnetism, where -k gives the same current of spin as k."""
     fermi = np.atleast_1d(np.asarray(fermi, float))
     name = 'J' if spin else 'W'
     # neighbours belong to different halves, k and its mirror images to the same one: else the halves would agree by symmetry, however coarse the grid
@@ -323,7 +323,8 @@ def hall(model, fermi, grid, spin=False, reversal=False):
         start += len(q)
     sums = np.empty((2, len(fermi), 3))
     sums[:, order] = np.cumsum(sum(models.together(one, parts)), axis=1)[:, :-1]
-    scale = -CONDUCTANCE * 1e8 / abs(np.linalg.det(model.cell)) / (2 if spin else 1)
+    # the field pushes an electron with -e. Its charge comes in once more for a current of charge, for one of spin it does not
+    scale = CONDUCTANCE * 1e8 / abs(np.linalg.det(model.cell)) * (0.5 if spin else -1)
     halves = [scale * s / max(1, weight[half == i].sum()) for i, s in enumerate(sums)]
     return scale * (sums[0] + sums[1]) / weight.sum(), np.abs(halves[0] - halves[1]) / 2
 

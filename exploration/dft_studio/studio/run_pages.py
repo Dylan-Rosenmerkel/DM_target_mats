@@ -5,6 +5,7 @@ import os
 import threading
 
 from . import (
+    berry,
     charges,
     config,
     dot_levels,
@@ -23,7 +24,7 @@ from . import (
 from . import methods as M
 from . import structures as S
 from .engines import ENGINES, gpaw_dots
-from .files import read_json, read_text
+from .files import read_json, read_text, write_json
 
 _TURN = threading.Lock()
 
@@ -60,6 +61,10 @@ def _results(jid):
             e = estimates.estimate(job)
             out['progress']['expected'] = [float(e['low']), float(e['high'])]
             r.update(_steps_so_far(folder, job, r))
+        elif berry.outdated(r):
+            r['berry'] = berry.first(job, r, folder)
+            if not runner.is_example(jid):  # the program must not change itself
+                write_json(os.path.join(folder, 'results.json'), r)
         out.update(_evaluated(folder, job, state, r))
     except Exception as e:  # noqa: BLE001
         out.update(sections=[], extra={}, analysis_error=f'{type(e).__name__}: {e}')

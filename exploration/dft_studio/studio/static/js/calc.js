@@ -13,15 +13,12 @@ import {
   stepper,
 } from './draft.js';
 import { listSearch } from './frame.js';
-import { GOAL_OPTIONS } from './options.js';
 import { addDialog, matCard, pickDialog } from './picker.js';
 import { head } from './pieces.js';
 import { go, page } from './route.js';
 import { CalcPage } from './settings.js';
 import { goal, knownGoal, S } from './state.js';
 import { words } from './text.js';
-
-GOAL_OPTIONS.berry = GOAL_OPTIONS.edges; // the same model
 
 const SECTIONS = [
   ['electrons', 'Electrons and light'],

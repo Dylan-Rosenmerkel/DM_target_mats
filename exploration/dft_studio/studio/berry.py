@@ -1,4 +1,5 @@
-"""The goal `berry`: which way electrons drift and point in every band. Turns the Wannier model of a run (curvature.py) into the page of the run.
+"""The goal `berry`: which way electrons drift and point in every band. Turns the model of a run, Wannier functions (curvature.py) or the bands around
+single momenta from the built-in engine (planewave/patches.py), into the page of the run.
 
 The numbers for the page and for lists are computed once, when the run ends; the bands above a plane of momenta when somebody looks at them."""
 
@@ -16,14 +17,17 @@ from . import tools as T
 from . import valleys as V
 from .files import fingerprint, stored
 from .items import item
+from .planewave.patches import Patches
 from .symmetries import spglib
 
-VERSION = 3
+VERSION = 4
 BUDGET = 25.0  # s for the momenta of one evaluation; decides how many there are
 NEAR = 4  # bands shown on either side of the gap or the Fermi level
 SMALL = 0.05  # A^2: less curvature than this is none
 SPLIT = 1e-3  # eV: a smaller distance between the two spins counts as none
 LEAST = 1e-3  # A^2: less curvature than this counts as none
+# A spin Hall conductivity that is smaller than this may as well be zero. In the gap that of MoS2 moves by 0.0008 e^2/h from a cutoff of 400 eV to 1088 eV
+FAINT = {'e²/h': 0.004, 'S/cm': 2.0}
 SHORT = 0.35  # 1/A: a band edge closer than this to a momentum with k = -k was moved there by the spin
 AXES = 'xyz'
 
@@ -61,8 +65,14 @@ class Run:
         self.structure, self.at = job['structure'], S.from_dict(job['structure'])
         self.facts = models.facts(job, folder)
         self.flat = S.vacuum_axis(self.at)
-        self.model, self.whole = C.from_run(folder, job['structure'])
-        self.first = ((job.get('meta') or {}).get('plan') or {}).get('first', 0)
+        # its results also hold the current of the spin
+        self.engine = job['engine'] == 'builtin' and not self.facts.own
+        if self.engine:
+            self.model, self.whole = Patches.load(os.path.join(folder, models.PATCHES), models.together), True
+            self.first = self.model.first
+        else:
+            self.model, self.whole = C.from_run(folder, job['structure'])
+            self.first = ((job.get('meta') or {}).get('plan') or {}).get('first', 0)
         self.filled = self.facts.filled
         if not 0 < self.filled < self.model.n:
             raise ValueError('This model holds the filled bands only.')
@@ -153,9 +163,11 @@ def compute(job, r, folder):
     m, n = run.model, run.filled
     zone = m.energies(C.even(even_grid(m.cell, run.flat, 2500 if run.flat is not None else 5000)))
     gap = float(zone[:, n].min() - zone[:, n - 1].max())
-    metal = gap < run.facts.closed or run.facts.level != n
+    metal = r['gap']['metal'] if run.engine else gap < run.facts.closed or run.facts.level != n
     grid = run.grid(lambda k: m.states(k, n, only=()), 20000)
-    level = C.fermi_level(m, run.facts.level, grid) if metal else None
+    level = None
+    if metal:
+        level = r['gap']['fermi'] if run.engine else C.fermi_level(m, run.facts.level, grid)
     out = {
         'layer': run.flat is not None,
         'normal': _round(run.normal),
@@ -175,7 +187,7 @@ def compute(job, r, folder):
     s = None if x['s'] is None else C.levels(e, x['s'])
     lies = run.flat is not None and abs(run.normal[2]) > 0.999  # light along z falls on the layer
     light = m.states(k, n, only=('p',))['p'] if lies and not metal else None
-    zero = level if metal else None
+    zero = level
     if not metal:
         spots = {'top': run.edge(n - 1, 1), 'bottom': run.edge(n, -1)}
         zero = spots['top'][1]
@@ -192,7 +204,7 @@ def compute(job, r, folder):
             'bottom': _round(W[i, n]),
             's': None if s is None else _round(s[i, n - 1]),
             'split': None if s is None or n < 2 else float(e[i, n - 1] - e[i, n - 2]),
-            'light': None if light is None else _turning(light[i], run.per_band),
+            'light': None if light is None else _turning(light[i], e[i], run.per_band),
         }
         for i, (a, q) in enumerate(zip(names, k))
     ]
@@ -210,17 +222,25 @@ def compute(job, r, folder):
         out['largest'] = {'k': _round(most), 'name': run.name(most), 'W': _round(value)}
         if not run.magnetic:
             out['uneven'] = _uneven(run, q, f, sea)
-        b = (r.get('wannier') or {}).get('bands')
-        path = job['meta'].get('kpts')
-        if run.facts.own:
-            b, path = r.get('bands'), (r.get('bands') or {}).get('kpts')
+        b, path = _path(job, r, run)
         if b and path and len(path) == len(b['x']):
             out['path'] = _along_path(run, np.array(path, float), b, sea, zero, n)
     if run.magnetic:
         out['hall'] = _sweep(run, out, spin=False)
     if m.S is not None:
-        out['spin_hall'] = _sweep(run, out, spin=True)
+        out['spin_hall'] = _swept(run, r, out) if run.engine else _sweep(run, out, spin=True)
     return out
+
+
+def _path(job, r, run):
+    """The bands along the lines of high symmetry that the curvature is drawn on, and their momenta."""
+    if run.engine:
+        b = r.get('bands_soc') or r.get('bands')
+    elif run.facts.own:
+        b = r.get('bands')
+    else:
+        return (r.get('wannier') or {}).get('bands'), job['meta'].get('kpts')
+    return b, (b or {}).get('kpts')
 
 
 def _speed(v):
@@ -236,10 +256,17 @@ def _uneven(run, k, W, sea):
     return float(np.abs(W[some] + back).max() / max(np.abs(W[some]).max(), 1e-9))
 
 
-def _turning(p, per_band):
+def _turning(p, e, per_band):
     """From -1 to 1: how much more light that turns counter-clockwise, seen from above, lifts an electron over the gap here than light of the other
-    sense. p [empty, filled, 2]; from the highest filled level to the lowest empty ones of either spin."""
-    p = p[: 2 if per_band == 1 else 1, -1].sum(0)
+    sense. p [empty, filled, 2]; from the highest filled level to the lowest empty one of either spin. States that share an energy e [band] count together: one
+    of them alone is an arbitrary mixture."""
+    n, joined = p.shape[1], np.diff(e) < C.LEVEL
+    first, last = n - 1, n + (per_band == 1)
+    while first > 0 and joined[first - 1]:
+        first -= 1
+    while last < len(joined) and joined[last]:
+        last += 1
+    p = p[: last - n + 1, first:].sum((0, 1))
     return None if p.sum() < 1e-6 else float((p[0] - p[1]) / p.sum())
 
 
@@ -303,10 +330,21 @@ def _sweep(run, x, spin):
     y, error = C.hall(m, E + zero, grid, spin, reversal=not run.magnetic)
     if not spin:
         y, error = y * run.per_band, error * run.per_band
+    return _line(run, E, y, error, grid)
+
+
+def _swept(run, r, x):
+    """The same for the current of the spin, which the built-in engine has added up already."""
+    s = r['patches']['spin_current']
+    return _line(run, np.array(s['E']) - x['zero'], np.array(s['y']), np.array(s['error']), s['mesh'])
+
+
+def _line(run, E, y, error, grid):
     unit = 'S/cm'
     if run.flat is not None:
-        height = abs(np.linalg.det(m.cell)) / np.linalg.norm(
-            np.cross(*(m.cell[i] for i in range(3) if i != run.flat))
+        cell = run.model.cell
+        height = abs(np.linalg.det(cell)) / np.linalg.norm(
+            np.cross(*(cell[i] for i in range(3) if i != run.flat))
         )
         scale = height * 1e-8 / (C.CONDUCTANCE / (2 * np.pi))
         y, error, unit = y * scale, error * scale, 'e²/h'
@@ -327,6 +365,11 @@ def first(job, r, folder):
         for p in (os.path.join(folder, f) for f in ('wannier_tb.dat', 'spin.npz'))
     ]
     return stored(folder, 'berry.json', version, lambda: compute(job, r, folder))
+
+
+def outdated(r):
+    """Whether the results of a run hold an evaluation by an older version of this file. Before version 4 the spin Hall conductivity had the wrong sign."""
+    return bool(r.get('berry')) and r['berry'].get('version', [0])[0] != VERSION
 
 
 # ---------------------------------------------------------------- the bands above a plane
@@ -497,6 +540,13 @@ def sections(job, r, folder, extra):
                 f'Spin along {AXES[c]}, carried along {"yzx"[c]} by a field along {"zxy"[c]}. {_state(x)}',
                 error=h['error'][c],
             )
+            if job['goal'] == 'hamiltonian' or x['metal'] or np.abs(h['at']).max() > FAINT[h['unit']]
+            else item(
+                'Spin Hall conductivity',
+                f'below {FAINT[h["unit"]]:g}',
+                unit,
+                f'{_state(x)}. So small a number is within the error that the cutoff and the mesh leave.',
+            )
         )
     return [
         {
@@ -629,7 +679,14 @@ def trust(job, r, extra, add):
         add(
             'info',
             'Without spin-orbit coupling',
-            'Both spins have the same bands here, so nothing can be said about splitting by spin. For that, repeat the run with Quantum ESPRESSO and spin-orbit coupling.',
+            'Both spins have the same bands here, so nothing can be said about splitting by spin. For that, repeat the run with spin-orbit coupling, in the built-in engine or Quantum ESPRESSO.',
+        )
+    if x.get('spin_hall') and r.get('wannier') and not x['metal']:
+        add(
+            'info',
+            'Spin Hall conductivity in the gap',
+            'Here it is a small rest of large contributions that cancel, some of them from empty bands that the orbitals leave out. In a single layer of MoS2 these are worth about 0.01 e²/h. '
+            'The built-in engine includes every band.',
         )
     if not own and not x['none'] and not x['metal']:
         add(

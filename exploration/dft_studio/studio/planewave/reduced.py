@@ -29,6 +29,8 @@ PARTS = 1e-6  # error of the polynomials of the projectors (relative)
 USED = 24  # momenta whose states tell which functions of the basis matter most
 SOFT = 0.2  # Hartree: smallest distance to the states outside the basis that the error estimate assumes
 
+AXIS = np.array([1.0, 0.61803, 0.27202]) / np.linalg.norm([1.0, 0.61803, 0.27202])  # the wedge lies around it
+
 
 class Wedge:
     """Folds momenta into one wedge of the Brillouin zone."""
@@ -38,8 +40,6 @@ class Wedge:
         turns = {tuple((s * R).ravel()) for R in crystal.rotations for s in (1, -1)}
         self.turns = np.array(sorted(turns)).reshape(-1, 3, 3)
         self.near = np.array(list(itertools.product((-1, 0, 1), repeat=3)))
-        x = np.array([1.0, 0.61803, 0.27202])
-        self.axis = x / np.linalg.norm(x)
 
     def __call__(self, k, turns=False):
         """The image of every momentum (fractions, [n, 3]) in the wedge. On the rim of the zone several images are equally short: all of them count.
@@ -52,7 +52,7 @@ class Wedge:
             image = image.reshape(len(image), -1, 3)
             x = image @ self.reciprocal
             size = (x**2).sum(axis=-1)
-            along = np.where(size < size.min(axis=1)[:, None] + 1e-7, np.round(x @ self.axis, 8), -np.inf)
+            along = np.where(size < size.min(axis=1)[:, None] + 1e-7, np.round(x @ AXIS, 8), -np.inf)
             best = np.argmax(along, axis=1)
             out[i : i + 128] = image[np.arange(len(image)), best]
             how[i : i + 128] = self.turns[best // len(self.near)]

@@ -13,9 +13,11 @@ from . import methods as M
 from . import structures as S
 from . import tools as T
 from .engines import gpaw_barrier, gpaw_conduct, gpaw_dynamics, gpaw_heat, gpaw_transport, supercells
+from .engines.builtin import BERRY
 from .engines.gpaw_excited import states_below
 from .grids import element_grid, reference_grid
 from .planewave.team import together
+from .units import BOHR
 
 NEAR = 0.7  # part of the time for a cycle that starts from the one before
 PREPARED = 0.5  # and for one that several before it have prepared
@@ -117,8 +119,8 @@ class Work:
 
     @property
     def small(self):
-        """The bands at one momentum from that basis, which has about nine functions for each band, or eleven."""
-        each = (11.5 if self.soc else 9.3) * (self.filled + self.spare)
+        """The bands at one momentum from that basis, which has about nine functions for each band, or ten."""
+        each = (10.5 if self.soc else 9.3) * (self.filled + self.spare)
         return 0.001 + 1e-9 * each**3 * (2 if self.hybrid and not self.soc else 1)
 
     def mesh(self, spacing):
@@ -239,7 +241,7 @@ def _optics(w):
 
 def _transport(w):
     """The mesh that finds the edges or the Fermi level, and then the states around each point of a coarser one."""
-    points = T.ibz(w.at, w.mesh(gpaw_transport.START / gpaw_transport.BOHR))
+    points = T.ibz(w.at, w.mesh(gpaw_transport.START / BOHR))
     return w.scf + w.basis(w.spare) + w.small * T.ibz(w.at, w.mesh(0.06)) + (0.02 + 2.5 * w.small) * points
 
 
@@ -253,6 +255,17 @@ def _topology(w):
         line = max(8, long.min() / float(w.o.get('spacing') or 0.15))
         t += (4 if S.vacuum_axis(w.at) is None else 1) * 10 * line * each
     return t
+
+
+def _berry(w):
+    """Exact states and their slopes at some momenta, then small matrices on a fine mesh around each."""
+    flat = S.vacuum_axis(w.at)
+    reach, step = (float(w.o.get(name) or usual[flat is not None]) for name, usual in BERRY.items())
+    size = [1 if i == flat else n for i, n in enumerate(w.mesh(reach / BOHR))]
+    centres = T.ibz(w.at, size)
+    points = math.prod(math.ceil(n * reach / step) if n > 1 else 1 for n in size) / math.prod(size) * centres
+    t = w.scf + w.basis(w.spare) + w.small * (T.ibz(w.at, w.mesh(0.06)) + 250) + 6 * w.small * centres
+    return 8 + t + (1.5e-4 * points if w.soc else 0)
 
 
 def _levels(w):
@@ -278,6 +291,7 @@ WORK = {
     'optics': _optics,
     'transport': _transport,
     'topology': _topology,
+    'berry': _berry,
     'eos': lambda w: w.scf * 0.8 * int(w.o.get('npoints') or 7),
     'converge': lambda w: w.scf * 11,
 }
@@ -339,7 +353,7 @@ def _beside(at, p, sizes, cores, structure, grid):
 def memory(job, at, sizes, by, cores):
     """GB. sizes: (plane waves, electrons, momenta) of the largest cell of the run, in which the crystal is repeated `by` times."""
     p, goal, n = job['params'], job['goal'], math.prod(by)
-    cycles = 1 if goal in ('scf', 'bands', 'dos', 'optics', 'transport', 'topology') else 8
+    cycles = 1 if goal in ('scf', 'bands', 'dos', 'optics', 'transport', 'topology', 'berry') else 8
     if goal == 'phonons':
         cycles = min(cycles, supercells.count(at, by))
     if goal != 'barrier':

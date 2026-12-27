@@ -185,9 +185,12 @@ def kane_mele(so=0.2, mass=0.3):
 
 
 def test_spin_hall_conductivity():
-    """The spin carried across the field by the two spins of a two-dimensional topological insulator is e / 2 pi, or e^2 / h in units of hbar / e."""
+    """The spin carried across the field by the two spins of a two-dimensional topological insulator is e / 2 pi, or e^2 / h in units of hbar / e. An
+    electron with spin up takes hbar / 2 of spin along with a charge of -e, so the two currents of up have opposite signs, and down adds as much."""
     m = kane_mele()
     s = C.hall(m, 0.0, (60, 60, 1), spin=True)[0][0]
+    up = C.hall(honeycomb(0.6, 0.2, np.pi / 2), 0.0, (60, 60, 1))[0][0]
+    assert s[2] == pytest.approx(-up[2], rel=1e-4)
     assert abs(s[2]) == pytest.approx(C.CONDUCTANCE / (2 * np.pi) / 20e-8, rel=5e-3)
     assert np.abs(s[:2]).max() < 1e-3 and np.abs(C.hall(m, 0.0, (30, 30, 1))[0]).max() < 1e-3
 

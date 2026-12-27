@@ -571,6 +571,34 @@ export const GOAL_OPTIONS = {
     ],
     ['eta', 'Broadening of the screening (eV)', 0.3, ''],
   ],
+  berry: [
+    [
+      'wkpts',
+      'Grid for the orbitals',
+      '',
+      'Empty: from the k-points above. A finer grid gives better curvature between its points; 10 or more for a layer, 6 or more for a crystal.',
+      'list',
+    ],
+    [
+      'froz_max',
+      'Exact up to (eV)',
+      '',
+      'Above the highest filled state. Bands below this energy are reproduced exactly. Empty: 3 eV above the gap, less where free waves of the vacuum begin.',
+    ],
+    ['skip', 'Lowest bands to leave out', 0, 'For semicore states far below the others.'],
+    [
+      'spacing',
+      'Mesh for the spin current (1/bohr)',
+      '',
+      'Distance between its points. Empty: 0.01 for a crystal, 0.005 for a layer. The page shows the uncertainty that is left.',
+    ],
+    [
+      'reach',
+      'Distance of exact momenta (1/bohr)',
+      '',
+      'Curvature and spin come from exact states at these momenta and, in between, from a small matrix around the nearest one. Empty: 0.1 for a crystal, 0.08 for a layer.',
+    ],
+  ],
   gw: [
     [
       'points',
@@ -759,12 +787,13 @@ const inGPAW = p => p.engine === 'gpaw';
 export const inQE = p => p.engine === 'qe';
 
 const isBuiltin = p => p.engine === 'builtin';
+const isOther = p => !isBuiltin(p);
 
 const isFilm = build => !!build && build.extra.info.film !== 'single';
 
 export const APPLIES = {
   bands: { film: isBuiltin, film_reach: isBuiltin },
-  dos: { emax: p => !isBuiltin(p) },
+  dos: { emax: isOther },
   transport: { nbands: inGPAW },
   relax: { learn: (p, m) => inGPAW(p) && !p.relax_cell && !molecule(m) },
   optics: {
@@ -775,6 +804,7 @@ export const APPLIES = {
     between: p => isBuiltin(p) && !!(p.options || {}).momenta,
   },
   wannier: { projections_text: inQE },
+  berry: { wkpts: isOther, froz_max: isOther, skip: isOther, spacing: isBuiltin, reach: isBuiltin },
   dots: { scatter: (p, m, build) => !isFilm(build), npoints: (p, m, build) => isFilm(build) },
   tddft: {
     momenta: inGPAW,
@@ -804,7 +834,7 @@ export const FINE = {
   tc: ['tr2_ph', 'mixing'],
   wannier: ['num_wann', 'start', 'keep', 'projections_text', 'skip', 'froz_max', 'npoints'],
   edges: ['skip', 'froz_max'],
-  berry: ['skip', 'froz_max'],
+  berry: ['skip', 'froz_max', 'reach'],
   ribbon: ['max_steps', 'npoints'],
   dots: ['relax_in', 'empty', 'max_steps', 'npoints'],
   gw: ['frequencies', 'ecut_gw', 'extrapolate', 'nv', 'nc', 'npoints', 'path'],
@@ -831,7 +861,7 @@ export const GRIDS = {
   tc: ['qgrid', 'fermi_factor'],
   wannier: ['wkpts'],
   edges: ['wkpts'],
-  berry: ['wkpts'],
+  berry: ['wkpts', 'spacing'],
   converge: ['ecuts', 'kgrids'],
   transport: ['spacing'],
   stm: ['dense'],

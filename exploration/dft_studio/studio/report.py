@@ -214,6 +214,15 @@ WORKS = {
         '235113',
         2019,
     ),
+    'lowdin': (
+        'P.-O. Löwdin',
+        'A note on the quantum-mechanical perturbation theory',
+        'J. Chem. Phys.',
+        '19',
+        '1396',
+        1951,
+        '10.1063/1.1748067',
+    ),
     'wannier90': (
         'G. Pizzi and others',
         'Wannier90 as a community code: new features and applications',
@@ -859,6 +868,8 @@ def _edges(p, o, r, x, job):
 
 def _berry(p, o, r, x, job):
     w, b = r.get('wannier') or {}, r.get('berry') or {}
+    if r.get('patches'):
+        return _patches(r['patches'], b)
     out = (
         f'The bands were turned into a tight-binding model of {w.get("num_wann", 0)} atomic orbitals per cell with Wannier90 [@wannier90], kept on their '
         'atoms and as symmetric as the crystal. The Berry curvature follows from the energies and positions between these orbitals [@wannierhall]'
@@ -875,6 +886,24 @@ def _berry(p, o, r, x, job):
         out += (
             f' The spin Hall conductivity is the sum over the filled states with the spin current (s v + v s)/2 between the bands of the model [@spinhall], '
             f'on {_grid(h["grid"])} momenta.'
+        )
+    return out
+
+
+def _patches(x, b):
+    """The same from the built-in engine, which needs no orbitals."""
+    first, n = x['states']
+    out = (
+        f'The curvature comes from the exact states at {_grid(x["grid"])} momenta ({x["momenta"]} of them distinct by symmetry). Around each of them the {n} bands nearest to '
+        'the gap or the Fermi level were expanded to second order in the momentum, with all other states folded in [@lowdin]'
+    )
+    out += '; inversion and time reversal make it vanish at every momentum.' if b.get('none') else '.'
+    if b.get('spin'):
+        out += ' Spins are expectation values of the Pauli matrices.'
+    if h := b.get('spin_hall'):
+        out += (
+            ' The spin Hall conductivity is the sum over the filled states and all empty ones with the spin current (s v + v s)/2 [@spinhall], '
+            f'on {_grid(h["grid"])} momenta. The distances of the bands were averaged over a cell of that mesh; the uncertainty follows from a mesh of half the density.'
         )
     return out
 

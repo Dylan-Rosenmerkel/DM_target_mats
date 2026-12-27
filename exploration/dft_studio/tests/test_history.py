@@ -1,5 +1,7 @@
 """The start of a cycle from earlier arrangements of the atoms (planewave/history.py). Two or three silicon atoms at a low cutoff."""
 
+import json
+
 import numpy as np
 import pytest
 from pseudo_files import SOURCE
@@ -185,3 +187,11 @@ def test_how_long_a_gap_lasts(silicon):
     assert rooms.left(Crystal(CELL, other, [silicon] * 2, 5.0), [0, 0, 0]) == pytest.approx(0.1 - STEEP * far)
     strained = Crystal(CELL * 1.003, places, [silicon] * 2, 5.0)
     assert rooms.left(strained, [0, 0, 0]) == pytest.approx(0.1 - STRAINED * 0.003)
+
+
+def test_threads_that_report_at_the_same_time(calculation):
+    """Each says how far it is through the same file, and none may take it away from another."""
+    run = calculation(cores=4)
+    list(run.each(lambda i: run.progress(i, 2000, 'Curvature'), range(2000)))
+    with open('progress.json', encoding='utf-8') as f:
+        assert json.load(f)['total'] == 2000

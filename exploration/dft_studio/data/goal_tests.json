@@ -3653,6 +3653,263 @@
     "ok": true,
     "result": "no curvature, by symmetry",
     "seconds": 19.6
+   },
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.9 A^2",
+    "seconds": 44.0
+   }
+  },
+  "LDA": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.904 A^2",
+    "seconds": 38.0
+   }
+  },
+  "PBEsol": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.92 A^2",
+    "seconds": 41.0
+   }
+  },
+  "AM05": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.946 A^2",
+    "seconds": 38.0
+   }
+  },
+  "WC": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.907 A^2",
+    "seconds": 44.0
+   }
+  },
+  "RPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.916 A^2",
+    "seconds": 44.0
+   }
+  },
+  "revPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.911 A^2",
+    "seconds": 47.0
+   }
+  },
+  "PW91": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.883 A^2",
+    "seconds": 44.0
+   }
+  },
+  "BLYP": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.807 A^2",
+    "seconds": 41.0
+   }
+  },
+  "PBE+D3": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.9 A^2",
+    "seconds": 44.0
+   }
+  },
+  "PBEsol+D3": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.92 A^2",
+    "seconds": 38.0
+   }
+  },
+  "PBE+D3zero": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.9 A^2",
+    "seconds": 44.0
+   }
+  },
+  "vdW-DF-cx": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.886 A^2",
+    "seconds": 41.0
+   }
+  },
+  "rev-vdW-DF2": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.847 A^2",
+    "seconds": 44.0
+   }
+  },
+  "optB88-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.821 A^2",
+    "seconds": 44.0
+   }
+  },
+  "optB86b-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.863 A^2",
+    "seconds": 41.0
+   }
+  },
+  "optPBE-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.811 A^2",
+    "seconds": 53.1
+   }
+  },
+  "vdW-DF": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.814 A^2",
+    "seconds": 50.1
+   }
+  },
+  "vdW-DF2": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.715 A^2",
+    "seconds": 62.1
+   }
+  },
+  "rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.789 A^2",
+    "seconds": 62.1
+   }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.888 A^2",
+    "seconds": 62.1
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.766 A^2",
+    "seconds": 74.1
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.784 A^2",
+    "seconds": 71.1
+   }
+  },
+  "BEEF-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.834 A^2",
+    "seconds": 62.1
+   }
+  },
+  "r2SCAN": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.801 A^2",
+    "seconds": 68.1
+   }
+  },
+  "SCAN": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.797 A^2",
+    "seconds": 68.1
+   }
+  },
+  "TPSS": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.832 A^2",
+    "seconds": 68.1
+   }
+  },
+  "revTPSS": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.837 A^2",
+    "seconds": 65.1
+   }
+  },
+  "M06-L": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.855 A^2",
+    "seconds": 59.0
+   }
+  },
+  "mBEEF": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.894 A^2",
+    "seconds": 59.0
+   }
+  },
+  "PBE+U": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 1.01 A^2",
+    "seconds": 161.1
+   }
+  },
+  "PBEsol+U": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 1.04 A^2",
+    "seconds": 158.0
+   }
+  },
+  "HSE06": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.63 A^2",
+    "seconds": 104.0
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.625 A^2",
+    "seconds": 107.0
+   }
+  },
+  "PBE0": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.682 A^2",
+    "seconds": 143.1
+   }
+  },
+  "B3LYP": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.646 A^2",
+    "seconds": 140.2
+   }
+  },
+  "EXX": {
+   "builtin": {
+    "ok": true,
+    "result": "curvature up to 0.354 A^2",
+    "seconds": 143.0
    }
   }
  },

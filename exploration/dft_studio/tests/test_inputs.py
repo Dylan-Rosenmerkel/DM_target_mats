@@ -926,8 +926,8 @@ def test_elements_that_gpaw_does_not_have():
         p = a['params']
         refused = [x['text'] for x in advisor.validate(tc, p, g['id']) if 'no dataset for Tc' in x['text']]
         assert bool(refused) == (p['engine'] == 'gpaw'), g['id']
-        if p['engine'] == 'qe':
-            assert not support.refusal(M.functional(p['functional']), 'qe', g['id'], p)
+        if p['engine'] != 'gpaw':
+            assert not support.refusal(M.functional(p['functional']), p['engine'], g['id'], p)
         else:
             assert not M.answers(M.get(M.ENGINES, 'qe'), g['id']), g['id']
     reasons = advisor.advise(bulk('Th', 'fcc', a=5.08), 'scf')['reasons']

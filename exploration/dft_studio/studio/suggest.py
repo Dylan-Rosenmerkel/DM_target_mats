@@ -506,8 +506,8 @@ def _program(c, soc):
         name = 'qe'
         why = 'Quantum ESPRESSO: its ph.x computes the response of the electrons to displaced atoms directly. It needs one pseudopotential file per element.'
     elif c.goal == 'berry':
-        name = 'qe'
-        why = 'Quantum ESPRESSO, which puts the coupling of spin and orbit into the Wannier functions. GPAW gives the curvature too, without the spins.'
+        name = 'builtin'
+        why = 'The built-in engine: it takes curvature and spin from the states themselves. Quantum ESPRESSO and GPAW go through Wannier functions, which take longer and leave out most empty bands, but the same model then also gives edge states.'
     elif c.elsewhere:
         name = 'qe'
         why = f'Quantum ESPRESSO, because GPAW has no dataset for {" and ".join(c.absent)}.'

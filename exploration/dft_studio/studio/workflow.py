@@ -52,7 +52,7 @@ def prepare(q):
         p['_cubic'] = bool(S.is_cubic(at) and S.cubic_axes(at))
     molecule = advisor.character(at)[0] == 'molecule'
     f = S.formula(at)
-    at = builders.placed(at, g)
+    at = builders.placed(at, g, eng)
     job = {
         'name': (q.get('name') or f'{f}: {sentence(title or M.goal(g)["name"])}')[:100],
         'goal': g,
@@ -129,7 +129,7 @@ def inherit(jid, dep):
     F = (r.get('relax') or {}).get('frames') or []
     if not F:
         raise ValueError('the previous step has no relaxed structure')
-    s = S.to_dict(builders.placed(S.from_dict(builders.relaxed(a, r)), j['goal']))
+    s = S.to_dict(builders.placed(S.from_dict(builders.relaxed(a, r)), j['goal'], j['engine']))
     j['structure'] = s
     j['inherit'] = False
     j['structure_from'] = dep

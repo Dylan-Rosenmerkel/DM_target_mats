@@ -214,6 +214,7 @@ def run(tmp_path):
                 )
         job = {
             'goal': 'edges',
+            'engine': 'qe',
             'structure': SHEET,
             'params': {'soc': soc},
             'meta': {'plan': {'nocc': nocc, 'first': 0}},

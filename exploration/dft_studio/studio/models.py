@@ -1,7 +1,8 @@
 """The model behind a run: orbitals in a cell and the energies between them, from Wannier functions or from a Hamiltonian that a person wrote.
 
 A run holds it as the files of wannier90 or, shorter, as model.npz (see hamiltonian.py). The pages about edges and about curvature ask here what
-kind of model it is, so that both kinds are treated alike."""
+kind of model it is, so that both kinds are treated alike. A run of the built-in engine holds no orbitals but the bands around single momenta,
+planewave/patches.py: enough for the page about curvature, not for edges."""
 
 import os
 from concurrent.futures import ThreadPoolExecutor
@@ -13,7 +14,7 @@ from . import structures as S
 from .files import fingerprint
 from .hamiltonian import Hamiltonian
 
-FILE, HOPS = 'model.npz', 'wannier_hr.dat'
+FILE, HOPS, PATCHES = 'model.npz', 'wannier_hr.dat', 'patches.npz'
 
 
 CLOSED = 5e-3  # eV: bands from Wannier functions are not more exact
@@ -49,8 +50,8 @@ def compact(folder):
 
 def stamp(folder):
     """Changes when the model does."""
-    p = os.path.join(folder, FILE)
-    return fingerprint(p if os.path.exists(p) else os.path.join(folder, HOPS))
+    paths = [os.path.join(folder, f) for f in (FILE, PATCHES, HOPS)]
+    return fingerprint(next((p for p in paths if os.path.exists(p)), paths[-1]))
 
 
 def exists(folder):
@@ -59,6 +60,11 @@ def exists(folder):
 
 def facts(job, folder):
     own = job['goal'] == 'hamiltonian'
+    if job['engine'] == 'builtin' and not own:
+        with np.load(os.path.join(folder, PATCHES)) as f:
+            level = float(f['level'] - f['firsts'].max())
+        n = int(np.ceil(level - 1e-6))
+        return Facts(n, level, not job['params'].get('soc'), True, False, False, CLOSED, 1.0)
     if not own:
         plan = job['meta']['plan']
         n = plan['nocc'] - plan['first']

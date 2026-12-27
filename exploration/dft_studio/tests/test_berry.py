@@ -2,12 +2,13 @@
 
 import base64
 import json
+import shutil
 
 import numpy as np
 import pytest
 from test_curvature import SIGMA, honeycomb, kane_mele, rashba
 
-from studio import advisor, pictures, report, tools
+from studio import advisor, config, pictures, report, run_pages, tools
 from studio import berry as B
 from studio import curvature as C
 from studio import methods as M
@@ -133,6 +134,20 @@ def test_a_layer_with_two_valleys(run):
     assert B.headline(r).startswith('curvature up to')
 
 
+def test_light_at_a_level_of_two_states():
+    """Where k and -k are the same momentum the two spins share an energy, and what one of them prefers the other one does not. One of two such states alone would
+    show a preference that time reversal forbids."""
+    p = np.array(
+        [[[9, 9], [3, 1], [1, 3]], [[9, 9], [2, 4], [4, 2]], [[9, 9], [5, 1], [1, 5]]], float
+    )  # empty, filled, sense
+    same, split = np.array([-3, 0, 0, 1, 1, 2]), np.array([-3, -0.1, 0, 1, 1, 2])
+    assert B._turning(p, same, 1) == pytest.approx(0)
+    assert B._turning(p, split, 1) == pytest.approx((5 - 5) / 10)
+    assert B._turning(p, np.array([-3, -0.1, 0, 1, 1.1, 2]), 2) == pytest.approx((1 - 3) / 4)
+    joined = np.array([-3, -0.1, 0, 1, 1.2, 1.2])  # the second empty state shares its energy with the third
+    assert B._turning(p, joined, 1) == pytest.approx((6 - 10) / 16)
+
+
 def test_two_spins(run):
     """Each valley of the layer has its own spin on top; the field drives a current of spin, not of charge."""
     job, r, folder = run(kane_mele(0.05, 0.6), 2, ['Mo', 'S'], CORNERS)
@@ -155,7 +170,8 @@ def test_two_spins(run):
         * 20e-8
         / (C.CONDUCTANCE / (2 * np.pi))
     )
-    assert said['Spin Hall conductivity']['value'] == pytest.approx(exact, abs=0.01)
+    assert h['at'][2] == pytest.approx(exact, abs=0.01) and abs(exact) < 1e-6
+    assert said['Spin Hall conductivity']['value'] == 'below 0.004'
     assert said['Spin Hall conductivity']['unit'] == '(hbar/e) e²/h'
 
 
@@ -230,6 +246,27 @@ def test_older_runs_are_told_apart(run):
     assert said[0] == 'Positions between orbitals missing' and 'Without spin-orbit coupling' in said
 
 
+def test_an_older_evaluation_is_worked_out_again(tmp_path, monkeypatch):
+    """Runs from the time when the spin Hall conductivity had the wrong sign show the right one, and their files hold it from then on."""
+    monkeypatch.setattr(config, 'JOBS', str(tmp_path))
+    folder = tmp_path / 'before'
+    shutil.copytree(f'{config.EXAMPLES}/example-honeycomb', folder)
+    (folder / 'berry.json').unlink()
+    right = json.loads((folder / 'results.json').read_text())
+    old = json.loads((folder / 'results.json').read_text())
+    old['berry']['version'][0] = 3
+    old['berry']['spin_hall']['at'] = [-x for x in right['berry']['spin_hall']['at']]
+    (folder / 'results.json').write_text(json.dumps(old))
+    assert (
+        B.outdated(old) and not B.outdated(right) and max(map(abs, right['berry']['spin_hall']['at'])) > 0.9
+    )
+    shown = run_pages.results('before')
+    kept = json.loads((folder / 'results.json').read_text())
+    for r in (shown['results'], kept):
+        assert r['berry']['spin_hall']['at'] == pytest.approx(right['berry']['spin_hall']['at'], abs=1e-3)
+    assert not B.outdated(kept) and kept.keys() == right.keys()
+
+
 def test_how_the_run_is_set_up():
     at = S.from_dict(
         {
@@ -239,8 +276,10 @@ def test_how_the_run_is_set_up():
         }
     )
     a = advisor.advise(at, 'berry', 'quick', None)
-    assert a['params']['engine'] == 'qe' and a['params']['soc'] and not a['params']['spin']
-    assert 'berry' in M.WANNIER and 'berry' in M.SPIN_ORBIT['qe']
+    assert a['params']['engine'] == 'builtin' and a['params']['soc'] and not a['params']['spin']
+    assert 'berry' in M.WANNIER and {'qe', 'builtin'} <= {
+        e for e, goals in M.SPIN_ORBIT.items() if 'berry' in goals
+    }
 
 
 def test_every_field_of_the_report(run):

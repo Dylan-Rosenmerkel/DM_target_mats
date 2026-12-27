@@ -645,7 +645,7 @@ def collected(d, job):
     r = ENGINES[job['engine']].collect(d, job)
     if job['goal'] == 'edges' and (r or {}).get('wannier'):
         r['edges'] = edges.first(job, r, d)
-    if job['goal'] == 'berry' and (r or {}).get('wannier'):
+    if job['goal'] == 'berry' and ((r or {}).get('wannier') or (r or {}).get('patches')):
         r['berry'] = berry.first(job, r, d)
     return r
 
