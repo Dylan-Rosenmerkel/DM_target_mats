@@ -23,6 +23,8 @@ import numpy as np
 from dmtargets import constants as C
 from dmtargets.halo import eta
 
+from .items import item
+
 HARTREE = 27.211386245988
 AMU = 931.49410242e6
 NUCLEON = 938.918e6
@@ -141,8 +143,6 @@ def two_pairs(gap):
 
 
 def sections(job, r, extra):
-    from .analysis import item
-
     if not r.get('migdal'):
         return []
     s = source(job, r)

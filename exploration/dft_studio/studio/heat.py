@@ -11,7 +11,9 @@ import numpy as np
 from scipy.integrate import trapezoid
 
 from . import structures as S
+from .analysis import usual_constants
 from .files import fingerprint, stored
+from .items import item
 from .symmetries import spglib
 
 KB = 8.617333262e-5  # eV / K
@@ -314,8 +316,6 @@ def _springs(x, files):
 
 
 def _summary(x, files):
-    from .analysis import usual_constants
-
     n, d = x['natoms'], sum(x['along'])
     rest = Rest(x['sizes'], x['energies'])
     springs, lost = _springs(x, files)
@@ -476,8 +476,6 @@ def headline(x):
 
 
 def sections(job, r, folder, extra):
-    from .analysis import item
-
     if len((r.get('heat') or {}).get('files') or []) < 3:  # still running
         return []
     x = extra['heat'] = summary(job, r, folder)

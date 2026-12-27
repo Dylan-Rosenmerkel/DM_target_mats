@@ -16,8 +16,9 @@ import numpy as np
 from ase import Atoms
 from ase.data import atomic_masses, chemical_symbols
 
-from . import advisor
 from . import structures as S
+from .items import item
+from .kinds import character
 
 THZ = 4.135667696  # meV
 MELTED = 0.15  # of the distance to the neighbours: a crystal whose atoms swing farther has melted (Lindemann; metals melt at 0.1 to 0.15)
@@ -46,7 +47,7 @@ class Run:
         self.elements = [chemical_symbols[z] for z in dict.fromkeys(self.numbers.tolist())]
         self.of = {e: np.flatnonzero(self.numbers == chemical_symbols.index(e)) for e in self.elements}
         start = Atoms(self.numbers, positions=x[0], cell=self.cell, pbc=True)
-        self.flat, self.molecule = S.vacuum_axis(start), advisor.character(start)[0] == 'molecule'
+        self.flat, self.molecule = S.vacuum_axis(start), character(start)[0] == 'molecule'
 
 
 def heights(cell):
@@ -259,8 +260,6 @@ def _digits(x, n=3):
 
 
 def sections(job, r, folder, extra):
-    from .analysis import item
-
     d = evaluate(folder, r)
     if not d:
         return []

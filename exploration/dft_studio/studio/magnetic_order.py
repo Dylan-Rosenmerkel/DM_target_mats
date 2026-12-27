@@ -7,6 +7,7 @@ from ase import Atoms
 
 from . import magnetism as M
 from . import structures as S
+from .items import item
 from .methods import functional_of
 
 SMALL = 0.3  # Bohr magnetons: below this an atom counts as non-magnetic
@@ -317,8 +318,6 @@ def _wide(v):
 
 
 def sections(job, r, extra):
-    from .analysis import item
-
     m = r.get('magnetic')
     x = m and summary(m)
     if not x:

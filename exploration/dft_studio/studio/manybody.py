@@ -5,6 +5,8 @@ analysis.py calls sections(), trust() and tables(). Energies in eV; k-points in 
 import numpy as np
 
 from . import structures as S
+from .analysis import best_gap
+from .items import item
 
 # ---------------------------------------------------------------- topological class
 NAMES = {
@@ -130,8 +132,6 @@ def topology(t, structure):
 
 
 def _topology_sections(t, x):
-    from .analysis import item
-
     layer = x['layer']
     I = [
         item('Class', x['name'], '', x['text'], 'class'),
@@ -337,8 +337,6 @@ def gw(g):
 
 
 def _gw_sections(job, r, g, x):
-    from .analysis import best_gap, item
-
     now, was = best_gap(r), r.get('gap_path_dft') or r['gap_dft']
     I = [
         item('Gap before', was['gap'], 'eV', f'{job["params"]["functional"]}, the starting point'),

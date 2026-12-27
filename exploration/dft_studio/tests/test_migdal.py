@@ -11,7 +11,18 @@ from ase.build import bulk
 
 from dmtargets import constants as C
 from dmtargets.halo import eta
-from studio import REPO, advisor, analysis, dm, migdal, report, runner, workflow
+from studio import (
+    REPO,
+    advisor,
+    dm,
+    migdal,
+    report,
+    result_sections,
+    result_tables,
+    result_trust,
+    runner,
+    workflow,
+)
 from studio import structures as S
 
 W = np.arange(0.25, 40, 0.25)
@@ -89,15 +100,15 @@ def test_smoothing_keeps_the_strength():
 def test_page_table_methods_and_name():
     for symbols, names in (('Si2', ['Si']), ('GaAs', ['Ga', 'As'])):
         j, r = finished(symbols)
-        s = analysis.sections(j, r, '')
+        s = result_sections.sections(j, r, '')
         page = next(q for q in s['sections'] if q['id'] == 'migdal')
         assert len(page['items']) == 2 and list(s['extra']['migdal']['curves']) == names
         assert s['extra']['migdal']['factor'][names[0]] == pytest.approx(4)
         assert '4.0 times' in page['note']
         assert migdal.headline(s['extra']['migdal']).startswith('electron shaken loose 1 time in ')
-        T = analysis.trust(j, r, {'status': 'done'}, s['extra'])
+        T = result_trust.trust(j, r, {'status': 'done'}, s['extra'])
         assert any('published formula' in t['title'] for t in T)
-        table = analysis.tables(j, r, s['extra'])['migdal'].split('\n')
+        table = result_tables.tables(j, r, s['extra'])['migdal'].split('\n')
         assert table[0].count(',') == 2 * len(names) and len(table) > 100
     assert report._migdal(j['params'], {}, r, s['extra'], j).endswith('0.60 eV.')
 

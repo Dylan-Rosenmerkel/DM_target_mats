@@ -17,9 +17,9 @@ from ase import Atoms
 from ase.data import atomic_numbers, covalent_radii
 from scipy.spatial import cKDTree
 
-from . import advisor
 from . import structures as S
 from . import tools as T
+from .grids import kgrid
 
 MOST = 400  # atoms
 CLOSE = 1.3  # A: hydrogen atoms nearer to each other than this would form a molecule
@@ -627,5 +627,5 @@ def dot(at, dk=0.2, **kw):
     return (
         out,
         {'crystal': S.to_dict(S.primitive(at)), 'info': dict(out.info)},
-        advisor.kgrid(out.cell[:], dk, flat),
+        kgrid(out.cell[:], dk, flat),
     )

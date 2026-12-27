@@ -98,4 +98,4 @@ Only the parts that belong to the calculation are present.
 | `warnings`, `wall_s`, `finished` | messages of the program, time, and whether it got to the end |
 
 The property tables shown on the page (CSV download, or `GET /api/csv?id=…&table=…`) are made from these by
-`analysis.tables`.
+`tables` in `studio/result_tables.py`.

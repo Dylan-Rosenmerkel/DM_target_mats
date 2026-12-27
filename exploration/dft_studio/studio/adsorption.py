@@ -20,6 +20,8 @@ from ase.data import atomic_numbers, covalent_radii, ground_state_magnetic_momen
 from . import methods as M
 from . import stm
 from . import structures as S
+from .items import item
+from .kinds import MAGNETIC, unpaired_electrons
 from .planewave.bonds import NONMETAL
 from .symmetries import spglib
 
@@ -59,7 +61,6 @@ def guest(name):
             raise ValueError(f'"{e}" is not an element.')
         return Atoms(e), int(round(ground_state_magnetic_moments[atomic_numbers[e]]))
     from . import library
-    from .advisor import unpaired_electrons
 
     m = library.get(name)
     at = S.from_dict(m)
@@ -444,8 +445,6 @@ def build(surface, name, pose=None, turn=0.0, apart=APART, chosen=None, how=None
 
 
 def magnetic(slab):
-    from .advisor import MAGNETIC
-
     return any(e in MAGNETIC for e in set(slab.symbols))
 
 
@@ -696,8 +695,6 @@ def duration(t):
 
 
 def sections(job, r, extra):
-    from .analysis import item
-
     x = summary(job, r) if (job.get('extra') or {}).get('adsorb') else None
     if not x:
         return []

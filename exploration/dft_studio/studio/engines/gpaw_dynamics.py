@@ -11,6 +11,7 @@ import math
 import numpy as np
 
 from .. import structures as S
+from ..kinds import character
 
 EDGE = 9.0  # A: shortest edge of the cell. The learned forces reach 5.5 A, and waves longer than the cell are missing from the motion
 MOST = 120  # atoms in a cell that Studio proposes
@@ -161,10 +162,8 @@ def repeat(s, o):
     """How often the cell is repeated: as asked, or until every edge is EDGE long, within MOST atoms."""
     if o.get('supercell'):
         return [int(x) for x in o['supercell']]
-    from .. import advisor
-
     at = S.from_dict(s)
-    if advisor.character(at)[0] == 'molecule':
+    if character(at)[0] == 'molecule':
         return [1, 1, 1]
     flat = S.vacuum_axis(at)
     height = 1 / np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
@@ -185,11 +184,9 @@ def settings(p, s):
     """Everything the run is told, also for the time estimate: a dictionary."""
     o = p.get('options') or {}
     dt = step(s, o)
-    from .. import advisor
-
     return {
         'repeat': repeat(s, o),
-        'molecule': advisor.character(S.from_dict(s))[0] == 'molecule',
+        'molecule': character(S.from_dict(s))[0] == 'molecule',
         'step': dt,
         'temperature': float(o.get('temperature') or 300),
         'picoseconds': float(o.get('picoseconds') or 2),

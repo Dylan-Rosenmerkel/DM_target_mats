@@ -36,6 +36,7 @@ from . import ROOT, config, models, own, own_calculations, runner
 from . import structures as S
 from .files import fingerprint, one_line, read_json, read_text
 from .hamiltonian import LAYOUT, Hamiltonian
+from .items import item, point
 
 GOAL = 'hamiltonian'
 KIND = 'hamiltonian'
@@ -1067,8 +1068,6 @@ def page(job, r, folder):
 
 
 def _summary(job, r, x):
-    from .analysis import item
-
     g = r['gap']
     I = [item('Gap', 'none', '', 'Filled and empty bands touch or overlap')]
     if not g['metal']:
@@ -1118,8 +1117,6 @@ def _kind(g, x):
 
 def _levels(r, x):
     """States in the gap of a chain that has ends, or the levels of a single piece."""
-    from .analysis import item
-
     s, g = x['levels'], r['gap']
     I = [item('Cells in the piece', s['cells'])] if s['cells'] else []
     if s['cells'] and not g['metal']:
@@ -1145,8 +1142,6 @@ def _levels(r, x):
 
 
 def _gap(r, x):
-    from .analysis import _point, item
-
     g = r['gap']
     if g['metal']:
         I = [item('Gap', 'none', '', 'Filled and empty bands touch or overlap')]
@@ -1157,9 +1152,9 @@ def _gap(r, x):
         if x['axes']:
             I += [
                 item(
-                    'Highest filled state at k', _point(g['k_vbm']), '', 'Fractions of the reciprocal vectors'
+                    'Highest filled state at k', point(g['k_vbm']), '', 'Fractions of the reciprocal vectors'
                 ),
-                item('Lowest empty state at k', _point(g['k_cbm'])),
+                item('Lowest empty state at k', point(g['k_cbm'])),
             ]
     return {'id': 'gap', 'title': 'Bands and gap', 'items': I}
 

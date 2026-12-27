@@ -941,12 +941,12 @@ def _program(job, on=''):
 
 def _own(job):
     """The paragraph of the finished run, and what was made of it."""
-    from . import analysis, own_calculations
+    from . import own_calculations, result_sections
 
     j, r, d = own_calculations.parent(job)
     if not j:
         return _program(job, ' that works on the results of an earlier run')
-    first = methods(j, r, analysis.sections(j, r, d)['extra'], d)
+    first = methods(j, r, result_sections.sections(j, r, d)['extra'], d)
     return f'{first} {_program(job, " that works on these results")}'
 
 

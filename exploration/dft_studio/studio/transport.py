@@ -16,6 +16,7 @@ import numpy as np
 from scipy.optimize import brentq
 
 from . import methods as M
+from .items import item
 
 HARTREE, BOHR = 27.211386245988, 0.529177210903
 E, HBAR, KB, ME, EPS0 = 1.602176634e-19, 1.054571817e-34, 1.380649e-23, 9.1093837015e-31, 8.8541878128e-12
@@ -328,8 +329,6 @@ def true_gap(job, x):
 
 
 def sections(job, r, extra):
-    from .analysis import item
-
     x = r.get('transport')
     if not x:
         return []

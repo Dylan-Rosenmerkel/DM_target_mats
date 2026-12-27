@@ -12,10 +12,11 @@ import xml.etree.ElementTree as ET
 import numpy as np
 from ase.data import atomic_masses, atomic_numbers
 
-from .. import advisor, config, fermi_surface, phase_space, states, stm, valleys
+from .. import config, fermi_surface, phase_space, states, stm, valleys
 from .. import methods as M
 from .. import structures as S
 from ..files import read_text
+from ..grids import reference_grid
 from . import qe_adsorb, qe_cell, qe_coupling, qe_facets, qe_response, qe_stm, supercells
 
 WIDTH = 0.05  # eV: Gaussian broadening of densities of states
@@ -481,7 +482,7 @@ def build(job):
             'relax',
             'Relaxation',
             'vc-relax' if p.get('relax_cell') else 'relax',
-            # empty space has no size of its own; advisor.validate() lets only flat layers through
+            # empty space has no size of its own; checks.validate() lets only flat layers through
             cellnl={'cell_dofree': '2Dxy' if S.layer_height(S.from_dict(s)) else None}
             if p.get('relax_cell')
             else None,
@@ -620,7 +621,7 @@ def build(job):
                 n,
                 lab,
                 s=r,
-                kpts=advisor.reference_grid(job, r['cell']),
+                kpts=reference_grid(job, r['cell']),
                 prefix=n,
                 system={'nbnd': nb(4, r)},
             )

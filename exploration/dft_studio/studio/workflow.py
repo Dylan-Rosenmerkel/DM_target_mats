@@ -15,6 +15,7 @@ from . import (
     ROOT,
     adsorption,
     advisor,
+    analysis,
     barrier,
     berry,
     charges,
@@ -26,20 +27,26 @@ from . import (
     edges,
     facets,
     heat,
+    items,
     library,
     magnetic_order,
     migdal,
     own_calculations,
     own_functionals,
     own_hamiltonians,
+    pictures,
     plasmons,
     propose,
+    result_sections,
+    result_tables,
+    result_trust,
     ribbons,
     runner,
     stability,
     stm,
     summaries,
     superconductivity,
+    track,
     transport,
 )
 from . import methods as M
@@ -674,8 +681,6 @@ def results(jid):
 
 
 def _results(jid):
-    from . import analysis, track
-
     d = runner.folder(jid)
     j = read_json(os.path.join(d, 'job.json'))
     if j is None:
@@ -693,7 +698,7 @@ def _results(jid):
             if read and j['goal'] == 'relax' and not r:
                 q = read(j, read_text(os.path.join(d, j['steps'][0]['out'])))
                 r.update({'relax': q} if q else {})
-        a = analysis.sections(j, r, d) if r else {'sections': [], 'extra': {}}
+        a = result_sections.sections(j, r, d) if r else {'sections': [], 'extra': {}}
         out.update(a)
         if a['extra'].get('transport'):
             a['extra']['transport']['known'] = constants(j)
@@ -701,9 +706,9 @@ def _results(jid):
             a['extra']['dots']['wider']['others'] = other_dots(j)
         if r:  # an error in the checks or in a table leaves the results on the page
             extra = a['extra']
-            out['tables'] = sorted(analysis.part(extra, analysis.tables, j, r, extra))
+            out['tables'] = sorted(items.part(extra, result_tables.tables, j, r, extra))
             before = len(extra.get('failed', []))
-            out['trust'] = analysis.part(extra, analysis.trust, j, r, st, extra)
+            out['trust'] = items.part(extra, result_trust.trust, j, r, st, extra)
             if broken := extra.get('failed', [])[before:]:
                 out['trust'] = [
                     {'level': 'warn', 'title': 'The checks of this run failed', 'text': broken[0]}
@@ -756,7 +761,6 @@ def other_dots(job):
 
 def constants(job):
     """Constants of the same material from other finished runs: {name: {value, run}}; the newest run wins."""
-    from . import analysis
 
     out, found = {}, []
     for base in (config.EXAMPLES, config.JOBS):
@@ -767,7 +771,9 @@ def constants(job):
                 found.append((j['goal'] == 'dfpt', j.get('created', 0), i, d, j))
     for _, _, i, d, j in sorted(found, key=lambda x: x[:3]):
         try:
-            extra = analysis.sections(j, read_json(os.path.join(d, 'results.json'), {}) or {}, d)['extra']
+            extra = result_sections.sections(j, read_json(os.path.join(d, 'results.json'), {}) or {}, d)[
+                'extra'
+            ]
         except Exception:  # noqa: BLE001  (an unfinished run)
             continue
         for k, v in transport.constants(extra).items():
@@ -836,7 +842,6 @@ def listing(examples=False, seconds=None, group=None):
 
     seconds: how long to wait for headlines and pictures. Runs without them are marked `pending`; they are worked out in the background.
     group: only the runs of this sheet."""
-    from . import track
 
     until = None if seconds is None else time.monotonic() + seconds
     base = config.EXAMPLES if examples else config.JOBS
@@ -910,14 +915,12 @@ def summary(d, j, until=None):
 
 
 def _summary(d, j, r):
-    from . import analysis, pictures
-
     g = j['goal']
     t = picture = s = None
     gp = analysis.best_gap(r)
     try:
         if r and g not in ('scf', 'bands', 'dos', 'gw', 'eos', 'relax', 'edges', 'berry'):
-            s = analysis.sections(j, r, d)
+            s = result_sections.sections(j, r, d)
         if g in ('scf', 'bands', 'dos', 'gw') and gp:
             t = f'gap {gp["gap"]:.3f} eV'
             if gp.get('metal'):
@@ -1238,7 +1241,7 @@ def builtin_time(at, p, goal, npw, nk, ne, extra=None):
         from .engines import gpaw_barrier
 
         job = {'params': p, 'structure': S.to_dict(at), 'extra': extra}
-        pictures, aside, swing, learn = gpaw_barrier.defaults(job)
+        between, aside, swing, learn = gpaw_barrier.defaults(job)
         alone = (
             S.distinct(p['kpts'], True) / nk
         )  # momenta without symmetry; on the way there may be a mirror plane or an axis
@@ -1248,7 +1251,7 @@ def builtin_time(at, p, goal, npw, nk, ne, extra=None):
         if o.get('dense') != 'never' and grid != list(p['kpts']) and p.get('smearing', 0) >= 0.05:  # a metal
             last = scf / nk * (T.ibz(at, grid) + slower * math.prod(grid) / (2 if aside else 6))
         # the ends, the way between them, and the pushes that show how the atom swings
-        ends, way, pushes = (2 * 3, 12, 1.6 * 2) if learn else (2 * 9, 25 * pictures, 14)
+        ends, way, pushes = (2 * 3, 12, 1.6 * 2) if learn else (2 * 9, 25 * between, 14)
         way *= alone if aside else alone**0.5
         return scf * (2 + prepared * (ends + slower * (way + (pushes * alone if swing else 0)))) + last
     if goal == 'dynamics':
@@ -1536,7 +1539,7 @@ def workload(job, at, npw, nb, nk, ne):
     if g == 'barrier':
         from .engines import gpaw_barrier
 
-        pictures, aside, swing, learn = gpaw_barrier.defaults(job)
+        between, aside, swing, learn = gpaw_barrier.defaults(job)
         again = 0.6 * scf  # each step starts from the density of the last one
         points = int(np.prod(p['kpts']))
         alone = max(1, points // 2) / nk  # k-points without symmetry
@@ -1550,7 +1553,7 @@ def workload(job, at, npw, nb, nk, ne):
         return (
             2 * scf
             + 2 * 8 * again
-            + pictures * 25 * again * (alone if aside else 1)
+            + between * 25 * again * (alone if aside else 1)
             + (14 * again * alone if swing else 0)
             + last
         )

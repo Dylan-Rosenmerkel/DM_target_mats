@@ -10,6 +10,7 @@ import numpy as np
 
 from . import library
 from . import structures as S
+from .kinds import character
 
 UNIT = 0.05  # A per step of the integer coordinates
 MOST = 420  # atoms in one picture
@@ -80,7 +81,7 @@ def crystal(at, whole=None, cell=True):
 
 def _draw(at, molecular, porous=False):
     """Picture of any structure: molecules stay whole, a single one is shown without its box."""
-    from . import advisor, tools
+    from . import tools
 
     if porous:  # the cages of a framework show in the full cell only
         full = S.conventional(at)
@@ -90,7 +91,7 @@ def _draw(at, molecular, porous=False):
     units = tools.molecules(at)
     if not units or not all(u['finite'] for u in units) or max(u['natoms'] for u in units) < 2:
         return crystal(at)
-    return crystal(at, units, cell=advisor.character(at)[0] != 'molecule')
+    return crystal(at, units, cell=character(at)[0] != 'molecule')
 
 
 @functools.lru_cache(maxsize=4096)
@@ -252,7 +253,7 @@ def own(x):
 
 
 def run(j, r, extra):
-    """The main result of a finished run as a few curves, or None. extra: what analysis.sections derived from the results.
+    """The main result of a finished run as a few curves, or None. extra: what result_sections.sections derived from the results.
 
     filled / empty: electron bands or states below and above the gap; line: everything else; levels: heights of states in the gap."""
     if r.get('own'):

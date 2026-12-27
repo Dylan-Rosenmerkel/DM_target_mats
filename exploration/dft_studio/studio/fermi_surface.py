@@ -20,6 +20,7 @@ import numpy as np
 from . import phase_space
 from . import structures as S
 from .files import read_json
+from .items import item
 
 DRAWN = 44  # points of the grid behind the picture along each reciprocal vector, about
 COULOMB = 4 * np.pi * 14.3996454  # e^2 / eps0, eV Angstrom
@@ -362,8 +363,6 @@ def view(folder):
 
 
 def sections(job, r, extra):
-    from .analysis import item
-
     x = of(job, r)
     if not x:
         return []

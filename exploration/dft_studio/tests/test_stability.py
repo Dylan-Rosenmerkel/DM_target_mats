@@ -7,7 +7,17 @@ import pytest
 from ase import Atoms
 from ase.build import bulk
 
-from studio import advisor, analysis, library, methods, stability, workflow
+from studio import (
+    advisor,
+    items,
+    library,
+    methods,
+    result_sections,
+    result_tables,
+    result_trust,
+    stability,
+    workflow,
+)
 from studio import structures as S
 from studio.engines import gpaw
 
@@ -259,22 +269,22 @@ def test_the_page_of_a_run():
             'left': [],
         },
     }
-    s = analysis.sections(j, r, '')
+    s = result_sections.sections(j, r, '')
     page = next(q for q in s['sections'] if q['id'] == 'stability')
     values = {i['label']: i['value'] for i in page['items']}
     assert values['Is it stable?'] == 'Stable' and values['Measured'] == pytest.approx(-3.118, abs=1e-3)
     assert len(page['table']['rows']) == 3
-    T = analysis.trust(j, r, {'status': 'done'}, s['extra'])
+    T = result_trust.trust(j, r, {'status': 'done'}, s['extra'])
     assert any(t['title'] == 'Typical error' for t in T)
-    assert 'MgO2 (Pyrite)' in analysis.tables(j, r, s['extra'])['stability']
+    assert 'MgO2 (Pyrite)' in result_tables.tables(j, r, s['extra'])['stability']
 
 
 def test_a_part_that_fails_does_not_take_the_page_with_it(monkeypatch):
-    monkeypatch.setattr(analysis, 'STRICT', False)
+    monkeypatch.setattr(items, 'STRICT', False)
     monkeypatch.setattr(stability, 'sections', lambda *a: 1 / 0)
     j = job('cur-MgO-rocksalt')
     r = {'energy_eV': -12.0, 'gap': {'gap': 4.5, 'metal': False, 'direct': True}}
-    s = analysis.sections(j, r, '')
+    s = result_sections.sections(j, r, '')
     assert s['sections'] and 'ZeroDivisionError' in s['extra']['failed'][0]
-    T = analysis.trust(j, r, {'status': 'done'}, s['extra'])
+    T = result_trust.trust(j, r, {'status': 'done'}, s['extra'])
     assert any('failed' in t['title'] for t in T)

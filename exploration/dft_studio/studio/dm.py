@@ -27,6 +27,7 @@ from dmtargets.halo import eta as _eta
 
 from . import REPO, dot_response, interactions, migdal
 from . import response as X
+from .analysis import optics, vibrations
 from .files import read_json
 
 HBARC_A = 1973.269804  # eV A
@@ -305,8 +306,6 @@ def cut_off(O):
 
     Causality fixes the total: int dw W / w = pi/2 (1 - 1/eps(0)). A range that covers too little of it gives rates that are too low, because the
     Penn algorithm builds every momentum from the optical loss: silicon cut at 20 eV covers 90 % and loses a fifth of the rate at 10 MeV."""
-    from .analysis import optics
-
     share = [d['kk'] / d['kk_expected'] for d in optics(O)['dirs'].values() if d['kk_expected'] > 0]
     if not share or np.mean(share) > 0.97:
         return None
@@ -523,8 +522,6 @@ def absorption(r, m, model, coupling=1.0):
 # ---------------------------------------------------------------- one-phonon rate from a DFT phonon calculation
 def phonon_modes(folder, qs, dirs):
     """Frequencies (eV) and |sum_j A_j q.e_j / sqrt(m_j)|^2 (natural units) at q = |q| * direction, for all |q| (eV) and directions."""
-    from .analysis import vibrations
-
     with vibrations(folder) as ph:
         return _phonon_modes(ph, qs, dirs)
 

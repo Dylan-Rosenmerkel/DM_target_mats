@@ -5,6 +5,7 @@ analysis.py calls sections(), trust() and tables(); the page calls neighbour() w
 import numpy as np
 
 from . import eliashberg as E
+from .items import item
 
 MU = (0.10, 0.13)  # the usual range of the Coulomb pseudopotential
 
@@ -176,8 +177,6 @@ def sections(job, r, extra):
     c = r.get('coupling')
     if not c:
         return []
-    from .analysis import item
-
     s = extra['coupling'] = summary(c)
     lo, hi = (s['tc'][f'{mu:.2f}'] for mu in reversed(MU))
     best = [x['eliashberg'] or x['allen_dynes'] for x in (lo, hi)]

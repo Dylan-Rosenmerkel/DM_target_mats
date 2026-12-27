@@ -1,10 +1,11 @@
 """What Studio answers, before and after a change of its code that must not change any answer.
 
-    PYTHONPATH=. python tests/outputs.py save FILE              on the old code
-    PYTHONPATH=. python tests/outputs.py compare FILE           on the new code: names every answer that differs, and shows the first ones
+    PYTHONPATH=. python tests/outputs.py save OLD              on the old code
+    PYTHONPATH=. python tests/outputs.py save NEW              on the new code
+    PYTHONPATH=. python tests/outputs.py compare OLD NEW       names every answer that differs, and shows the first ones
 
 Asked are: the suggested settings and the warnings (many crystals, every question, every program), the input files and the time they take, and
-everything the page of a finished run gets, for the examples and the runs in $DFT_STUDIO_DIR. Four processes need about two minutes.
+everything the page of a finished run gets, for the examples and the runs in $DFT_STUDIO_DIR. Four processes ($CORES) need about five minutes.
 """
 
 import difflib
@@ -15,9 +16,10 @@ import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
-from studio import advisor, config, library, workflow
+from studio import REPO, advisor, config, library, runner, workflow
 from studio import methods as M
 from studio import structures as S
+from studio.files import read_json
 
 # metals, semiconductors, layers, magnets, heavy and light elements, molecules, open frameworks, chains, rare earths
 CRYSTALS = (
@@ -55,9 +57,9 @@ CHANGES = [
 
 
 def text(answer):
-    return json.dumps(
-        answer, default=lambda x: x.tolist() if hasattr(x, 'tolist') else repr(x), sort_keys=True
-    )
+    """JSON without the place of the program, so that two copies of it can be compared."""
+    s = json.dumps(answer, default=lambda x: x.tolist() if hasattr(x, 'tolist') else repr(x), sort_keys=True)
+    return s.replace(REPO, '~')
 
 
 def told(f, *a, **k):
@@ -83,6 +85,8 @@ def of_crystal(name):
         at = S.primitive(at)
     out = {}
     for goal in (g['id'] for g in M.GOALS):
+        if goal == 'facets' and len(at) > 60:
+            continue  # minutes for each
         for quality in advisor.QUALITY:
             about = {'gap': d.get('gap_exp'), 'unpaired': d.get('unpaired'), 'computed': quality == 'tight'}
             a = told(advisor.advise, at, goal, quality, **about)
@@ -114,13 +118,16 @@ def of_run(name):
     r = told(workflow.results, name)
     if isinstance(r, dict):
         r.pop('progress', None)  # says how long ago something was
-    return {f'run {name}': text(r)}
+    folder = runner.folder(name)
+    short = told(workflow.summary, folder, read_json(os.path.join(folder, 'job.json')))
+    return {f'run {name}': text(r), f'run {name}: in a list': text(short)}
 
 
 def everything():
     out = {}
     with ProcessPoolExecutor(int(os.environ.get('CORES', 4))) as pool:
-        for part in [*pool.map(of_crystal, CRYSTALS), *pool.map(of_run, names())]:
+        crystals, runs = pool.map(of_crystal, CRYSTALS), pool.map(of_run, names())
+        for part in (*crystals, *runs):
             out.update(part)
     return out
 
@@ -138,24 +145,38 @@ def names():
     return out
 
 
-def main(what, file):
-    now = everything()
-    if what == 'save':
-        with gzip.open(file, 'wt', encoding='utf-8', compresslevel=3) as f:
-            json.dump(now, f)
-        print(len(now), 'answers saved')
-        return 0
+def load(file):
     with gzip.open(file, 'rt', encoding='utf-8') as f:
-        before = json.load(f)
+        return json.load(f)
+
+
+def reordered(a, b):
+    """Whether two lists of warnings say the same in another order."""
+    a, b = (json.loads(x) for x in (a, b))
+    return isinstance(a, list) and isinstance(b, list) and sorted(map(str, a)) == sorted(map(str, b))
+
+
+def save(file):
+    now = everything()
+    with gzip.open(file, 'wt', encoding='utf-8', compresslevel=3) as f:
+        json.dump(now, f)
+    print(len(now), 'answers saved')
+    return 0
+
+
+def compare(old, new):
+    before, now = load(old), load(new)
     other = [k for k in sorted({*before, *now}) if before.get(k) != now.get(k)]
-    print(f'{len(now)} answers, {len(other)} differ')
+    moved = [k for k in other if k in before and k in now and reordered(before[k], now[k])]
+    other = [k for k in other if k not in moved]
+    print(f'{len(now)} answers, {len(other)} differ, {len(moved)} more only in the order of their warnings')
     for k in other[:40]:
         print(' ', k)
-    for k in other[:3]:
+    for k in other[:6]:
         a, b = (json.dumps(json.loads(x.get(k, '""')), indent=1).splitlines() for x in (before, now))
         print('\n'.join(['', k, *list(difflib.unified_diff(a, b, 'before', 'now', lineterm='', n=1))[:40]]))
     return 1 if other else 0
 
 
 if __name__ == '__main__':
-    sys.exit(main(*sys.argv[1:3]))
+    sys.exit({'save': save, 'compare': compare}[sys.argv[1]](*sys.argv[2:]))

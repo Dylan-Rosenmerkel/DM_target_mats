@@ -22,6 +22,8 @@ from collections import Counter
 import numpy as np
 
 from . import structures as S
+from .grids import kgrid
+from .items import item
 from .symmetries import spglib
 
 MOST = 4  # faces, unless the reader asks for more
@@ -136,7 +138,6 @@ def planes(at, most=MOST, asked=None):
 
 def plan(s, p):
     """The slabs of one run and the bulk cells they are compared with. Raises ValueError with a readable text."""
-    from .advisor import kgrid
     from .engines.gpaw_magnetic import spacing
 
     o = p.get('options') or {}
@@ -308,8 +309,6 @@ def four(hkl):
 
 
 def sections(job, r, extra):
-    from .analysis import item
-
     x = summary(job, r) if r.get('faces') else None
     if not x:
         return []

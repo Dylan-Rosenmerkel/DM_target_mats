@@ -6,6 +6,7 @@ import math
 import numpy as np
 
 from .. import structures as S
+from ..kinds import character
 from . import gpaw_inner
 from . import wannier as W
 
@@ -18,9 +19,7 @@ def states_below(volume, energy):
 
 
 def is_molecule(s):
-    from .. import advisor, structures
-
-    return advisor.character(structures.from_dict(s))[0] == 'molecule'
+    return character(S.from_dict(s))[0] == 'molecule'
 
 
 def response_bands(s, o, nel):

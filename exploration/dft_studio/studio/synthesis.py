@@ -21,9 +21,10 @@ import os
 import numpy as np
 from scipy.integrate import trapezoid
 
-from . import advisor, analysis, config, facets, library, runner, stability
+from . import analysis, config, facets, library, runner, stability
 from . import structures as S
 from .files import data, read_json
+from .kinds import character
 from .stability import composition, formula
 
 KB = 8.617333262e-5  # eV / K
@@ -859,7 +860,7 @@ def first_crystals(c, T, routes):
         return None
     out = {'run': i}
     flat = next((f for f in x['faces'] if tuple(f['hkl']) == (0, 0, 1)), None)
-    if flat and advisor.character(c.at)[0] == 'layered':
+    if flat and character(c.at)[0] == 'layered':
         out['peel'] = 2000 * float(flat['gamma'])  # meV per A^2: a layer that comes off leaves two new faces
     if x['body']:
         volume, atom = grown(x['body']), c.P.volume[0]

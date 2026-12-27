@@ -283,14 +283,14 @@ def imports(job):
 
 def dense_grid(job):
     """The k-points for the last look at the heights: as dense as metals need. A molecule has none."""
-    from .. import advisor
     from .. import structures as S
+    from ..grids import kgrid, spacing
 
     p = job['params']
     if (job.get('extra') or {}).get('molecule'):
         return list(p['kpts'])
     at = S.from_dict(job['structure'])
-    grid = advisor.kgrid(at.cell[:], advisor.spacing('standard', 'solid', True, 'barrier'), S.vacuum_axis(at))
+    grid = kgrid(at.cell[:], spacing('standard', 'solid', True, 'barrier'), S.vacuum_axis(at))
     return [max(a, b) for a, b in zip(grid, p['kpts'])]
 
 

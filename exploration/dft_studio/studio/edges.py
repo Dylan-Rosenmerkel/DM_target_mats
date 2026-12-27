@@ -21,6 +21,7 @@ import numpy as np
 from . import models
 from . import structures as S
 from .files import stored
+from .items import item
 
 SAME = 1e-2  # eV: functions further apart than some number of layers count as uncoupled if that moves no band by more
 LEAN = 1e-5  # eV across a ribbon
@@ -785,8 +786,6 @@ WEAK = (
 
 
 def sections(job, r, folder, extra):
-    from .analysis import item
-
     if job['goal'] not in ('edges', 'hamiltonian') or not r.get('edges'):
         return []
     L = r['edges']

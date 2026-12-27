@@ -14,6 +14,8 @@ from studio import (
     own,
     own_calculations,
     own_functionals,
+    result_sections,
+    result_tables,
     support,
     workflow,
 )
@@ -399,7 +401,6 @@ def test_a_calculation_becomes_a_question():
 
 
 def test_results_become_a_page():
-    from studio import analysis
 
     r = {
         'own': {
@@ -423,10 +424,10 @@ def test_results_become_a_page():
         'structure': ESTIMATE['structure'],
         'params': {'functional': 'PBE'},
     }
-    s = analysis.sections(job, r, '')
+    s = result_sections.sections(job, r, '')
     first = next(x for x in s['sections'] if x['id'] == 'own')
     assert first['title'] == 'Name' and first['items'][0]['value'] == 1.25
     assert own_calculations.headline(r) == 'Gap 1.25 eV'
-    T = analysis.tables(job, r, s['extra'])
+    T = result_tables.tables(job, r, s['extra'])
     assert T['curve1'].splitlines() == ['"x, eV",up,down', '0,1,3', '1,2,4']
     assert T['table1'].splitlines() == ['a,b', '1,x', '2,y']

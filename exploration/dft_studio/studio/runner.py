@@ -526,7 +526,7 @@ def succeeded(step, rc, output):
 
 def load():
     """Load all that a run needs until its end. Studio may be updated while it lasts, and old and new parts do not fit together."""
-    from . import analysis, edges, engines, track  # noqa: F401
+    from . import edges, engines, result_sections, result_trust, track  # noqa: F401
 
 
 def main(d):

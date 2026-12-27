@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from ase.build import bulk, graphene, mx2
 
-from studio import advisor, analysis, edges, report, ribbons, workflow
+from studio import advisor, edges, report, result_sections, ribbons, workflow
 from studio import structures as S
 
 
@@ -185,7 +185,7 @@ def finished(at, name, energies, moments=None, gap=0.4):
 
 def test_what_a_magnetic_ribbon_says(tmp_path):
     j, r = finished(GRAPHENE, 'zigzag', {'opposite': 1.0, 'parallel': 1.004, 'none': 1.04}, 0.2)
-    out = analysis.sections(j, r, None)
+    out = result_sections.sections(j, r, None)
     x = out['extra']['ribbon']
     L = 2 * j['extra']['info']['period']
     assert x['price'] == pytest.approx(1.0 / L) and x['magnetic'] and x['order'] == 'opposite'
@@ -206,7 +206,7 @@ def test_what_a_magnetic_ribbon_says(tmp_path):
 
 def test_moments_that_vanish():
     j, r = finished(GRAPHENE, 'armchair', {'opposite': 0.5, 'parallel': 0.5, 'none': 0.5})
-    x = analysis.sections(j, r, None)['extra']['ribbon']
+    x = result_sections.sections(j, r, None)['extra']['ribbon']
     assert not x['magnetic'] and 'profile' not in x
     assert ribbons.headline(x).startswith('edge 0.059 eV/A')
 

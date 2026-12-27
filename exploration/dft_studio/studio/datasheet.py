@@ -6,7 +6,7 @@ a surface or a doped crystal made from the material is another crystal; such run
 import functools
 import os
 
-from . import analysis, config, library, magnetic_order, runner, stability
+from . import analysis, config, items, library, magnetic_order, result_sections, runner, stability
 from . import methods as M
 from . import structures as S
 from .files import read_json
@@ -151,7 +151,7 @@ def measured(rec, at):
     out = {}
     if rec.get('gap_exp') is not None:
         g = rec['gap_exp']
-        out['Band gap'] = analysis.item(
+        out['Band gap'] = items.item(
             'Band gap',
             g or 'none (metal or semimetal)',
             'eV' if g else '',
@@ -159,14 +159,14 @@ def measured(rec, at):
         )
     if rec.get('source') == 'curated':
         for name, x in analysis.usual_constants(at):
-            out[f'Lattice constant {name}'] = analysis.item('', x, 'A')
+            out[f'Lattice constant {name}'] = items.item('', x, 'A')
         h = stability.measured(S.to_dict(at))
         if h is not None:
-            out['Formation energy'] = analysis.item('', h, 'eV/atom')
+            out['Formation energy'] = items.item('', h, 'eV/atom')
     if rec.get('magnet'):
         text = magnetic_order.measured({'material_id': rec['id']})
         if text:
-            out['Magnetic order'] = analysis.item('', text)
+            out['Magnetic order'] = items.item('', text)
     return out
 
 
@@ -223,7 +223,7 @@ def sheet(material):
         if own != mine:
             others.append(one)
             continue
-        a = analysis.sections(j, r, d)
+        a = result_sections.sections(j, r, d)
         size = v / volume - 1
         runs[j['id']] = one | {
             'has': _has(r, a['extra']),

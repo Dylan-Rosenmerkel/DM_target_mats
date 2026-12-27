@@ -18,6 +18,7 @@ import math
 import numpy as np
 
 from . import structures as S
+from .items import item
 
 COULOMB = 14.3996448  # e^2 / (4 pi eps0), eV A
 H2_M = 7.61996424  # hbar^2 / m_e, eV A^2
@@ -566,14 +567,12 @@ def _name(x):
 
 
 def sections(job, r, folder, o, extra):
-    from .analysis import item
-
     x = analyse(job, r, folder, o)
     if not x:
         return []
     extra['plasmon'] = x
     if x['layer']:
-        return _layer(job, r, x, item)
+        return _layer(job, r, x)
     main = max(x['directions'].values(), key=lambda v: v['height'])
     x['shapes'] = shapes(o)
     each = {a: v['E'] for a, v in x['directions'].items()}
@@ -673,7 +672,7 @@ def sections(job, r, folder, o, extra):
     return [out]
 
 
-def _layer(job, r, x, item):
+def _layer(job, r, x):
     line = max(x['lines'], key=lambda a: len(a['rows']))
     at = [v for v in line['rows'] if v['q'] <= x['small'] + 1e-6]
     first, last = at[0], at[-1]

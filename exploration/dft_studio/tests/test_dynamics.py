@@ -15,7 +15,7 @@ from ase.build import bulk, molecule
 from ase.calculators.emt import EMT
 from phonopy.structure.atoms import PhonopyAtoms
 
-from studio import advisor, analysis, dynamics, workflow
+from studio import advisor, analysis, dynamics, result_sections, workflow
 from studio import structures as S
 from studio.engines import gpaw, gpaw_dynamics, learned
 
@@ -234,7 +234,7 @@ def test_a_hot_crystal(tmp_path, monkeypatch):
         'params': p,
         'engine': 'gpaw',
     }
-    sections = {s['id']: s for s in analysis.sections(job, r, str(tmp_path))['sections']}
+    sections = {s['id']: s for s in result_sections.sections(job, r, str(tmp_path))['sections']}
     assert 'estimated' in sections['phonons']['title']
 
 
@@ -324,7 +324,7 @@ def test_the_job(tmp_path):
     with open(learned.__file__) as f:
         assert files['learned_forces.py'] == f.read()
     assert (
-        analysis.sections(job, {'md': {'series': []}}, str(tmp_path))['sections'] is not None
+        result_sections.sections(job, {'md': {'series': []}}, str(tmp_path))['sections'] is not None
     )  # still warming up
 
 

@@ -23,8 +23,12 @@ from studio import (
     config,
     edges,
     heat,
+    items,
     library,
     response,
+    result_sections,
+    result_tables,
+    result_trust,
     runner,
     server,
     states,
@@ -211,7 +215,7 @@ def test_gw_warns_when_the_gap_is_small_enough_for_inverted_bands():
 
     def warned(gap):
         results = {**r['results'], 'gap_dft': {**r['results']['gap_dft'], 'gap': gap}}
-        checks = analysis.trust(r['job'], results, {'status': 'done'}, r['extra'])
+        checks = result_trust.trust(r['job'], results, {'status': 'done'}, r['extra'])
         return any(t['title'] == 'Small gap: compare two grids' for t in checks)
 
     assert warned(0.1) and not warned(0.6)
@@ -394,7 +398,7 @@ def test_the_two_ways_to_stretch_a_layer_agree(tmp_path):
             'structure': S.to_dict(at),
         }
         write_json(tmp_path / 'results.json', {'eos': eos, 'finished': True})
-        r = analysis.sections(job, read_json(tmp_path / 'results.json'), str(tmp_path))
+        r = result_sections.sections(job, read_json(tmp_path / 'results.json'), str(tmp_path))
         items = {i['label']: i['value'] for s_ in r['sections'] for i in s_['items']}
         assert 'Bulk modulus' not in items and 'Lattice constant c' not in items
         assert items['Area modulus'] == pytest.approx(205, rel=0.01)
@@ -451,12 +455,13 @@ def test_an_error_in_the_checks_or_the_tables_leaves_the_results(monkeypatch, pa
     def broken(*_):
         raise ZeroDivisionError('no reason')
 
-    broken.__module__ = 'studio.analysis'
-    monkeypatch.setattr(analysis, 'STRICT', False)
-    monkeypatch.setattr(analysis, part, broken)
+    module = {'trust': result_trust, 'tables': result_tables}[part]
+    broken.__module__ = module.__name__
+    monkeypatch.setattr(items, 'STRICT', False)
+    monkeypatch.setattr(module, part, broken)
     r = workflow.results('example-Si-phonons')
     assert r['sections'] == whole['sections'] and 'analysis_error' not in r
-    assert 'analysis: ZeroDivisionError: no reason' in ' '.join(x['text'] for x in r['trust'])
+    assert f'result_{part}: ZeroDivisionError: no reason' in ' '.join(x['text'] for x in r['trust'])
     assert r['tables'] == ([] if part == 'tables' else whole['tables'])
 
 
@@ -506,9 +511,9 @@ def test_evaluations_take_turns():
 def test_a_gap_where_the_crystal_has_none():
     """Graphite on a grid that misses the corner K shows a gap. The page says so, and offers a grid that holds K."""
     graphite = S.from_dict(library.get('cur-C-graphite'))
-    assert analysis.through_corner(graphite, [13, 13, 4]) == [15, 15, 4]
-    assert analysis.through_corner(graphite, [12, 12, 4]) is None
-    assert analysis.through_corner(S.from_dict(library.get('cur-Si-diamond')), [13, 13, 13]) is None
+    assert result_trust.through_corner(graphite, [13, 13, 4]) == [15, 15, 4]
+    assert result_trust.through_corner(graphite, [12, 12, 4]) is None
+    assert result_trust.through_corner(S.from_dict(library.get('cur-Si-diamond')), [13, 13, 13]) is None
     p = {**advisor.advise(graphite, 'scf', 'quick', 0.0)['params'], 'kpts': [13, 13, 4]}
     job = {'goal': 'scf', 'engine': 'gpaw', 'params': p, 'structure': S.to_dict(graphite), 'gap_exp': 0.0}
 
@@ -516,7 +521,7 @@ def test_a_gap_where_the_crystal_has_none():
         r = {'gap': {'gap': gap, 'metal': gap == 0}}
         return [
             x
-            for x in analysis.trust({**job, **more}, r, {'status': 'done'}, {})
+            for x in result_trust.trust({**job, **more}, r, {'status': 'done'}, {})
             if x['title'] == 'Measured: no gap'
         ]
 

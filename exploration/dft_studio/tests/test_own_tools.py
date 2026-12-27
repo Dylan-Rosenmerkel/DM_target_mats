@@ -24,6 +24,7 @@ from studio import (
     own_tools,
     report,
     response,
+    result_tables,
     runner,
     server,
     workflow,
@@ -155,7 +156,7 @@ def test_large_results_go_into_files_of_their_own(folder):
     text = own_calculations.cube(d, 1).splitlines()
     assert [int(line.split()[0]) for line in text[2:6]] == [2, 20, 12, 8]
     job = read_json(os.path.join(d, 'job.json'))
-    T = analysis.tables(job, {'own': own}, {})
+    T = result_tables.tables(job, {'own': own}, {})
     assert T['map1'].splitlines()[0] == 'x,y,z' and len(T['map1'].splitlines()) == 7
     with pytest.raises(ValueError, match='no such part'):
         own_calculations.part(d, 'volume', 3)

@@ -12,7 +12,20 @@ import pytest
 from ase import Atoms
 from ase.build import bulk
 
-from studio import advisor, analysis, config, dm, report, response, runner, squeeze, support, track, workflow
+from studio import (
+    advisor,
+    analysis,
+    config,
+    dm,
+    report,
+    response,
+    result_sections,
+    runner,
+    squeeze,
+    support,
+    track,
+    workflow,
+)
 from studio import methods as M
 from studio import structures as S
 from studio.engines import builtin, builtin_moves, supercells
@@ -252,7 +265,7 @@ def test_a_run_from_start_to_page(files, tmp_path, monkeypatch):
     assert r['dos']['total'][0][zero] < 0.3
     f = r['film']
     assert len(f['x']) == len(f['bands'][0]) and f['x'][-1] == r['bands']['x'][-1]
-    page = analysis.sections(j, r, d)
+    page = result_sections.sections(j, r, d)
     by = {s['id']: s for s in page['sections']}
     found = {i['label']: i['value'] for i in by['film']['items']}
     assert found['Gap without strain'] == pytest.approx(r['gap']['gap'], abs=2e-3)
@@ -279,7 +292,7 @@ def test_the_loss_function_at_every_momentum(files, tmp_path, monkeypatch):
         subprocess.run([sys.executable, 'calc.py', '2'], cwd=d, stdout=f, check=True)
     r = runner.collected(d, j)
     assert response.tabled(r)['mesh'] == [3, 3, 3]
-    page = analysis.sections(j, r, d)
+    page = result_sections.sections(j, r, d)
     by = {s['id']: s for s in page['sections']}
     assert {'optics-x', 'momentum', 'plasmon', 'dm'} <= set(by)
     shown = page['extra']['momentum']
@@ -350,7 +363,7 @@ def test_a_run_with_spin_orbit_coupling(tmp_path, monkeypatch):
     )  # two spins, one energy: the crystal has a centre
     change = r['gap']['gap'] - r['gap_scalar']['gap']
     assert change < -0.1 and r['gap']['gap'] > 0
-    page = analysis.sections(j, r, d)
+    page = result_sections.sections(j, r, d)
     found = {i['label']: i['value'] for s in page['sections'] for i in s.get('items', ())}
     assert found['Change from spin-orbit coupling'] == pytest.approx(change, abs=2e-3)
 

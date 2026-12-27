@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from .items import item
+
 EV_A3 = 160.21766  # eV/Angstrom^3 in GPa
 CLOSED = 1e-3  # eV
 WAYS = {
@@ -35,8 +37,6 @@ def pressure(film, volume):
 
 
 def sections(job, r, extra):
-    from .analysis import item
-
     f = r.get('film')
     if not f:
         return []

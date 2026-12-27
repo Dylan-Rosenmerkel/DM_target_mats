@@ -24,11 +24,12 @@ import zipfile
 
 import numpy as np
 
-from . import advisor, runner
 from . import methods as M
+from . import runner
 from . import structures as S
 from .engines import ENGINES
 from .files import read_json, write_json
+from .kinds import character
 from .readers import ASE_FORMATS, READERS, ImportProblem, NoResults, band_edges, electrons, kind, line_axis
 
 GB = 1 << 30
@@ -299,7 +300,7 @@ def assemble(records, name=''):
             'formula': f,
             'cores': None,
             'nk_ibz': R.get('nk_ibz') or 1,
-            'molecule': advisor.character(at)[0] == 'molecule',
+            'molecule': character(at)[0] == 'molecule',
             'imported': {
                 'program': m['program'],
                 'version': m['version'],

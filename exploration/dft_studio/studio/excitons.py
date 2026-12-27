@@ -9,6 +9,7 @@ import math
 import numpy as np
 
 from . import structures as S
+from .items import item
 from .manybody import equivalent
 
 COULOMB = 14.3996454  # e^2 / (4 pi eps0), eV A
@@ -80,8 +81,6 @@ def _size(q):
 
 
 def sections(job, at, x, extra):
-    from .analysis import item
-
     L = extra['excitons'] = pairs(x, box_of(job, at))
     below = [q for q in L if q['binding'] > 0]
     if not L:

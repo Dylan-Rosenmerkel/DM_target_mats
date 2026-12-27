@@ -10,6 +10,7 @@ import numpy as np
 from . import heat
 from . import structures as S
 from .engines.heat_flow import limit
+from .items import item
 from .symmetries import spglib
 
 HBAR = 0.6582119569  # meV ps
@@ -259,8 +260,6 @@ def headline(x):
 
 
 def sections(job, r, extra):
-    from .analysis import item
-
     if not r.get('conduct'):
         return []
     x = extra['conduct'] = summary(job, r)

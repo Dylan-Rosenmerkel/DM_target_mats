@@ -12,6 +12,7 @@ import numpy as np
 
 from .. import magnetism
 from .. import structures as S
+from ..grids import kgrid
 
 CASES = """
 # ---- the arrangements: name, crystal, starting moments (Bohr magnetons), k-points
@@ -81,7 +82,6 @@ def spacing(s, kpts):
 def cases(s, p):
     """The arrangements of a job, grouped by cell: [(crystal, k-points, [arrangement as from magnetism.orders(), ...])].
     The first of every group is the ferromagnet."""
-    from ..advisor import kgrid
 
     o = p.get('options') or {}
     dk = spacing(s, p['kpts'])

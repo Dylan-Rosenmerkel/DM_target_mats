@@ -17,6 +17,7 @@ from ase.formula import Formula
 from . import library
 from . import structures as S
 from .files import data
+from .kinds import character
 
 ELEMENTS = data('elements')  # symbol: [electronegativity, Mendeleev number]
 LARGEST = 40  # atoms in the primitive cell of a candidate
@@ -164,11 +165,8 @@ def propose(text, most=8, hide=()):
 # ---------------------------------------------------------------- which one has the lowest energy
 def method(candidates, engine='gpaw'):
     """One functional for all, since energies of different functionals cannot be compared: with dispersion when a type has layers."""
-    from . import advisor
 
-    layered = any(
-        advisor.character(S.from_dict(c['structure']))[0] in ('layered', 'molecular') for c in candidates
-    )
+    layered = any(character(S.from_dict(c['structure']))[0] in ('layered', 'molecular') for c in candidates)
     return {'functional': 'PBE+D3' if layered else 'PBE', 'engine': engine}
 
 

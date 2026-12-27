@@ -15,6 +15,7 @@ from . import structures as S
 from . import tools as T
 from . import valleys as V
 from .files import fingerprint, stored
+from .items import item
 from .symmetries import spglib
 
 VERSION = 3
@@ -443,8 +444,6 @@ def _value(W):
 
 
 def sections(job, r, folder, extra):
-    from .analysis import item
-
     x = r.get('berry')
     if job['goal'] not in ('berry', 'hamiltonian') or not x:
         return []
@@ -473,7 +472,7 @@ def sections(job, r, folder, extra):
             if _length(W['W']) >= LEAST
             else item('Curvature of the filled states', 'none', '', 'Zero at every momentum')
         )
-    I += [i for side in ('top', 'bottom') for i in _edge_items(x, side, item)]
+    I += [i for side in ('top', 'bottom') for i in _edge_items(x, side)]
     if x.get('hall'):
         h = x['hall']
         i = _case(x, h)
@@ -513,7 +512,7 @@ def _state(x):
     return 'At the Fermi level' if x['metal'] else 'With the Fermi level in the gap'
 
 
-def _edge_items(x, side, item):
+def _edge_items(x, side):
     q = (x.get('edges') or {}).get(side)
     if not q or 'split' not in q or x['none']:
         return []
@@ -618,7 +617,7 @@ def trust(job, r, extra, add):
             'Positions between orbitals missing',
             'This run is from an older version of Studio and kept only where the orbitals sit, not how they overlap. The curvature can be off by some ten per cent. Repeat the run.',
         )
-    known = ((r.get('wannier') or {}).get('symmetry_meV') or 0) > 5  # analysis.trust() says so
+    known = ((r.get('wannier') or {}).get('symmetry_meV') or 0) > 5  # result_trust.trust() says so
     own = job['goal'] == 'hamiltonian'
     if not own and not known and x.get('uneven', 0) > 0.1 and np.linalg.norm(x['largest']['W']) > 0.1:
         add(

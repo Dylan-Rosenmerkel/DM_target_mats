@@ -12,8 +12,10 @@ from ase import Atoms
 from ase.data import covalent_radii
 from ase.neighborlist import neighbor_list
 
-from . import advisor, edges, magnetism
+from . import edges, magnetism
 from . import structures as S
+from .grids import kgrid
+from .items import item
 
 MOST = 300  # atoms
 RIM = 0.5  # A: atoms this close to the outermost one count as the edge
@@ -169,7 +171,7 @@ def ribbon(at, plane, rows, where=0, vacuum=10.0, cap=True, dk=0.15):
     return (
         r,
         {'layer': S.to_dict(at), 'info': dict(r.info)},
-        advisor.kgrid(r.cell[:], dk, (1, 2)),
+        kgrid(r.cell[:], dk, (1, 2)),
     )
 
 
@@ -293,8 +295,6 @@ def title(x):
 
 
 def sections(job, r, extra):
-    from .analysis import item
-
     if job['goal'] != 'ribbon':
         return []
     x = extra['ribbon'] = view(job, r)

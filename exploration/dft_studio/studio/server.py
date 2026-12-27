@@ -65,6 +65,8 @@ from . import (
     pseudofiles,
     rate_book,
     report,
+    result_sections,
+    result_tables,
     ribbons,
     runner,
     stiffness,
@@ -780,7 +782,7 @@ def tables(d):
     job = read_json(os.path.join(d, 'job.json'))
     r = read_json(os.path.join(d, 'results.json'), {})
     with workflow.turn():
-        return analysis.tables(job, r, analysis.sections(job, r, d)['extra'])
+        return result_tables.tables(job, r, result_sections.sections(job, r, d)['extra'])
 
 
 def csv(q):

@@ -10,12 +10,15 @@ import numpy as np
 
 from . import excitons
 from . import structures as S
+from .analysis import vibrations
 from .files import read_json
+from .items import item, section
 
 COULOMB = 14.3996448  # e^2 / (4 pi eps0), eV A
 H2_M = 7.61996424  # hbar^2 / m_e, eV A^2
 H2_AMU = 4.18015929e-3  # hbar^2 / (1 amu), eV^2 A^2 / eV: turns e^2/(amu A^3) into (hbar w)^2
 HBARC = 1973.269804  # eV A
+HC = 1239.84198  # eV nm
 BOHR, HARTREE = 0.529177210903, 27.211386246
 F_SUM = 2 / (math.pi * COULOMB * H2_M)  # oscillator strength per eV = F_SUM w alpha2(w), alpha2 in A^3
 # Which kernel stands for the material: the most complete one. The Bethe-Salpeter equation comes last although it is the best at the absorption
@@ -119,8 +122,6 @@ def infrared(folder, d, gamma=None, n=1600):
         eps(w) = eps_inf + (4 pi e^2 / V) sum_m S_m / (w_m^2 - w^2 - i w g_m),   S_m = |sum_j Z*_j e_jm / sqrt(M_j)|^2
 
     gamma: line width as a fraction of the frequency (default 1 %). Longitudinal frequencies come from phonopy with the direction-dependent term."""
-    from .analysis import vibrations
-
     with vibrations(folder) as ph:
         return _infrared(ph, d, gamma, n)
 
@@ -403,299 +404,311 @@ def _row(*a):
     return [None if isinstance(x, float) and not math.isfinite(x) else x for x in a]
 
 
-def sections(job, r, folder, extra):
-    from .analysis import item
-
-    out, at = [], S.from_dict(job['structure'])
-    t = r.get('tddft')
-    if t and t.get('molecule') and t.get('kernels'):
-        m = extra['molecule'] = molecule(t, r.get('nelectrons'))
-        extra['scissor'] = t.get('scissor') or 0.0
-        if m['kernels']:
-            k = main_kernel(m['kernels'])
-            x = m['kernels'][k]
-            a = sorted(x['alpha'])
-            m['main'] = k
-            first = next((p for p in x['peaks'] if p['f'] > 0.01), None)
-            out.append(
-                {
-                    'id': 'excitations',
-                    'title': 'What light can excite',
-                    'items': [
-                        item(
-                            'First bright excitation',
-                            first and first['E'],
-                            'eV',
-                            f'{KERNEL[k]}. {1239.84 / first["E"]:.0f} nm' if first else '',
-                            'first',
-                        ),
-                        item(
-                            'Its strength',
-                            first and first['f'],
-                            'electrons',
-                            'Oscillator strength: how many electrons take part',
-                        ),
-                        item(
-                            'Polarisability',
-                            x['alpha_mean'],
-                            'A^3',
-                            'Average over directions, atoms held still',
-                        ),
-                        item(
-                            'Largest / smallest direction',
-                            a[-1] / a[0] if a[0] > 0 else None,
-                            '',
-                            '1 = the same in every direction. Large values make the event rate change through the day',
-                        ),
-                        item(
-                            'Dispersion coefficient C6',
-                            x['C6_au'],
-                            'hartree bohr^6',
-                            'Strength of the van der Waals attraction between two of these molecules',
-                        ),
-                    ],
-                    'table': {
-                        'cols': ['Energy (eV)', 'Wavelength (nm)', 'Strength', 'Along', 'Polarised (%)'],
-                        'rows': [
-                            _row(
-                                round(p['E'], 3),
-                                round(1239.84 / p['E'], 1),
-                                round(p['f'], 3),
-                                p['axis'],
-                                round(100 * p['polarised']),
-                            )
-                            for p in x['peaks']
-                        ],
-                    },
-                    'note': 'Peaks are read from the spectrum, so close excitations merge. Dark states (zero strength) do not show here; the state list finds them.',
-                }
-            )
-    if r.get('casida'):
-        out.append(
-            {
-                'id': 'states',
-                'title': 'Excited states one by one',
-                'items': [
-                    item(
-                        'Lowest excited state',
-                        r['casida'][0]['E'],
-                        'eV',
-                        'It may be dark: light cannot reach it directly, but scattering can',
-                    ),
-                    item(
-                        'Brightest state in the list',
-                        max(r['casida'], key=lambda s: s['f'])['E'],
-                        'eV',
-                        'Too high in this method: see the note below',
-                    ),
-                ],
-                'table': {
-                    'cols': ['Energy (eV)', 'Strength', 'Mostly'],
-                    'rows': [_row(round(s['E'], 3), round(s['f'], 4), s['text']) for s in r['casida'][:40]],
-                },
-                'note': 'Singlet states from the Casida equation with the local kernel: the lowest ones and the six brightest. H is the highest filled orbital, L the lowest empty one. Use this list for dark and weak states, which few orbitals describe well. A bright state is a collective motion that needs many more empty orbitals than the few used here, so it comes out too high, often by 1 eV or more; read its position from the spectrum above.',
-            }
+def _excitations(r, extra):
+    """The spectrum of a molecule."""
+    t = r.get('tddft') or {}
+    if not (t.get('molecule') and t.get('kernels')):
+        return []
+    m = extra['molecule'] = molecule(t, r.get('nelectrons'))
+    extra['scissor'] = t.get('scissor') or 0.0
+    if not m['kernels']:
+        return []
+    k = m['main'] = main_kernel(m['kernels'])
+    x = m['kernels'][k]
+    least, *_, most = sorted(x['alpha'])
+    first = next((p for p in x['peaks'] if p['f'] > 0.01), None)
+    items = [
+        item(
+            'First bright excitation',
+            first and first['E'],
+            'eV',
+            f'{KERNEL[k]}. {HC / first["E"]:.0f} nm' if first else '',
+            'first',
+        ),
+        item(
+            'Its strength',
+            first and first['f'],
+            'electrons',
+            'Oscillator strength: how many electrons take part',
+        ),
+        item('Polarisability', x['alpha_mean'], 'A^3', 'Average over directions, atoms held still'),
+        item(
+            'Largest / smallest direction',
+            most / least if least > 0 else None,
+            '',
+            '1 = the same in every direction. Large values make the event rate change through the day',
+        ),
+        item(
+            'Dispersion coefficient C6',
+            x['C6_au'],
+            'hartree bohr^6',
+            'Strength of the van der Waals attraction between two of these molecules',
+        ),
+    ]
+    rows = [
+        _row(
+            round(p['E'], 3),
+            round(HC / p['E'], 1),
+            round(p['f'], 3),
+            p['axis'],
+            round(100 * p['polarised']),
         )
-    K = (t or {}).get('kernels') or {}
-    if t and not t.get('molecule') and K:
-        w = np.array(t['w'])
-        metal = (r.get('gap') or {}).get('metal')
-        rows = []
-        for k, v in K.items():
-            ax = [a for a in 'xyz' if a in v]
-            if not ax:
-                continue
-            ww = np.array(v.get('w') or w)
-            e2 = np.mean([v[a]['eps2'] for a in ax], axis=0)
-            L = np.mean([v[a]['elf'] for a in ax], axis=0)
+        for p in x['peaks']
+    ]
+    return [
+        section(
+            'excitations',
+            'What light can excite',
+            items,
+            'Peaks are read from the spectrum, so close excitations merge. Dark states (zero strength) do not show here; the state list finds them.',
+            {
+                'cols': ['Energy (eV)', 'Wavelength (nm)', 'Strength', 'Along', 'Polarised (%)'],
+                'rows': rows,
+            },
+        )
+    ]
+
+
+def _states(r):
+    """The excited states of a molecule from the Casida equation."""
+    L = r.get('casida')
+    if not L:
+        return []
+    return [
+        section(
+            'states',
+            'Excited states one by one',
+            [
+                item(
+                    'Lowest excited state',
+                    L[0]['E'],
+                    'eV',
+                    'It may be dark: light cannot reach it directly, but scattering can',
+                ),
+                item(
+                    'Brightest state in the list',
+                    max(L, key=lambda s: s['f'])['E'],
+                    'eV',
+                    'Too high in this method: see the note below',
+                ),
+            ],
+            'Singlet states from the Casida equation with the local kernel: the lowest ones and the six brightest. H is the highest filled orbital, L the lowest empty one. Use this list for dark and weak states, which few orbitals describe well. A bright state is a collective motion that needs many more empty orbitals than the few used here, so it comes out too high, often by 1 eV or more; read its position from the spectrum above.',
+            {
+                'cols': ['Energy (eV)', 'Strength', 'Mostly'],
+                'rows': [_row(round(s['E'], 3), round(s['f'], 4), s['text']) for s in L[:40]],
+            },
+        )
+    ]
+
+
+def _kernels(job, at, r, extra):
+    """The spectra of a crystal, one for every treatment of the attraction between electron and hole."""
+    t = r.get('tddft') or {}
+    K = t.get('kernels') or {}
+    if t.get('molecule') or not K:
+        return []
+    metal = (r.get('gap') or {}).get('metal')
+    rows = []
+    for k, v in K.items():
+        axes = [a for a in 'xyz' if a in v]
+        if axes:
+            w = np.array(v.get('w') or t['w'])
+            eps1, eps2, loss = (np.mean([v[a][q] for a in axes], axis=0) for q in ('eps1', 'eps2', 'elf'))
             rows.append(
                 _row(
                     KERNEL[k],
-                    'infinite' if metal else round(float(np.mean([v[a]['eps1'][0] for a in ax])), 3),
-                    round(float(ww[np.argmax(e2)]), 2),
-                    None if k == 'BSE' else round(float(ww[np.argmax(L)]), 2),
+                    'infinite' if metal else round(float(eps1[0]), 3),
+                    round(float(w[np.argmax(eps2)]), 2),
+                    None if k == 'BSE' else round(float(w[np.argmax(loss)]), 2),
                 )
             )
-        if t.get('excitons'):
-            out += excitons.sections(job, at, t['excitons'], extra)
-        extra['kernels'] = [k for k in K if any(a in K[k] for a in 'xyz')]
-        out.append(
-            {
-                'id': 'kernels',
-                'title': 'How much the electron-hole interaction changes',
-                'items': (
-                    []
-                    if metal
-                    else [
-                        item(
-                            'Gap correction added',
-                            t.get('scissor') or 0.0,
-                            'eV',
-                            'Moves every empty band up by this much before the response is computed',
-                        )
-                    ]
-                )
-                + (
-                    [
-                        item(
-                            'Strength of the long-range kernel',
-                            t['alpha'],
-                            '',
-                            'a in -a/q^2, from the dielectric constant (Botti et al., PRB 69, 155112) unless you set it',
-                        )
-                    ]
-                    if t.get('alpha') is not None
-                    else []
-                ),
-                'table': {
-                    'cols': ['Theory', 'Dielectric constant', 'Absorption peak (eV)', 'Loss peak (eV)'],
-                    'rows': rows,
-                },
-            }
-        )
-    if tabled(r) and os.path.exists(os.path.join(folder, 'loss_q.npz')):
-        s = momentum(job, r, folder)
-        q, A = s['q'], s['table']
-        pick = np.unique(np.searchsorted(q, np.linspace(0, q[-1], 28)).clip(0, len(q) - 1))
-        extra['momentum'] = {
-            'q': q[pick].tolist(),
-            'w': s['w0'].tolist(),
-            'W': np.round(A[pick], 6).tolist(),
-            'kernel': s['kernel'],
-            'f_sum': tabled(r)['f_sum'],
-        }
-        out.append(
-            {
-                'id': 'momentum',
-                'title': 'Loss function at every momentum',
-                'items': [
-                    item(
-                        'Largest momentum',
-                        q[-1] * HBARC / 1000,
-                        'keV',
-                        f'{q[-1]:.2f} per Angstrom. Above it the rate is not computed',
-                    ),
-                    item('Momenta stored', tabled(r)['n'], '', 'Before symmetry copies'),
-                ],
-                'note': f'{KERNEL[s["kernel"]]}. The Rate Lab uses this table directly: no model for the momentum dependence, and rates that change with the direction of the dark-matter wind.',
-            }
-        )
-    if r.get('loss_line'):
-        out.append(
-            {
-                'id': 'loss_line',
-                'title': 'Energy loss at chosen momenta',
-                'items': [],
-                'table': {
-                    'cols': ['Theory', 'Momentum (1/A)', 'Loss peak (eV)', 'Height'],
-                    'rows': [
-                        _row(
-                            {'IPA': 'Independent electrons'}.get(x['kernel'], x['kernel']),
-                            x['q_invA'],
-                            round(x['w'][int(np.argmax(x['elf']))], 2),
-                            round(max(x['elf']), 3),
-                        )
-                        for x in r['loss_line']
-                    ],
-                },
-                'note': 'Lanczos method: no empty bands are used, so there is no band count to converge.',
-            }
-        )
-    d = r.get('dfpt')
-    if d and d.get('eps_inf'):
-        I = []
-        e8 = np.array(d['eps_inf'])
-        I.append(
+    out = excitons.sections(job, at, t['excitons'], extra) if t.get('excitons') else []
+    extra['kernels'] = [k for k in K if any(a in K[k] for a in 'xyz')]
+    items = []
+    if not metal:
+        items.append(
             item(
-                'Electronic dielectric constant',
-                np.trace(e8) / 3,
+                'Gap correction added',
+                t.get('scissor') or 0.0,
+                'eV',
+                'Moves every empty band up by this much before the response is computed',
+            )
+        )
+    if t.get('alpha') is not None:
+        items.append(
+            item(
+                'Strength of the long-range kernel',
+                t['alpha'],
                 '',
-                'Atoms held still' + _aniso(e8),
-                'eps_inf',
+                'a in -a/q^2, from the dielectric constant (Botti et al., PRB 69, 155112) unless you set it',
             )
         )
-        if r.get('phonons_ready') and os.path.exists(os.path.join(folder, 'phonopy.yaml')):
-            ir = extra['infrared'] = infrared(folder, d)
-            e0 = np.array(ir['eps0'])
-            to = [m['meV'] for m in ir['modes'] if m['active']]
-            I.append(
+    cols = ['Theory', 'Dielectric constant', 'Absorption peak (eV)', 'Loss peak (eV)']
+    title = 'How much the electron-hole interaction changes'
+    return [*out, section('kernels', title, items, table={'cols': cols, 'rows': rows})]
+
+
+def _momenta(job, r, folder, extra):
+    """The loss function at every momentum, for the map and for the Rate Lab."""
+    if not tabled(r) or not os.path.exists(os.path.join(folder, 'loss_q.npz')):
+        return []
+    s = momentum(job, r, folder)
+    q = s['q']
+    pick = np.unique(np.searchsorted(q, np.linspace(0, q[-1], 28)).clip(0, len(q) - 1))
+    extra['momentum'] = {
+        'q': q[pick].tolist(),
+        'w': s['w0'].tolist(),
+        'W': np.round(s['table'][pick], 6).tolist(),
+        'kernel': s['kernel'],
+        'f_sum': tabled(r)['f_sum'],
+    }
+    return [
+        section(
+            'momentum',
+            'Loss function at every momentum',
+            [
                 item(
-                    'Static dielectric constant',
-                    np.trace(e0) / 3,
-                    '',
-                    'Atoms free to move: what a slow field sees, and what defect corrections need'
-                    + _aniso(e0),
-                    'eps0',
-                )
-            )
-            if to:
-                I += [
-                    item(
-                        'Strongest infrared line',
-                        max(ir['modes'], key=lambda m: m['strength'])['meV'],
-                        'meV',
-                        'Transverse mode; light is absorbed here',
-                    ),
-                    item(
-                        'Highest longitudinal mode',
-                        max(max(v) for v in ir['LO_meV']),
-                        'meV',
-                        'Lies above the transverse one because the wave carries an electric field',
-                    ),
-                ]
-        sy = at.get_chemical_symbols()
-        out.append(
-            {
-                'id': 'dfpt',
-                'title': 'Response to electric fields',
-                'items': I,
-                'table': {
-                    'cols': ['Atom', 'Born charge (average)', 'xx', 'yy', 'zz'],
-                    'rows': [
-                        _row(
-                            f'{e} {i + 1}',
-                            *[round(float(v), 3) for v in (np.trace(z) / 3, z[0, 0], z[1, 1], z[2, 2])],
-                        )
-                        for i, (e, z) in enumerate(zip(sy, np.array(d['born'])))
-                    ],
-                },
-                'note': 'The Born charge says how much dipole appears when an atom moves. Values far from the usual ionic charge mean electrons flow along with the atom.',
-            }
+                    'Largest momentum',
+                    q[-1] * HBARC / 1000,
+                    'keV',
+                    f'{q[-1]:.2f} per Angstrom. Above it the rate is not computed',
+                ),
+                item('Momenta stored', tabled(r)['n'], '', 'Before symmetry copies'),
+            ],
+            f'{KERNEL[s["kernel"]]}. The Rate Lab uses this table directly: no model for the momentum dependence, and rates that change with the direction of the dark-matter wind.',
         )
-    x = r.get('wannier')
-    if x:
-        F = x['functions']
-        I = [
-            item('Orbitals', x['num_wann'], 'per cell'),
+    ]
+
+
+def _chosen_momenta(r):
+    """The loss function of turboEELS at the momenta that were asked for."""
+    L = r.get('loss_line')
+    if not L:
+        return []
+    rows = [
+        _row(
+            {'IPA': 'Independent electrons'}.get(x['kernel'], x['kernel']),
+            x['q_invA'],
+            round(x['w'][int(np.argmax(x['elf']))], 2),
+            round(max(x['elf']), 3),
+        )
+        for x in L
+    ]
+    return [
+        section(
+            'loss_line',
+            'Energy loss at chosen momenta',
+            [],
+            'Lanczos method: no empty bands are used, so there is no band count to converge.',
+            {'cols': ['Theory', 'Momentum (1/A)', 'Loss peak (eV)', 'Height'], 'rows': rows},
+        )
+    ]
+
+
+def _fields(at, r, folder, extra):
+    """What perturbation theory finds for electric fields."""
+    d = r.get('dfpt') or {}
+    if not d.get('eps_inf'):
+        return []
+    fast = np.array(d['eps_inf'])
+    items = [
+        item(
+            'Electronic dielectric constant',
+            np.trace(fast) / 3,
+            '',
+            'Atoms held still' + _aniso(fast),
+            'eps_inf',
+        )
+    ]
+    if r.get('phonons_ready') and os.path.exists(os.path.join(folder, 'phonopy.yaml')):
+        ir = extra['infrared'] = infrared(folder, d)
+        slow = np.array(ir['eps0'])
+        items.append(
             item(
-                'Average spread',
-                np.mean([f['spread'] for f in F]),
-                'A^2',
-                'Size of an orbital squared. 1 to 3 is a bond; larger means less localised',
-            ),
-        ]
-        if x.get('path_error_meV'):
-            I.append(
-                item(
-                    'Interpolated bands, typical error',
-                    x['path_error_meV']['rms'],
-                    'meV',
-                    f'Against the direct calculation along the path, up to 1 eV above the gap; largest {x["path_error_meV"]["max"]:.0f} meV',
-                )
+                'Static dielectric constant',
+                np.trace(slow) / 3,
+                '',
+                'Atoms free to move: what a slow field sees, and what defect corrections need' + _aniso(slow),
+                'eps0',
             )
-        out.append(
-            {
-                'id': 'wannier',
-                'title': 'Wannier functions',
-                'items': I,
-                'table': {
-                    'cols': ['Orbital', 'Where it sits', 'Spread (A^2)'],
-                    'rows': [_row(i + 1, f['text'], round(f['spread'], 3)) for i, f in enumerate(F)],
-                },
-                'note': 'The tight-binding model is in wannier_hr.dat (Files): it can be read by WannierTools, WannierBerri, PythTB and EPW.',
-            }
         )
-    return out
+        if any(m['active'] for m in ir['modes']):
+            items += [
+                item(
+                    'Strongest infrared line',
+                    max(ir['modes'], key=lambda m: m['strength'])['meV'],
+                    'meV',
+                    'Transverse mode; light is absorbed here',
+                ),
+                item(
+                    'Highest longitudinal mode',
+                    max(max(v) for v in ir['LO_meV']),
+                    'meV',
+                    'Lies above the transverse one because the wave carries an electric field',
+                ),
+            ]
+    rows = [
+        _row(f'{e} {i}', *(round(float(v), 3) for v in (np.trace(z) / 3, z[0, 0], z[1, 1], z[2, 2])))
+        for i, (e, z) in enumerate(zip(at.get_chemical_symbols(), np.array(d['born'])), 1)
+    ]
+    return [
+        section(
+            'dfpt',
+            'Response to electric fields',
+            items,
+            'The Born charge says how much dipole appears when an atom moves. Values far from the usual ionic charge mean electrons flow along with the atom.',
+            {'cols': ['Atom', 'Born charge (average)', 'xx', 'yy', 'zz'], 'rows': rows},
+        )
+    ]
+
+
+def _orbitals(r):
+    """The Wannier functions."""
+    x = r.get('wannier')
+    if not x:
+        return []
+    F = x['functions']
+    items = [
+        item('Orbitals', x['num_wann'], 'per cell'),
+        item(
+            'Average spread',
+            np.mean([f['spread'] for f in F]),
+            'A^2',
+            'Size of an orbital squared. 1 to 3 is a bond; larger means less localised',
+        ),
+    ]
+    if x.get('path_error_meV'):
+        items.append(
+            item(
+                'Interpolated bands, typical error',
+                x['path_error_meV']['rms'],
+                'meV',
+                f'Against the direct calculation along the path, up to 1 eV above the gap; largest {x["path_error_meV"]["max"]:.0f} meV',
+            )
+        )
+    rows = [_row(i, f['text'], round(f['spread'], 3)) for i, f in enumerate(F, 1)]
+    return [
+        section(
+            'wannier',
+            'Wannier functions',
+            items,
+            'The tight-binding model is in wannier_hr.dat (Files): it can be read by WannierTools, WannierBerri, PythTB and EPW.',
+            {'cols': ['Orbital', 'Where it sits', 'Spread (A^2)'], 'rows': rows},
+        )
+    ]
+
+
+def sections(job, r, folder, extra):
+    at = S.from_dict(job['structure'])
+    return [
+        *_excitations(r, extra),
+        *_states(r),
+        *_kernels(job, at, r, extra),
+        *_momenta(job, r, folder, extra),
+        *_chosen_momenta(r),
+        *_fields(at, r, folder, extra),
+        *_orbitals(r),
+    ]
 
 
 def _aniso(e):
@@ -703,48 +716,51 @@ def _aniso(e):
     return '' if d[-1] - d[0] < 0.01 * d[-1] else f'. By direction: {" / ".join(f"{x:.2f}" for x in d)}'
 
 
-def trust(job, r, st, extra, add):
-    t = r.get('tddft') or {}
-    o = job['params'].get('options') or {}
-    n = r.get('nelectrons')
+def _counted(K, k):
+    """Electrons counted by the f-sum rule in the spectra of one kernel, mean of the directions."""
+    found = [v['f_sum'] for v in K[k].values() if isinstance(v, dict) and v.get('f_sum')]
+    return float(np.mean(found)) if found else 0.0
+
+
+def _check_sum_rules(t, n, add):
     K = t.get('kernels') or {}
-    if K and n:
-        k = 'ALDA' if 'ALDA' in K else next(iter(K))
-        f = float(
-            np.mean([v['f_sum'] for v in K[k].values() if isinstance(v, dict) and v.get('f_sum')] or [0])
+    if not (K and n):
+        return
+    f = _counted(K, 'ALDA' if 'ALDA' in K else next(iter(K)))
+    if f:
+        if f / n <= 0.75:
+            why = ' Some of the strength lies above the energy range or needs more empty bands.'
+        elif f / n < 1.25:
+            why = ''
+        elif t.get('scissor'):
+            why = ' The gap shift moves transitions up without weakening them, which adds strength. Positions are not affected.'
+        else:
+            why = ' The PAW projectors overshoot at high energy; the low-energy part is not affected.'
+        add(
+            'warn' if why else 'ok',
+            'Electrons counted by the spectrum (f-sum rule)',
+            f'{f:.1f} of {n:g}.{why}',
         )
-        if f:
-            add(
-                'ok' if 0.75 < f / n < 1.25 else 'warn',
-                'Electrons counted by the spectrum (f-sum rule)',
-                f'{f:.1f} of {n:g}.'
-                + (
-                    ' Some of the strength lies above the energy range or needs more empty bands.'
-                    if f / n <= 0.75
-                    else (
-                        ' The gap shift moves transitions up without weakening them, which adds strength. Positions are not affected.'
-                        if t.get('scissor')
-                        else ' The PAW projectors overshoot at high energy; the low-energy part is not affected.'
-                    )
-                    if f / n >= 1.25
-                    else ''
-                ),
+    if 'ALDA' in K and 'RPA' in K:
+        plain, local = (
+            np.mean([v['f_sum'] for v in K[x].values() if isinstance(v, dict)]) for x in ('RPA', 'ALDA')
+        )
+        off = abs(local / plain - 1)
+        level, why = (
+            ('ok', '')
+            if off < 0.03
+            else ('warn', ' They should agree. Trust the RPA result more here, or raise the response cutoff.')
+            if off < 0.1
+            else (
+                'bad',
+                ' They must agree. The local kernel fails here: use the RPA result, or raise the cutoff.',
             )
-        if 'ALDA' in K and 'RPA' in K:
-            q = [np.mean([v['f_sum'] for v in K[x].values() if isinstance(v, dict)]) for x in ('RPA', 'ALDA')]
-            d = abs(q[1] / q[0] - 1)
-            add(
-                'ok' if d < 0.03 else 'warn' if d < 0.1 else 'bad',
-                'The kernel keeps the sum rule',
-                f'RPA {q[0]:.2f}, ALDA {q[1]:.2f} electrons.'
-                + (
-                    ''
-                    if d < 0.03
-                    else ' They should agree. Trust the RPA result more here, or raise the response cutoff.'
-                    if d < 0.1
-                    else ' They must agree. The local kernel fails here: use the RPA result, or raise the cutoff.'
-                ),
-            )
+        )
+        add(level, 'The kernel keeps the sum rule', f'RPA {plain:.2f}, ALDA {local:.2f} electrons.{why}')
+
+
+def _check_kernels(job, t, extra, add):
+    K = t.get('kernels') or {}
     if any(k in K for k in ('LR', 'Bootstrap', 'BSE')) and not t.get('scissor'):
         add(
             'warn',
@@ -758,7 +774,7 @@ def trust(job, r, st, extra, add):
             'Converging the BSE',
             'Positions of excitons change with the k-point grid more slowly than anything else here: 8x8x8 or more for a semiconductor. The bands included set the highest energy that can be trusted.',
         )
-    if t.get('ecut') and t['ecut'] < 60 and not o.get('ecut_resp'):
+    if t.get('ecut') and t['ecut'] < 60 and not (job['params'].get('options') or {}).get('ecut_resp'):
         add(
             'info',
             'Response cutoff lowered to fit in memory',
@@ -771,10 +787,9 @@ def trust(job, r, st, extra, add):
             'One molecule in a box',
             f'Box {L:.1f} A. In a crystal the neighbours lower the excitation energies by a few tenths of an eV and shift strength to higher energy.',
         )
-    if r.get('loss_line'):
-        i = o.get('lanczos') or 600
-        add('info' if i >= 500 else 'warn', 'Lanczos steps', f'{i}. If the curves wiggle, double the number.')
-    d = r.get('dfpt') or {}
+
+
+def _check_fields(job, d, add):
     if d.get('born_sum') is not None:
         s = d['born_sum']
         add(
@@ -788,14 +803,14 @@ def trust(job, r, st, extra, add):
             ),
         )
     if d.get('pressure_GPa') is not None:
-        q = abs(d['pressure_GPa'])
+        fine = abs(d['pressure_GPa']) < 2
         add(
-            'ok' if q < 2 else 'warn',
+            'ok' if fine else 'warn',
             'Pressure in the cell',
             f'{d["pressure_GPa"]:.1f} GPa.'
             + (
                 ''
-                if q < 2
+                if fine
                 else ' Relax the cell with this functional first: frequencies shift by about 1 % per 2 to 5 GPa.'
             ),
         )
@@ -805,39 +820,52 @@ def trust(job, r, st, extra, add):
             'Size of the dielectric constant',
             'LDA and PBE gaps are too small, so the electronic dielectric constant comes out 5 to 15 % too large.',
         )
-    x = r.get('wannier')
-    if x:
-        if not job.get('meta', {}).get('plan', {}).get('keep'):  # that one stops early on purpose
-            add(
-                'ok' if x['converged'] else 'warn',
-                'Localisation finished' if x['converged'] else 'Localisation still improving',
-                f'{x["cycles"]} cycles; total spread {x["omega"]["total"]:.2f} A^2.',
-            )
-        if x.get('grid_error_meV') is not None and x['window']['isolated']:
-            add(
-                'ok' if x['grid_error_meV'] < 1 else 'bad',
-                'The model returns the input bands',
-                f'{x["grid_error_meV"]:.3f} meV at the grid points, where the interpolation must be exact.',
-            )
-        e = (x.get('path_error_meV') or {}).get('rms')
-        if e is not None:
-            add(
-                'ok' if e < 30 else 'warn',
-                'Bands between grid points',
-                f'{e:.0f} meV typical error along the path.'
-                + (
-                    ''
-                    if e < 30
-                    else ' It falls quickly with the grid: each step from 4 to 6 to 8 points gains about a factor of 5.'
-                ),
-            )
-        wide = max(f['spread'] for f in x['functions'])
-        if wide > 8:
-            add(
-                'warn',
-                'A very wide orbital',
-                f'Spread {wide:.1f} A^2. The bands chosen are probably tangled with others: change the window or the number of orbitals.',
-            )
+
+
+def _check_orbitals(job, x, add):
+    if not job.get('meta', {}).get('plan', {}).get('keep'):  # that one stops early on purpose
+        add(
+            'ok' if x['converged'] else 'warn',
+            'Localisation finished' if x['converged'] else 'Localisation still improving',
+            f'{x["cycles"]} cycles; total spread {x["omega"]["total"]:.2f} A^2.',
+        )
+    if x.get('grid_error_meV') is not None and x['window']['isolated']:
+        add(
+            'ok' if x['grid_error_meV'] < 1 else 'bad',
+            'The model returns the input bands',
+            f'{x["grid_error_meV"]:.3f} meV at the grid points, where the interpolation must be exact.',
+        )
+    e = (x.get('path_error_meV') or {}).get('rms')
+    if e is not None:
+        add(
+            'ok' if e < 30 else 'warn',
+            'Bands between grid points',
+            f'{e:.0f} meV typical error along the path.'
+            + (
+                ''
+                if e < 30
+                else ' It falls quickly with the grid: each step from 4 to 6 to 8 points gains about a factor of 5.'
+            ),
+        )
+    wide = max(f['spread'] for f in x['functions'])
+    if wide > 8:
+        add(
+            'warn',
+            'A very wide orbital',
+            f'Spread {wide:.1f} A^2. The bands chosen are probably tangled with others: change the window or the number of orbitals.',
+        )
+
+
+def trust(job, r, st, extra, add):
+    t = r.get('tddft') or {}
+    _check_sum_rules(t, r.get('nelectrons'), add)
+    _check_kernels(job, t, extra, add)
+    if r.get('loss_line'):
+        i = (job['params'].get('options') or {}).get('lanczos') or 600
+        add('info' if i >= 500 else 'warn', 'Lanczos steps', f'{i}. If the curves wiggle, double the number.')
+    _check_fields(job, r.get('dfpt') or {}, add)
+    if r.get('wannier'):
+        _check_orbitals(job, r['wannier'], add)
 
 
 def tables(job, r, extra, row, T):

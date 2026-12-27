@@ -4,10 +4,12 @@ copied to any machine. What the interface previews is exactly what runs."""
 import os
 import re
 
-from .. import advisor, fermi_surface, own_calculations, stm
+from .. import fermi_surface, own_calculations, stm
 from .. import methods as M
 from .. import structures as S
 from ..files import read_json
+from ..grids import reference_grid
+from ..kinds import character, hollow
 from . import (
     gpaw_adsorb,
     gpaw_barrier,
@@ -346,7 +348,7 @@ def script(job):
         conv = {'density': 1e-5, 'energy': 1e-6}
     if g == 'dynamics':  # the learned forces are allowed larger errors than this
         conv = {'density': 1e-3, 'eigenstates': 1e-6, 'forces': 5e-3}
-    if M.kinetic(p) and (g == 'facets' or advisor.hollow(S.from_dict(s), g)):
+    if M.kinetic(p) and (g == 'facets' or hollow(S.from_dict(s), g)):
         # around molecules and layers the residual of the waves stalls between 1e-8 and 6e-7, that of the density with SCAN at 7e-6
         conv.update(eigenstates=1e-6, density=max(1e-5, conv['density']))
     conv.update(response)  # empty bands enter the response, so they must be converged too
@@ -722,7 +724,7 @@ def learns(job):
     if p.get('relax_cell'):
         return False
     wish = (p.get('options') or {}).get('learn')
-    return advisor.character(S.from_dict(job['structure']))[0] != 'molecule' if wish is None else bool(wish)
+    return character(S.from_dict(job['structure']))[0] != 'molecule' if wish is None else bool(wish)
 
 
 def _relax(p, s, o, f, c):
@@ -1183,7 +1185,7 @@ def _slab(p, s, o, f, c):
     rel = o.get('relax')
     if not x.get('bulk_reference'):
         raise ValueError('a surface calculation needs the bulk reference cell (use the slab builder)')
-    grid = advisor.reference_grid(c['job'], x['bulk_reference']['cell'])
+    grid = reference_grid(c['job'], x['bulk_reference']['cell'])
     even = (x.get('info') or {}).get('even', True)
     return (
         (DOWNHILL.strip('\n') + '\n\n\n' if rel else '')
@@ -1231,10 +1233,10 @@ def _interface(p, s, o, f, c):
 
 # ---- the two strained bulk crystals: band edges relative to their own average potential
 progress(0, 3, 'Bulk {x['nameA']}')
-{_atoms('bulk_a', x['refA'], M.initial_moments(x['refA'], p))}ref_a = bulk_reference(bulk_a, {advisor.reference_grid(c['job'], x['refA']['cell'])}, 'bulk_a.txt')
+{_atoms('bulk_a', x['refA'], M.initial_moments(x['refA'], p))}ref_a = bulk_reference(bulk_a, {reference_grid(c['job'], x['refA']['cell'])}, 'bulk_a.txt')
 save(bulk_a=ref_a)
 progress(1, 3, 'Bulk {x['nameB']} (strained to match)')
-{_atoms('bulk_b', x['refB'], M.initial_moments(x['refB'], p))}ref_b = bulk_reference(bulk_b, {advisor.reference_grid(c['job'], x['refB']['cell'])}, 'bulk_b.txt')
+{_atoms('bulk_b', x['refB'], M.initial_moments(x['refB'], p))}ref_b = bulk_reference(bulk_b, {reference_grid(c['job'], x['refB']['cell'])}, 'bulk_b.txt')
 save(bulk_b=ref_b)
 
 # ---- both materials in one periodic cell: how their average potentials line up

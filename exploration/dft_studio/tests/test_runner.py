@@ -4,6 +4,7 @@ import ast
 import contextlib
 import glob
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -55,6 +56,38 @@ print(*sorted(late))
         'studio.runner._start',
     }
     assert set(out.stdout.split()) <= others
+
+
+def test_the_map_of_the_code_is_complete():
+    """docs/architecture.md names every module, and none that is gone."""
+    root = os.path.dirname(config.EXAMPLES)
+    with open(os.path.join(root, 'docs', 'architecture.md'), encoding='utf-8') as f:
+        named = {n for n in re.findall(r'`(\w+)\.py`', f.read()) if not n.startswith('test_')}
+    main, engines = (
+        {n[:-3] for n in os.listdir(os.path.join(root, 'studio', *d)) if n.endswith('.py') and n[0] != '_'}
+        for d in ((), ('engines',))
+    )
+    assert main <= named <= main | engines
+
+
+def test_every_module_can_be_the_first():
+    """Modules that import each other in a circle work or fail depending on which one a program asks for first."""
+    script = """
+import importlib, pkgutil, sys
+import studio
+names = [m.name for m in pkgutil.walk_packages(studio.__path__, 'studio.') if not m.name.endswith('__main__')]
+names = [n for n in names if not n.startswith(('studio.hamiltonians', 'studio.calculations'))]  # examples of files of users
+assert len(names) > 100
+for name in names:
+    for loaded in [x for x in sys.modules if x.split('.')[0] == 'studio']:
+        del sys.modules[loaded]
+    try:
+        importlib.import_module(name)
+    except ImportError as e:
+        print(name, e)
+"""
+    out = subprocess.run([sys.executable, '-c', script], capture_output=True, text=True, check=True)
+    assert out.stdout == ''
 
 
 def meanings(tree):

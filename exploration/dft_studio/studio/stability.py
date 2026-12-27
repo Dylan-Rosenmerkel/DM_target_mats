@@ -27,6 +27,8 @@ from ase.data import reference_states
 from . import library
 from . import methods as M
 from . import structures as S
+from .grids import kgrid, spacing
+from .items import item
 
 KJ = 96.4853  # kJ/mol in one eV per formula unit
 # elements that are gases of molecules, and the bond length where their relaxation starts (Angstrom)
@@ -209,7 +211,6 @@ def competitors(at, most=MOST, largest=LARGEST, own=None):
 
 def phases(s, p, own=None):
     """The crystals of one run: the material, its elements, its competitors. -> (list, names left out)."""
-    from .advisor import kgrid, spacing
     from .engines.gpaw_magnetic import spacing as between
 
     o = p.get('options') or {}
@@ -443,8 +444,6 @@ WORDS = {
 
 
 def sections(job, r, extra):
-    from .analysis import item
-
     x = r.get('stability') and summary(r['stability'], job['params']['functional'])
     if not x:
         return []

@@ -8,6 +8,7 @@ from scipy.optimize import brentq
 
 from . import dot_response
 from . import structures as S
+from .items import item
 
 WAVES = 130  # atoms up to which the levels are calculated with plane waves
 SPILL = 4.0  # A: electrons that seem to reach farther than this beyond the last atom are a sign that the model does not fit
@@ -289,8 +290,6 @@ def title(x):
 
 
 def sections(job, r, extra):
-    from .analysis import item
-
     if job['goal'] != 'dots':
         return []
     x = extra['dots'] = view(job, r)

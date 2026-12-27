@@ -1,0 +1,113 @@
+# How the code is organised
+
+For people who want to change Studio or find a formula in it. What can be added without touching the code (functionals, interactions, Hamiltonians,
+calculations) is described on the page "Add your own".
+
+## The way of a run
+
+1. The page asks for suggestions: `suggest.advise(crystal, question, accuracy)` returns the settings, each with a reason.
+2. The settings a person chose are checked: `checks.validate(crystal, settings, question)` returns errors, which stop the run, and warnings.
+3. `workflow.build` asks the module of the chosen program in `engines/` for the files and the commands of the run. Nothing is started yet, and the
+   page can show every file.
+4. `runner` writes them into the folder of the run, puts the run into the queue and starts it in a process of its own. The run survives a restart of Studio.
+5. `track` reads the output while it grows: how far it is, how long it will take, and what went wrong.
+6. The program module's `collect` turns the output into `results.json`. Its entries are the same for every program ([results_format.md](results_format.md)).
+7. `result_sections`, `result_trust` and `result_tables` turn that file into the page of the run. They do not know which program made it.
+
+## Rules
+
+- A run is a folder of readable files. Nothing is stored only in a database, and every input file runs without Studio.
+- A formula stands in one place, in a module that knows nothing about pages, and has a test against an independent value.
+- A page says where each number comes from and how far to trust it.
+- The browser gets JSON and draws; it does not compute physics.
+
+## Modules
+
+### Crystals and materials
+
+| Module | What it does |
+|---|---|
+| `structures.py` | reads and writes structures; cells, symmetry, surfaces, interfaces, defects |
+| `symmetries.py` | the only door to spglib |
+| `kinds.py` | what kind of crystal it is: molecule, layered, porous, magnetic elements |
+| `library.py`, `providers.py` | built-in materials; online databases (OPTIMADE) |
+| `propose.py` | structures for a formula |
+| `ribbons.py`, `dots.py`, `facets.py`, `adsorption.py` | strips, quantum dots, faces, places on a surface |
+
+### Choosing settings
+
+| Module | What it does |
+|---|---|
+| `methods.py` | functionals, programs and questions, with the text about them |
+| `support.py` | which functional answers which question with which program |
+| `accuracy.py` | cutoffs, smearing and stopping limits for three levels of accuracy |
+| `grids.py` | grids of k-points that keep the symmetry |
+| `suggest.py` | suggested settings, each with its reason |
+| `checks.py` | errors and warnings about chosen settings |
+| `advisor.py` | the names of these four in one place, for modules that need several |
+| `pseudofiles.py` | the PseudoDojo files |
+
+### Runs
+
+| Module | What it does |
+|---|---|
+| `workflow.py` | a request becomes a checked run; recipes of several steps; time and memory estimates; lists |
+| `runner.py`, `cluster.py` | queue, start, stop, restart; the same on a cluster over ssh |
+| `track.py` | progress, remaining time, explained errors |
+| `summaries.py` | the one number that a list shows of each run |
+| `importer.py`, `readers.py` | results computed elsewhere |
+| `archive.py`, `files.py`, `config.py` | all work in one file; JSON files; where things are |
+| `engines/` | one module per program. GPAW: `gpaw.py` puts a script together, with a module for each group of questions (`gpaw_heat.py`, `gpaw_gw.py`, …) |
+| `planewave/` | the built-in engine. It imports nothing from the rest of Studio, because a run gets a copy of it |
+
+### Results
+
+| Module | What it does |
+|---|---|
+| `result_sections.py` | the numbers, sentences and tables of the page of a run |
+| `result_trust.py` | the checks of a run |
+| `result_tables.py` | the files for other programs |
+| `items.py` | the pieces that such a page is made of |
+| `analysis.py` | general formulas: gaps, masses, optical functions, elastic constants, vibrations, equation of state |
+| `response.py`, `excitons.py`, `plasmons.py`, `manybody.py` | light, excitons, plasmons; GW and topology |
+| `charges.py`, `fermi_surface.py`, `valleys.py`, `stiffness.py`, `squeeze.py` | bonds and charges; Fermi surfaces; bands in three dimensions; sound; bands of a strained crystal |
+| `heat.py`, `conduct.py`, `barrier.py`, `dynamics.py`, `neutrons.py`, `states.py` | expansion and heat capacity; heat conduction; hops; motion; scattering of neutrons; densities of states |
+| `magnetism.py`, `magnetic_order.py` | arrangements of moments; the page made of them |
+| `eliashberg.py`, `superconductivity.py`, `phase_space.py` | superconductivity from an Eliashberg function; the page; the width of the Fermi surface |
+| `transport.py` | carriers, conductivity, masses |
+| `edges.py`, `curvature.py`, `berry.py`, `models.py` | edge states, Berry curvature and Hall effects of a Wannier model |
+| `stability.py`, `synthesis.py` | formation energies; reactions, gases, first small crystals |
+| `stm.py`, `dot_levels.py`, `dot_response.py` | pictures of a tunnelling microscope; levels of dots, and what dark matter does to them |
+| `pictures.py`, `report.py`, `datasheet.py` | small pictures for lists; printable report and references; all results about one material |
+
+### Dark matter
+
+| Module | What it does |
+|---|---|
+| `dm.py` | event rates |
+| `migdal.py` | the Migdal effect |
+| `interactions.py` | interactions that a person wrote |
+| `rate_book.py` | kept results of the Rate Lab |
+
+### What people add
+
+| Module | What it does |
+|---|---|
+| `own.py` | the page "Add your own" |
+| `own_functionals.py`, `own_calculations.py`, `own_hamiltonians.py` | one module for each kind |
+| `own_tools.py`, `hamiltonian.py` | what such files import |
+| `formula.py` | reads typed formulas |
+| `calculations/`, `hamiltonians/` | the ready ones |
+
+### The page
+
+| Module | What it does |
+|---|---|
+| `server.py`, `app.py` | the web server, which answers only this computer and only its own page; what is different inside the app |
+| `tools.py` | the toolbox |
+| `static/` | the page: plain JavaScript without a build step |
+
+## Tests
+
+`python -m pytest tests` runs everything that needs no DFT program. `test_real_runs.py` runs the programs; `*.cjs` drive a browser.
+`tests/outputs.py save FILE` records what Studio says and writes for a few thousand questions, and `compare FILE` shows what a change of the code has changed in it.

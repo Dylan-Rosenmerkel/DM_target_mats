@@ -14,9 +14,12 @@ import numpy as np
 from ase import Atoms
 from ase.data import covalent_radii
 
-from . import advisor, tools
 from . import methods as M
 from . import structures as S
+from . import tools
+from .grids import kgrid
+from .items import item
+from .kinds import character
 
 KB = 8.617333262e-5  # eV/K
 H = 4.135667696e-15  # eV s
@@ -157,7 +160,7 @@ def hop(at, q):
         'n': n,
         'title': title,
     }
-    return cell, extra, advisor.kgrid(cell.cell[:], 0.35), L
+    return cell, extra, kgrid(cell.cell[:], 0.35), L
 
 
 def _far(at, step):
@@ -171,7 +174,7 @@ def _equal_sites(at, i, vector):
 
 
 def _molecule(at):
-    return advisor.character(at)[0] == 'molecule'
+    return character(at)[0] == 'molecule'
 
 
 def inside_out(at):
@@ -222,7 +225,7 @@ def _between(at, move, kind, title):
         'length': float(np.linalg.norm(move)),
         'title': title,
     }
-    return at, extra, [1, 1, 1] if extra['molecule'] else advisor.kgrid(at.cell[:], 0.3), []
+    return at, extra, [1, 1, 1] if extra['molecule'] else kgrid(at.cell[:], 0.3), []
 
 
 def frames(at, moves_, n=7):
@@ -372,8 +375,6 @@ def _digits(e):
 
 
 def sections(job, r, extra):
-    from .analysis import item
-
     x = r.get('barrier')
     if not x or len(x['s']) < 3 or x['s'][-1] <= 0:
         return []

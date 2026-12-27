@@ -7,9 +7,10 @@ import itertools
 
 import numpy as np
 
-from .. import advisor, dot_levels
+from .. import dot_levels
 from .. import methods as M
 from .. import structures as S
+from ..grids import WIDE, kgrid
 from . import gpaw_full
 
 CASES = """
@@ -414,9 +415,9 @@ def spheres(job, crystal, turns):
 
 
 def crystal_grid(crystal, p):
-    """The momenta for the crystal; fewer with exact exchange, as in advisor.own_grids()."""
+    """The momenta for the crystal; fewer with exact exchange, as in grids.own_grids()."""
     exact = p.get('functional') and M.functional_of(p).get('hybrid')
-    return tuple(advisor.kgrid(crystal, 0.25 * (advisor.WIDE if exact else 1), S.vacuum_axis(crystal)))
+    return tuple(kgrid(crystal, 0.25 * (WIDE if exact else 1), S.vacuum_axis(crystal)))
 
 
 # the module moved in GPAW 26

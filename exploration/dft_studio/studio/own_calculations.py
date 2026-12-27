@@ -26,6 +26,7 @@ import numpy as np
 
 from . import ROOT, charges, config, own, own_tools, runner
 from .files import one_line, read_json, read_text
+from .items import item
 
 GROUP = 'own'
 ENGINE = 'own'  # of a calculation without DFT
@@ -484,8 +485,6 @@ def sections(job, r, extra):
     x = r.get('own')
     if not x:
         return []
-    from .analysis import item
-
     extra['own'] = {k: x.get(k) or [] for k in own_tools.SHAPE if k != 'numbers'}
     if (job.get('extra') or {}).get('base'):
         extra['own']['from'] = parent(job)[0].get('name')
@@ -504,7 +503,7 @@ def parent(job):
 
 def trust(job):
     """The numbers are as good as the finished run they come from: its warnings are repeated here."""
-    from . import analysis
+    from . import result_sections, result_trust
 
     j, r, d = parent(job)
     if not j:
@@ -512,7 +511,7 @@ def trust(job):
             'The finished run that it reads is no longer here, so Studio cannot say how good its numbers are.'
         )
         return [{'level': 'warn', 'title': 'The earlier run is missing', 'text': text}]
-    found = analysis.trust(j, r, {'status': 'done'}, analysis.sections(j, r, d)['extra'])
+    found = result_trust.trust(j, r, {'status': 'done'}, result_sections.sections(j, r, d)['extra'])
     old = [
         {**x, 'title': f'{x["title"]}, in the earlier run'} for x in found if x['level'] in ('warn', 'bad')
     ]

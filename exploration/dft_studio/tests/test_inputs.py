@@ -20,6 +20,7 @@ from studio import (
     config,
     dots,
     library,
+    result_trust,
     ribbons,
     runner,
     server,
@@ -415,7 +416,7 @@ def test_standard_settings_pass_studios_own_checks(mid):
         p = advisor.advise(at, g['id'], 'standard', rec.get('gap_exp'))['params']
         job = {'goal': g['id'], 'engine': p['engine'], 'params': p, 'structure': S.to_dict(at)}
         result = {'gap': {'metal': rec.get('gap_exp') == 0, 'gap': rec.get('gap_exp')}}
-        checks = {t['title']: t for t in analysis.trust(job, result, {'status': 'done'}, {})}
+        checks = {t['title']: t for t in result_trust.trust(job, result, {'status': 'done'}, {})}
         for title in ('k-point spacing', 'Plane-wave cutoff'):
             if g['id'] != 'converge':
                 assert checks[title]['level'] == 'ok', (g['id'], checks[title])
@@ -717,7 +718,7 @@ def test_too_few_momenta_of_the_exchange_are_noticed(si, tmp_path):
     assert results['exchange_grid'] == [1, 1, 1]
 
     def check(r):
-        checks = analysis.trust(job, r, {'status': 'done'}, {})
+        checks = result_trust.trust(job, r, {'status': 'done'}, {})
         return next(t for t in checks if t['title'] == 'Exact exchange')
 
     found = check(results)

@@ -102,61 +102,15 @@ Spin–orbit coupling: without, with, or both side by side.
 Standard library web server, plain JavaScript without a build step, one folder of text files per run.
 
 ```
-studio/
-  server.py       web server and JSON interface; only answers this computer, and only to its own page
-  workflow.py     request -> checked job; recipes of several steps; time estimates; results
-  runner.py       queue, start, stop, restart; survives a restart of the server
-  track.py        reads running outputs: iterations, progress, remaining time, errors explained
-  importer.py     results computed elsewhere -> runs    readers.py   outputs of other calculations
-  archive.py      one file with all of a person's work  rate_book.py the kept results of the Rate Lab
-  advisor.py      suggested settings with a reason for each, and warnings
-  methods.py      functionals, programs, goals and the text about them
-  support.py      which functional works for which question with which program, and why not
-  own.py          what people add themselves: own_functionals.py, interactions.py, own_calculations.py, own_hamiltonians.py; formula.py reads typed formulas
-  own_tools.py    what a person's calculation imports: the results of a finished run, other programs, the check of what it returns    calculations/   the ready ones
-  hamiltonian.py  what a person's Hamiltonian file imports: orbitals, terms, bands, topological numbers    hamiltonians/   the gallery
-  library.py      built-in materials          providers.py   online databases (OPTIMADE)
-  structures.py   cells, surfaces, interfaces tools.py       toolbox
-  analysis.py     charts, tables, trust       response.py    the same for TDDFT, DFPT and Wannier functions
-  manybody.py     the same for GW and topology
-  charges.py      charges of atoms and kinds of bonds from the density
-  fermi_surface.py  the surface, its sheets and the integrals over it   valleys.py    bands in 3D: landscapes and surfaces of one energy
-  stiffness.py    stiffness and sound in every direction
-  neutrons.py     scattering lengths and magnetic form factors (data/neutrons.json, from data/make_neutrons.py), S(Q, E) of vibrations and spin waves, diffraction
-  magnetism.py    arrangements of moments, exchange, ordering temperature, spin waves; magnetic_order.py shows them
-  stability.py    formation energies, the convex hull, reactions
-  synthesis.py    the same with heat and gases (data/thermo.json, from data/make_thermo.py), reactions between powders, first small crystals, plates to grow on
-  heat.py         the size of a crystal at every temperature, its heat capacity, free energy and stiffness; engines/gpaw_heat.py computes what it needs
-  conduct.py      how well vibrations carry heat, in large crystals and small grains, and how long they live; engines/gpaw_conduct.py computes the
-                  forces, engines/heat_flow.py the collisions (needs phono3py)
-  phase_space.py  corrects the electron-phonon coupling for the width of the Fermi surface
-  summaries.py    remembers the one number of every finished run, so that lists open at once
-  report.py       printable report, methods text, references
-  eliashberg.py   superconductivity from an Eliashberg function; superconductivity.py shows it
-  propose.py      structures for a formula    pseudofiles.py the PseudoDojo set
-  dm.py           event rates
-  planewave/      the built-in engine: ground state, forces, and bands at any momentum or strain from a reduced basis
-  excitons.py     electron-hole pairs from a run or from masses        transport.py    carriers, conductivity, masses
-  plasmons.py     collective swings of the electrons, from any loss function
-  facets.py       energies of faces, the shape of the crystal           stm.py         pictures of a tunnelling microscope
-  adsorption.py   places on a surface, guests, how firmly they hold     symmetries.py   the one door to spglib
-  edges.py        states of edges and surfaces from a Wannier model    ribbons.py     strips cut out of a layer
-  dots.py         quantum dots: shape, surface, film                    dot_levels.py  what their levels and bands say
-  dot_response.py what dark matter does to a dot, for the Rate Lab
-  curvature.py    Berry curvature, spin and Hall conductivity of a Wannier model; berry.py: the page made of them
-  barrier.py      hops of atoms and their rates                        dynamics.py     swing, diffusion and vibrations of moving atoms
-  cluster.py      runs on a cluster over ssh
-  squeeze.py      what its bands of the squeezed crystal say in numbers
-  engines/        one file per program: job -> input files, and output -> results.json; learned.py: forces learned from DFT during a run;
-                  learned_search.py: relaxations and barriers with them
-  static/         the page
-  app.py          what is different inside the app
-app/              the app: one file with all programs for each kind of computer; build.py makes it
-data/             material and functional tables, with the scripts that made them
-examples/         finished runs that open without any DFT program
-tests/            python -m pytest tests (test_real_runs.py runs GPAW; home.cjs, open.cjs and pages.cjs drive a browser);
-                  python tests/speed.py compares speed and energies with stored ones
-docs/results_format.md   what is in results.json
+studio/      the program: crystals, settings, runs, results, dark matter. engines/: one module per DFT program;
+             planewave/: the built-in engine; static/: the page
+app/         the app: one file with all programs for each kind of computer; build.py makes it
+data/        material and functional tables, with the scripts that made them
+examples/    finished runs that open without any DFT program
+tests/       python -m pytest tests (test_real_runs.py runs GPAW; the .cjs files drive a browser);
+             python tests/speed.py compares speed and energies with stored ones
+docs/        architecture.md: the way of a run through the code, and what each module does;
+             results_format.md: what is in results.json; audit.md: what was checked by hand
 ```
 
 Functionals, interactions, Hamiltonians and calculations can be added on the page "Add your own", without a change here. For everybody, a functional is one
