@@ -11,7 +11,7 @@ stop when the forces of DFT on the pass are small.
 
 barrier() returns the part of calc.py that follows the shared header (see gpaw.py)."""
 
-from .gpaw_pieces import DOWNHILL, QUESTIONS, TIDY
+from .gpaw_pieces import DOWNHILL, QUESTIONS, REVIVED, TIDY
 
 START = """
 
@@ -48,6 +48,10 @@ for n, (at, name) in enumerate([(atoms, 'start'), (final, 'end')]):
     calc = attach(real, txt=f'{name}.txt', charge=CHARGE)
     search.ask, search.report = from_dft(real), lambda text, n=n, name=name: progress(5 * n, 100, f'Relaxing the {name}: {text}')
     E, F, rests = search.rest(at, FMAX, tidy(real, calc))
+    real.positions = at.positions
+    if SPIN and revived(real):
+        search.forget()
+        E, F, rests = search.rest(at, FMAX, tidy(real, calc))
     if not rests:
         save(ends_moving=True)
     if n == 0:
@@ -292,7 +296,7 @@ def barrier(p, s, o, f, c):
         s,
         o,
         c.job,
-        QUESTIONS + TIDY if learned(c.job) else DOWNHILL,
+        QUESTIONS + TIDY + REVIVED.strip('\n') if learned(c.job) else DOWNHILL,
         SHARED,
         RISE_AGAIN if c.hybrid else RISE,
     )

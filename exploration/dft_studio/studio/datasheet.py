@@ -110,6 +110,7 @@ def _rank(job):
     p = job['params']
     return (
         100 if job['goal'] == 'gw' else M.functional_of(p)['cost'],
+        bool(p.get('spin')),
         bool(p.get('soc')),
         job.get('created', 0),
     )
@@ -121,6 +122,7 @@ def _method(job):
     return (
         job['goal'] == 'gw',
         M.functional_of(p)['name'],
+        bool(p.get('spin')),  # iron without its moments is another crystal
         bool(p.get('soc')),
         str(sorted((p.get('U') or {}).items())),
         job['engine'],

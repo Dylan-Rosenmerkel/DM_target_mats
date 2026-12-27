@@ -484,7 +484,8 @@ export function compared(L) {
 }
 
 /* the method of a run in a few words; the program is named where the same functional ran in several */
-export const methodOf = run =>
-  [(run.goal === 'gw' ? 'GW on ' : '') + xcName(run.params), run.params.soc && 'spin-orbit coupling']
-    .filter(Boolean)
-    .join(' with ');
+export const methodOf = run => {
+  const more = [run.params.spin && 'magnetism', run.params.soc && 'spin-orbit coupling'].filter(Boolean);
+  const name = (run.goal === 'gw' ? 'GW on ' : '') + xcName(run.params);
+  return more.length ? `${name} with ${more.join(' and ')}` : name;
+};

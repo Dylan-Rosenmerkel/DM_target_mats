@@ -512,10 +512,10 @@ class Reduced:
                 v[i] = np.array([_inner(y, f) for f in push(y)]).T
         return (E, v) if slopes else E
 
-    def states(self, k, n=None):
+    def states(self, k, n=None, slopes=True):
         """For every momentum k (fractions, in the wedge): the energies of the n lowest states as solve() gives them, those that belong to H and dH/dk
-        in the basis, the coefficients y [function, state], and dH/dk y [direction, function, state]."""
+        in the basis, the coefficients y [function, state], and with slopes dH/dk y [direction, function, state]."""
         k = np.atleast_2d(k) @ self.crystal.reciprocal
-        for q, (H, push) in zip(k, self.at(k, True)):
+        for q, (H, push) in zip(k, self.at(k, slopes)):
             e, y = lowest_eigenpairs(H, min(n or self.bands, len(H)))
-            yield self.energies(e, y, q), e, y, push(y)
+            yield self.energies(e, y, q), e, y, push(y) if slopes else None

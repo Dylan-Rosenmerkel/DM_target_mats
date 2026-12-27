@@ -1,5 +1,6 @@
 """Guests on surfaces: the places, how a guest is put there, the inputs of both programs, and what is concluded from the energies."""
 
+import copy
 import json
 
 import numpy as np
@@ -341,6 +342,15 @@ def test_oxygen_on_copper(oxygen):
     json.dumps(extra)
 
 
+def test_the_sign_of_a_moment(oxygen):
+    """It says something only next to a surface that has moments itself."""
+    job, r = copy.deepcopy(oxygen)
+    r['adsorb']['places'][0]['moment'] = -1.0
+    assert A.summary(job, r)['places'][0]['moment'] == 1.0
+    job['extra']['adsorb']['magnetic'] = True
+    assert A.summary(job, r)['places'][0]['moment'] == -1.0
+
+
 def test_a_guest_that_slides_is_followed(oxygen):
     """Also when the program folded it into the next cell."""
     job, r = oxygen
@@ -446,8 +456,8 @@ def test_espresso_holds_the_lower_half():
         'clean',
         *[f'place_{i + 1}' for i in range(4)],
     ]
-    # a free hydrogen atom has one unpaired electron, a hydrogen molecule none
-    assert 'tot_magnetization = 1.0' in b['files']['free.in'] and 'nspin' not in b['files']['pair.in']
+    # A free hydrogen atom has one unpaired electron, a hydrogen molecule none. With exactly one pw.x leaves out a part of the energy
+    assert 'tot_magnetization = 0.99999\n' in b['files']['free.in'] and 'nspin' not in b['files']['pair.in']
     # moments start on the guest alone
     assert job['params']['spin'] and 'nspin' not in b['files']['clean.in']
     text = b['files']['place_1.in']

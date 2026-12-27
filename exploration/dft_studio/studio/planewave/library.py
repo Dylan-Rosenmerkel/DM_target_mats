@@ -92,9 +92,10 @@ ROUGH = set(
 )
 
 
-def fading(n):
-    """How much the slope and the motion of the electrons count at a density, between 0 and 1, and the derivative of that."""
-    t = np.clip(np.log10(np.minimum(n, FAINT) / FAINT) + 1, 0, 1)
+def fading(n, most=FAINT):
+    """How much the slope and the motion of the electrons count at a density, between 0 and 1, and the derivative of that. All from `most` on, nothing
+    below a tenth of it."""
+    t = np.clip(np.log10(np.minimum(n, most) / most) + 1, 0, 1)
     return t * t * (3 - 2 * t), 6 * t * (1 - t) / (n * np.log(10))
 
 
@@ -202,6 +203,12 @@ class Distant:
     """The nonlocal correlation of vdW-DF1 or vdW-DF2: it couples all points of the crystal, so that it needs the whole grid."""
 
     KINDS = {'VDW_DF1': 1, 'VDW_DF2': 2}
+    SLOPE = {
+        1: 0.8491 / 9,
+        2: 1.887 / 9,
+    }  # how strongly the slope of the density counts in the local wave number q
+    MOST = 20.0  # 1/bohr: the largest q of one direction of the spin
+    SHARE = 1e-3
     tau, nonlocal_, share, finer = False, True, (0.0, 0.0, 0.0), 1
 
     def __init__(self, name):
@@ -221,6 +228,43 @@ class Distant:
     def __call__(self, rho, sigma, cell):
         """(energy of the cell, derivatives by density and sigma for one volume element) on a grid [n1, n2, n3]. For a magnet [2, n1, n2, n3], where sigma
         is that of the electrons with one direction of the spin."""
+        if rho.ndim == 3:
+            return self._ask(rho, sigma, cell)
+        slopes, back = self.limited(rho, sigma)
+        e, vn, vs = self._ask(rho, slopes, cell)
+        return e, *back(vn, vs)
+
+    def limited(self, n, sigma):
+        """The slopes that the library is asked for in a magnet, and back(vn, vs), which turns its derivatives into those by n and sigma. In the q of all
+        electrons each direction of the spin counts with q_i n_i / n, where q_i = k + SLOPE sigma_i / 4 k n_i^2 and k^3 = 6 pi^2 n_i. For n_i -> 0 that has
+        no limit: a direction with a millionth of the electrons can double the energy. So q_i is held below MOST as in Quantum ESPRESSO, whose authors
+        published the version with spin (Thonhauser and others, Phys. Rev. Lett. 115, 136402 (2015)). And a direction that holds next to none of the
+        electrons at a place (SHARE) takes over the q of the other one: its own is made of rounding there, and gives wells or walls of many eV."""
+        k = np.cbrt(6 * np.pi**2 * n)
+        each = 4 * k * n**2 / self.SLOPE[self.kind]
+        # a smooth way to MOST: 1 - exp(-x - x^2 / 2 - ... - x^12 / 12), which is x as long as x is small
+        x = np.minimum((k + sigma / each) / self.MOST, 4.0)
+        powers = np.cumprod(np.broadcast_to(x, (12, *x.shape)), axis=0)
+        rest = np.exp(-sum(p / i for i, p in enumerate(powers, 1)))
+        own, by_x = self.MOST * (1 - rest), rest * (1 + powers[:-1].sum(axis=0))
+        total = n.sum(axis=0)
+        share = np.maximum(n - FEW, 1e-3 * FEW) / total
+        counts, more = fading(share, self.SHARE)
+        q = counts * own + (1 - counts) * own[::-1]
+        above = np.maximum(q - k, 0)
+
+        def back(vn, vs):
+            by_q = np.where(above > 0, vs * each, 0)
+            by_own = (by_q * counts + (by_q * (1 - counts))[::-1]) * by_x
+            by_part = by_q * more * (own - own[::-1]) / total
+            by_n = vn + by_part - (by_part * share).sum(axis=0)
+            by_n = by_n + (by_q * (7 * above - k) + by_own * (k - 7 * sigma / each)) / (3 * n)
+            some = total > 100 * FEW  # below that the numbers from the library are rounding
+            return by_n * some, by_own / each * some
+
+        return each * above, back
+
+    def _ask(self, rho, sigma, cell):
         L, polarised = self.library, rho.ndim == 4
         p = ctypes.c_void_p((L.vdwxc_new_spin if polarised else L.vdwxc_new)(self.kind))
         L.vdwxc_set_unit_cell(p, *rho.shape[-3:], *np.ravel(cell))
@@ -313,7 +357,9 @@ class Polarised(Library):
         asked = [sensible(2 * n[i], 4 * own[i], 2 * tau[i, use] if self.tau else None) for i in (0, 1)]
         s = np.array([x[0] for x in asked]) / 4
         t = np.array([x[1] for x in asked]) / 2
-        mixed = across * np.sqrt(s[0] * s[1] / (own[0] * own[1]))
+        left, few = np.sqrt(s / own), n.sum(axis=0)
+        # TPSS and revTPSS of libxc fail here and there below 1e-8, with derivatives of 1e30, unless the product of the slopes is zero
+        mixed = np.where(few > FAINT / 100, across * left.prod(axis=0), 0)
         given = n.T.copy(), np.stack([s[0], mixed, s[1]], axis=1), t.T.copy()
         local = [np.zeros(n.shape[1]), *(np.zeros(x.shape) for x in given)]
         for weight, part in self.parts:
@@ -333,7 +379,10 @@ class Polarised(Library):
             for x, y in zip(local, team.points(part, *given)):
                 x += weight * y
         e[use] += local[0]
-        by_mixed = local[2][:, 1]
+        # Where sensible() has left only the smallest number of a slope, the product of both slopes counts as little as the slope itself. And none of
+        # them counts where there are next to no electrons
+        left = np.where((s > 1e-20) | (own <= 1e-20), left, 0).prod(axis=0) * (few > FAINT / 10)
+        by_mixed = local[2][:, 1] * (left > 0)
         for i in (0, 1):
             _, _, back = asked[i]
             # mixed depends on what sensible() made of sigma, and on sigma itself
@@ -342,5 +391,5 @@ class Polarised(Library):
             by_n[i, use] += 2 * x
             by_s[2 * i, use] += 4 * y - through / own[i]
             by_t[i, use] += 2 * z
-        by_s[1, use] += by_mixed * np.sqrt(s[0] * s[1] / (own[0] * own[1]))
+        by_s[1, use] += by_mixed * left
         return e, by_n, by_s, by_t if self.tau else None

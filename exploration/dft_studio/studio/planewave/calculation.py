@@ -1,5 +1,6 @@
 """What a run does, in the units of its script: Angstrom and eV. Every result goes to planewave.json as soon as it is known."""
 
+import functools
 import json
 import math
 import os
@@ -63,6 +64,8 @@ LITTLE = 0.05 / HARTREE
 # the first cycle of a magnet with a narrower smearing than this comes by way of it: from the start the moment can wander among states with nearly the
 # same energy, and end in a wrong one
 EASY = 0.1 / HARTREE
+# a magnet whose largest moment is below GONE (Bohr magnetons) has none; LESS: energy by which a state with moments must be lower
+GONE, LESS = 0.05, 0.001 / HARTREE
 ONE_BY_ONE = threading.Lock()  # for the files: threads that share the work report how far they are
 
 
@@ -84,6 +87,10 @@ def _named(found):
     signs = {'vbm': ('vbm', -1), 'cbm': ('cbm', 1), 'direct': ('direct_gap', 1)}
     out = {name: sign * found[x][0] * HARTREE for x, (name, sign) in signs.items() if x in found}
     return out | {'k_' + x: np.round(k - np.rint(k), 5).tolist() for x, (_, k) in found.items()}
+
+
+class NotConverged(RuntimeError):
+    """The cycle did not reach a state of rest."""
 
 
 class Calculation:
@@ -251,7 +258,7 @@ class Calculation:
                 took = (
                     f'{r["rounds"]} rounds of the exact exchange' if 'rounds' in r else f'{r["steps"]} steps'
                 )
-                raise RuntimeError(f'convergence NOT achieved after {took}')
+                raise NotConverged(f'convergence NOT achieved after {took}')
             return r
 
         least = max(INSULATOR * self.smearing, 1e-3)
@@ -276,6 +283,10 @@ class Calculation:
                 self.past.keep(r)
                 if not self.metal:
                     return r
+                # A good start for the cycle with smearing. But with exact exchange or a Hubbard U a wrong filling keeps itself alive: InSb with
+                # HSE06 stays 0.1 eV above its ground state
+                if not (self.hybrid or self.hubbard):
+                    before = self.past
             if not self.smearing:
                 raise ValueError('This material has no gap. It needs a smearing.')
         width = self.smearing or LITTLE  # it does nothing where there is a gap of some widths
@@ -295,7 +306,7 @@ class Calculation:
             r = cycle(r, last=False, width=width, **more)
             if not r['converged']:
                 a, b = width * HARTREE, 10 * width * HARTREE
-                raise RuntimeError(
+                raise NotConverged(
                     f'convergence NOT achieved with a smearing of {a:g} eV, but with one of {b:g} eV'
                 )
         if (count := r['bands'].shape[1]) > more['bands']:
@@ -324,6 +335,20 @@ class Calculation:
             return Points
         self.helpers = self.helpers or Helpers(self.cores)
         return self.helpers.points
+
+    def revived(self, c, r, kpts=None):
+        """The ground state r of c, or a lower one with moments. Every cycle starts from the electrons of the ones before, so moments that vanish once stay
+        away. Where all have, this starts once more from the moments that were given."""
+        if c.spins == 1 or np.abs(moments(c, r)['moments']).max() > GONE:
+            return r
+        self.say('the moments have vanished: once more from the start')
+        known = self.past, self.metal, self.full, self.room
+        self.past = History(1 if self.hybrid else ROOM)
+        new = self.solve(c, kpts)
+        if new['energy'] < r['energy'] - LESS:
+            return new
+        self.past, self.metal, self.full, self.room = known
+        return r
 
     def attraction(self, crystal):
         """Energy and forces of the attraction between distant atoms."""
@@ -482,8 +507,8 @@ class Calculation:
         cell: the cell moves too, until the stress is below REST as well, but not along its rows in `empty`, where empty space surrounds a layer or a chain."""
         start = self.symbols, self.places @ self.cell, self.cell
         atoms = Flexible(*start, empty) if cell else Places(*start)
-        walk = Walk(atoms, atoms.put, atoms.length) if cell else Walk(atoms)
-        frames = []
+        begin = functools.partial(Walk, atoms, *((atoms.put, atoms.length) if cell else ()))
+        walk, frames, revived = begin(), [], False
         for step in range(steps + 1):
             places = atoms.positions @ np.linalg.inv(atoms.cell)
             c = self.crystal(atoms.cell, places)
@@ -516,6 +541,9 @@ class Calculation:
                 **self._levels(c, r),
             )
             self.progress(step, steps, f'relaxation step {step}: largest force {top:.3f} eV/A')
+            if rest and step < steps and not revived and self.revived(c, r) is not r:
+                walk, revived = begin(), True  # with moments the forces are others
+                continue
             if rest or step == steps:
                 return
             walk.next(x, all_forces)
@@ -577,7 +605,7 @@ class Calculation:
         for i, s in enumerate(scales):
             self.progress(i, len(scales), f'volume {i + 1} of {len(scales)}')
             c = self.crystal(self.cell * s)
-            r = self.solve(c)
+            r = self.revived(c, self.solve(c))
             E.append(r['energy'] * HARTREE)
             V.append(abs(np.linalg.det(self.cell * s)))
             self.save(volumes=V, energies=E)
@@ -595,7 +623,8 @@ class Calculation:
                     done, total, f'cutoff {v} eV' if name == 'ecut' else f'grid {" x ".join(map(str, v))}'
                 )
                 c = self.crystal(cutoff=v / HARTREE if name == 'ecut' else None)
-                r = self.solve(c, kpts=None if name == 'ecut' else tuple(v))
+                kpts = None if name == 'ecut' else tuple(v)
+                r = self.revived(c, self.solve(c, kpts), kpts)
                 look = self._gap if self.spins == 1 else self._gap_of_magnet
                 gap = 0.0 if self.metal else look(r) * HARTREE
                 momenta = len(r['k']) // self.spins
@@ -615,15 +644,8 @@ class Calculation:
         if density:
             self.density(c, r)
         self.progress(1, n, 'Exact solutions for the reduced basis')
-        # one basis for each direction of the spin of a magnet, unless both have the same bands
-        parts, each = [], self._directions(r)
-        same = c.balanced and np.abs(np.subtract(*(x['bands'] for x in each))).max() < ALIKE
-        for x in each[: 1 if same else None]:
-            parts.append(self._basis(c, x, max(self.full) + empty))
-            if self.hybrid:
-                self._exchange(parts[-1], x)
+        parts, twice = self.everywhere(c, r, empty)
         self._describe(*parts)
-        twice = 1 + same
         self.progress(2, n, 'Bands on the path')
         along = [self._along(b, path) for b in parts] * twice
         self.save(path=along if self.spins == 2 else along[0])
@@ -638,6 +660,17 @@ class Calculation:
             self._edges(parts, k, E, size, masses)
         if dos:
             self._density_of_states(c, size, w, E, v)
+
+    def everywhere(self, c, r, empty):
+        """(bases, how many directions of the spin each stands for): the Hamiltonian of a ground state at every momentum of the zone, for its filled bands
+        and `empty` more. A magnet has one basis for each direction, unless both have the same bands."""
+        parts, each = [], self._directions(r)
+        same = c.balanced and np.abs(np.subtract(*(x['bands'] for x in each))).max() < ALIKE
+        for x in each[: 1 if same else None]:
+            parts.append(self._basis(c, x, max(self.full) + empty))
+            if self.hybrid:
+                self._exchange(parts[-1], x)
+        return parts, 1 + same
 
     def _basis(self, c, r, bands, seeds=(), **more):
         """The Hamiltonian of a ground state in a basis of its own states, for all momenta, but without the exact exchange."""

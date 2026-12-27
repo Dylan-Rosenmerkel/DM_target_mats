@@ -318,7 +318,7 @@ ENGINES = [
             'Spin-orbit coupling from the start, and bands with and without it from one run',
             'Relaxes atoms and cell, and gives elastic constants, vibrations, thermal expansion and heat conduction',
             'Barriers of hopping atoms and atoms in motion: every step starts from what the earlier ones have taught it',
-            'Surfaces, interfaces and defects, also with spin-orbit coupling and hybrid functionals',
+            'Surfaces, interfaces and defects, crystal shapes, atoms on surfaces and microscope pictures, also with spin-orbit coupling and hybrid functionals',
             'Masses, conductivity and Seebeck coefficient, the only way here to get them from a hybrid functional',
             'The topological class, also from a hybrid functional, on a grid of any size',
             'Optical properties and the loss function on a very fine mesh of momenta, in a minute for small crystals',
@@ -350,6 +350,9 @@ ENGINES = [
             'slab',
             'interface',
             'defect',
+            'facets',
+            'adsorb',
+            'stm',
         ],
         'spinless': ['optics', 'transport', 'topology', 'berry'],  # goals without magnetic moments
     },
@@ -714,6 +717,9 @@ SPIN_ORBIT = {
         'slab',
         'interface',
         'defect',
+        'facets',
+        'adsorb',
+        'stm',
     ),
     'gpaw': ('scf', 'bands', 'dots', 'gw', 'topology', 'transport'),
     'qe': (

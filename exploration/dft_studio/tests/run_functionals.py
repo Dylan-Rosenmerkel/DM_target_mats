@@ -146,11 +146,13 @@ def subject(goal, functional):
             },
         )
         return s, {'extra': extra, 'kpts': [2, 2, 1], 'spin': True}
+    # the bare faces of copper chloride conduct, one with electrons and one with holes: levels right at the Fermi level
+    wide = {'smearing': 0.1} if functional.get('needs_U') else {}
+    if goal == 'facets':
+        return si, wide
     if goal == 'slab':
         at, extra, kpts = builders.surface(si, (1, 1, 1), thickness=5, vacuum=8)
-        # the bare faces of copper chloride conduct, one with electrons and one with holes: levels right at the Fermi level
-        more = {'smearing': 0.1} if functional.get('needs_U') else {}
-        return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts], **more}
+        return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts], **wide}
     if goal == 'interface':
         at, extra, _, _ = builders.junction(
             bulk('Si', 'diamond', a=5.43),
@@ -187,7 +189,7 @@ def trial(functional, engine, goal, timeout):
         'ecut': ecut,
         'U': hubbard,
     }
-    params |= {k: more.pop(k) for k in ('kpts', 'smearing') if k in more}
+    params |= {k: more.pop(k) for k in ('kpts', 'smearing', 'spin') if k in more}
     if goal == 'barrier':
         # nitrogen: at 300 eV the hill of ammonia comes out three times as high
         params['ecut'] = max(ecut, 500)

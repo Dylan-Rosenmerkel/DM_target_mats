@@ -6,14 +6,19 @@
 It also answers the questions about the bands that GPAW answers under the same names, so that one script serves both programs. Atoms with starting moments
 (atoms.set_initial_magnetic_moments) are computed as a magnet."""
 
+import functools
 import math
 
 import numpy as np
 from ase.calculators.calculator import Calculator, all_changes
 
-from .calculation import Calculation, moments
+from .calculation import LITTLE, Calculation, moments
 from .crystal import BOHR, HARTREE, symmetry_of
 from .forces import forces
+from .projectors import halves
+from .scf import fill
+
+STRAIN = 0.3  # a cell deformed by more than this counts as another crystal
 
 
 class Program:
@@ -29,8 +34,10 @@ class Program:
 
     def solve(self, symbols, cell, places, symmetry, start):
         """start: the moments that the atoms start with, or None."""
-        known = self.run and self.run.symbols == symbols and np.array_equal(self.run.moments, start)
-        if not known:
+        run = self.run
+        known = run and run.symbols == symbols and np.array_equal(run.moments, start)
+        # an arrangement in quite another cell has nothing to teach
+        if not known or abs(np.linalg.solve(run.cell, cell) - np.eye(3)).max() > STRAIN:
             self.rest()
             atoms, settings = [(e, *x) for e, x in zip(symbols, places)], dict(self.settings)
             fixed = settings.pop('unpaired', False) and start is not None
@@ -65,6 +72,11 @@ class Engine(Calculator):
     def rest(self):
         """Frees the memory of this calculator and all its twins. Numbers that are known stay."""
         self.program.rest()
+
+    def create_new_calculation(self, atoms):
+        """The next answer about `atoms` starts from the densities of free atoms, and not from what is known (GPAW's name for it)."""
+        self.rest()
+        self.reset()
 
     def calculate(self, atoms=None, properties=('energy',), system_changes=all_changes):
         super().calculate(atoms, properties, system_changes)
@@ -150,11 +162,23 @@ class Engine(Calculator):
         """Energy (eV) of an electron in the field of the ions and of all electrons, without exchange and correlation, on a regular grid over the cell.
         The zero is arbitrary, but the same as that of the band energies."""
         self._again()
-        c, r = self.program.last
-        V = r['energy_of'].electrostatic(r['density'])
-        return (
-            c.real(V * np.exp(2j * np.pi * c.m @ c.moved)) * HARTREE
-        )  # with the origin where the atoms have it
+        r = self.program.last[1]
+        return self._picture(r['energy_of'].electrostatic(r['density'])) * HARTREE
+
+    def get_pseudo_density(self):
+        """The density of the electrons (1/Angstrom^3) on the same grid."""
+        self._again()
+        return self._picture(self.program.last[1]['density']) / BOHR**3
+
+    def _picture(self, f):
+        """A function given by its plane waves, on the grid of the cell, with the origin where the atoms have it."""
+        c = self.program.last[0]
+        return c.real(f * np.exp(2j * np.pi * c.m @ c.moved))
+
+    def states(self, kpts, empty):
+        """The States of these atoms on another grid of momenta: the filled ones and `empty` more levels, in the potential of the last cycle."""
+        self._again()
+        return States(self.program.run, *self.program.last, self.atoms, kpts, empty)
 
     def _again(self):
         """The program may have gone on to other atoms."""
@@ -177,6 +201,39 @@ class Engine(Calculator):
     def get_magnetic_moments(self, atoms=None):
         """Of every atom."""
         return np.array(self.found.get('moments', np.zeros(len(self.atoms))))
+
+
+class States:
+    """The states of a ground state on another grid of momenta, from a reduced basis of its own states.
+
+    cell, positions: Angstrom. k: one of each set of momenta that symmetry makes equal (fractions). weight: electrons that a full state of each stands for. e[momentum, spin,
+    band]: energies, and the Fermi level (eV)."""
+
+    def __init__(self, run, c, r, atoms, kpts, empty):
+        self.cell, self.positions = atoms.cell[:], atoms.positions
+        parts, twice = run.everywhere(c, r, empty * 2 if c.spinor else empty)
+        self.parts = parts * twice
+        k, w = c.kpoints(kpts)
+        self.k = parts[0].wedge(k)  # the basis is good there only
+        self.weight = w / w.sum() * c.holds
+        found = [list(run.each(functools.partial(self._at, b), self.k)) for b in parts] * twice
+        e = np.array([[x for x, _ in own] for own in found])
+        self.found, self.e = found, e.swapaxes(0, 1) * HARTREE
+        width, both = run.smearing or LITTLE, np.concatenate(e)
+        weights = np.tile(w / w.sum(), len(found))
+        level = fill(both, weights, run.electrons, width, 'cold', c.holds, c.spins, run.unpaired)[1]
+        self.fermi = level * HARTREE
+
+    @staticmethod
+    def _at(b, k):
+        energies, _, y, _ = next(b.states(k, slopes=False))
+        return energies, y
+
+    def waves(self, k, spin):
+        """(plane waves [wave, 3], coefficients [band, component, wave]) at the momentum number k. The squares of the coefficients of a state add up to one."""
+        b, y = self.parts[spin], self.found[spin][k][1]
+        x = halves(b.basis @ y, len(b.m)) * np.exp(2j * np.pi * b.m @ b.crystal.moved)[:, None]
+        return b.m, x.T.reshape(y.shape[1], -1, len(b.m))
 
 
 def kinds(atoms):

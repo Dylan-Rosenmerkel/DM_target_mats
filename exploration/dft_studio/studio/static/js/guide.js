@@ -318,7 +318,7 @@ The hop took 18 minutes on four cores, with GPAW 100 minutes on two. The heat to
 
 ## Surfaces, junctions and defects
 
-[Surfaces and interfaces](#/guide/interfaces) and [defects](#/guide/doping) work the same way as with the other programs. All results here with PBE:
+[Surfaces and interfaces](#/guide/interfaces), [defects](#/guide/doping), [crystal shapes](#/guide/facets), [atoms on surfaces](#/guide/adsorb) and [microscope pictures](#/guide/stm) work the same way as with the other programs. All results here with PBE:
 
 | Result | Built-in engine | Compared with |
 |---|---|---|
@@ -328,6 +328,9 @@ The hop took 18 minutes on four cores, with GPAW 100 minutes on two. The heat to
 | AlAs on GaAs: step of the filled bands (eV) | 0.486 | 0.492, GPAW |
 | AlAs on GaAs: step of the empty bands (eV) | 0.454 | 0.440, GPAW |
 | Phosphorus in a silicon cell of 8 atoms: level above the filled bands (eV) | 0.612 | 0.606, GPAW |
+| Silicon, energy of the surfaces (111), (100), (110) (J/m²) | 1.583, 2.129, 1.737 | 1.580, 2.120, 1.734, GPAW |
+| Graphene under a microscope at −1 V, coarse settings: height of the relief (pm) | 42 | 45, GPAW; 44, Quantum ESPRESSO |
+| A hydrogen atom on graphene, cell of 8 C: adsorption energy (eV) | −0.722 | −0.722, Quantum ESPRESSO |
 
 When the two faces of a slab differ, a layer of dipoles in the empty space takes up the step between them, so that each face sees its own vacuum. With the same files and settings the total energy of the silicon slab agrees with Quantum ESPRESSO within 0.04 meV.
 
@@ -524,7 +527,7 @@ GPAW adds the coupling after the self-consistent run; Studio uses its regular (Z
 
 ## Magnetism
 
-Tick "magnetic" for Fe, Co, Ni, Mn, Cr and rare earths, and for anything with an odd number of electrons per cell. The calculation starts from moments that all point the same way. Many materials prefer another pattern: the goal [Magnetic order](#/guide/magnets) compares several.
+Tick "magnetic" for Fe, Co, Ni, Mn, Cr and rare earths, and for anything with an odd number of electrons per cell. The calculation starts from moments that all point the same way. Many materials prefer another pattern: the goal [Magnetic order](#/guide/magnets) compares several. Moments can vanish while atoms move, and they do not come back by themselves, because every step continues from the electrons of the last one. Where all have vanished at the end, Studio starts once more with moments and goes on from there if the energy is lower.
 
 Molecules such as O2, NO and radicals have unpaired electrons. Studio knows their number for the molecules it ships, and assumes one for any other molecule with an odd number of electrons.
 

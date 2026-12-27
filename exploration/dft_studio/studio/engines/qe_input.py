@@ -215,13 +215,19 @@ class Deck:
             out.update(self._functional(grid))
         return out
 
+    def unpaired(self, s, number):
+        """The number of unpaired electrons as pw.x gets it. Where all are, as in a hydrogen atom, rounding makes the polarisation larger than one at some
+        points, and there the program leaves out the gradient correction of the correlation. With PBE the atom comes out 0.07 eV too low. A little less than all
+        keeps every point: -13.51684 eV at a cutoff of 400 eV, and the built-in engine finds -13.51686."""
+        return float(number) - (1e-5 if number >= self.nel(s['atoms']) else 0)
+
     def _moments(self, s, els):
         """Two directions of the spin, and the moments that the atoms start with."""
         n = self.nel(s['atoms']) / 2
         # The program's own number of bands, 1.2 n, can be too small for a strong magnet
         out = {'nspin': 2, 'nbnd': math.ceil(max(1.2 * n, n + 4)) + M.spare_bands(s, self.p)}
         if self.p.get('unpaired'):
-            out['tot_magnetization'] = float(self.p['unpaired'])
+            out['tot_magnetization'] = self.unpaired(s, self.p['unpaired'])
         start = M.starting_moments([a[0] for a in s['atoms']], self.p)
         for i, e in enumerate(els, 1):
             if start.get(e):

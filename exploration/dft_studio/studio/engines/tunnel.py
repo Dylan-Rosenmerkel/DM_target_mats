@@ -78,6 +78,37 @@ def spreads(points, energies, grid, ways, cell):
     return np.maximum((6 * out) ** 0.5, 0.01)
 
 
+def scan(x, potential, levels, dense, *, ways, tell=print, **how):
+    """A Microscope that has seen every state of a slab.
+
+    x: cell and positions (A), momenta k (fractions) with their weight, energies e[k, spin, band] (eV), and waves(k, spin), which returns the plane waves
+    [wave, 3] and the coefficients [band, component, wave], whose squares add up to one for each state. dense: the even grid of these momenta. tell: gets a
+    line of text after each of them. The others are those of Microscope."""
+    spins = range(x.e.shape[1])
+    wide = [spreads(x.k, x.e[:, spin], dense, ways, x.cell) for spin in spins]
+    z, scope = x.positions[:, 2], None
+    for k in range(len(x.k)):
+        for spin in spins:
+            miller, c = x.waves(k, spin)
+            if scope is None:  # enough points for the squares of the waves, at every momentum
+                grid = [2 * (2 * int(n) + 3) for n in np.abs(miller[:, :2]).max(axis=0)]
+                how |= {'points': grid, 'potential': potential, 'ways': ways}
+                scope = Microscope(x.cell, z.min(), z.max(), levels, **how)
+                scale = grid[0] * grid[1] / abs(np.linalg.det(x.cell)) ** 0.5
+            low, high = miller[:, 2].min(), miller[:, 2].max()
+            up = np.exp(2j * np.pi * np.outer(np.arange(low, high + 1), scope.z / x.cell[2, 2]))
+            for n, e in enumerate(x.e[k, spin]):
+                if not scope.wanted(e, wide[spin][k, n]):
+                    continue
+                for part in c[n]:  # two when spins turn
+                    box = np.zeros((*grid, len(up)), complex)
+                    box[miller[:, 0], miller[:, 1], miller[:, 2] - low] = part
+                    wave = np.fft.ifft2(box @ up, axes=(0, 1)) * scale
+                    scope.add(e, x.weight[k], x.k[k], wave, wide[spin][k, n])
+        tell(f'k-point {k + 1} of {len(x.k)}')
+    return scope
+
+
 def _corner(x, soft, order):
     """The integral (order 1) and the double integral times two (order 2) of a step at zero that is softened by a Gaussian of this width."""
     x = np.asarray(x, float) / soft

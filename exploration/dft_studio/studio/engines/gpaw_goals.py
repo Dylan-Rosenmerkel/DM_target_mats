@@ -10,7 +10,7 @@ from ..accuracy import COLD, COLD_ONES, WARM
 from ..grids import element_grid, reference_grid
 from ..kinds import character
 from . import gpaw_charges, gpaw_excited
-from .gpaw_pieces import CELL, DOWNHILL, QUESTIONS, SITE_POTENTIALS, TIDY, atoms_text, gap_shift
+from .gpaw_pieces import CELL, DOWNHILL, QUESTIONS, REVIVED, SITE_POTENTIALS, TIDY, atoms_text, gap_shift
 
 SOC_SCF = """
 # ---- spin-orbit coupling
@@ -81,6 +81,11 @@ LEARNER = """real = atoms.copy()                                           # wha
 calc = attach(real)
 search = Search(from_dft(real), sorted(set(atoms.get_chemical_symbols())), FMAX, first)
 """
+AGAIN = """real.positions = atoms.positions
+if revived(real):
+    search.forget()
+    save(converged=search.rest(atoms, FMAX, tidy(real, calc), STEPS, record)[2])
+"""
 
 
 def learns(job):
@@ -94,7 +99,7 @@ def learns(job):
 
 def relax(p, s, o, f, c):
     cell = p.get('relax_cell')
-    values, pressure = 'atoms.get_potential_energy(), atoms.get_forces()', ''
+    values, pressure, again = 'atoms.get_potential_energy(), atoms.get_forces()', '', ''
     if cell:
         empty, start = S.empty_axes(S.from_dict(s)), CORRECTED
         if empty:
@@ -110,10 +115,11 @@ def relax(p, s, o, f, c):
             start = start.replace('FMAX, first)', 'FMAX, first, loose=True)')
         end = 'real.positions = atoms.positions\natoms = real\n'
         values = 'e, f'
+        again = AGAIN if p.get('spin') else ''
     else:
         start, way, end = ATTACH, "downhill(atoms, FMAX, STEPS, 'relax.log', record)", ''
     return (
-        (QUESTIONS + TIDY if learns(c.job) else DOWNHILL)
+        (QUESTIONS + TIDY + (REVIVED.strip('\n') + '\n' if again else '') if learns(c.job) else DOWNHILL)
         + f"""
 
 STEPS = {int(o.get('max_steps', 60))}                      # give up after this many
@@ -135,7 +141,7 @@ def record({'e, f' if values == 'e, f' else ''}):
 
 
 save(converged={way})
-
+{again}
 # ---- final electronic structure
 {end}energy = atoms.get_potential_energy()
 e, k = eigenvalues(calc)
@@ -381,7 +387,7 @@ def eos(p, s, o, f, c):
     first, moment, also = 'V, E = [], []', '', ''
     if p.get('spin'):
         first = 'V, E, M = [], [], []      # M: how large the moments of all atoms are together'
-        moment = 'M.append(float(np.abs(atoms.get_magnetic_moments()).sum()))\n    '
+        moment = 'M.append(float(np.abs(calc.get_magnetic_moments()).sum()))\n    '
         also = ", 'moments': M"
     return f"""
 # ---- energy against volume (all volumes use the same cutoff and k-points)

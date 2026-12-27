@@ -2792,6 +2792,256 @@
     "ok": true,
     "result": "on top of C, -0.44 eV",
     "seconds": 10.5
+   },
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.72 eV",
+    "seconds": 20.1
+   }
+  },
+  "LDA": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -1.11 eV",
+    "seconds": 13.5
+   }
+  },
+  "PBE": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.67 eV",
+    "seconds": 23.1
+   }
+  },
+  "PBEsol": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.88 eV",
+    "seconds": 26.1
+   }
+  },
+  "AM05": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.87 eV",
+    "seconds": 26.1
+   }
+  },
+  "WC": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.79 eV",
+    "seconds": 23.1
+   }
+  },
+  "RPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.55 eV",
+    "seconds": 29.1
+   }
+  },
+  "revPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.56 eV",
+    "seconds": 23.1
+   }
+  },
+  "PW91": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.68 eV",
+    "seconds": 18.1
+   }
+  },
+  "BLYP": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.46 eV",
+    "seconds": 16.1
+   }
+  },
+  "PBE+D3zero": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.72 eV",
+    "seconds": 17.1
+   }
+  },
+  "vdW-DF-cx": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.82 eV",
+    "seconds": 18.5
+   }
+  },
+  "PBEsol+D3": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.90 eV",
+    "seconds": 18.1
+   }
+  },
+  "rev-vdW-DF2": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.79 eV",
+    "seconds": 18.0
+   }
+  },
+  "optB88-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.73 eV",
+    "seconds": 19.5
+   }
+  },
+  "optB86b-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.79 eV",
+    "seconds": 18.0
+   }
+  },
+  "optPBE-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.70 eV",
+    "seconds": 18.0
+   }
+  },
+  "vdW-DF": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.58 eV",
+    "seconds": 18.5
+   }
+  },
+  "vdW-DF2": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.52 eV",
+    "seconds": 19.0
+   }
+  },
+  "rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.64 eV",
+    "seconds": 83.1
+   }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.73 eV",
+    "seconds": 83.0
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.93 eV",
+    "seconds": 215.1
+   }
+  },
+  "BEEF-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.66 eV",
+    "seconds": 26.0
+   }
+  },
+  "r2SCAN": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.89 eV",
+    "seconds": 62.0
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.97 eV",
+    "seconds": 338.1
+   }
+  },
+  "TPSS": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.69 eV",
+    "seconds": 80.0
+   }
+  },
+  "revTPSS": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.70 eV",
+    "seconds": 89.0
+   }
+  },
+  "SCAN": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.94 eV",
+    "seconds": 245.1
+   }
+  },
+  "mBEEF": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.77 eV",
+    "seconds": 173.1
+   }
+  },
+  "PBE+U": {
+   "builtin": {
+    "ok": true,
+    "result": "does not stick",
+    "seconds": 197.1
+   }
+  },
+  "PBEsol+U": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of S, -0.11 eV",
+    "seconds": 191.1
+   }
+  },
+  "HSE06": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.79 eV",
+    "seconds": 107.0
+   }
+  },
+  "PBE0": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.81 eV",
+    "seconds": 41.0
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.80 eV",
+    "seconds": 122.0
+   }
+  },
+  "B3LYP": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.62 eV",
+    "seconds": 32.0
+   }
+  },
+  "EXX": {
+   "builtin": {
+    "ok": true,
+    "result": "on top of C, -0.35 eV",
+    "seconds": 41.0
    }
   }
  },
@@ -2801,6 +3051,11 @@
     "ok": true,
     "result": "lowest face (111), 1.45 J/m\u00b2",
     "seconds": 13.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.45 J/m\u00b2",
+    "seconds": 9.5
    }
   },
   "PBEsol": {
@@ -2808,6 +3063,255 @@
     "ok": true,
     "result": "lowest face (111), 1.39 J/m\u00b2",
     "seconds": 17.5
+   },
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.38 J/m\u00b2",
+    "seconds": 11.5
+   }
+  },
+  "PBE": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.32 J/m\u00b2",
+    "seconds": 9.5
+   }
+  },
+  "LDA": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.42 J/m\u00b2",
+    "seconds": 14.5
+   }
+  },
+  "AM05": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.34 J/m\u00b2",
+    "seconds": 14.0
+   }
+  },
+  "WC": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.38 J/m\u00b2",
+    "seconds": 12.0
+   }
+  },
+  "RPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.26 J/m\u00b2",
+    "seconds": 5.5
+   }
+  },
+  "revPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.27 J/m\u00b2",
+    "seconds": 6.5
+   }
+  },
+  "PW91": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.32 J/m\u00b2",
+    "seconds": 9.0
+   }
+  },
+  "BLYP": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.14 J/m\u00b2",
+    "seconds": 7.0
+   }
+  },
+  "PBE+D3zero": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.43 J/m\u00b2",
+    "seconds": 9.5
+   }
+  },
+  "PBEsol+D3": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.53 J/m\u00b2",
+    "seconds": 14.5
+   }
+  },
+  "vdW-DF-cx": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.51 J/m\u00b2",
+    "seconds": 23.1
+   }
+  },
+  "rev-vdW-DF2": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.48 J/m\u00b2",
+    "seconds": 15.1
+   }
+  },
+  "optB88-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.47 J/m\u00b2",
+    "seconds": 11.0
+   }
+  },
+  "optB86b-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.50 J/m\u00b2",
+    "seconds": 12.5
+   }
+  },
+  "optPBE-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.44 J/m\u00b2",
+    "seconds": 9.5
+   }
+  },
+  "vdW-DF": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.37 J/m\u00b2",
+    "seconds": 10.5
+   }
+  },
+  "vdW-DF2": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.30 J/m\u00b2",
+    "seconds": 11.0
+   }
+  },
+  "rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.46 J/m\u00b2",
+    "seconds": 29.0
+   }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.45 J/m\u00b2",
+    "seconds": 56.0
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.54 J/m\u00b2",
+    "seconds": 56.0
+   }
+  },
+  "BEEF-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.45 J/m\u00b2",
+    "seconds": 14.1
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.53 J/m\u00b2",
+    "seconds": 50.1
+   }
+  },
+  "r2SCAN": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.42 J/m\u00b2",
+    "seconds": 19.1
+   }
+  },
+  "TPSS": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.32 J/m\u00b2",
+    "seconds": 23.0
+   }
+  },
+  "SCAN": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.46 J/m\u00b2",
+    "seconds": 32.0
+   }
+  },
+  "revTPSS": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.33 J/m\u00b2",
+    "seconds": 23.0
+   }
+  },
+  "mBEEF": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.49 J/m\u00b2",
+    "seconds": 23.0
+   }
+  },
+  "M06-L": {
+   "builtin": {
+    "ok": false,
+    "error": "Built-in engine failed: ValueError: none of the slabs reached self-consistency: try a larger smearing\nFile \"/tmp/functional-tests-ut2paucm/1227-164815-Si-facets-2/calc.py\", line 225, in <module>\nraise ValueError('none of the slabs reached self-consistency: try a larger smearing')"
+   }
+  },
+  "PBE+U": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 0.43 J/m\u00b2",
+    "seconds": 167.1
+   }
+  },
+  "HSE06": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.50 J/m\u00b2",
+    "seconds": 101.0
+   }
+  },
+  "PBEsol+U": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 0.26 J/m\u00b2",
+    "seconds": 332.2
+   }
+  },
+  "PBE0": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.56 J/m\u00b2",
+    "seconds": 41.0
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.52 J/m\u00b2",
+    "seconds": 104.1
+   }
+  },
+  "B3LYP": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.37 J/m\u00b2",
+    "seconds": 44.1
+   }
+  },
+  "EXX": {
+   "builtin": {
+    "ok": true,
+    "result": "lowest face (111), 1.99 J/m\u00b2",
+    "seconds": 68.1
    }
   }
  },
@@ -3644,6 +4148,256 @@
     "ok": true,
     "result": "relief 45 pm at \u22121\u00a0V",
     "seconds": 3.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "relief 42 pm at \u22121\u00a0V",
+    "seconds": 2.0
+   }
+  },
+  "LDA": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 23 pm at \u22121\u00a0V",
+    "seconds": 2.0
+   }
+  },
+  "PBEsol": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 32 pm at \u22121\u00a0V",
+    "seconds": 2.0
+   }
+  },
+  "AM05": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 38 pm at \u22121\u00a0V",
+    "seconds": 2.5
+   }
+  },
+  "WC": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 34 pm at \u22121\u00a0V",
+    "seconds": 2.0
+   }
+  },
+  "RPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 55 pm at \u22121\u00a0V",
+    "seconds": 2.0
+   }
+  },
+  "revPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 52 pm at \u22121\u00a0V",
+    "seconds": 2.5
+   }
+  },
+  "PW91": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 41 pm at \u22121\u00a0V",
+    "seconds": 2.0
+   }
+  },
+  "BLYP": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 55 pm at \u22121\u00a0V",
+    "seconds": 2.5
+   }
+  },
+  "PBE+D3": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 42 pm at \u22121\u00a0V",
+    "seconds": 2.5
+   }
+  },
+  "PBE+D3zero": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 42 pm at \u22121\u00a0V",
+    "seconds": 2.0
+   }
+  },
+  "PBEsol+D3": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 32 pm at \u22121\u00a0V",
+    "seconds": 2.5
+   }
+  },
+  "vdW-DF-cx": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 39 pm at \u22121\u00a0V",
+    "seconds": 3.0
+   }
+  },
+  "rev-vdW-DF2": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 35 pm at \u22121\u00a0V",
+    "seconds": 2.5
+   }
+  },
+  "optB88-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 40 pm at \u22121\u00a0V",
+    "seconds": 2.5
+   }
+  },
+  "optB86b-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 39 pm at \u22121\u00a0V",
+    "seconds": 2.5
+   }
+  },
+  "optPBE-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 44 pm at \u22121\u00a0V",
+    "seconds": 2.5
+   }
+  },
+  "vdW-DF": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 53 pm at \u22121\u00a0V",
+    "seconds": 2.5
+   }
+  },
+  "vdW-DF2": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 40 pm at \u22121\u00a0V",
+    "seconds": 3.0
+   }
+  },
+  "rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 34 pm at \u22121\u00a0V",
+    "seconds": 3.0
+   }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 39 pm at \u22121\u00a0V",
+    "seconds": 3.0
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 32 pm at \u22121\u00a0V",
+    "seconds": 5.0
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 33 pm at \u22121\u00a0V",
+    "seconds": 4.0
+   }
+  },
+  "BEEF-vdW": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 62 pm at \u22121\u00a0V",
+    "seconds": 2.5
+   }
+  },
+  "r2SCAN": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 35 pm at \u22121\u00a0V",
+    "seconds": 3.0
+   }
+  },
+  "SCAN": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 34 pm at \u22121\u00a0V",
+    "seconds": 4.0
+   }
+  },
+  "TPSS": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 49 pm at \u22121\u00a0V",
+    "seconds": 3.5
+   }
+  },
+  "revTPSS": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 44 pm at \u22121\u00a0V",
+    "seconds": 3.5
+   }
+  },
+  "mBEEF": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 58 pm at \u22121\u00a0V",
+    "seconds": 4.0
+   }
+  },
+  "PBE+U": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 3.9 pm at \u22121\u00a0V",
+    "seconds": 83.0
+   }
+  },
+  "PBEsol+U": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 3.8 pm at \u22121\u00a0V",
+    "seconds": 83.0
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 82 pm at \u22121\u00a0V",
+    "seconds": 16.0
+   }
+  },
+  "HSE06": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 77 pm at \u22121\u00a0V",
+    "seconds": 19.5
+   }
+  },
+  "PBE0": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 95 pm at \u22121\u00a0V",
+    "seconds": 14.5
+   }
+  },
+  "B3LYP": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 95 pm at \u22121\u00a0V",
+    "seconds": 14.5
+   }
+  },
+  "EXX": {
+   "builtin": {
+    "ok": true,
+    "result": "relief 99 pm at \u22121\u00a0V",
+    "seconds": 29.0
    }
   }
  },

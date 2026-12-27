@@ -73,7 +73,7 @@ PARTS = {  # module: names that come from it. 'A as b' is known as b
     'learned_search': 'Search, even, largest',
     'states': 'density',
     'thin': 'steady',
-    'tunnel': 'Microscope, average, kernel, spreads',
+    'tunnel': 'Microscope, average, kernel, scan, spreads',
     'winding': 'follow, index, places, planes_of',
 }
 COPIED = (

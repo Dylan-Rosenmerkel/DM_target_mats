@@ -97,9 +97,12 @@ def test_one_line_for_every_method(no_runs):
         p = json.load(h)['params']
     copy_of('example-Si-bands', no_runs, 'fine', params=dict(p, quality='tight'))
     copy_of('example-Si-bands', no_runs, 'heavy', params=dict(p, soc=True))
+    copy_of('example-Si-bands', no_runs, 'magnet', params=dict(p, spin=True))
     copy_of('example-Si-bands', no_runs, 'other', params=p, material_id=None)
     after = rows(D.sheet(SILICON))['Band gap']['values']
-    assert len(after) == len(before) + 1  # only the one with spin-orbit coupling is a method of its own
+    assert len(after) == len(before) + 2  # those with moments or spin-orbit coupling are methods of their own
+    of = [v['run'] for v in after]
+    assert of.index('magnet') < of.index('heavy') < of.index('fine')
     assert [v['more'] for v in after if v['run'] == 'fine'] == [2]
     assert {'heavy', 'fine'} <= {v['run'] for v in after} and 'other' not in {v['run'] for v in after}
 

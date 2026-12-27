@@ -35,7 +35,7 @@ def build(D, job):
         s = y['structure']
         system = {'nbnd': D.bands(4, s), 'smearing': 'gauss', 'degauss': round(0.01 / RY, 8)}
         if y['unpaired'] and not D.soc:  # a free guest keeps its number of unpaired electrons
-            system.update(start(s, True), tot_magnetization=float(y['unpaired']))
+            system.update(start(s, True), tot_magnetization=D.unpaired(s, y['unpaired']))
             system['nbnd'] = (
                 int(sum(D.pp[a[0]]['z_valence'] if a[0] in D.pp else 1 for a in s['atoms']) + y['unpaired'])
                 // 2

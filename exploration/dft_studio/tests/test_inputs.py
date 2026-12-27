@@ -1,6 +1,7 @@
 """Every goal, in every program that offers it, must give input files that are at least well formed."""
 
 import ast
+import inspect
 import json
 import re
 
@@ -34,7 +35,9 @@ from studio import (
 )
 from studio import methods as M
 from studio import structures as S
-from studio.engines import qe_coupling, qe_goals, qe_output, upf
+from studio.engines import builtin_moves, qe_coupling, qe_goals, qe_output, upf
+from studio.planewave.atoms import Engine
+from studio.planewave.calculation import Calculation
 
 PSEUDO_ERROR = 'No pseudopotential file'
 
@@ -112,12 +115,70 @@ def test_inputs_are_well_formed(si, engine, goal):
     for name, text in build['files'].items():
         if name.endswith('.py'):
             compile(text, name, 'exec')
+            assert not list(_calls_that_fail(text)), name
             # GPAW refuses these when the processes share the k-points; overlaps.py runs as one process
             assert name != 'calc.py' or 'collect_projections' not in text
         elif engine == 'qe' and name.endswith('.in') and '&control' in text.lower():
             # every namelist that opens is closed
             assert len(re.findall(r'(?m)^\s*&\w+', text)) == len(re.findall(r'(?m)^\s*/\s*$', text)), name
     json.dumps(job)
+
+
+LANGUAGES = [{}, {'spin': True}, {'functional': 'HSE06'}, {'options': {'learn': False}}]
+
+
+@pytest.mark.parametrize('goal', builtin_moves.GOALS)
+@pytest.mark.parametrize('params', LANGUAGES)
+def test_scripts_of_the_engine_speak_its_language(si, goal, params):
+    """They are made from those for GPAW by exchanging words. One that was missed would only show when a run gets there."""
+    text = workflow.prepare(request(si, goal, 'builtin', **params))[1]['files']['calc.py']
+    known = {*inspect.signature(Calculation).parameters, 'charge', 'symmetry'}
+    for call in (n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Call)):
+        whose, _, name = ast.unparse(call.func).rpartition('.')
+        if name == 'attach':
+            assert {k.arg for k in call.keywords if k.arg} <= known, ast.unparse(call)
+        if whose == 'calc':
+            assert name in dir(Engine), ast.unparse(call)
+    assert not re.search('gpaw|poissonsolver|occupations=|nbands=|3 - nspin|3 - calc|KohnSham', text)
+
+
+def test_every_exchanged_word_is_there(si, monkeypatch):
+    """A recipe for GPAW that changes takes the words along that the engine needs exchanged."""
+    real, seen = builtin_moves.translated, set()
+
+    def translated(text, goal):
+        words = {**builtin_moves.WORDS.get(goal, {}), **builtin_moves.WORDS['any']}
+        seen.update(word for word in words if word in text)
+        return real(text, goal)
+
+    monkeypatch.setattr(builtin_moves, 'translated', translated)
+    for goal in builtin_moves.GOALS:
+        for params in LANGUAGES:
+            workflow.prepare(request(si, goal, 'builtin', **params))
+    assert seen == {word for words in builtin_moves.WORDS.values() for word in words}
+
+
+def _calls_that_fail(text):
+    """Calls in a script of its own functions with arguments that these do not take."""
+    tree = ast.parse(text)
+    own = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
+    own = {n.name: n.args for n in own if sum(x.name == n.name for x in own) == 1}
+    for call in (n for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)):
+        a = own.get(call.func.id)
+        if a is None or any(isinstance(x, ast.Starred) for x in call.args):
+            continue
+        places, named = [x.arg for x in a.args], {k.arg for k in call.keywords}
+        given = {*places[: len(call.args)], *named}
+        needed = {*places[: len(places) - len(a.defaults)]}
+        needed |= {x.arg for x, d in zip(a.kwonlyargs, a.kw_defaults) if d is None}
+        known = {*places, *(x.arg for x in a.kwonlyargs)}
+        if (
+            (len(call.args) > len(places) and not a.vararg)
+            or (None not in named and needed - given)
+            or (not a.kwarg and named - known - {None})
+            or named & {*places[: len(call.args)]}
+        ):
+            yield ast.unparse(call)
 
 
 def _alone(tree):

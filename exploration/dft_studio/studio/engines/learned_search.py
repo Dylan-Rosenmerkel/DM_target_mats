@@ -160,10 +160,15 @@ class Search:
     def __init__(self, ask, elements, fmax, first=lambda f: f(), report=lambda text: None, *, loose=False):
         self.ask, self.first, self.report, self.calls = ask, first, report, 0
         self.free = without_turn if loose else without_shift
-        self.model = Model(elements, noise=fmax / 10, energy_noise=fmax / 100)
-        self.correction = Correction(fmax / 25)
-        self.answers = []  # (positions, energy, forces)
+        self.elements, self.fmax = elements, fmax
         self.errors = []  # of each guess before the answer came: (energy, largest force)
+        self.forget()
+
+    def forget(self):
+        """For electrons that have changed, say because moments came back: what was learned about the forces is wrong then."""
+        self.model = Model(self.elements, noise=self.fmax / 10, energy_noise=self.fmax / 100)
+        self.correction = Correction(self.fmax / 25)
+        self.answers = []  # (positions, energy, forces)
 
     # ---- asking and learning
     def calculator(self, tidy):

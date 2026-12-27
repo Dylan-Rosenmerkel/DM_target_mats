@@ -234,7 +234,36 @@ use_exchange('{old}', '{new}')
 """
 
 
-DOWNHILL = '''
+REVIVED = '''
+def revived(at):
+    """Every step starts from the electrons of the one before, so moments that vanish once stay away. Where all of them have, this starts once more from
+    the moments that were given, as pw.x does. True if that lowers the energy: then the atoms have to go on."""
+    parts, start = [at.calc], at.get_initial_magnetic_moments()
+    if not start.any():
+        return False
+    for x in parts:                                           # the program may stand in a sum, with a van der Waals term or a part of the stress
+        parts += getattr(getattr(x, 'mixer', None), 'calcs', [])
+    calc = next(x for x in parts if hasattr(x, 'create_new_calculation'))
+    if np.abs(calc.get_magnetic_moments()).max() > 0.05:
+        return False
+    before = at.get_potential_energy()
+    for size in (1, 1e-3):                                    # the second start leads back, should the moments cost energy
+        at.set_initial_magnetic_moments(size * start)
+        calc.create_new_calculation(at)
+        for x in parts:
+            if x is not calc:
+                x.results = {}
+        change = at.get_potential_energy() - before
+        if change < 0.001:
+            break
+    return change < -0.001
+'''
+
+
+DOWNHILL = (
+    REVIVED
+    + '''
+
 def downhill(target, fmax, steps, log, each=None, at=None):
     """Move the atoms, and the cell when target is a FrechetCellFilter, until the largest force is below fmax; True when that worked.
     The search starts from the stiffness of the bonds (bonds.py), which takes a third to a half of the usual steps.
@@ -244,11 +273,15 @@ def downhill(target, fmax, steps, log, each=None, at=None):
         f = np.linalg.norm(target.get_forces(), axis=1).max()
         progress(*at[:2], f'{at[2]}, relaxation step {mover.nsteps}: largest force {f:.3f} eV/A')
 
-    mover = Downhill(target, logfile=log)
-    if each or at:
-        mover.attach(each or show)
-    return bool(mover.run(fmax=fmax, steps=steps))
+    for turn in range(2):
+        mover = Downhill(target, logfile=log)
+        if each or at:
+            mover.attach(each or show)
+        done = bool(mover.run(fmax=fmax, steps=steps))
+        if turn or not revived(getattr(target, 'atoms', target)):
+            return done
 '''
+)
 
 
 QUESTIONS = '''

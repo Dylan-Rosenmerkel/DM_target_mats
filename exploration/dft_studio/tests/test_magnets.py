@@ -9,7 +9,7 @@ from pseudo_files import SOURCE
 from studio import methods as M
 from studio.planewave import library
 from studio.planewave.atoms import Engine
-from studio.planewave.calculation import Calculation
+from studio.planewave.calculation import Calculation, moments
 from studio.planewave.crystal import BOHR, HARTREE, Crystal
 from studio.planewave.forces import forces
 from studio.planewave.pseudo import Pseudo
@@ -81,6 +81,47 @@ def test_parallel_spins():
     paired = molecule(unpaired=0)
     assert paired.ground_state()[1]['energy'] * HARTREE > E[0] + 0.1
     assert paired.full == [4, 4] and abs(paired.results['total_moment']) < 1e-6
+
+
+class Trapped(Calculation):
+    """Without a moment, and with no way out but a fresh start: every cycle that knows the one before keeps as many electrons of each spin."""
+
+    def solve(self, crystal, kpts=None):
+        fresh = self.cycles and not self.past.last
+        self.unpaired = crystal.unpaired = None if fresh or self.unpaired is None else 0
+        return super().solve(crystal, kpts)
+
+
+def test_moments_come_back():
+    given = {'functional': 'PBE', 'cutoff': 130, 'kpts': (1, 1, 1), 'smearing': 0.05, 'accuracy': 1e-8}
+    atoms = [('Si', 0.1, 0.1, 0.1), ('Si', 0.1, 0.1, 0.1 + 2.3 / BOX[2][2])]
+    run = Trapped(BOX, atoms, {'Si': SOURCE}, moments=(1, 1), unpaired=0, **given)
+    c = run.crystal()
+    r = run.solve(c)
+    assert abs(moments(c, r)['total_moment']) < 1e-3
+    better = run.revived(c, r)
+    assert moments(c, better)['total_moment'] == pytest.approx(2, abs=1e-3)
+    assert better['energy'] < r['energy'] - 0.1 / HARTREE
+    assert run.revived(c, better) is better
+    # A relaxation goes on from there, because with moments the atoms rest elsewhere
+    run, free = Trapped(BOX, atoms, {'Si': SOURCE}, moments=(1, 1), unpaired=0, **given), molecule()
+    run.relax(0.05, steps=20)
+    free.relax(0.05, steps=20)
+    e = np.array([x['e'] for x in run.results['frames']])
+    assert run.results['relaxed'] and run.results['total_moment'] == pytest.approx(2, abs=1e-3)
+    assert np.diff(e).min() < -0.1
+    assert e[-1] == pytest.approx(free.results['energy_eV'], abs=2e-3)
+
+
+def test_crystals_without_moments_stay_so():
+    """The second start finds nothing better, and the run goes on with what it knew."""
+    atoms = [('Si', 0, 0, 0), ('Si', 0.26, 0.24, 0.25)]
+    given = {'functional': 'PBE', 'cutoff': 130, 'kpts': (2, 2, 2), 'smearing': 0.02, 'accuracy': 1e-8}
+    run = Calculation(FCC, atoms, {'Si': SOURCE}, moments=(1, 1), **given)
+    c = run.crystal()
+    r = run.solve(c)
+    known, full = run.past, run.full
+    assert run.revived(c, r) is r and run.past is known and run.full is full
 
 
 @pytest.mark.parametrize('functional', ['PBE', 'PBE0', 'MGGA_X_TPSS+MGGA_C_TPSS', 'EXX'])

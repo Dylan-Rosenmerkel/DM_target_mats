@@ -7,17 +7,23 @@ import subprocess
 import sys
 
 import numpy as np
+import pseudo_files
 import pytest
 from ase import Atoms
 from ase.build import bulk
+from ase.calculators.calculator import Calculator
+from ase.calculators.mixing import SumCalculator
 from pseudo_files import SOURCE
 
-from studio import builders
+from studio import adsorption, builders, config
 from studio import structures as S
 from studio.engines import builtin
+from studio.engines import gpaw_pieces as pieces
 from studio.engines.learned_search import even
 from studio.planewave.atoms import Engine, found, maps, shared
 from studio.planewave.calculation import Calculation
+from studio.planewave.crystal import HARTREE
+from studio.planewave.scf import Momentum, lowest
 
 A = 5.43
 LOW = {'pseudos': {'Si': SOURCE}, 'functional': 'PBE', 'cutoff': 120, 'smearing': 0.02, 'accuracy': 1e-7}
@@ -336,6 +342,76 @@ def test_slab(folder, even):
     assert r['profile']['even'] == even
 
 
+def test_faces(folder):
+    """A surface costs energy against the same number of atoms inside the crystal."""
+    o = {'most': 1, 'thickness': 4, 'vacuum': 6, 'relax': False}
+    r = run(job('facets', bulk('Si', a=A), o, kpts=[2, 2, 2]), folder)
+    (x,) = r['faces']
+    assert r['finished'] and 'failed' not in x and x['energy'] > len(x['symbols']) / 2 * x['bulk_energy']
+
+
+def test_adsorption(folder):
+    """A silicon atom, which has two unpaired electrons, on a layer of silicon."""
+    sheet = Atoms(
+        'Si2',
+        cell=[3.8, 3.8, 14, 90, 90, 120],
+        scaled_positions=[[1 / 3, 2 / 3, 0.5], [2 / 3, 1 / 3, 0.53]],
+        pbc=True,
+    )
+    s, extra, _ = adsorption.landing(sheet, {'guest': 'atom:Si', 'apart': 3, 'chosen': ['On top of Si']})
+    j = job('adsorb', s, {'relax': False}, extra, kpts=[2, 2, 1], smearing=0.1, spin=True)
+    x = run(j, folder)['adsorb']
+    assert x['places'][0]['energy'] - x['clean']['energy'] - x['free']['energy'] < -0.5
+    assert 'moment' in x['places'][0]
+
+
+@pytest.mark.parametrize('params', [{}, {'soc': True}, {'spin': True}])
+def test_microscope(folder, params, monkeypatch):
+    if params.get('soc'):
+        pseudo_files.write(folder / 'Si_coupled.upf', coupling=-0.02)
+        monkeypatch.setattr(config, 'pseudo_dirs', lambda: [str(folder)])
+    at = builders.surface(bulk('Si', a=A), (1, 1, 1), thickness=3, vacuum=9)[0]
+    o = {'relax': False, 'voltages': '1.5', 'dense': 1}
+    j = job('stm', at, o, kpts=[2, 2, 1], **params)
+    j['structure']['moments'] = [1.0 if params.get('spin') else 0.0] * len(at)
+    r = run(j, folder)
+    assert r['finished'] and r['stm']['states'] > 0
+    with np.load(folder / 'stm.npz') as x:
+        current, heights = x['current'], x['heights']
+    assert current.min() > 0 and (np.diff(heights) > 0).all()
+    # a tip farther away takes less: by about a factor of ten for each angstrom
+    falls = np.log10(current.mean(axis=(-1, -2)))[..., [0, -1]] @ [1, -1] / (heights[-1] - heights[0])
+    assert (falls > 0.5).all() and (falls < 1.5).all()
+
+
+def test_states_elsewhere():
+    """Those that the tip of a microscope sees, on a grid of their own, against exact solutions; and the density that they add up to."""
+    at = builders.surface(bulk('Si', a=A), (1, 1, 1), thickness=3, vacuum=5)[0]
+    at.calc = Engine(kpts=(2, 2, 1), **{**LOW, 'cutoff': 240})
+    at.get_potential_energy()
+    states, (c, r) = at.calc.states((4, 4, 1), 3), at.calc.program.last
+    for i, k in enumerate(states.k):
+        p = Momentum(c, k)
+        p.set(r['V'], r['W'], shells=r['U'])
+        exact = lowest(p, states.e.shape[2])[0][:-1] * HARTREE
+        assert np.allclose(states.e[i, 0, :-1], exact, atol=3e-3)
+        m, x = states.waves(i, 0)
+        assert np.allclose((abs(x) ** 2).sum(axis=(1, 2)), 1) and m.shape == (x.shape[2], 3)
+    assert states.weight.sum() == pytest.approx(2)
+    # the filled states on the grid of the ground state itself are its density
+    states = at.calc.states((2, 2, 1), 1)
+    z, seen = np.arange(40) / 40, 0
+    for i, w in enumerate(states.weight):
+        m, x = states.waves(i, 0)
+        for one in x[:-1, 0]:  # averages over the plane: waves that are equal in the plane meet
+            for g in np.unique(m[:, :2], axis=0):
+                own = (m[:, :2] == g).all(axis=1)
+                seen = seen + w * abs(one[own] @ np.exp(2j * np.pi * np.outer(m[own, 2], z))) ** 2
+    n = at.calc.get_pseudo_density().mean(axis=(0, 1))
+    there = np.interp(z, np.arange(len(n)) / len(n), n, period=1)
+    assert np.allclose(seen / at.cell.volume, there, atol=0.02 * n.max())
+
+
 def test_interface(folder):
     """Two pieces of silicon that differ by a little strain: the potential steps by next to nothing from one to the other."""
     one, two = bulk('Si', a=A, cubic=True), bulk('Si', a=A, cubic=True)
@@ -362,3 +438,57 @@ def test_defect(folder, spin):
     )
     r = run(job('defect', at, {}, extra, kpts=[2, 2, 2], smearing=0.1, spin=spin), folder)
     assert r['finished'] and set(r['charges']) == {'0', '-1'} and len(r['host']) > 4
+
+
+class Remembers(Calculator):
+    """A program with two solutions. It goes from one arrangement to the next with the moments of the last answer, unless it is told to start anew."""
+
+    implemented_properties = ('energy', 'forces', 'magmoms')
+
+    def __init__(self, magnet, plain=0.0):
+        super().__init__()
+        self.energies, self.moment, self.started = {True: magnet, False: plain}, 0.0, []
+
+    def create_new_calculation(self, atoms):
+        self.moment = 1.0 if atoms.get_initial_magnetic_moments().max() > 0.5 else 0.0
+        self.started.append(self.moment)
+        self.reset()
+
+    def calculate(self, atoms=None, properties=('energy',), system_changes=()):
+        super().calculate(atoms, properties, system_changes)
+        n = len(self.atoms)
+        found = {'energy': self.energies[self.moment > 0.5], 'forces': np.zeros((n, 3))}
+        self.results = {**found, 'magmoms': np.full(n, self.moment)}
+
+
+class Constant(Calculator):
+    """What a van der Waals term adds: no word about moments."""
+
+    implemented_properties = ('energy', 'forces')
+
+    def calculate(self, atoms=None, properties=('energy',), system_changes=()):
+        super().calculate(atoms, properties, system_changes)
+        self.results = {'energy': 5.0, 'forces': np.zeros((len(self.atoms), 3))}
+
+
+@pytest.mark.parametrize('around', [False, True])
+def test_moments_that_vanished_get_a_second_chance(around):
+    """The part of every script that relaxes something, with a program whose answers are known."""
+    there = {'np': np}
+    exec(pieces.REVIVED, there)
+
+    def attempt(magnet, start=1.0, moment=0.0):
+        at, program = Atoms('H2', [(0, 0, 0), (0, 0, 1)]), Remembers(magnet)
+        at.set_initial_magnetic_moments([start, start])
+        program.moment = moment
+        at.calc = SumCalculator([Constant(), program]) if around else program
+        at.get_potential_energy()
+        better = there['revived'](at)
+        return better, program.started, round(at.get_potential_energy() - 5.0 * around, 9)
+
+    assert attempt(-0.1) == (True, [1.0], -0.1)
+    # with moments the energy would be higher: back to the state without
+    assert attempt(0.2) == (False, [1.0, 0.0], 0.0)
+    # nothing is done where moments are, or where nobody asked for any
+    assert attempt(-0.1, moment=1.0) == (False, [], -0.1)
+    assert attempt(-0.1, start=0.0) == (False, [], 0.0)

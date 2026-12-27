@@ -8,7 +8,7 @@ import math
 
 import numpy as np
 
-from . import heat
+from . import adsorption, facets, heat, stm
 from . import methods as M
 from . import structures as S
 from . import tools as T
@@ -21,6 +21,9 @@ from .units import BOHR
 
 NEAR = 0.7  # part of the time for a cycle that starts from the one before
 PREPARED = 0.5  # and for one that several before it have prepared
+
+
+COMPARED = ('slab', 'facets', 'adsorb', 'interface', 'defect')  # goals that compute other crystals as well
 
 
 class Work:
@@ -197,11 +200,17 @@ def _dynamics(w):
 
 
 def _compared(goal, p, structure, extra):
-    """[(structure, momenta)] of the crystals that a slab, an interface or a defect is compared with. structure: of its own cell."""
+    """[(structure, momenta)] of the other crystals of a run: what a slab, an interface or a defect is compared with, the faces of a crystal, and the
+    free atoms or molecule that land on a surface. structure: of its own cell."""
     if goal == 'defect':
         others, hybrid = (extra.get('references') or {}).values(), bool(M.functional_of(p).get('hybrid'))
         return [(extra['host'], p['kpts']), *((x['structure'], element_grid(x, hybrid)) for x in others)]
-    job = {'goal': goal, 'params': p, 'structure': structure}
+    job = {'goal': goal, 'params': p, 'structure': structure, 'extra': extra}
+    if goal == 'facets':
+        return [(x[part], x[f'k{part}']) for x in facets.plan(structure, p) for part in ('bulk', 'slab')]
+    if goal == 'adsorb':
+        q = adsorption.parts(job)
+        return [(q[name]['structure'], (1, 1, 1)) for name in ('free', 'pair') if q[name]]
     crystals = [extra[k] for k in ('bulk_reference', 'refA', 'refB') if k in extra]
     return [(x, reference_grid(job, x['cell'])) for x in crystals]
 
@@ -214,6 +223,29 @@ def _others(w, goal):
 def _slab(w):
     """With its long cell and two surfaces a slab takes twice the usual steps."""
     return _others(w, 'slab') + w.scf * (2 + w.rest * bool(w.o.get('relax')))
+
+
+def _facets(w):
+    """For every face a crystal cut that way and a slab of it."""
+    crystals = [w.of(*x) for x in _compared('facets', w.p, S.to_dict(w.at), w.extra)]
+    moves = bool(w.o.get('relax', True))
+    return sum(
+        bulk.scf + slab.scf * (2 + slab.rest * moves) for bulk, slab in zip(crystals[::2], crystals[1::2])
+    )
+
+
+def _adsorb(w):
+    """The free guest, the clean surface, and the guest at every place, where it pulls the first layers along."""
+    places, moves = len(w.extra['adsorb']['places']), bool(w.o.get('relax', True))
+    return _others(w, 'adsorb') + w.scf * (2 + w.rest * moves + places * (1.5 + 1.5 * w.rest * moves))
+
+
+def _stm(w):
+    """The slab at rest, then the states around the Fermi energy at many momenta, each of them on a grid in the plane."""
+    x = stm.plan(S.to_dict(w.at), w.p)
+    points = T.ibz(w.at, x['dense'])
+    t = w.scf * (2 + w.rest * bool(w.o.get('relax', True)))
+    return t + w.basis(x['empty']) + points * (w.small + 1e-6 * w.npw * x['empty'])
 
 
 def _interface(w):
@@ -293,6 +325,9 @@ WORK = {
     'barrier': _barrier,
     'dynamics': _dynamics,
     'slab': _slab,
+    'facets': _facets,
+    'adsorb': _adsorb,
+    'stm': _stm,
     'interface': _interface,
     'defect': _defect,
     'optics': _optics,
@@ -367,18 +402,9 @@ def memory(job, at, sizes, by, cores):
     if goal != 'barrier':
         grid = [a / b for a, b in zip(p['kpts'], by)]
         most = _need(at, p, sizes, cores, grid, n == 1 and S.inversion_centre(at) is not None, cycles, n)
-        if goal in (
-            'slab',
-            'interface',
-            'defect',
-        ):  # a small crystal with many momenta can need more than the cell itself
-            most = max(
-                most,
-                *(
-                    _beside(at, p, sizes, cores, *x)
-                    for x in _compared(goal, p, job['structure'], job['extra'])
-                ),
-            )
+        if goal in COMPARED:  # a small crystal with many momenta can need more than the cell itself
+            others = _compared(goal, p, job['structure'], job['extra'])
+            most = max(most, *(_beside(at, p, sizes, cores, *x) for x in others))
         return most
     # nothing is left of the symmetry when an atom is pushed on the way, and little on the denser grid
     npw, ne, _ = sizes

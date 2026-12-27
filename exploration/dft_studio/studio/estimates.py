@@ -218,9 +218,10 @@ def _stm(w):
 
 
 def _adsorb(w):
-    # the guest pulls the first layers along, which takes more steps than a clean surface needs
-    places = len(w.job['extra']['adsorb']['places'])
-    return w.scf * (places * (1 + w.relaxing(15)) + 1 + w.relaxing(6))
+    # the guest pulls the first layers along, which takes more steps than a clean surface needs. A moment on it settles slowly: H on graphene took
+    # two (GPAW) and three times (Quantum ESPRESSO) as long as counted without that
+    places, slow = len(w.job['extra']['adsorb']['places']), 2 if w.spin == 2 else 1
+    return w.scf * (slow * places * (1 + w.relaxing(15)) + 1 + w.relaxing(6))
 
 
 def _ribbon(w):

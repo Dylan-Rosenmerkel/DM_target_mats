@@ -7,7 +7,7 @@ from .. import methods as M
 from .. import stm as T
 from .gpaw_pieces import DOWNHILL, atoms_text
 
-SCRIPT = """
+SLAB = """
 # ---- the slab, in the middle of a cell with empty space above and below
 {atoms}progress(0, 3, 'Self-consistent ground state')
 calc = attach(atoms{more})
@@ -20,7 +20,9 @@ save(energy_eV=energy, gap=gap, relaxed={moved}, fmax=float(np.linalg.norm(atoms
      symbols=atoms.get_chemical_symbols(), positions=atoms.positions.tolist(), cell=atoms.cell[:].tolist())
 
 {settings}
+"""
 
+STATES = """
 # ---- the states around the Fermi energy in the same potential, on a dense grid
 progress(1, 3, 'States on a dense grid')
 most = nel + (abs(calc.get_magnetic_moment()) if nspin == 2 else 0)      # electrons if both spin directions held as many as the fuller one
@@ -61,13 +63,18 @@ energy = float(atoms.get_potential_energy())
 
 
 def stm(p, s, o, f, c):
+    return compose(p, s, o, STATES)
+
+
+def compose(p, s, o, states):
+    """The script. states: the part that adds up the states, once the slab is at rest."""
     x, relax = T.plan(s, p), bool(o.get('relax', True))
     atoms = atoms_text('atoms', x['slab'], M.initial_moments(x['slab'], p))
     more = ''
     if not x['even']:
         atoms += 'atoms.pbc = (True, True, False)                               # two different sides: a dipole layer keeps them from feeling each other\n'
         more = ", poissonsolver={'dipolelayer': 'xy'}"
-    return (DOWNHILL.strip('\n') + '\n\n' if relax else '') + SCRIPT.format(
+    return (DOWNHILL.strip('\n') + '\n\n' if relax else '') + (SLAB + states).format(
         atoms=atoms,
         more=more,
         moved=relax,

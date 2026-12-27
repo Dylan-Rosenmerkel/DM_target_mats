@@ -603,6 +603,9 @@ def summary(job, r):
         )
         d = at.get_all_distances(mic=True)[n:, :n]
         i, j = np.unravel_index(np.argmin(d), d.shape)
+        moment = y.get('moment')
+        if moment and not x['magnetic']:  # next to a surface without moments, up and down are the same
+            moment = abs(moment)
         moved = np.linalg.norm(at.positions[:n] - bare.positions, axis=1)
         out.append(
             {
@@ -624,7 +627,7 @@ def summary(job, r):
                 'bond': [at.symbols[n + int(i)], at.symbols[int(j)], float(d[i, j])],
                 'lifts': float(moved.max()),
                 'lifted': at.symbols[int(moved.argmax())],
-                'moment': y.get('moment'),
+                'moment': moment,
                 'fmax': y.get('fmax'),
                 'takes': y.get('takes'),
                 'gap': y.get('gap'),

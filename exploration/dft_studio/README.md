@@ -155,6 +155,9 @@ What was checked, and against what:
   have their own vacuum). Si(111):H against pw.x with the same files and settings: total energy within 0.04 meV, forces of a polar layer within 0.04 meV/Å,
   ionisation energy 4.76 / 4.78 eV, affinity 4.05 / 4.07 eV. Against GPAW: work function of Al(111) 4.17 / 4.16 eV, steps of the filled and empty bands of
   AlAs on GaAs 0.486 / 0.492 and 0.454 / 0.440 eV, level of phosphorus in a silicon cell of 8 atoms 0.612 / 0.606 eV above the filled bands.
+- Crystal shapes, atoms on surfaces and microscope pictures with the built-in engine use the recipes of the GPAW runs too. Built-in engine / GPAW with PBE and quick
+  settings: energy of the silicon surfaces (111), (100), (110) 1.583 / 1.580, 2.129 / 2.120, 1.737 / 1.734 J/m². For the picture of a microscope the engine
+  takes the states at the tip from its small problem: on slabs of aluminium and silicon the current agrees within 0.2 and 0.6 % with that from the full one.
 - Conductivity, masses and the Seebeck coefficient: GPAW and the built-in engine find the bands around a momentum each in its own way (`engines/gpaw_transport.py`,
   `planewave/nearby.py`) and share the mesh and the counting (`planewave/flow.py`). Built-in engine / GPAW with PBE: masses of silicon 0.193 and 0.958 / 0.193 and
   0.945, Seebeck coefficient with 10^18 electrons per cm³ at 300 K -507 / -506 µV/K; mass of the electron in GaAs with spin-orbit coupling 0.0277 / 0.0277;

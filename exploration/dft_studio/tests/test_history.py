@@ -4,8 +4,9 @@ import json
 
 import numpy as np
 import pytest
-from pseudo_files import SOURCE
+from pseudo_files import SOURCE, write
 
+from studio.planewave import calculation as program
 from studio.planewave import history, scf
 from studio.planewave.calculation import Calculation
 from studio.planewave.crystal import BOHR, HARTREE, Crystal
@@ -195,3 +196,19 @@ def test_threads_that_report_at_the_same_time(calculation):
     list(run.each(lambda i: run.progress(i, 2000, 'Curvature'), range(2000)))
     with open('progress.json', encoding='utf-8') as f:
         assert json.load(f)['total'] == 2000
+
+
+@pytest.mark.parametrize('U', [0, 3.0])
+def test_a_crystal_that_turns_out_to_have_no_gap(calculation, tmp_path, monkeypatch, U):
+    """The cycle with a smearing goes on from what the one for insulators has found. Not with a Hubbard U: there a wrong filling keeps itself alive."""
+    seen, solve = [], program.ground_state
+    monkeypatch.setattr(program, 'ground_state', lambda *a, **k: seen.append(k['before']) or solve(*a, **k))
+    file = write(tmp_path / 'Si.upf', orbitals=True)
+    given = {'smearing': 0.2, 'hubbard': {'Si': ('3d', U)}}
+    atoms = [('Si', 0, 0, 0), ('Si', 0.25, 0.25, 0.25)]
+    runs = [Calculation(0.85 * FCC, atoms, {'Si': file}, 'PBE', 220, (2, 2, 2), **given) for _ in (0, 1)]
+    runs[1].metal = True  # known from the start: one cycle
+    energies = [run.ground_state(with_forces=False)[1]['energy'] * HARTREE for run in runs]
+    assert runs[0].metal
+    assert [x is None for x in seen] == [True, bool(U), True]
+    assert energies[0] == pytest.approx(energies[1], abs=1e-6)

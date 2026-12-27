@@ -20,34 +20,15 @@ import json
 import numpy as np
 
 from qe_waves import States, profile
-from tunnel import Microscope, average, spreads
+from tunnel import average, scan
 
 {settings}
 
 x = States()
 levels = x.levels()
 top = x.e[..., -1].min()                                      # above this some k-points have no more bands
-z = x.positions[:, 2]
 potential = average(profile('v.cube') * {ry}, profile('n.cube') / {bohr}**3)
-wide = [spreads(x.k, x.e[:, spin], DENSE, WAYS, x.cell) for spin in range(x.spins)]
-grid = None
-for k in range(len(x.k)):
-    for spin in range(x.spins):
-        miller, c = x.waves(k, spin)
-        if grid is None:                                      # enough points for the squares of the waves, for every k-point
-            grid = [2 * (2 * int(n) + 3) for n in np.abs(miller[:, :2]).max(axis=0)]
-            how = {{'voltages': VOLTAGES, 'heights': HEIGHTS, 'tip': TIP, 'ways': WAYS}}
-            scope = Microscope(x.cell, z.min(), z.max(), levels, points=grid, potential=potential, **how)
-            scale = grid[0] * grid[1] / abs(np.linalg.det(x.cell)) ** 0.5
-        up = np.exp(2j * np.pi * np.outer(np.arange(miller[:, 2].min(), miller[:, 2].max() + 1), scope.z / x.cell[2, 2]))
-        for n, e in enumerate(x.e[k, spin]):
-            if not scope.wanted(e, wide[spin][k, n]):
-                continue
-            for part in c[n]:                                 # two when spins turn
-                box = np.zeros((*grid, len(up)), complex)
-                box[miller[:, 0], miller[:, 1], miller[:, 2] - miller[:, 2].min()] = part
-                scope.add(e, x.weight[k], x.k[k], np.fft.ifft2(box @ up, axes=(0, 1)) * scale, wide[spin][k, n])
-    print(f'k-point {{k + 1}} of {{len(x.k)}}', flush=True)
+scope = scan(x, potential, levels, DENSE, voltages=VOLTAGES, heights=HEIGHTS, tip=TIP, ways=WAYS)
 scope.save()
 with open('tip.json', 'w') as f:
     json.dump({{'levels': levels, 'reach': float(top), 'states': scope.states}}, f)
