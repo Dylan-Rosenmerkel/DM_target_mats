@@ -7,6 +7,7 @@ export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue91.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO || exit 1
 until tail -n1 $DMT_WORK/queue96.log 2>/dev/null | grep -q "queue 96 finished"; do sleep 120; done
+while pgrep -f "python .*(sige_well|cufes2|acceptor_levels|qe_fesi2_si).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 while m=$(df -m --output=avail $DMT_WORK | tail -n1); [ $m -lt 700 ]; do log "waiting: $m MB free"; sleep 120; done
 D=research/interfaces/dft; R=research/interfaces/results; W=$DMT_WORK/interfaces/fesi2_si
 # 2026-12-26: the bulk files of the FeSi2 stages were lost with the old container (~15 h to redo) and are not redone: the gap of FeSi2 is too
@@ -29,6 +30,10 @@ done
 if ! python -c "import json,sys;sys.exit(0 if 'S16' in json.load(open('$R/sige_well.json')) else 1)" 2>/dev/null; then
   log "well S16 (16 layers of 50 % SiGe, moved here from queue 92)"
   nice -n 5 python $D/sige_well.py --well S16 --np 4 >> $DMT_WORK/queue92_S16.log 2>&1 && log "well S16 done" || log "well S16 FAILED (see queue92_S16.log)"
+fi
+if ! python -c "import json,sys;sys.exit(0 if 'gap' in json.load(open('$R/dft_cufes2.json')).get('mass',{}) else 1)" 2>/dev/null; then
+  log "CuFeS2 carrier masses"                                      # how far do holes get in the film? (scripts/film_budget.py assumes a mobility)
+  nice -n 5 python $D/cufes2.py --stage mass --np 4 --nk 4 >> $DMT_WORK/queue91_mass.log 2>&1 && log "CuFeS2 masses done" || log "CuFeS2 masses FAILED (see queue91_mass.log)"
 fi
 for X in Tl Al B; do                                             # 90 Ry repeats from queue 90 (low value: every element so far moved by -37 meV)
   python -c "import json,sys;sys.exit(0 if 'ecut90' in json.load(open('research/deep_acceptors/results/dft_levels.json'))['$X'] else 1)" && continue

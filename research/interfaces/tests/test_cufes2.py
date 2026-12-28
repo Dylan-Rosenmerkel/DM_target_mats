@@ -173,3 +173,11 @@ def test_electron_numbers_match_the_element_files():
     for e, z in C.ZVAL.items():
         t = open(os.path.join(d, e.rstrip('12') + '.upf'), errors='ignore').read()
         assert float(re.search(r'z_valence\s*=\s*"\s*([\d.Ee+-]+)', t).group(1)) == z, e
+
+
+def test_mass_input_and_fit():
+    cell, sym, frac = C.own_cell(); t = C.k_input('x', cell, sym, frac, np.linalg.inv(cell).T, 2.0)
+    assert 'K_POINTS crystal\n3\n 1.00000000 0.00000000 0.00000000 1\n' in t and 'nosym' in t and t.rstrip().endswith('Fe2-3d 2.0')
+    rng = np.random.default_rng(0); k0 = np.array([0, .1, 0]); k = k0 + rng.uniform(-.01, .01, (13, 3)); q = 2 * np.pi * (k - k0)
+    e = 1 - 3.80998 * (q ** 2 / np.array([.5, 1., 3.])).sum(1)
+    assert C.inverse_masses(k, e, k0) == pytest.approx([-.5, -1., -3.], rel=1e-6)
