@@ -1,0 +1,57 @@
+"""Dark holes made inside the absorber film itself (CuFeS2, gap 0.55 eV) and not at the contact: highest temperature for the dark goal, for a depleted and for an n-type film.
+
+Defects in the middle of the gap, lifetime tau (Shockley-Read-Hall).
+    depleted film (thickness d):   n_i / (2 tau) per volume over all of d; activation energy half the gap
+    n-type film (N donors):        holes n_i^2 / (N tau) per volume; from within the diffusion length L or d they reach the contact; activation energy the whole gap
+    n-type, layer emptied by the field F of the silicon:   w = eps F / (e N), as thin as one atomic plane at 1e18 per cm3, with n_i / (2 tau)
+python scripts/film_budget.py     -> results/film_budget.md
+"""
+import os
+
+import numpy as np
+from scipy.optimize import brentq
+
+KB, GOAL, AREA = 8.617e-5, 1.39e-5, 2.25e-6                    # eV/K; holes per pixel and day; cm2 (15 um pixel)
+GAP, MC, MV, MU = 0.55, 3.5, 1.0, 5.0                          # eV; density-of-states masses; hole mobility in cm2/Vs (assumed)
+FIELD, EPS = 5e3, 11.7 * 8.854e-14
+
+
+def ni(T, gap=GAP):
+    return 2.51e19 * (MC * MV) ** .75 * (T / 300) ** 1.5 * np.exp(-gap / (2 * KB * T))
+
+
+def depleted(T, d, tau, gap=GAP):
+    """Holes per pixel and day from a depleted layer of thickness d (cm)."""
+    return ni(T, gap) / (2 * tau) * d * AREA * 86400
+
+
+def length(T, tau):
+    return np.sqrt(MU * KB * T * tau)
+
+
+def ntype(T, d, tau, N, gap=GAP):
+    """The same from an n-type film: neutral part and the layer emptied by the field."""
+    L = length(T, tau); w = min(EPS * FIELD / 1.602e-19 / N, d)
+    return ni(T, gap) ** 2 / N / tau * L * np.tanh(d / L) * AREA * 86400 + depleted(T, w, tau, gap)
+
+
+def t_max(f, *a, **k):
+    return brentq(lambda t: np.log(f(t, *a, **k) / GOAL), 15, 290)
+
+
+def collected(d, T, tau):
+    """Share of holes, made evenly over the n-type film, that diffuse to the contact."""
+    L = length(T, tau); return L / d * np.tanh(d / L)
+
+
+def table():
+    out = ['| film (um) | hole lifetime | depleted film | n-type film, 1e18 donors per cm3 | holes collected from the n-type film at 60 K |', '|---|---|---|---|---|']
+    for d in (.2, 1., 5.):
+        for tau, s in ((1e-10, '0.1 ns'), (1e-9, '1 ns'), (1e-8, '10 ns')):
+            out.append(f'| {d} | {s} | {t_max(depleted, d * 1e-4, tau):.0f} K | {t_max(ntype, d * 1e-4, tau, 1e18):.0f} K | {100 * collected(d * 1e-4, 60, tau):.0f} % |')
+    return '\n'.join(out) + '\n'
+
+
+if __name__ == '__main__':
+    t = f'# Dark current from inside a CuFeS2 film (scripts/film_budget.py)\n\nGoal {GOAL:.2e} holes per pixel and day, gap {GAP} eV, hole mobility {MU:.0f} cm2/Vs (assumed).\n\n' + table()
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'film_budget.md'), 'w').write(t); print(t)

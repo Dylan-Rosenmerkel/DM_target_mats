@@ -1282,6 +1282,13 @@ What follows for CuFeS2: **PBE puts the copper-sulfur valence top too high in ev
 | aluminium-phosphorus | +0.22 | +0.26 / -0.02 | 0.81 / 0.53 |
 
 **The neutral contact is the best middle choice.** Next: CuInS2 on ZnSe, measured directly (+0.4 +-0.1 eV), same steps (`--pair CuInS2`, queued). It says nothing about the iron states either.
+**Test on CuInS2 / ZnSe (2026-12-28, `dft_cuins2.json`): Ev(CuInS2) - Ev(ZnSe) = +0.53 (PBE), +0.66 (HSE06), measured +0.4 +-0.1 eV: HSE06 puts the sulfide 0.26 eV too high.** For CuGaS2 it was 0.47 eV too high against the direct value and right against the ZnSe route. (PBE has almost no gap here, 0.01 eV.)
+**Best estimate for CuFeS2: 0.24 + 0.26 = 0.5 eV below the PBE+U position, +-0.2 eV** (as with 1.5 times the exchange, -0.52). Both tests are without iron, and more calculations will not narrow this much: a photoemission measurement of Ev(CuFeS2), on a natural crystal and on a thin film on GaP, would.
+With -0.5 eV and the +0.60 eV at the CuFeS2 side: neutral contact Ev -0.20, Ec 0.35 eV (0.15 eV more shift wanted; silicon partly one plane deeper gives it); aluminium-phosphorus contact 0.00 / 0.55 eV (trap 0.22 eV).
+
+**Dark current from inside the film (`scripts/film_budget.py`, `results/film_budget.md`; gap 0.55 eV, defects in the middle of the gap, hole mobility 5 cm2/Vs assumed).** Depleted film: 48-54 K for lifetimes of 0.1 to 10 ns. n-type film (1e18 per cm3, as natural CuFeS2 is n-type): 55-60 K, almost independent of its
+thickness, because the field empties less than one atomic plane. **So the film allows about 50 to 60 K whatever the contact does, and a contact good for ~60 K is good enough.** The limit that remains is collection: holes diffuse only 0.05 to 0.15 um in 1 to 10 ns, so 5-16 % of the holes of a 1 um film arrive, 25-68 % of a 0.2 um film.
+**Working point: expose at ~50 K, read warm.** At 50 K a hole stays in the 0.165 eV level of the neutral contact for about an hour; at 70 K it leaves in 0.1 s. Warming for the readout gives the caught holes back.
 Caveats: (1) PBE+U puts the valence top to +-0.3 eV, larger than the window; U itself matters little (U = 2 to 4 eV moves it by +0.18 against the metal and -0.06 eV against the sulfur potential);
 (2) the thin stack has no gap in PBE (interface states overlap by 0.30 eV), so some charge moves across and shifts the line-up; (3) films of 4 planes each, only two middle planes used.
 Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.
