@@ -7,7 +7,7 @@ export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue96.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO || exit 1
 until tail -n1 $DMT_WORK/queue95.log 2>/dev/null | grep -q "queue 95 finished"; do sleep 120; done
-while pgrep -f "python .*(gap_si_neutral|cufes2|qe_mixed001|interface_states|solubility).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
+while pgrep -f "python .*(gap_si_neutral|cufes2|qe_mixed001|interface_states|solubility|cugas2).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 charged(){ for X in "$@"; do
   python -c "import json,sys;sys.exit(0 if 'intq_$X' in json.load(open('research/deep_acceptors/results/solubility.json')) else 1)" 2>/dev/null && continue
   log "charged interstitial $X"
@@ -39,5 +39,13 @@ neutral V
 alcontact
 neutral III
 cufes2 lift                                                     # the shift made at the CuFeS2 side by silicon in the last gallium plane
-charged Cd Hg Mg Be
+charged Cd Hg Mg
+sister(){ local x=$(echo $1 | tr A-Z a-z)                       # which functional places the copper-sulfur valence top? Sister materials of CuFeS2 with a measured offset
+  python -c "import json,sys;sys.exit(0 if 'summary' in json.load(open('research/interfaces/results/dft_$x.json')) else 1)" 2>/dev/null && return
+  log "$1 test"
+  nice -n 5 python research/interfaces/dft/cugas2.py --pair $1 --np 4 --nk 4 >> $DMT_WORK/queue96_$x.log 2>&1 && log "$1 test done: $(tail -n1 $DMT_WORK/queue96_$x.log | cut -c1-300)" || log "$1 test FAILED (see queue96_$x.log)"
+}
+sister CuGaS2
+charged Be
+sister CuInS2
 log "queue 96 finished"

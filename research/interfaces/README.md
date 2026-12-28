@@ -1270,6 +1270,18 @@ On the gallium contact (-0.62):
 So the contacts now cover the whole uncertainty of CuFeS2 (silicon side -0.62, -0.30, -0.10, 0.00; film side +0.2, +0.6; the silicon share in the last gallium plane is a fine adjustment), and **the position of CuFeS2 itself (+-0.24 eV) is what decides**: a measurement, or a check of HSE06 on a chalcopyrite with a measured offset.
 **CORRECTION of the 75 K above: it used the level of the gallium contact in the thin cell (+0.09 eV).** In thick silicon it is +0.115 eV, with the HSE06 and single-contact shifts used for InAs (+0.05) about +0.165 eV: **60-67 K for Ec 0.50-0.53 eV, no warmer than the phosphorus contact.** The gain is the trap: 0.17 eV lets a hole go
 within about 10 s at 60 K, 0.31 eV never does.
+**Test on CuGaS2, the sister without iron (`dft/cugas2.py`, 2026-12-28).** Ev(CuGaS2) - Ev(GaP): PBE **+0.19**, HSE06 **-0.16** eV; measured -0.63 eV (photoemission on GaAs(001), 1.1 eV below GaAs, JJAP 40, L428; only the abstract read). A second measured route, ZnSe/CuInS2 0.4 +-0.1 eV with ZnSe 0.96 eV below GaAs,
+puts a copper sulfide near -0.1 eV, close to HSE06. The two measurements disagree by about 0.5 eV; a polar (001) contact alone can shift a step by 0.3 eV (see the gallium and phosphorus contacts). HSE06 also leaves the gap of CuGaS2 too small (1.88 against about 2.45 eV);
+with 1.5 times its exchange the gap fits and the step is -0.54 eV.
+What follows for CuFeS2: **PBE puts the copper-sulfur valence top too high in every case, so the first and the third row of the table above are out.** The position is the HSE06 one (-0.24 eV) or lower, down to -0.52 eV with 1.5 times the exchange. With the shift at the CuFeS2 side (+0.60):
+
+| contact at the silicon | its trap | Ev(CuFeS2) with HSE06 / 1.5 x exchange | Ec (gap 0.55) |
+|---|---|---|---|
+| gallium | +0.09 (0.17 in thick silicon) | -0.26 / -0.54 | 0.29 / 0.01 |
+| neutral | +0.16 | +0.06 / -0.22 | 0.61 / 0.33 |
+| aluminium-phosphorus | +0.22 | +0.26 / -0.02 | 0.81 / 0.53 |
+
+**The neutral contact is the best middle choice.** Next: CuInS2 on ZnSe, measured directly (+0.4 +-0.1 eV), same steps (`--pair CuInS2`, queued). It says nothing about the iron states either.
 Caveats: (1) PBE+U puts the valence top to +-0.3 eV, larger than the window; U itself matters little (U = 2 to 4 eV moves it by +0.18 against the metal and -0.06 eV against the sulfur potential);
 (2) the thin stack has no gap in PBE (interface states overlap by 0.30 eV), so some charge moves across and shifts the line-up; (3) films of 4 planes each, only two middle planes used.
 Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.

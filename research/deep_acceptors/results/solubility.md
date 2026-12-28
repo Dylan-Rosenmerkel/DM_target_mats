@@ -24,6 +24,7 @@ Share of X on silicon sites (acceptors), with the Fermi level EF above the valen
 | X | q | E_int(q) at EF = 0 (eV) | share at 1550 K, EF = 0.15 | EF = 0.33 (intrinsic) | EF = 0.5 |
 |---|---|---|---|---|---|
 | Cu | 1+ | 1.00 | 0.00 | 0.02 | 0.06 |
+| Mg | 2+ | 1.34 | 0.00 | 0.06 | 0.39 |
 | Zn | 2+ | 1.99 | 0.95 | 0.98 | 0.99 |
 | Cd | 2+ | 3.10 | 1.00 | 1.00 | 1.00 |
 | Hg | 2+ | 4.04 | 1.00 | 1.00 | 1.00 |
