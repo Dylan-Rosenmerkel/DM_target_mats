@@ -150,3 +150,15 @@ def test_layer_shares():
     for q, name in ((0, 'CuFeS2'), (3.5, 'S/P plane'), (11.5, 'S/P plane'), (4.5, 'GaP'), (11, 'GaP'), (5.5, 'P/Si plane'), (9.5, 'P/Si plane'), (6, 'Si at the contact'),
                     (9, 'Si at the contact'), (7.5, 'Si inside')):
         w = C.layer_shares(near(q), z, plane, 4, 2, 4); assert w[name] > .99 and sum(w.values()) == pytest.approx(1, abs=.01)
+
+
+def test_lifted_stack_is_neutral_with_a_dipole():
+    cell, sym, frac, plane = C.lifted001(.922)
+    assert Counter(sym) == {'Cu': 4, 'Fe1': 2, 'Fe2': 2, 'S': 6, 'P': 14, 'Ga': 10, 'Si': 2}
+    give, need = {'Cu': .25, 'Fe1': .75, 'Fe2': .75, 'Ga': .75, 'Si': 1.}, {'S': 2, 'P': 3}; q = {}
+    for i, nb in enumerate(neighbours(cell, frac, 2.7)):
+        assert len(nb) == 4 and all((sym[i] in need) != (sym[j] in need) for j, _ in nb)
+        if sym[i] in need:
+            q.setdefault(plane[i], []).append(sum(give[sym[j]] for j, _ in nb) - need[sym[i]])
+    q = {p: np.mean(v) for p, v in q.items()}
+    assert sum(q.values()) == pytest.approx(0) and all(abs(q[p] - {3.5: -.25, 9.5: -.25, 4.5: .25, 8.5: .25}.get(p, 0)) < 1e-9 for p in q)      # missing electrons at the film
