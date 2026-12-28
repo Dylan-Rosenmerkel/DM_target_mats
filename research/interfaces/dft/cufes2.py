@@ -43,8 +43,9 @@ RES = os.path.join(HERE, '..', 'results', 'dft_cufes2.json')
 WORK = os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'cufes2')
 A_SI, SCALE = 5.469, 5.469 / 5.431
 A_OWN, C_OWN, X_S = 5.289 * SCALE, 10.423 * SCALE, 0.2574       # measured cell in the PBE silicon frame
-ZVAL = {'Si': 4, 'Cu': 19, 'Fe1': 16, 'Fe2': 16, 'S': 6, 'Ga': 13, 'P': 5}
-MASS = {'Si': 28.086, 'Cu': 63.546, 'Fe1': 55.845, 'Fe2': 55.845, 'S': 32.06, 'Ga': 69.723, 'P': 30.974}
+ANION = ('S', 'P', 'Se')
+ZVAL = {'In': 13, 'Zn': 20, 'Se': 6, 'Si': 4, 'Cu': 19, 'Fe1': 16, 'Fe2': 16, 'S': 6, 'Ga': 13, 'P': 5}
+MASS = {'In': 114.818, 'Zn': 65.38, 'Se': 78.971, 'Si': 28.086, 'Cu': 63.546, 'Fe1': 55.845, 'Fe2': 55.845, 'S': 32.06, 'Ga': 69.723, 'P': 30.974}
 HA = 27.211386
 T1, T2 = np.array([.5, -.5, 1.]), np.array([.5, -.5, -1.])      # in-plane vectors of the (110) cell, units of a (c = 2a)
 
@@ -158,7 +159,7 @@ def reference(tag, cell, sym, frac, k, U, np_, wd, ecut=90):
     Q.run_pw(tag, text(tag, cell, sym, frac, k, ecut, U), np_, wd)
     Ev, Ec = edges(tag, wd)
     pot, at = Q.potential_and_atoms(tag, wd)
-    v = site_potentials(pot, at); an = np.array([s in ('S', 'P') for s in sym])
+    v = site_potentials(pot, at); an = np.array([s in ANION for s in sym])
     if not an.any():                                            # silicon: all sites alike
         return dict(Ev=Ev, gap=Ec - Ev, Vcat=float(v.mean()), Van=float(v.mean()), mag=0.0)
     return dict(Ev=Ev, gap=Ec - Ev, Vcat=float(v[~an].mean()), Van=float(v[an].mean()), mag=moment(os.path.join(wd, tag + '.out')))
@@ -463,7 +464,7 @@ def offset_full(g, c, nf, nb, ns):
 def offset(r, nf, ng, m=1):
     """Ev(CuFeS2) - Ev(GaP): bulk valence tops placed on the site potentials of the middle planes. Metals and anions separately (their spread = error).
     m: first plane of the GaP that counts."""
-    p, V, an = np.array(r['sl']['plane']), np.array(r['sl']['V']), np.array([s in ('S', 'P') for s in r['sl']['sym']])
+    p, V, an = np.array(r['sl']['plane']), np.array(r['sl']['V']), np.array([s in ANION for s in r['sl']['sym']])
     f, g = (p >= 1) & (p <= nf - 2), (p >= nf + m) & (p <= nf + ng - 1 - m)      # (001) stack: anion planes have half-integer numbers
     d = [(r['str']['Ev'] + V[f & m].mean() - r['str'][k]) - (r['GaP']['Ev'] + V[g & m].mean() - r['GaP'][k]) for m, k in ((~an, 'Vcat'), (an, 'Van'))]
     o, st = r['own_U%.0f' % r['U']], r.get('str90', r['str'])  # both at 90 Ry

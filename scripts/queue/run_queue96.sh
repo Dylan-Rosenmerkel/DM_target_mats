@@ -40,9 +40,12 @@ alcontact
 neutral III
 cufes2 lift                                                     # the shift made at the CuFeS2 side by silicon in the last gallium plane
 charged Cd Hg Mg
-if ! python -c "import json,sys;sys.exit(0 if 'summary' in json.load(open('research/interfaces/results/dft_cugas2.json')) else 1)" 2>/dev/null; then
-  log "CuGaS2 test"                                              # which functional places the copper-sulfur valence top? CuGaS2 has a measured offset
-  nice -n 5 python research/interfaces/dft/cugas2.py --np 4 --nk 4 >> $DMT_WORK/queue96_cugas2.log 2>&1 && log "CuGaS2 test done: $(tail -n1 $DMT_WORK/queue96_cugas2.log | cut -c1-300)" || log "CuGaS2 test FAILED (see queue96_cugas2.log)"
-fi
+sister(){ local x=$(echo $1 | tr A-Z a-z)                       # which functional places the copper-sulfur valence top? Sister materials of CuFeS2 with a measured offset
+  python -c "import json,sys;sys.exit(0 if 'summary' in json.load(open('research/interfaces/results/dft_$x.json')) else 1)" 2>/dev/null && return
+  log "$1 test"
+  nice -n 5 python research/interfaces/dft/cugas2.py --pair $1 --np 4 --nk 4 >> $DMT_WORK/queue96_$x.log 2>&1 && log "$1 test done: $(tail -n1 $DMT_WORK/queue96_$x.log | cut -c1-300)" || log "$1 test FAILED (see queue96_$x.log)"
+}
+sister CuGaS2
 charged Be
+sister CuInS2
 log "queue 96 finished"

@@ -9,7 +9,7 @@ G = pytest.importorskip('cugas2')
 
 
 def test_cells_hold_gallium_instead_of_iron():
-    cell, sym, frac = G.C.own_cell(G.A_OWN, G.C_OWN)
+    cell, sym, frac = G.C.own_cell(*G.P['own'])
     assert Counter(G.ga(sym)) == {'Cu': 2, 'Ga': 2, 'S': 4}
     cell, sym, frac, plane = G.C.superlattice(.96); assert Counter(G.ga(sym)) == {'Cu': 4, 'Ga': 12, 'S': 8, 'P': 8}
     t = G.C.text('x', cell, G.ga(sym), frac, (2, 2, 1), 60, 0)
@@ -18,7 +18,7 @@ def test_cells_hold_gallium_instead_of_iron():
 
 def test_summary():
     r = dict(offset=dict(own_lattice=-.4), hyb_pbe=dict(Ev=5., gap=.8), hyb_hse=dict(Ev=4.3, gap=2.2)); s = G.summary(r)
-    assert s['pbe'] == -.4 and s['hse'] == pytest.approx(-.4 - .7 + .452) and s['measured'] == pytest.approx(-.63)
+    assert s['pbe'] == pytest.approx(-.43) and s['hse'] == pytest.approx(-.43 - .7 + .452) and s['measured'] == pytest.approx(-.63)
 
 
 def test_resume_paths(tmp_path, monkeypatch):
@@ -33,3 +33,15 @@ def test_resume_paths(tmp_path, monkeypatch):
     G.main(4, str(tmp_path)); n = list(runs); G.main(4, str(tmp_path))
     assert runs == n == ['own', 'own_ref', 'str_0.94', 'str_0.96', 'str_0.98', 'str_ref', 'hyb_pbe', 'hyb_hse', 'sl'] and G.json.load(open(G.RES))['squeeze'] == pytest.approx(.957)
     assert (tmp_path / 'tmp_hyb_hse' / 'hyb_hse.save' / 'charge-density.dat').exists()
+
+
+def test_second_pair(monkeypatch):
+    for k in ('P', 'RES', 'WORK'):
+        monkeypatch.setattr(G, k, getattr(G, k))
+    monkeypatch.setattr(G.C, 'A_SI', G.C.A_SI); G.choose('CuInS2')
+    cell, sym, frac, plane = G.C.superlattice(.96); sym = G.ga(sym)
+    assert Counter(sym) == {'Cu': 4, 'In': 4, 'Zn': 8, 'S': 8, 'Se': 8} and G.RES.endswith('dft_cuins2.json') and G.WORK.endswith('cuins2')
+    V = G.np.where(plane >= 4, 1., 0.); ref = dict(Ev=0., Vcat=0., Van=0.)                          # substrate potential 1 eV up
+    assert G.C.offset(dict(U=0, sl=dict(plane=plane, V=V, sym=sym), str=ref, GaP=ref, own_U0=ref), 4, 4)['strained'] == pytest.approx(-1.)
+    r = dict(offset=dict(own_lattice=.6), hyb_pbe=dict(Ev=5., gap=0.), hyb_hse=dict(Ev=4.3, gap=1.), sub_pbe=dict(Ev=3.), sub_hse=dict(Ev=2.4))
+    assert G.summary(r)['hse'] == pytest.approx(.6 - .13 - .7 + .6)
