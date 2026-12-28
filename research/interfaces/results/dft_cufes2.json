@@ -1973,6 +1973,92 @@
     0.24293929989470087
    ],
    "own_lattice": 0.23221774510004423
-  }
+  },
+  "states": [
+   {
+    "E": -0.492,
+    "filled": true,
+    "share": {
+     "CuFeS2": 0.452,
+     "S/P plane": 0.101,
+     "GaP": 0.184,
+     "P/Si plane": 0.074,
+     "Si at the contact": 0.054,
+     "Si inside": 0.134
+    }
+   },
+   {
+    "E": -0.277,
+    "filled": true,
+    "share": {
+     "CuFeS2": 0.073,
+     "S/P plane": 0.012,
+     "GaP": 0.262,
+     "P/Si plane": 0.26,
+     "Si at the contact": 0.089,
+     "Si inside": 0.304
+    }
+   },
+   {
+    "E": 0.0,
+    "filled": true,
+    "share": {
+     "CuFeS2": 0.292,
+     "S/P plane": 0.162,
+     "GaP": 0.216,
+     "P/Si plane": 0.163,
+     "Si at the contact": 0.038,
+     "Si inside": 0.129
+    }
+   },
+   {
+    "E": 0.161,
+    "filled": false,
+    "share": {
+     "CuFeS2": 0.003,
+     "S/P plane": 0.002,
+     "GaP": 0.044,
+     "P/Si plane": 0.167,
+     "Si at the contact": 0.208,
+     "Si inside": 0.575
+    }
+   },
+   {
+    "E": 0.253,
+    "filled": false,
+    "share": {
+     "CuFeS2": 0.001,
+     "S/P plane": 0.001,
+     "GaP": 0.029,
+     "P/Si plane": 0.069,
+     "Si at the contact": 0.207,
+     "Si inside": 0.693
+    }
+   },
+   {
+    "E": 0.347,
+    "filled": false,
+    "share": {
+     "CuFeS2": 0.818,
+     "S/P plane": 0.121,
+     "GaP": 0.044,
+     "P/Si plane": 0.004,
+     "Si at the contact": 0.004,
+     "Si inside": 0.009
+    }
+   },
+   {
+    "E": 0.448,
+    "filled": false,
+    "share": {
+     "CuFeS2": 0.856,
+     "S/P plane": 0.045,
+     "GaP": 0.057,
+     "P/Si plane": 0.008,
+     "Si at the contact": 0.01,
+     "Si inside": 0.023
+    }
+   }
+  ]
  }
 }
