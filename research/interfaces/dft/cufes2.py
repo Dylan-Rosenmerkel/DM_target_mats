@@ -16,6 +16,7 @@ Limits: PBE+U places Ev(CuFeS2) to perhaps +-0.3 eV; no spin-orbit; GaP needs it
   c001_90 : its line-up at 90 Ry
   full: the complete stack along [001]: 4 planes CuFeS2 | S/P plane | 2 planes GaP | P/Si plane | silicon | ... mirrored, 48 atoms. Tests whether the two
         contacts, so far added up from separate runs, still give the same line-up when only 0.8 nm of GaP lies between them.
+  states : where the states at the gap edges of the full stack sit (Gamma, share per layer)
 
     python cufes2.py --stage own --np 4 ; --stage str ; --stage sl ; --stage hyb ; --stage c001 ; --stage c001_90 ; --stage full
         -> ../results/dft_cufes2.json
@@ -379,6 +380,37 @@ def stage_full(np_, wd, nf=4, nb=2, ns=4):
     g['offset'] = offset_full(g, c, nf, nb, ns); save(r); print(dict(g['offset'], gap=g['sl']['gap']), flush=True)
 
 
+def layer_shares(p, z, plane, nf, nb, ns):
+    """Shares of a planar charge profile p (fractional heights z of the atoms, plane numbers) by layer; every grid height goes to its nearest atomic plane."""
+    pl = np.array(sorted(set(plane))); zp = np.array([np.angle(np.exp(2j * np.pi * z[plane == q]).mean()) / 2 / np.pi % 1 for q in pl])
+    g = np.arange(len(p)) / len(p); d = np.abs((g[:, None] - zp[None] + .5) % 1 - .5); q = pl[d.argmin(1)]; N = nf + 2 * nb + ns
+    part = {'CuFeS2': q <= nf - 1, 'S/P plane': (q == nf - .5) | (q == N - .5), 'GaP': ((q >= nf) & (q < nf + nb - .5)) | ((q >= nf + nb + ns) & (q < N - .5)),
+            'P/Si plane': (q == nf + nb - .5) | (q == nf + nb + ns - .5), 'Si at the contact': (q == nf + nb) | (q == nf + nb + ns - 1),
+            'Si inside': (q > nf + nb) & (q < nf + nb + ns - 1)}
+    return {k: round(float(p[m].sum() / p.sum()), 3) for k, m in part.items()}
+
+
+def stage_states(np_, wd):
+    import subprocess
+    from ase.io.cube import read_cube_data
+    r = load(); g = r['full']; s = g['sl']; cell = full_start(r['c001'], g['nf'], g['nb'], g['ns'])[0]; qe, mpi, _ = Q.env(); t = 'full_g'
+    dst = os.path.join(wd, f'tmp_{t}', f'{t}.save'); shutil.rmtree(dst, ignore_errors=True); shutil.copytree(os.path.join(wd, 'tmp_full', 'full.save'), dst)
+    inp = text(t, cell, s['sym'], np.array(s['frac']), (1, 1, 1), 60, r['U'], 'nscf').replace(' tprnfor=.true.,', '')
+    open(os.path.join(wd, t + '.in'), 'w').write(inp)
+    subprocess.run(f'cd {wd} && {mpi} -np {np_} {qe}/pw.x -nk 2 -in {t}.in > {t}.out 2>&1', shell=True, check=True)
+    bs = ET.parse(os.path.join(dst, 'data-file-schema.xml')).getroot().find('.//band_structure'); n = int(round(float(bs.find('nelec').text) / 2))
+    e = np.array(bs.find('ks_energies').find('eigenvalues').text.split(), float)[:int(bs.find('nbnd_up').text)] * HA
+    g['states'] = []
+    for b in range(n - 2, n + 5):
+        open(os.path.join(wd, 'psi.in'), 'w').write(f"&inputpp\n prefix='{t}', outdir='./tmp_{t}', filplot='psi', plot_num=7, kpoint(1)=1, kband(1)={b}\n/\n"
+                                                    "&plot\n iflag=3, output_format=6, fileout='psi.cube'\n/\n")
+        subprocess.run(f'cd {wd} && {qe}/pp.x -in psi.in > psi.out 2>&1', shell=True, check=True)
+        rho, _ = read_cube_data(os.path.join(wd, 'psi.cube'))
+        g['states'].append(dict(E=round(float(e[b - 1] - e[n - 1]), 3), filled=b <= n, share=layer_shares(np.abs(rho).sum(axis=(0, 1)), np.array(s['frac'])[:, 2], np.array(s['plane']), g['nf'], g['nb'], g['ns'])))
+        print(g['states'][-1], flush=True)
+    save(r); shutil.rmtree(os.path.join(wd, f'tmp_{t}'))
+
+
 def offset_full(g, c, nf, nb, ns):
     """Ev(CuFeS2) - Ev(Si) from the middle planes of both. Compare with c001.offset + the P contact of GaP on silicon (mixed001.json, 0.00 eV)."""
     p, V, an = np.array(g['sl']['plane']), np.array(g['sl']['V']), np.array([s in ('S', 'P') for s in g['sl']['sym']])
@@ -400,7 +432,7 @@ def offset(r, nf, ng):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--stage', choices=['own', 'str', 'sl', 'hyb', 'c001', 'c001_90', 'full'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
+    ap.add_argument('--stage', choices=['own', 'str', 'sl', 'hyb', 'c001', 'c001_90', 'full', 'states'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
     a = ap.parse_args()
     Q.NK = a.nk; os.makedirs(WORK, exist_ok=True)
-    dict(own=stage_own, str=stage_str, sl=stage_sl, hyb=stage_hyb, c001=stage_c001, c001_90=stage_c001_90, full=stage_full)[a.stage](a.np, WORK)
+    dict(own=stage_own, str=stage_str, sl=stage_sl, hyb=stage_hyb, c001=stage_c001, c001_90=stage_c001_90, full=stage_full, states=stage_states)[a.stage](a.np, WORK)
