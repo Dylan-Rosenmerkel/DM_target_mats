@@ -142,3 +142,11 @@ def test_offset_full():
     g = dict(sl=dict(plane=plane, V=V, sym=sym), Si=dict(Ev=1., Vcat=0., Van=0.))
     c = dict(str=dict(Ev=1., Vcat=0., Van=3.), offset=dict(own_lattice=.1, strained=.12))
     o = C.offset_full(g, c, 4, 2, 4); assert o['strained'] == pytest.approx(.5) and o['own_lattice'] == pytest.approx(.48)
+
+
+def test_layer_shares():
+    _, _, frac, plane = C.full_stack(.92); z = frac[:, 2]; g = np.arange(640) / 640
+    near = lambda q: np.exp(-(((g - z[plane == q].mean() + .5) % 1 - .5) / .003) ** 2)
+    for q, name in ((0, 'CuFeS2'), (3.5, 'S/P plane'), (11.5, 'S/P plane'), (4.5, 'GaP'), (11, 'GaP'), (5.5, 'P/Si plane'), (9.5, 'P/Si plane'), (6, 'Si at the contact'),
+                    (9, 'Si at the contact'), (7.5, 'Si inside')):
+        w = C.layer_shares(near(q), z, plane, 4, 2, 4); assert w[name] > .99 and sum(w.values()) == pytest.approx(1, abs=.01)

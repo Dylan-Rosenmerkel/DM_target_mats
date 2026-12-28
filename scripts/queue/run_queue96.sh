@@ -14,8 +14,8 @@ charged(){ for X in "$@"; do
   python research/deep_acceptors/dft/solubility.py --summary >> $DMT_WORK/queue96_$X.log 2>&1
 done; }
 charged Zn Cu
-for S in own str sl hyb c001 c001_90 full; do
-  python -c "import json,sys;r=json.load(open('research/interfaces/results/dft_cufes2.json'));sys.exit(0 if {'own':'U' in r,'str':'GaP' in r,'sl':'offset' in r,'hyb':'shift' in r.get('hyb',{}),'c001':'offset' in r.get('c001',{}),'c001_90':'offset' in r.get('c001',{}).get('ecut90',{}),'full':'offset' in r.get('full',{})}['$S'] else 1)" 2>/dev/null && continue
+for S in own str sl hyb c001 c001_90 full states; do
+  python -c "import json,sys;r=json.load(open('research/interfaces/results/dft_cufes2.json'));sys.exit(0 if {'own':'U' in r,'str':'GaP' in r,'sl':'offset' in r,'hyb':'shift' in r.get('hyb',{}),'c001':'offset' in r.get('c001',{}),'c001_90':'offset' in r.get('c001',{}).get('ecut90',{}),'full':'offset' in r.get('full',{}),'states':'states' in r.get('full',{})}['$S'] else 1)" 2>/dev/null && continue
   log "CuFeS2 stage $S"
   nice -n 5 python research/interfaces/dft/cufes2.py --stage $S --np 4 --nk 4 >> $DMT_WORK/queue96_$S.log 2>&1 \
     && log "stage $S done: $(tail -n1 $DMT_WORK/queue96_$S.log | cut -c1-300)" || log "stage $S FAILED (see queue96_$S.log)"

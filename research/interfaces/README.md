@@ -1238,7 +1238,9 @@ With the (110) value 0.0 +- 0.1 and gap 0.55 eV the two contacts together give (
 | neutral | -0.38 / 0.17, needs < 30 K | +0.10 / 0.65, holes must climb 0.1 eV |
 | gallium | fails | **-0.21 / 0.34, 61 K / 32 K** |
 So each estimate has a working pair, and the likely one improves from 0.31 to 0.48 eV. Uncertainty of each number about +-0.15 eV without the valence-top question. **At 90 Ry: +0.194 eV (60 Ry: +0.191), gap 0.50 eV.** This stack has a gap and does not depend on the cut-off; the (110) stack has none in PBE and moved by
-0.10 eV, so the S/P value is the more reliable of the two. Used directly (+0.19 instead of 0.0 + 0.17) it gives, for the phosphorus contact and HSE06, Ev -0.05 and Ec 0.50 eV (89 K / 46 K). Running: the complete stack CuFeS2|GaP (2 planes)|Si in one cell (`full`).
+0.10 eV, so the S/P value is the more reliable of the two. Used directly (+0.19 instead of 0.0 + 0.17) it gives, for the phosphorus contact and HSE06, Ev -0.05 and Ec 0.50 eV (89 K / 46 K). 
+**Complete stack CuFeS2 | S/P | GaP (2 planes, ~0.8 nm) | P/Si | Si in one cell (2026-12-28, stage full, 48 atoms, 60 Ry, relaxed): Ev(CuFeS2) - Ev(Si) = +0.23 eV in PBE+U; the two contacts added up give +0.19 eV.** So adding up is good to
+0.04 eV, also with only 0.8 nm of GaP. With the HSE06 shift (-0.24): Ev -0.01, Ec 0.54 eV. The stack gap is 0.16 eV, below the ~0.40 eV expected between CuFeS2 and silicon: two pairs of empty levels lie 0.16 and 0.26 eV above the filled edge (state map: stage states).
 Caveats: (1) PBE+U puts the valence top to +-0.3 eV, larger than the window; U itself matters little (U = 2 to 4 eV moves it by +0.18 against the metal and -0.06 eV against the sulfur potential);
 (2) the thin stack has no gap in PBE (interface states overlap by 0.30 eV), so some charge moves across and shifts the line-up; (3) films of 4 planes each, only two middle planes used.
 Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.
