@@ -16,8 +16,10 @@ Cell: a x a (two atoms per plane), half or full coverage, both interfaces of the
     python qe_dipole001.py --summary
 """
 import argparse
+import glob
 import json
 import os
+import shutil
 import sys
 import xml.etree.ElementTree as ET
 
@@ -35,6 +37,22 @@ ZV = dict(Si=4, Ge=14, Al=3, P=5, Ga=13, As=15, B=3, In=13, Sb=15)
 VAL = dict(Si=4, Ge=4, Al=3, B=3, Ga=3, In=3, P=5, As=5, Sb=5)
 SITES = [((0, 0), (.5, .5)), ((.25, .25), (.75, .75)), ((0, .5), (.5, 0)), ((.25, .75), (.75, .25))]    # diamond (001) planes, a x a
 DSO = dict(Si=0.044, Ge=0.296)
+KSCF, KRELAX = (3, 3, 1), (2, 2, 1, 1, 1, 0)                 # bands / density. Two shifted points against 4x4x1 on Si|Al-P: step -0.675 / -0.684 eV, forces within 8e-4 Ry/bohr
+MINGAP = 0.03                                                # eV; below it fixed occupations are unsafe (runs may lower it when relaxation is known to open the gap)
+SMEAR = ''                                                   # set to a smearing string for contacts without a PBE gap: positions and energies are fine, line-ups then include charge that flowed
+AB = None                                                    # in-plane cell edges; None: a x a. use_2x1() switches cell, sites and k-points together
+
+
+def use_2x1():
+    """Same area and atom count, atoms of a mixed plane in rows (2x1) instead of a checkerboard. Edges along [110]: 2 a/sqrt2 x a/sqrt2.
+    At one contact each film atom then has two equal neighbours in the mixed plane, at the other one of each kind; vice versa for the silicon below."""
+    global SITES, KSCF, KRELAX, AB
+    AB = (A_SI * 2**0.5, A_SI / 2**0.5); KSCF, KRELAX = (2, 4, 1), (2, 3, 1, 1, 1, 0)
+    SITES = [((x / 2, y), (x / 2 + .5, y)) for x, y in Q.TET]
+
+
+def lattice(H):
+    a, b = AB or (A_SI, A_SI); return [[a, 0, 0], [0, b, 0], [0, 0, H]]
 
 
 def ecut(sp):
@@ -86,29 +104,56 @@ def name(X, p, n, cov, order):
     return X if not cov else '%s_%s%s%d_%s' % (X, p, n, cov, order)
 
 
-def run(X, p, n, cov, order, np_, na=11, nb=9):
-    tag = name(X, p, n, cov, order); wd = os.path.join(str(paths.WORK), 'interfaces', 'dipole001', tag); os.makedirs(wd, exist_ok=True)
-    c, sym, frac, host = cell(X, p, n, cov, order, na, nb)
-    ec, nocc = ecut(sym), sum(ZV[s] for s in sym) // 2; bands = ', nbnd=%d' % (nocc + 4)
-    Q.run_pw('first', Q.pw_input('first', c, sym, frac, (4, 4, 1), ec, extra_sys=bands), np_, wd)
-    vb, cb = Q.edges(wd, 'first', nocc); print('gap before relaxation: %.3f eV' % (cb - vb), flush=True)
-    if cb - vb < 0.03:
+def pw(tag, prefix, wd, np_, *a, calc='scf', start=None, **k):
+    """pw.x with two k-points in two pools (bands: one pool per rank); start = prefix whose density to begin from."""
+    k['extra_sys'] = k.get('extra_sys', '') + SMEAR
+    txt = Q.pw_input(prefix, *a, calc=calc, **k).replace('conv_thr=1d-9', 'conv_thr=1d-8')
+    d = lambda q: os.path.join(wd, 'tmp_' + q, q + '.save')  # noqa: E731
+    if start and not os.path.exists(os.path.join(wd, tag + '.done')):
+        os.makedirs(d(prefix), exist_ok=True); new = os.path.join(d(prefix), 'charge-density.dat')
+        if not os.path.exists(new):
+            shutil.copy(os.path.join(d(start), 'charge-density.dat'), new)
+        txt = txt.replace('&electrons\n', "&electrons\n  startingpot='file',\n")
+    Q.NK = None if calc == 'nscf' else 2
+    o = Q.run_pw(tag, txt, np_, wd); Q.NK = None
+    for f in glob.glob(os.path.join(d(prefix), 'wfc*')) + glob.glob(os.path.join(wd, 'tmp_' + prefix, prefix + '.wfc*')):
+        os.remove(f)
+    return o
+
+
+def gap(prefix, wd, np_, c, sym, frac, ec, nocc):
+    """Smallest gap on 3x3x1 (with Gamma) in the density of a finished run; its potential must have been read before."""
+    if not os.path.exists(os.path.join(wd, 'gap_%s.json' % prefix)):
+        pw('gap_' + prefix, prefix, wd, np_, c, sym, frac, KSCF, ec, calc='nscf', extra_sys=', nbnd=%d' % (nocc + 4))
+        vb, cb = Q.edges(wd, prefix, nocc); json.dump(float(cb - vb), open(os.path.join(wd, 'gap_%s.json' % prefix), 'w'))
+    return json.load(open(os.path.join(wd, 'gap_%s.json' % prefix)))
+
+
+def slab(tag, wd, c, sym, frac, ec, nocc, np_):
+    """SCF at the ideal positions, gap check (exit 3), relaxation. Returns [(positions, potential along z in eV, height, gap)] before and after."""
+    pw('first', 'first', wd, np_, c, sym, frac, KRELAX, ec); V, L = Q.potential_cube('first', wd); g = gap('first', wd, np_, c, sym, frac, ec, nocc)
+    res = [(frac, V.mean(axis=(0, 1)), L[2], g)]; print('gap before relaxation: %.3f eV' % g, flush=True)
+    if g < MINGAP and not SMEAR:
         print('no gap: fixed occupations are not valid for %s' % tag); sys.exit(3)
-    out = os.path.join(wd, 'relax.out')
-    if not os.path.exists(os.path.join(wd, 'relax.done')) and os.path.exists(out):       # container reset: go on from the last step
-        frac = Q.last_positions(open(out).read(), len(sym)) or frac
+    out, st = os.path.join(wd, 'relax.out'), os.path.join(wd, 'relax_start.json')
+    if not os.path.exists(os.path.join(wd, 'relax.done')):   # after a container reset: go on from the last step
+        old = Q.last_positions(open(out).read(), len(sym)) if os.path.exists(out) else None
+        frac = old or (json.load(open(st)) if os.path.exists(st) else frac); json.dump(frac, open(st, 'w'))
     Q.FTHR = '1d-3'
-    Q.run_pw('relax', Q.pw_input('relax', c, sym, frac, (4, 4, 1), ec, calc='relax', ions=True), np_, wd)
-    frac = Q.last_positions(open(out).read(), len(sym))
-    Q.run_pw('scf', Q.pw_input('scf', c, sym, frac, (6, 6, 1), ec, extra_sys=bands), np_, wd)
-    r = {}
-    for t, f in (('first', cell(X, p, n, cov, order, na, nb)[2]), ('scf', frac)):
-        vb, cb = Q.edges(wd, t, nocc); pot, L = Q.potential_cube(t, wd)
-        r[t] = dict(gap=float(cb - vb), **step(pot.mean(axis=(0, 1)), L[2], f, host, X))
+    pw('relax', 'relax', wd, np_, c, sym, frac, KRELAX, ec, calc='relax', ions=True, start='first')
+    frac = Q.last_positions(open(out).read(), len(sym)); V, L = Q.potential_cube('relax', wd)
+    return res + [(frac, V.mean(axis=(0, 1)), L[2], gap('relax', wd, np_, c, sym, frac, ec, nocc))]
+
+
+def run(X, p, n, cov, order, np_, na=9, nb=7):
+    tag = name(X, p, n, cov, order); wd = os.path.join(str(paths.WORK), 'interfaces', 'dipole001', tag); os.makedirs(wd, exist_ok=True)
+    c, sym, frac, host = cell(X, p, n, cov, order, na, nb); ec, nocc = ecut(sym), sum(ZV[s] for s in sym) // 2
+    r = [dict(gap=g, **step(v, H, f, host, X)) for f, v, H, g in slab(tag, wd, c, sym, frac, ec, nocc, np_)]
     s, x = reference('Si', ec, np_), reference(X, ec, np_)
-    r['scf'].update(dEv_av=r['scf']['step'] + x['av'] - s['av'], dEv_top=r['scf']['step'] + x['top'] - s['top'])
+    for q in r:
+        q.update(dEv_av=q['step'] + x['av'] - s['av'], dEv_top=q['step'] + x['top'] - s['top'])
     a = json.load(open(RES)) if os.path.exists(RES) else {}
-    a[tag] = dict(X=X, p=p, n=n, cov=cov, order=order, nat=len(sym), ideal=float(ideal_step(cov)), rigid=r['first'], relaxed=r['scf'])
+    a[tag] = dict(X=X, p=p, n=n, cov=cov, order=order, nat=len(sym), ideal=float(ideal_step(cov)), rigid=r[0], relaxed=r[1])
     json.dump(a, open(RES, 'w'), indent=1); print(a[tag])
 
 
@@ -116,7 +161,7 @@ def step(v, Lz, frac, host, X):
     """Vmacro(middle of X) - Vmacro(middle of Si), and the residual ripple in both."""
     vm = Q.macro_average(v, Lz, [D['Si'], D[X]]); z = np.arange(len(vm)) * Lz / len(vm)
     zp = np.array([p[2] for p in frac]).reshape(-1, 2).mean(axis=1) * Lz
-    na = host.index(X, 12) if X == 'Si' else host.index(X)
+    na = (host.index(X, len(frac) // 4) if X == 'Si' else host.index(X))
     zs, zx = zp[:na - 1], zp[na + 1:-2]                      # inner Si planes and inner X planes, without the sheets
     m = {}
     for k, q in (('Si', zs), ('X', zx)):
@@ -135,6 +180,6 @@ def summary():
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(); q.add_argument('--X', default='Si'); q.add_argument('--p', default='Al'); q.add_argument('--n', default='P')
-    q.add_argument('--cov', type=int, default=1); q.add_argument('--order', default='pn'); q.add_argument('--np', type=int, default=4); q.add_argument('--summary', action='store_true')
+    q.add_argument('--cov', type=int, default=1); q.add_argument('--order', default='pn'); q.add_argument('--np', type=int, default=4); q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=7); q.add_argument('--summary', action='store_true')
     a = q.parse_args()
-    summary() if a.summary else run(a.X, a.p, a.n, a.cov, a.order, a.np)
+    summary() if a.summary else run(a.X, a.p, a.n, a.cov, a.order, a.np, a.na, a.nb)

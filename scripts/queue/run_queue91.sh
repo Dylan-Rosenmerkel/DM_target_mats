@@ -1,13 +1,16 @@
 #!/bin/bash
-# Queue 91 (2026-12-22), after queue 90: FeSi2/Si stack II and the superlattice absorption (stages 3-4 of queue 89). Low priority: a single
+# Queue 91 (2026-12-22), after queue 96: FeSi2/Si stack II and the superlattice absorption (stages 3-4 of queue 89). Low priority: a single
 # interface absorbs ~2000x less than an indium-doped wafer (research/deep_acceptors/results/reach.md, section 4); kept so the cores
 # never idle and the FeSi2 verdict (model I: +0.155 eV, fails) is settled for both interface models.
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue91.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO || exit 1
-until tail -n1 $DMT_WORK/queue90.log 2>/dev/null | grep -q "queue 90 finished"; do sleep 120; done
+until tail -n1 $DMT_WORK/queue96.log 2>/dev/null | grep -q "queue 96 finished"; do sleep 120; done
+while m=$(df -m --output=avail $DMT_WORK | tail -n1); [ $m -lt 700 ]; do log "waiting: $m MB free"; sleep 120; done
 D=research/interfaces/dft; R=research/interfaces/results; W=$DMT_WORK/interfaces/fesi2_si
+# 2026-12-26: the bulk files of the FeSi2 stages were lost with the old container (~15 h to redo) and are not redone: the gap of FeSi2 is too
+# large for a real gain (user, 2026-12-20) and stack I already fails. Without bulk.done these stages are skipped; only the SiGe well runs.
 if [ -f $W/bulk.done ] && [ ! -f $W/stack_II.done ]; then
   log "stage 3: FeSi2/Si stack II: relax + final SCF + lineup (60 Ry)"
   nice -n 5 python $D/qe_fesi2_si.py --stage sl --model II --np 4 --nk 2 >> $DMT_WORK/queue87_II.log 2>&1 \
@@ -27,4 +30,9 @@ if ! python -c "import json,sys;sys.exit(0 if 'S16' in json.load(open('$R/sige_w
   log "well S16 (16 layers of 50 % SiGe, moved here from queue 92)"
   nice -n 5 python $D/sige_well.py --well S16 --np 4 >> $DMT_WORK/queue92_S16.log 2>&1 && log "well S16 done" || log "well S16 FAILED (see queue92_S16.log)"
 fi
+for X in Tl Al B; do                                             # 90 Ry repeats from queue 90 (low value: every element so far moved by -37 meV)
+  python -c "import json,sys;sys.exit(0 if 'ecut90' in json.load(open('research/deep_acceptors/results/dft_levels.json'))['$X'] else 1)" && continue
+  log "acceptor $X at 90 Ry"
+  nice -n 5 python research/deep_acceptors/dft/acceptor_levels.py --el $X --np 4 --recut 90 --summary >> $DMT_WORK/queue90_$X.log 2>&1 && log "acceptor $X done" || log "acceptor $X FAILED (see queue90_$X.log)"
+done
 log "queue 91 finished"

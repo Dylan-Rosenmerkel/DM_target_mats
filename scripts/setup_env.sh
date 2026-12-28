@@ -19,6 +19,7 @@ JOBS=${DMT_JOBS:-$( (nproc || sysctl -n hw.ncpu) 2>/dev/null || echo 2)}
 comps=("$@"); [ ${#comps[@]} -eq 0 ] && comps=(dft setups); [ "${comps[0]}" = all ] && comps=(dft setups gw latex)
 has(){ for c in "${comps[@]}"; do [ "$c" = "$1" ] && return 0; done; return 1; }
 say(){ echo "[setup_env] $*"; }
+for c in "${comps[@]}"; do case $c in dft|setups|gw|latex) ;; *) say "unknown part '$c' (use dft, setups, gw, latex or all; the install directory is DMT_OPT, not an argument)"; exit 2;; esac; done
 PY=${PYTHON:-python3}
 
 # ---- system packages + where their libraries live
@@ -53,7 +54,7 @@ if has dft; then
   fi
   if [ ! -x "$QE_BIN/pwcond.x" ]; then       # PWCOND (tunnel-barrier complex bands). The patch fixes a heap overflow in
     say "PWCOND (QE 7.3.1, patched) -> $QE_BIN/pwcond.x"   # compbs_2 when inner orbitals outnumber 2*(n2d+nocros) (Al2O3)
-    (cd "$QE" && { patch -s -N -p1 < "$DMT_REPO/scripts/patches/qe731_pwcond_compbs2.patch" || true; } && make -j"$JOBS" cond > make_cond.log 2>&1)
+    (cd "$QE" && { patch -s -N -p1 < "$DMT_REPO/scripts/patches/qe731_pwcond_compbs2.patch" || true; } && make -j"$JOBS" pwcond > make_cond.log 2>&1)
   fi
   QX=$(dirname "$QE_XC_BIN")
   if [ ! -x "$QE_XC_BIN/pw.x" ]; then       # second build with libxc (r2SCAN, mBJ/TB09 meta-GGAs)

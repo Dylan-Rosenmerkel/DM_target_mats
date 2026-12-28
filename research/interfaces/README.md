@@ -946,11 +946,309 @@ Order acceptor-then-donor pushes the film down, the reverse order pushes it up.
 | InSb, 0.235 eV | +0.66 | -0.69 (more than measured so far) | 24-26 | x3.2 / x6.3 |
 | Ge, 0.74 eV | +0.50 | -0.53 | 71-77 | below the limits |
 
+- **First number (Al-P, half coverage, inside silicon, before relaxation): -0.68 eV**, equal to the point-charge estimate (0.69 eV), and the potential is flat to 1 meV on both sides.
+  **Relaxed: -0.65 eV** (7 steps, forces below 1e-3 Ry/bohr, flat to 5 meV, stack gap 0.04 eV). The atoms barely move (Al-P 2.42 A, against 2.37 A for Si-Si), so relaxation takes away only 5 %
+  and does not explain why experiments find 0.35-0.45 eV; mixing between the two planes during growth is the likely reason. In linear response InAs (-0.10 eV) needs ~8 % of a layer, Ge (-0.53) ~40 %.
 - **InAs is the one to aim for**: it needs only a weak dipole, equals the indium-doped wafer at twice the temperature, and the whole film absorbs, not just ~1 nm at the contact. A gallium wafer (x17, 8.5 K) still reaches further.
 - Risks: acceptors and donors must balance to well below 1 % of a layer (1e12 net charges per cm2 change the field by 1.5e5 V/cm); lateral fluctuations of the dipole; dislocations in a relaxed film (11.5 % mismatch for InAs).
 - Consequence for every polar film on Si(100): the composition of the contact planes alone can move the line-up by >1 eV, so offsets from (110) or from the vacuum level are only the zero-dipole value.
 
+**2026-12-22, the contact itself can supply the dipole (queue 94, `dft/qe_mixed001.py`).** A flat III-V|Si(001) contact is charged, because Si-P bonds hold 2.25 electrons
+and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to do so: half of the last silicon plane replaced by the group-III atom, then the group-V plane
+('group-III contact'), or the reverse ('group-V contact'). Both are neutral. Neither needs foreign atoms or a balance set by the grower.
+- Point charges say that the two contacts lie a quarter of a full Al-P dipole below and above the (110) value: -0.3 eV (group-III) and +0.3 eV (group-V).
+- For InAs this should be enough: +0.07 eV through the (110) face, and a shift of -0.10 is needed (numbers below).
+- **Tested on GaP (2026-12-23), which fits silicon's lattice and keeps a PBE gap** (both contacts, 40 atoms, relaxed; gaps 0.62 / 0.35 eV, potentials flat within 12 meV):
+  Ev(GaP) - Ev(Si) = **-0.62 eV through the gallium contact, 0.00 eV through the phosphorus contact: 0.61 eV apart** (0.68 before relaxation, point charges 0.73).
+  PBE, no spin-orbit or many-body correction; both cancel in the difference.
+- **Carried over to InAs** with 1/(eps a) (`qe_mixed001.py --summary`): the indium contact moves the film by -0.23 to -0.26 eV. InAs lands at Ev -0.19 to -0.16 and
+  Ec(InAs) - Ev(Si) = 0.23 to 0.25 eV, which meets the dark goal up to 41-46 K. InAs0.8Sb0.2 also fits (Ev -0.07 to -0.04), InAs0.7Sb0.3 just misses, InSb is far off.
+  The allowed shift for InAs has two ends: at least -0.10 (holes must flow) and at most about -0.26 at 41-46 K (else silicon electrons hop into InAs). We sit near the second end, and the starting
+  value +0.07 is only good to +-0.1 eV; running colder widens the window (0.16 eV of barrier is enough at 30 K).
+- **With indium and arsenic as the contact atoms the shift stays: -0.68 eV** (gallium contact -0.62). Raw value -0.58; the cell had started too tall and left the layers stretched by 1.5 % (Si)
+  and 2.4 % (film), so both bulk references were recomputed at the relaxed spacing (`dft/strain_refs.py`). For the plain GaP contacts this correction is only 6 to 12 meV.
+- **New concern: bound states at the contact (`dft/interface_states.py`).** The highest filled level at Gamma lies above silicon's bulk valence band: +0.09 eV (gallium contact), +0.31 (phosphorus),
+  +0.37 (indium, with arsenic next). A filled state above Ev(Si) at the contact can catch a hole on its way into silicon. At 40 K a hole leaves a 0.09 eV trap within about a second, but stays in a 0.3 eV
+  one. What counts is then the chance of being caught in one pass, which is small for a layer this thin in a strong field, but not yet calculated. The indium-arsenic layer is squeezed 10 % onto silicon's
+  lattice here, which pushes hole levels up; in a relaxed InAs film it should lie lower. State maps of the other contacts are queued.
+- **How often is a hole caught there? About 2-12 % per hole (`scripts/contact_capture.py`, estimate).** One hole band, a well on the two contact planes fitted to the bound level, one-optical-phonon
+  emission (deformation potential 6.6-13e8 eV/cm). The layer is so thin that a passing hole is rarely caught, and the result hardly depends on the depth of the level (0.09-0.37 eV), the width of the
+  well (2-8 A), the hole energy or the field (1-7 kV/cm); the phonon coupling dominates the error. A caught hole is lost for good from levels deeper than about 0.1 eV at 40 K. So the levels cost signal, a few
+  per cent, and do not rule the contact out. Not included: polar phonons, patches, other capture routes.
+- **What the levels must satisfy instead:** they must lie below the film's conduction band, or electrons spill from the contact into the film and leave it charged. For InAs that is Ec(InAs) - Ev(Si) = 0.22-0.24 eV.
+  The gallium contact (0.09) passes; the In-As contact as computed on GaP (0.37, In-As planes squeezed 10 %) does not. Open: how far the level falls when the InAs film is relaxed.
+- **Correction 2026-12-23: these depths are too large, because the silicon layer is only 1.2 nm thick.** The state maps show that the top filled pair (+0.09 gallium, +0.35/+0.37 eV indium) is the in-phase
+  combination of the levels at both contacts, with weight all through the silicon (planes from contact to contact: 11 % ... 8 % ... 11 %); the out-of-phase partner lies at -0.65 / -0.50 eV. The coupling pushes the
+  upper one up. A one-band model with two wells fitted to the upper level, then one contact between thick silicon and the film (rough: it misses the lower level by up to 0.6 eV):
+  | contact | level in the cell | one contact, GaP film | one contact, film edge 0.19 eV below silicon (InAs) |
+  |---|---|---|---|
+  | gallium | +0.09 | 0.00-0.02 | 0.04-0.09 |
+  | indium | +0.36 | 0.17-0.27 | 0.25-0.37 |
+  A gallium contact would then hold a hole for 0.2 s at most at 40 K, and stay well below Ec(InAs) (0.22-0.24). DFT test running: the same contacts with 8 more silicon planes (`interface_states.py --thick 8`).
+- **Thick-silicon test of the gallium contact (17 silicon planes, 2.4 nm): the model above was wrong for it.** The level does not sink, it sits at +0.115 eV (+0.09 in the thin cell), while the out-of-phase partner
+  comes up from -0.65 to -0.26 eV as it should. Its weight falls by a factor 3 from the contact to the middle of the silicon, so it is a true bound state, spread over ~1 nm. Removing the coupling that is left gives
+  0.08 eV; so **0.08-0.12 eV for one contact on a GaP film, and roughly 0.12-0.17 under an InAs-like film** (its band edge is closer). That still lies below Ec(InAs) (0.22-0.24), but a caught hole stays: at 40 K
+  0.2 s for 0.09 eV, 20 min for 0.12, months for 0.15. The line-up itself is converged: the potential step changes by 5 meV between 9 and 17 silicon planes.
+- **Thick silicon, indium contact: +0.38 eV, a deep level of a single contact** (weight falls by more than a factor 10 towards the middle of the silicon, so nothing is left to correct). It lies above Ec(InAs)
+  (0.22-0.24 eV): as computed, electrons would leave the contact for the InAs film. The gallium contact (0.08-0.12) does not have this problem. Which atom makes the level deep, indium or arsenic, is
+  the next run (`GaP_GaAs_III`: gallium in the mixed plane, arsenic next to it).
+- **GaP|Si(110), the face without charged planes: -0.306 eV (at the materials' own lattice constants; -0.325 at the common one). The midpoint of the two Si(100) contacts is -0.308.** Independent geometry, same
+  value: the contact term is +-0.31 eV around the non-polar value, as the charge count says, and the rule 'non-polar value -+ contact term' used for InAs and InAsSb holds for GaP. (Relaxation stopped after 7 steps on a
+  soft shear mode, largest force component about 5e-3 Ry/bohr.)
+- **Idea: start the InAs film with one Ga-P layer** (`Si | Si/Ga | P | Ga-or-In | As ...`). The shift comes from the charge count and stays (-0.62 against -0.68 eV with In-As), while the contact has the shallow gallium
+  level. One layer (0.27 nm) is thin enough to tunnel through; a thick GaP layer would be a barrier (0.4 eV). First test: `GaAs_GaP_III`, a GaAs film (valence band higher than GaP) on one Ga-P layer.
+- **The idea holds for a GaAs film on one Ga-P layer (`GaAs_GaP_III`, relaxed, stack gap 0.60 eV).** Two routes agree on the relaxed film: -0.27 eV through the atom potentials (`dft/core_route.py`, new) and -0.28 eV
+  from the strain-corrected line-up (-0.21 for the squeezed film, -0.07 for removing the squeeze). GaAs starts at +0.06 to +0.085 eV through (110) (Si|AlAs + AlAs|GaAs), so **the shift is -0.33 to -0.36 eV**; scaling from GaP with
+  1/(eps a) gave -0.29. The contact level sits at +0.13/+0.14 eV in the thin cell (+0.09 under GaP) and at **+0.15 eV with thick silicon** (+0.115 under GaP; some coupling is left, so one contact alone is a little lower).
+  The film's higher valence band pulls the level up by 0.04 eV, as guessed. InAs lies higher than GaAs, so expect about 0.15-0.2 eV there: at the edge of the allowed 0.16-0.24 eV, not safely below it.
+- **Consequence for InAs: scaled from GaAs instead of GaP the shift is -0.27 to -0.33 eV**, Ec(InAs) - Ev(Si) = 0.16-0.21 eV, dark goal met up to 29-39 K (from GaP: 0.22-0.24 eV, 40-44 K). Use the full span, 29-44 K, until an
+  InAs-like film is computed. The room for the contact level shrinks as well: it must lie below 0.16-0.24 eV, and gallium's is at 0.08-0.14. A larger shift would help InAs0.7Sb0.3, which just missed with the GaP number.
+- Trap for the atom-potential route: bulk and stack need the same plane-wave cutoff. For GaAs the bulk reference changes by 0.45 eV between 60 and 80 Ry (the mean-potential route: 1 meV); mixing them gave a false -0.72 eV.
+- **Indium or arsenic? Both, indium more.** Gallium in the mixed plane with arsenic next to it (`GaP_GaAs_III`, relaxed): shift as before (-0.65 eV, atom route -0.64), level at +0.17/+0.18 eV in the thin cell. Same cell, same film:
+  | mixed plane - next plane | Ev(film) - Ev(Si) | contact level, thin cell | one contact, thick silicon |
+  |---|---|---|---|
+  | Ga - P | -0.62 | +0.09 | +0.08 to +0.12 |
+  | Ga - As | -0.65 | +0.18 | not run |
+  | In - As | -0.68 | +0.36 | +0.38 |
+  Arsenic instead of phosphorus costs 0.09 eV, indium instead of gallium another 0.18 eV. The shift hardly depends on the atoms (0.06 eV in all), the level does. So phosphorus first, and a light group-III atom.
+- **Next: a boron contact (`--wet BP`: Si/B plane, then P).** Single acceptors in silicon follow the same order (B 45 meV, Al 69, Ga 73, In 155), so boron could give the shallowest level. It is also the contact a silicon lab knows how to make:
+  [boron on Si(100) orders 2x1 and is fully active up to exactly half a layer](https://vufind.lboro.ac.uk/PrimoRecord/cdi_crossref_primary_10_1063_1_103785), the amount needed here, and the layer
+  [survives under crystalline silicon](https://vufind-test.katalog.k.utb.cz/SummonRecord/FETCH-LOGICAL-c2941-9fdd4ce94f5cf7b5565b7fd0990e803d0ae8e1647a4e0d64f9cae348050484653). (Search summaries, papers not read. In the
+  [surface structure](https://scilit.com/publications/a41d553e711914a27b3db6f5dd530bae) the boron sits one plane below the silicon dimers; with silicon left between B and P the dipole would be larger.) Aluminium (`--wet AlP`) runs after it.
+- **Boron contact, relaxed (`GaP_BP_III`): no filled level above silicon's valence band.** The top filled state lies at -0.11 eV (gallium: +0.09 in the same thin cell), so there is nothing to trap a hole. In its place an EMPTY
+  level appears at +0.17/+0.21 eV, half of it on the contact planes. An empty level cannot catch a hole. The shift is a little smaller: Ev(GaP) - Ev(Si) = -0.54 (strain route) to -0.57 eV (atom route), so the contact term is
+  -0.24 to -0.27 instead of -0.31 eV; for InAs that gives a shift of about -0.18 to -0.28 eV and Ec(InAs) - Ev(Si) = 0.20-0.30 eV. Bonds: B-Si and B-P 2.09 A, the silicon beside boron is stretched (Si-P 2.41, against 2.32 with gallium).
+  **Thick silicon (17 planes) confirms it:** the top filled states move to -0.06 eV and are ordinary silicon states (73 % silicon, contact at its share of the cell); the empty level sits at +0.20/+0.23 eV, 45 % on the contact.
+  Limits: PBE places empty states too low, a GaAs film on the same contact is next, perfect order assumed.
+- **The boron contact also works under a GaAs film (`GaAs_BP_III`, relaxed; stack gap 0.24 eV).** Thick silicon: top filled states at +0.03 eV, spread over silicon (52 %), film (28 %) and contact (20 %): the merged band edges (the squeezed GaAs
+  layer has its own top at about +0.04 eV), which cannot hold a hole at 40 K. The empty level rises to +0.29/+0.31 eV (+0.20/+0.23 under GaP). Relaxed GaAs film: -0.22 eV by both routes, so the shift against (110) is -0.28 to -0.31 eV
+  (gallium -0.33 to -0.36). For InAs: shift -0.18 to -0.28 eV, Ec(InAs) - Ev(Si) = 0.20-0.30 eV, and if the level keeps rising with the film's valence band it leaves the step: **37-54 K**. *(Withdrawn 2026-12-24: an indium film puts a filled level on this contact, see `InP_BP_III`.)*
+  | contact | film | Ev(film) - Ev(Si), relaxed film | filled level (thick Si) | empty level (thick Si) |
+  |---|---|---|---|---|
+  | Ga - P | GaP | -0.62 | +0.12 | - |
+  | Ga - P | GaAs | -0.27 | +0.15 | - |
+  | B - P | GaP | -0.57 | none | +0.20 |
+  | B - P | GaAs | -0.22 | none (+0.03) | +0.29 |
+- **Boron must touch the phosphorus.** On the bare surface boron sits one plane below the top silicon atoms. If it stays there, the charge count triples the shift (mean film potential -0.75 instead of -0.25 of a full Al-P unit, about -0.9 eV): InAs would
+  end up far too low.
+  **Calculated (`GaP_BP_III_sub`, relaxed; stack gap 0.24 eV): Ev(GaP) - Ev(Si) = -1.06 eV,** contact term -0.75 eV, three times the -0.25 eV of boron next to phosphorus, as the charge count says. The empty level comes down to -0.01 eV, level with
+  silicon's valence band: electrons from silicon would fall into it and leave holes behind. Buried boron must be avoided.
+- **Aluminium contact (`GaP_AlP_III`, relaxed; stack gap 0.61 eV): the largest shift, and a shallow level.** Ev(GaP) - Ev(Si) = -0.76 eV (strain route) / -0.75 eV (atom route), level at +0.05/+0.06 eV in the thin cell. The group-III atom is a knob
+  for the shift (contact term = distance from the (110) value -0.31 eV), all with the same film and thin cell, phosphorus next to the mixed plane:
+  | mixed plane | contact term | filled level | empty level |
+  |---|---|---|---|
+  | Si/B | -0.25 | none (-0.11) | +0.17 |
+  | Si/Ga | -0.31 | +0.09 | - |
+  | Si/Al | -0.45 | +0.05 | - |
+  For InAs, aluminium moves the bands too far: scaled, the shift is about -0.34 to -0.47 eV and Ec(InAs) - Ev(Si) only 0.02-0.14 eV. **Boron stays the choice for InAs (checkerboard order; rows see below);** aluminium suits a film that starts higher above silicon and still has a gap well above 0.3 eV.
+- **Squeezed InAs is no test of InAs.** On silicon's lattice (-11.6 % in the plane, PBE height 6.93 A) the split p states cross the conduction band: the PBE gap is closed, and the film's upper valence levels are far above those of relaxed InAs. The
+  GaAs film is the better stand-in: relaxed GaAs and relaxed InAs both sit about 0.1-0.2 eV below silicon on this contact.
+- **Boron in rows (`GaP_BP_III_2x1`, relaxed; stack gap 0.32 eV): still no hole trap, but a larger shift.** In the checkerboard every phosphorus atom has one boron and one silicon neighbour. Boron on Si(100) is reported in a 2x1 order, i.e. in rows: at
+  one contact of the cell each phosphorus then has two boron neighbours or none, at the other one of each. Top filled states at -0.16/-0.18 eV; empty level at +0.16 eV on the second contact and +0.27 eV on the first (thin silicon). Ev(GaP) - Ev(Si) =
+  -0.66 (strain route) / -0.68 eV (atom route), against -0.54/-0.57 for the checkerboard; the two contacts of the cell differ by less than 0.03 eV (no field in the silicon). Contact term -0.35 to -0.37 eV; scaled to InAs a shift of -0.27 to -0.39 eV,
+  Ec(InAs) - Ev(Si) = 0.10-0.22 eV and **19-40 K** (checkerboard 37-54 K). *(Withdrawn 2026-12-24: an indium film puts a filled level on this contact, see `InP_BP_III`.)* **The order of the boron matters for the temperature, not for the hole trap.**
+- **Energies of the three boron arrangements (dense meshes, `dft/order_energy.py`; same atoms, two boron atoms in the cell, leftover strain removed):**
+  | arrangement | energy against the checkerboard | contact term on GaP | levels in the gap (thin silicon) |
+  |---|---|---|---|
+  | checkerboard, boron next to phosphorus | 0 | -0.25 eV | empty +0.17 |
+  | rows (2x1), boron next to phosphorus | +0.21 +- 0.12 eV | -0.36 eV | empty +0.16 / +0.27 |
+  | checkerboard, boron one plane deeper | **-0.47 eV** | -0.75 eV | empty -0.01 |
+  Checkerboard and rows are nearly equal (0.1 eV per boron atom), so expect both. **Boron prefers to sit one plane deeper, by 0.24 eV per atom, where the contact does not work.** A boron contact therefore needs growth so cold that boron cannot swap places with
+  silicon, and a start surface without silicon on top of the boron. For now gallium is the safer contact for InAs if it stays in its plane (queued: `GaP_GaP_III_sub`, same for aluminium). Correction of two earlier notes: 'rows strongly preferred' and
+  'checkerboard lower by 0.9 eV' both came from the coarse relaxation meshes, whose error between the two cell shapes is about 3 eV per cell.
+- **The Al-P half layers hold no trap (state maps of `Si_AlP1_pn`, `Ge_AlP1_pn`).** In silicon the top filled states are ordinary silicon states (-0.06 eV, 82 % silicon). In germanium they sit at +0.11/+0.12 eV and spread over silicon (54 %) and film (28 %), the
+  contact has no more than its share of the cell (18 %): the top of the squeezed Ge film, not a contact level. A dipole of two half planes a distance apart avoids the level that III-V contacts have.
+- **Gallium and aluminium stay next to the phosphorus (relaxation-mesh energies, same cell shape and mesh; the dense meshes confirm all of them: B -0.24, Ga +0.66, Al +0.97 eV under GaP):**
+  | atom | one plane deeper against direct contact, per atom | shift of GaP when deeper | levels when deeper (thin silicon) |
+  |---|---|---|---|
+  | B | **-0.27 eV** (dense, strain removed: -0.24) | -1.06 eV | empty -0.01 / +0.05 |
+  | Ga | **+0.66 eV** | -1.10 eV | empty +0.16 / +0.26 |
+  | Al | **+0.97 eV** | -1.14 eV | empty +0.10 / +0.23 |
+  Under a GaAs film boron gains 0.26 eV per atom (dense), so its preference does not depend on the film.
+  Only boron, the small atom, wants to go deeper. The buried Ga and Al start structures had no PBE gap, so they were relaxed with 5 mRy smearing; relaxed, both have a gap again (0.21 / 0.17 eV) and no filled level above silicon's valence band. Correction: the
+  earlier note that buried gallium is as unusable as buried boron held for the unrelaxed structure only. It does not matter for InAs, since gallium will not go there. This is a comparison of two ordered end states, not of the barrier or of partial mixing.
+- **Buried boron under GaAs (`GaAs_BP_III_sub`): Ev(GaAs) - Ev(Si) = -0.64 eV (film squeezed onto silicon), -0.72 eV (relaxed film).** Contact term -0.78 to -0.80 eV, not smaller than on GaP (-0.75), although 1/(eps a) predicts a smaller one. No filled level above
+  silicon's valence band. The empty level sits at +0.02 / +0.08 eV: it rose by only 0.03-0.04 eV while the film's valence band rose by 0.42 eV, so it belongs to silicon and boron (91 % of its weight), not to the film.
+- **Proposed film for buried boron: Ga(x)In(1-x)Sb instead of InSb.** Its valence band stays within 0.03 eV from InSb to GaSb (Vurgaftman et al. 2001) while the gap goes from 0.235 to 0.81 eV, so one contact fits all x and x sets the gap. Start Ev(film) - Ev(Si) = +0.63 to +0.66
+  (+-0.1) eV; the contact term has two parts:
+  | part | measured | for Ga(x)In(1-x)Sb |
+  |---|---|---|
+  | boron one plane deeper instead of at the contact | -0.52 eV (GaP), -0.50 eV (GaAs) | -0.50 to -0.52: charges inside silicon, so no dependence on the film |
+  | boron-phosphorus contact | -0.25 (GaP), -0.28 to -0.31 eV (GaAs) | -0.18 to -0.31, lower end if it scales with 1/(eps a) |
+  Sum -0.68 to -0.83 eV, so Ev(film) - Ev(Si) = -0.20 to -0.02 eV, +-0.1 eV from the start value (earlier, with everything scaled: -0.16 to +0.15). **The window needs a value below 0: likely, but not shown.** *Corrected on 2026-12-23, see the next item: more likely 0.00 +- 0.1 eV.* Highest temperature for the dark goal, from `scripts/contact_capture.py`, with the level at +0.07 eV
+  (extrapolated from GaP and GaAs):
+  | x (Ga) | gap (eV) | Ev(film) = 0 | -0.08 | -0.15 eV |
+  |---|---|---|---|---|
+  | 0 (InSb) | 0.23 | 31 K | 16 K | 14 K |
+  | 0.4 | 0.37 | 55 K | 40 K | 28 K |
+  | 0.5 | 0.42 (as InAs) | 64 K | 50 K | 37 K |
+  | 0.6 | 0.48 | 75 K | 61 K | 49 K |
+  At the gap of InAs this is warmer than InAs on gallium (29-39 K), without a hole trap, and boron sits where it wants to. **Thick silicon (17 planes, `GaAs_BP_III_sub_si17`): the empty level is at +0.06 / +0.12 eV, above silicon's
+  valence band** (+0.02 / +0.08 with 9 planes), and the top filled state is an ordinary silicon state (-0.09 eV, 90 % silicon). So electrons from silicon do not fall in at low temperature. It also means that the level next to silicon's valence band under GaP came mostly from
+  the thin silicon; buried boron fails for InAs because its shift is too large, not because of that level. With the same +0.04 eV, expect +0.09 to +0.11 eV under GaInSb: 43-46 K instead of 50 K for x = 0.5 at Ev = -0.08 eV. Open: (1) the shift under an antimonide. First try without result: squeezed by 12 %, GaSb has no PBE gap, and
+  the AlSb stack starts inverted by 0.06 eV because squeezing lifts the top of AlSb's valence band 0.58 eV above the mean (GaAs 0.19). AlSb is relaxed with smearing now; InP on boron, both positions, tests whether the -0.5 eV holds for another film, (2) the level's
+  position beyond PBE, (3) lattice mismatch 12-19 %: defects at the contact are not in these cells.
+- **First antimonide on buried boron (`AlSb_BP_III_sub`): Ev(AlSb) - Ev(Si) = -0.45 eV (relaxed film, atom route; PBE, no spin-orbit).** The gap of the stack stays closed by 0.03 eV (squeezed film), but at Gamma filled and empty levels are still separated and the potential at
+  the antimony planes is flat to 4 meV, so little charge has moved. Error from that estimated below 0.05 eV. **The shift does not depend on the film:** GaAs -> AlSb is +0.27 eV on buried boron and +0.28 eV in the literature ladder (Vurgaftman et al. 2001, spin-orbit removed); GaP -> GaAs +0.35
+  against +0.38. So no 1/(eps a) scaling for this contact.
+- **The shift of buried boron does not depend on the film: checked without silicon (`dft/film_offset.py`, 2026-12-24).** Two films that share an atom form a neutral contact without a dipole. Their step equals the difference of the same two films on buried boron:
+  | pair (PBE, relaxed films) | without silicon | on buried boron |
+  |---|---|---|
+  | GaP -> GaAs | +0.338 eV | +0.348 eV |
+  | GaP -> InP | +0.010 eV | +0.051 eV |
+  InP first looked like an exception (0.27 eV below the literature ladder in PBE). It is not: the film-to-film step has the same value, so the deviation is one of PBE against the ladder, not of the contact.
+- **InP on both boron positions (`InP_BP_III`, 2026-12-24): burying the boron adds the same shift under a third film, and removes a hole trap.**
+  | film | boron next to P, Ev against Si (atom route) | boron one plane deeper | difference | top filled state, next to P / deeper (thin silicon) |
+  |---|---|---|---|---|
+  | GaP | -0.574 eV | -1.067 eV | -0.49 eV (strain route -0.52) | -0.11 / -0.25 eV |
+  | GaAs | -0.223 eV | -0.719 eV | -0.50 eV (-0.50) | +0.02 / -0.22 eV |
+  | InP | -0.502 eV | -1.016 eV | -0.51 eV (-0.51) | **+0.19** / -0.14 eV |
+  Under an indium film the direct boron contact has a filled level 0.19 eV above silicon's valence band (38 % of its weight on 18 % of the cell; stack gap 0.11 eV). It does not follow the film's valence band (GaAs is highest there), but the size of the film's group-III atom and
+  its squeeze. The same happened with an In-As layer under GaP (+0.37 against +0.09 eV). **Correction: "boron under InAs has no hole trap" was a conclusion from gallium films. It does not hold for an indium film, so the 37-54 K for InAs on the boron checkerboard are withdrawn.**
+  InP is squeezed by 8 % here; in a relaxed film with misfit dislocations the level may lie lower. Buried boron stays free of filled levels above Ev(Si) under all four films (GaP, GaAs, InP; AlSb -0.06 eV), so the Ga(x)In(1-x)(As)Sb route is not affected.
+  Open: the gallium contact under an indium film (`InP_GaP_III`, queued), which decides about InAs. If its level is deep as well: a thin GaP start layer between silicon and InAs, thin enough for holes to tunnel.
+- **Ga(x)In(1-x)Sb estimate (`scripts/boron_films.py`): spin-orbit and the HSE shift calculated for each film (against Si: GaP -0.07, InP -0.02, AlSb -0.16, GaAs -0.21, InAs -0.14, InSb -0.11 eV).**
+  | film on buried boron | Ev against Si (eV) | carried to GaSb / InSb with the literature ladder (eV) |
+  |---|---|---|
+  | GaP | -1.13 | +0.12 / +0.15 |
+  | InP | -1.01 | -0.10 / -0.07 |
+  | GaAs | -0.83 | -0.06 / -0.03 |
+  | AlSb | -0.40 | -0.02 / +0.02 |
+  So -0.10 to +0.15 eV, AlSb (closest in chemistry, shortest step on the ladder) about 0.00 +- 0.1 eV: at the edge of the window, not safely inside. The spread comes mostly from the ladder.
+  The earlier -0.02 to -0.20 eV started from InAs (+0.07 eV) and was too optimistic.
+  **Steps calculated directly (2026-12-24, `film_offset.py`, mean lattice): AlSb -> GaSb +0.383 eV (literature +0.38), AlSb -> InSb +0.405 eV (+0.41); PBE +0.351 / +0.313 before spin-orbit and HSE.** On buried boron that puts GaSb at -0.012 and InSb at +0.010 eV:
+  the valence band moves by only 0.02 eV over all gallium contents, so the assumption behind this film holds, and it lands at 0.00 eV without the ladder. What is left is the AlSb stack on silicon (its gap is closed by 0.03 eV, error estimated below 0.05 eV) and the error of PBE + HSE.
+  **At 0.00 +- 0.05 eV pure Ga(x)In(1-x)Sb is not a safe choice** (above 0, holes stay in the film). Next in queue 94: InAs|InSb, GaAs|InAs, GaAs|GaSb. They give the arsenic content from calculated steps, and a way from the clean GaAs stack to the antimonides that avoids AlSb.
+  Accuracy: the AlSb|InSb cell was 0.4 % too short (E(c) scans afterwards: 25.79 instead of 25.68 A), which leaves 0.2 / 0.5 % vertical strain in the two films, estimated at 0.02 eV or less. The two films are also stretched and squeezed by 3 % in the plane; how well the atom route
+  removes that is tested by the loop: GaSb -> InSb through AlSb (-0.04 eV in PBE) against the way through GaAs and InAs.
+  **Loop check failed (2026-12-24 12:2x UTC): the 0.00 eV is open.** InAs -> InSb +0.261 and GaAs -> InAs -0.031 eV (PBE; +0.430 and +0.053 with spin-orbit and HSE). From the GaAs stack on buried boron (-0.828) that puts InSb at -0.35 eV, from the AlSb stack at +0.01 eV.
+  A line-up of relaxed films cannot depend on the path, so one leg is wrong by up to 0.35 eV. An equal volume shift of the atom potential in all materials would cancel in this loop; what is left is a different shift in each material (AlSb on silicon is squeezed by 14 % in volume,
+  GaAs by 5 %), the closed gap of the AlSb stack, or charge flowing between films without a PBE gap (InAs|InSb). `dft/site_deform.py` measures the first one in stacks of one material each; GaAs|GaSb gives a third way to the antimonides. Until then the arsenic numbers below are not to be used.
+  Third way (12:36 UTC): GaAs -> GaSb +0.330 eV (PBE; +0.524 with spin-orbit and HSE, literature +0.77). Without silicon the loop closes: GaSb -> InSb is +0.022 eV by AlSb and -0.040 eV by GaAs and InAs. So the film steps, gapless films included, agree with each other to 0.06 eV,
+  and the leg that does not fit is AlSb against GaAs on buried boron: +0.43 eV there, +0.08 to +0.14 eV by the films. GaSb on buried boron is -0.30 eV from the GaAs stack and -0.01 eV from the AlSb stack.
+  **Cause found (2026-12-24 16:0x UTC, `dft/site_deform.py`): the potential at the atoms moves with the volume, differently in each material.** a_site in eV per unit volume strain: GaSb 1.84, GaAs 1.63 (1.82 on silicon's lattice), InSb 1.56, InAs 1.17, GaP 0.99, InP 0.77 (0.97), AlSb 0.61 (0.22).
+  Squeezed films came out too low, by up to 0.09 eV (GaAs on silicon), and steps between films of different size too small. Corrected, with spin-orbit and HSE (`scripts/boron_films.py`):
+  | step | before | corrected | literature |
+  |---|---|---|---|
+  | GaAs -> InAs | +0.05 | +0.18 | +0.21 |
+  | GaAs -> GaSb | +0.52 | +0.70 | +0.77 |
+  | InAs -> InSb | +0.43 | +0.52 | +0.59 |
+  | AlSb -> GaSb | +0.38 | +0.38 | +0.38 |
+  | AlSb -> InSb | +0.41 | +0.48 | +0.41 |
+  | GaP -> GaAs | +0.29 | +0.37 | +0.47 |
+  | GaP -> InP | +0.07 | +0.15 | +0.33 |
+
+  Six of seven are within 0.1 eV of the literature, as is the loop (GaSb -> InSb +0.09 by AlSb, 0.00 by the arsenides). On buried boron: GaP -1.11, InP -0.94, GaAs -0.74, AlSb -0.34 eV. **GaSb -0.04 to +0.04, InSb -0.04 to +0.14 eV**, lower ends from GaAs, upper ends from AlSb; the 0.35 eV gap between the two ways is now 0.08 (GaSb) to 0.17 eV (InSb).
+  Ga(x)In(1-x)Sb without arsenic therefore stays unsafe. For Ev = -0.10 eV it needs an arsenic share y = 0.12 to 0.29 (x = 0.5: 0.14 from GaAs, 0.26 from AlSb). Limits: a_site measured by stretching along z only and applied to the full volume strain; no bowing; AlSb stack on silicon without a gap.
+  All contact values in the tables above are without this correction: add +0.01 (GaP), +0.09 (GaAs), +0.07 (InP), +0.06 eV (AlSb). InAs on the gallium contact becomes -0.11 (from GaP) and -0.10 eV (from GaAs), the two now agree.
+  **Remedy: add arsenic (estimate from the literature ladder, 2026-12-23; calculated shares above).** Ga(x)In(1-x)As(y)Sb(1-y) with y = 0.2 lowers the valence band by about 0.13 eV (linear ladder; bowing not included) at a gap of about 0.48 eV for x = 0.5 (Glisson interpolation with the Vurgaftman bowings). With Ev = -0.08 to -0.15 eV and the level at
+  +0.09 to +0.11 eV the limit is 41-57 K. The contact gives a fixed shift, the composition is tuned to it, so an error of 0.1-0.2 eV in the line-up can be corrected in growth. GaInAsSb is an established mid-infrared detector alloy.
+- **New dark-current path: a contact level can be a stepping stone.** An electron can climb Ev(Si) -> level -> Ec(film) in two steps, and the rate follows the larger step, not the full height
+  (`dark_steps`, `t_max` in `scripts/contact_capture.py`; capture probability 12 %, holes on the level limited by the charge that cancels a 5 kV/cm field). Highest temperature for the dark goal, in K:
+  | Ec(film) - Ev(Si) | no level | level at 0.05 | 0.10 | 0.12 | 0.15 | 0.17 | 0.20 eV |
+  |---|---|---|---|---|---|---|---|
+  | 0.16 eV | 29 | 21 | 20 | 24 | 29 | 29 | 29 |
+  | 0.20 eV | 36 | 28 | 20 | 24 | 30 | 33 | 36 |
+  | 0.24 eV | 44 | 36 | 26 | 24 | 30 | 33 | 39 |
+  | 0.30 eV | 54 | 46 | 37 | 34 | 30 | 33 | 39 |
+  So a level in the middle of the step is the worst place, and the earlier T max (40-44 K, then 29-44 K) were too high for contacts with a level. **Gallium under InAs (level 0.15-0.2, step 0.16-0.24): 29-39 K.**
+  **Boron under InAs (empty level 0.20-0.23 in thick silicon, step 0.20-0.30): 37-45 K**, up to 54 K if the true level lies higher than PBE puts it. A filled level with a small step up to Ec also loses its electrons quickly; the positive charge left behind would weaken the
+  field in the film (not modelled yet). An empty level does not have this problem.
+- Arsenic-first contact dropped (2026-12-23), second try stopped before it had a result: a group-V contact moves the film's bands up, the wrong way for InAs and GaInSb. The first try had no gap (4 meV) because of such a state; it runs again with better start bonds. GaP|Si(110) is running as an independent check of the midpoint (-0.31 eV).
+- Measured GaP|Si offsets scatter between 0.3 and 1.1 eV
+  ([Romanyuk et al.](https://pdf.arxiv.org/pdf/2206.08819), who also suspect the contact plane), about the spread expected for two contacts 0.6 eV apart; they themselves get 0.6 +- 0.1 eV on As-terminated Si(100).
+  Earlier DFT is said to find a contact with a mixed Si/Ga plane the most stable ([Vienna group](https://uscholar.univie.ac.at/detail/o:936698.pdf), not read yet). Two neutral, inequivalent contacts are also what explained Ge between GaAs and AlAs ([Biasiol et al., PRL 69, 1283](https://dx.doi.org/10.1103/physrevlett.69.1283)).
+- Open: whether growth gives one contact over the whole wafer (a patch of the wrong kind sits ~0.6 eV higher and traps holes), and whether the shift carries over to a relaxed, 11.5 % mismatched InAs film.
+
+**2026-12-23, germanium with half an Al-P layer (queue 94).** Relaxed, stack gap 0.33 eV, corrected for 0.5 % leftover strain in the film (`dft/strain_refs.py`, -0.08 eV). Mean valence level of the
+strained Ge film: -0.04 eV against silicon, and about +0.60 eV without the layer (older Si|Ge stack; a baseline with the same settings is queued). **The layer shifts germanium by about 0.65 eV, the same
+as in pure silicon.** So its shift can be added to a line-up without recalculating it for each film. A relaxed Ge film (+0.50 eV) would end near -0.15 eV, where holes flow into silicon. Measured layers of this
+kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so this is a test of the method.
+
+**2026-12-24, the gallium contact under an indium film (`InP_GaP_III`), and what a deep level really costs.**
+- Line-up of InP: -0.548 eV (strain route), -0.592 (atom route, before the volume correction). Carried to InAs with the corrected steps, **three films now give the same InAs|Si(100) line-up on the gallium contact: -0.112 (from GaP), -0.104 (GaAs), -0.103 eV (InP).**
+  With the InAs gap of 0.42 eV, Ec(InAs) - Ev(Si) = 0.31 eV. The spread says nothing about errors all three share (PBE + HSE, the unstrained-film step), still of the order of 0.1 eV.
+- The filled contact level sits at +0.26 eV (thin silicon; GaP +0.09, GaAs +0.13): indium makes it deep on the gallium contact too.
+- **A deep level is not a dark-current problem.** The slower of the two steps Ev(Si) -> level -> Ec(film) sets the rate, so the worst level is the one halfway up. At 0.31 eV: 56 K without a level, 51 K for a level at 0.26, 30 K at 0.15, 41 K at 0.09 eV (`t_max`). The price is the holes it catches on the way to silicon:
+  3 % (optical-phonon coupling 6.6e8 eV/cm) to 8 % (12e8), nearly independent of depth, one-phonon capture only (`capture`). Those holes are lost, not delayed: escape at 40 K takes longer than any exposure.
+- So the thin GaP start layer planned for this case is dropped: a shallower level near 0.13 eV would lower the limit to about 34 K. By the same count InAs on the direct boron contact is not excluded by its level (+0.19 eV, 37 K), but by its line-up: -0.07 to -0.01 eV, too close to zero.
+- One contact alone (8 more silicon planes): the filled level stays, at +0.28 eV (30 % on the contact planes); limit 55 K. The lowest empty level, +0.69 eV, is silicon's own (98 % in silicon).
+- **Germanium without a layer (same settings, strain corrected): Ev(Ge) - Ev(Si) = +0.583 eV, with half an Al-P layer -0.043 eV: the layer moves germanium by -0.63 eV** (silicon against silicon -0.65). Mean of the three top bands of the squeezed film, no spin-orbit.
+  The squeeze splits these bands; the top one lies 0.25 eV higher, so a thin squeezed film would still keep its holes. A thick film relaxes: from the usual +0.50 eV it would end near -0.13 eV, on the right side. **Calculated (`dft/ge_line_up.py`, volume shift 2.04 eV per unit strain, spin-orbit, HSE): relaxed Ge without a layer +0.61 eV, with half an Al-P layer -0.02 eV**: at the edge of the window, not safely inside. About 60 % of a layer would give -0.12 eV, if the shift grows in proportion to the coverage. A full Al-P layer would then be too much
+  for germanium: about twice the shift puts its conduction band below silicon's valence band.
+- **Without phosphorus (`InP_GaAs_III`): same line-up (InAs at -0.115 eV), but the filled level rises to +0.39 eV.** That is above the conduction band of InAs (Ec - Ev(Si) = 0.30 eV). Such a level empties into the film and leaves a positive sheet at the contact, which holes from the film have to cross.
+  4e10 charges per cm2 already cancel the 5 kV/cm field. So there is an upper limit as well: **the contact level must lie below Ec(film).** With phosphorus it is at +0.26 to +0.28 eV under InP; arsenic further inside the film adds about +0.04 (GaP to GaAs film on the same contact), so for InAs it is at the limit, not safely below.
+- Consequences: the plane that touches silicon should be phosphorus, not arsenic (a short phosphorus exposure before the InAs). And the thin GaP start is back as an option, against what is said above: a level near +0.1 eV costs temperature (34-41 K instead of 51-55 K) but keeps the contact neutral. `--start GaP` puts one gallium plane before the first indium plane (`InP_GaP_III_onGaP`, queued).
+- **One gallium plane before the first indium plane (`InP_GaP_III_onGaP`): same line-up (InAs -0.106 eV), level down from +0.26 to +0.15 eV.** The contact stays neutral, but +0.15 eV is halfway up the 0.31 eV barrier, the worst place for the dark current: limit 30 K (37 K if the level is at +0.19 under InAs).
+  So the first metal plane tunes the level without moving the bands. The best place is +0.20 to +0.27 eV (39-53 K), below Ec(InAs) with some margin; half a gallium plane lands there, see the next point.
+- **Half a gallium plane (`InP_GaP_III_onGaP_half`) puts the level at +0.20 eV (single contact +0.22), line-up again unchanged (InAs -0.10 eV).** Levels, thin / single contact: indium +0.26 / +0.28, half gallium +0.20 / +0.22, gallium +0.15 / +0.17 eV: linear in the gallium share, 0.11 eV per plane.
+  At +0.22 eV and a barrier of 0.31 eV the limit is 43 K, and the level is 0.09 eV below Ec(InAs), so the contact stays neutral. Under InAs itself the level may sit about 0.04 eV higher (about 50 K, but only 0.05 eV of margin). Al-P contacts lower the level towards silicon's valence band, but see the next point.
+- **Aluminium in the contact and in the first film plane (`InP_AlP_III_onAlP`): level down to +0.04/+0.05 eV, but the line-up drops by 0.22 eV too. Not usable for InAs:** Ev(InAs) = -0.33 eV leaves a barrier of only 0.09 eV, with the level halfway up it (about 9 K). The contact atom sets the line-up (InAs: B -0.01, Ga -0.10, Al -0.33 eV), as under GaP.
+- **Aluminium only in the contact (`InP_AlP_III`): InAs -0.245 eV, level +0.19 eV. Also not usable:** the barrier is 0.17 eV and the level lies at its top. So the contact atom moves InAs by -0.14 eV (Ga to Al) and an aluminium first plane by another -0.08 eV; for gallium instead of indium in that plane the line-up did not move.
+- **Gallium in the contact, aluminium only in the first film plane (`InP_GaP_III_onAlP`): InAs -0.195 eV, level +0.08 eV.** As expected from adding the two effects (-0.19 eV). The barrier is 0.22 eV with the level near half height: about 22 K, worse than gallium in that plane, which lowers the level without moving InAs. Aluminium is out for InAs in every position.
+- **HSE06 check of the level (`dft/contact_hse.py`, `results/contact_hse.json`): it moves by +0.03 eV only.** Relaxed half-gallium stack, same mesh for both functionals: level against bulk silicon +0.22 eV in PBE, +0.255 eV in HSE06. Against the nearest silicon-rich states of the stack the change is between -0.02 and +0.05 eV, so +-0.05 eV is a fair error. The gap at Gamma opens from 0.54 to 1.17 eV and all of that goes into the empty states.
+  For a single contact this means about +0.25 instead of +0.22 eV: 49 K instead of 43 K at a barrier of 0.31 eV, but only 0.06 eV below Ec(InAs), and 0.02 eV if the level sits another 0.04 eV higher under InAs. **So the safer recipe has more gallium in the first plane, about three quarters (level +0.23 to +0.27 eV, 45 K or more, 0.04 to 0.08 eV below Ec(InAs)); a full gallium plane gives +0.20 to +0.24 eV (39-47 K) with 0.03 eV more margin.**
+- **Squeezed InAs films directly on the contact (`contact_hse.py --film InAs`): these runs give upper limits for the contact level, not its value.** Top filled state against Ev(Si), PBE: half gallium plane +0.34 eV (HSE06 +0.37, again only +0.03 more), full gallium plane +0.31 eV, spacer of two gallium planes (`--ns 2`, 0.6 nm of GaP) +0.23 eV.
+  Why only limits: squeezed by 11.6 % onto silicon, a thick InAs film would have its own valence top at +0.41 eV above Ev(Si) in these stacks; relaxed InAs has it at -0.10 eV. The top of the thin film therefore lies close to the contact level and the two mix. In the spacer stack the arsenic planes hold more of the state than any other planes. (First reading, corrected here at 12:5x UTC: 'the level is above Ec(InAs), so the half-gallium recipe fails'. That conclusion was premature.)
+  **The spacer passes even as an upper limit:** +0.23 eV, about +0.26 eV with the HSE06 shift (+0.28 eV for a single contact), is still below Ec(InAs) = +0.31 eV. For the half and full gallium planes the limits (+0.37, +0.34 eV) decide nothing.
+- **Which stand-in is right for relaxed InAs? InP.** Valence top of the squeezed film against Ev(Si), PBE, and contact level (one contact): GaP -0.59 / +0.12; InP on a full gallium plane -0.18 / +0.17; GaAs 0.00 / +0.16 eV. Squeezed InP sits where relaxed InAs does (-0.10), and between -0.6 and 0.0 eV the level moves by 0.06 eV only. So a full gallium plane should give +0.16 to +0.18 eV in PBE and +0.19 to +0.21 eV with the HSE06 shift under relaxed InAs: 37-41 K, 0.10 eV below Ec(InAs). Half a plane gives +0.26 eV: 51 K, but only 0.05 eV below Ec.
+- **One arsenic plane after the gallium plane (`InP_GaP_III_onGaP_afterInAs`): the level rises from +0.15 to +0.24 eV.** So the estimate of +0.19 to +0.21 eV just above is too low for a real InAs film. With +0.02 eV for a single contact and +0.03 eV for HSE06, a full gallium plane ends between +0.20 and +0.29 eV, the upper end only 0.02 eV below Ec(InAs). The arsenic plane also lifts the thin film's own top state from -0.72 to -0.37 eV, and the four stacks with one gallium plane or half of one follow one rule: the contact level is pushed up by the film's top state, the more the closer that lies. The spacer weakens that push. **The spacer (two gallium planes) is therefore the recipe: +0.28 eV at most (0.23 PBE, +0.03 HSE06, +0.02 for a single contact, not counted in the bullet above).**
+- **Thick film on the GaP spacer (`InP_GaP_III_onGaP2_afterInAs_nb17`, 8 metal planes, 56 atoms, relaxed): the contact level is at +0.15 eV in PBE, so about +0.20 eV with the HSE06 shift (+0.03) and the single-contact correction (+0.02). That is 0.11 eV below Ec(InAs): the contact stays neutral.** This is the closest stand-in for relaxed InAs so far: the film's own top state is a separate film state at -0.18 eV (relaxed InAs: -0.10 eV) and the level is again a contact state (51 % silicon, 23 % contact planes, 25 % film). Dark-current limit 39 K at +0.20 eV; 30 to 49 K for an error of 0.05 eV. The spacer itself is only a 0.6 nm barrier for holes.
+- **The same thick film on one gallium plane (`InP_GaP_III_onGaP_afterInAs_nb17`): +0.23 eV in PBE, about +0.28 eV with both corrections, only 0.03 eV below Ec(InAs).** The dark current alone would allow about 54 K, but an error of 0.05 eV charges the contact. So the spacer is the choice: the second gallium plane lowers the level by 0.07 eV, so the spacer thickness is a knob for it.
+  Summary for relaxed InAs on the gallium contact: one gallium plane +0.28 eV (margin 0.03 eV), two gallium planes +0.20 eV (margin 0.11 eV, 39 K).
+- **Relaxed germanium on the three contacts, all corrections (`dft/ge_line_up.py`): +0.61 eV without a layer, +0.07 eV with a Ga-As half layer, -0.02 eV with Al-P.** Both layers bring relaxed germanium level with silicon.
+- **Half layers of Ga and As inside silicon shift the bands by -0.62 eV, Al and P by -0.65 eV (relaxed, PBE).** The step comes from the charge transfer between the two planes, not from the chosen elements, as the point-charge estimate (-0.69 eV) says. So the pair can be chosen for growth.
+  Under a squeezed germanium film (`Ge_GaAs1_pn`, strain corrected) germanium ends at +0.087 eV with a Ga-As half layer, against -0.043 eV with Al-P and +0.583 eV without a layer: a shift of -0.50 against -0.63 eV. So in germanium Al-P is the stronger pair. Ga-As layers are also the ones measured in germanium (0.35-0.45 eV): the calculation is now 0.05-0.15 eV above the measurement. Stack gap 0.26 eV.
+- **Second route for the InP contacts (strain route against atom route):** `onGaP` -0.601 / -0.596 eV, `onGaP_half` -0.571 / -0.592 eV. They agree within 0.02 eV.
+- **What can mismatch defects do to the dark current? A bound (`t_defects` in `scripts/contact_capture.py`): with the worst defects possible the InAs contact still meets the dark goal up to 29 K** (barrier 0.31 eV; 39 K with the spacer contact alone, 56 K with no level at all). Worst means a level at half height and every carrier that reaches the interface caught. The reason is detailed balance: a carrier climbs from Ev(Si) to Ec(film) through the defects with one step of at least half the barrier, whatever their number or energy. More defects do not lower it. A ladder of levels along a dislocation changes the prefactor only (about 28 K).
+  Not covered by this bound: emission helped by tunnelling at high field, holes lost at the defects, and the charge the defects hold (1 % of the misfit sites charged is ~1e12 cm-2, enough to block or flood the contact). So for InAs the open question is charge and hole loss, not heat.
+- Open: charge and hole loss at mismatch defects (11.6 %), not in any of these numbers.
+
 ## 4. Next steps (in order)
+
+**0. (2026-12-27, running: `dft/cufes2.py`, queue 96; bulk done: gap 0.54 eV with U(Fe 3d) = 2 eV, measured 0.5-0.6 eV) Chalcopyrite CuFeS2, a narrow-gap absorber that almost fits silicon.** Its gap is 0.5-0.6 eV and its lattice constant
+about 5.29 A is only 2.6 % smaller than silicon's (InAs: 11.6 % larger), so far fewer mismatch defects, the open problem of the InAs recipe. It was in none of our screens.
+Copper sulfides of the same structure (CuInS2-based) grow in registry on GaP/Si(001), the contact we already use. Unknown: where its valence top lies. It must be at or below silicon's, and
+Ec(CuFeS2) - Ev(Si) must reach the dark-current limit. Plan: antiferromagnetic PBE+U (a published PBE+U gap is 0.53 eV) of the bulk, then a CuFeS2/GaP(110) superlattice (no charged planes), then the
+known GaP/Si(100) step. Iron and copper are lifetime killers in silicon, so a GaP barrier against diffusion is needed in any case.
+**First line-up (2026-12-27, 60 Ry, `results/dft_cufes2.json` key `ecut60`; the 90 Ry check is running): Ev(CuFeS2) - Ev(GaP) = +0.07 eV stretched to the silicon spacing, +0.02 eV at its own lattice constant**
+(cation and anion potentials differ by 0.06 eV). **90 Ry, 3x3x1 k points: -0.03 eV stretched, -0.08 eV at the own lattice constant** (SCF stopped at 4.6e-5 Ry, where it stalled: at most ~0.06 eV in the potential step). Take **0.0 +- 0.1 eV**, before the +-0.3 eV of PBE+U.
+The table uses the 60 Ry values; with 90 Ry every line-up is 0.10 eV lower. With GaP/Si (non-polar -0.31, gallium contact -0.62, phosphorus contact 0.00 eV):
+| contact between GaP and Si(100) | Ev(CuFeS2) - Ev(Si) | Ec(CuFeS2) - Ev(Si) | |
+|---|---|---|---|
+| gallium | -0.55 to -0.60 | -0.06 to -0.01 | fails: no gap left |
+| non-polar average | -0.24 to -0.29 | 0.25 to 0.30 | works, about as InAs (0.31) |
+| phosphorus | +0.02 to +0.07 | 0.56 to 0.61 | holes stay in CuFeS2 (small step up) |
+| between non-polar and phosphorus, -0.07 to -0.10 | -0.08 to 0 | 0.46 to 0.54 | best: 80 to 95 K for the step alone |
+Because the two valence bands are level, **GaP does not block the holes and can be thick**, which is what keeping Cu and Fe out of the silicon needs (under InAs it had to be ~0.6 nm).
+**HSE06 check (2026-12-27, stage hyb, own lattice, 60 Ry, 2x2x2): Ev(CuFeS2) - Ev(Si) moves by -0.24 eV against the PBE+U table (HSE06 on both sides).** The HSE06 gap is 1.42 eV (measured 0.5-0.6), so HSE06 is not right
+for every band; mixing in only as much exchange as gives the PBE+U gap would move it by +0.24 eV instead. The top of the valence band is Cu 3d + S 3p and the empty band Fe 3d + S 3p (arXiv:2208.08242), and HSE06 usually
+does the Cu-S part well, so the lower value is taken as the more likely one (judgement, no measured offset found). With Ev(CuFeS2) - Ev(GaP) = 0.0 (+-0.1) and the measured-like gap 0.55 eV:
+| contact between GaP and Si(100) | Ev(CuFeS2) - Ev(Si), HSE06 | Ec - Ev(Si) | the other estimate (+0.24) |
+|---|---|---|---|
+| gallium | -0.86 | -0.31, fails | -0.38 / 0.17, needs < 30 K |
+| non-polar average | -0.55 | 0.0, fails | -0.07 / 0.48, best case |
+| phosphorus | **-0.24** | **0.31, as InAs** | +0.24, holes stay in CuFeS2 |
+So a working contact exists for either estimate, but which one depends on a number that has to be measured (photoemission on a CuFeS2 film). **GaP|CuFeS2 (001) contact, half sulfur, half phosphorus (2026-12-27, stage c001, 32 atoms, 60 Ry, relaxed): Ev(CuFeS2) - Ev(GaP) = +0.19 eV, 0.17 eV above the neutral (110) face at the same cut-off.** Both contacts come out equal, the potential in GaP is flat
+to 0.02 eV, metal and anion sites agree to 2 meV, and the stack keeps a gap of 0.49 eV (0.54 in the stretched film), so the ideal contact adds no deep trap in PBE+U. The mirror contact (a metal-rich plane, Ga3Cu1) should give about -0.17 eV (not calculated).
+With the (110) value 0.0 +- 0.1 and gap 0.55 eV the two contacts together give (Ev / Ec against Ev(Si), eV; T: step alone / worst-case defects):
+| GaP on Si(100) | S/P contact, HSE06 (likely) | S/P contact, other estimate |
+|---|---|---|
+| phosphorus | **-0.07 / 0.48, 85 K / 45 K** | +0.41, holes stay in CuFeS2 |
+| neutral | -0.38 / 0.17, needs < 30 K | +0.10 / 0.65, holes must climb 0.1 eV |
+| gallium | fails | **-0.21 / 0.34, 61 K / 32 K** |
+So each estimate has a working pair, and the likely one improves from 0.31 to 0.48 eV. Uncertainty of each number about +-0.15 eV without the valence-top question. **At 90 Ry: +0.194 eV (60 Ry: +0.191), gap 0.50 eV.** This stack has a gap and does not depend on the cut-off; the (110) stack has none in PBE and moved by
+0.10 eV, so the S/P value is the more reliable of the two. Used directly (+0.19 instead of 0.0 + 0.17) it gives, for the phosphorus contact and HSE06, Ev -0.05 and Ec 0.50 eV (89 K / 46 K). 
+**Complete stack CuFeS2 | S/P | GaP (2 planes, ~0.8 nm) | P/Si | Si in one cell (2026-12-28, stage full, 48 atoms, 60 Ry, relaxed): Ev(CuFeS2) - Ev(Si) = +0.23 eV in PBE+U; the two contacts added up give +0.19 eV.** So adding up is good to
+0.04 eV, also with only 0.8 nm of GaP. With the HSE06 shift (-0.24): Ev -0.01, Ec 0.54 eV. The stack gap is 0.16 eV, below the ~0.40 eV expected between CuFeS2 and silicon: two pairs of empty levels lie 0.16 and 0.26 eV above the filled edge.
+**State map (stage states) and CORRECTION.** The empty levels are ordinary silicon conduction states (95 % in Si, +0.62/+0.72 eV against Ev(Si), bulk edge +0.65): harmless. The filled edge is not: it lies 0.46 eV above Ev(Si), 0.21 eV above Ev(CuFeS2),
+with 33 % on the four contact planes (their share of the planes: 17 %). The S/P contact alone lifts the edge by only 0.065 eV, so it comes from the phosphorus contact on silicon, which has a filled level of its own at **+0.31 eV** (GaP_V, 2026-12-23,
+results/interface_states.json). The tables above ignored it. That level can hold holes and is a stepping stone for dark current: with Ec 0.50-0.54 eV the limit is **about 55-60 K** (level at 0.30; 49-54 K at 0.25, 68 K at 0.35), not 85-96 K. InAs with its own contact level: 39 K.
+General rule: a dipole that lifts the film at an abrupt contact also makes a pocket for holes there. Ways out: (1) neutral GaP/Si(100) contact (two transition planes, no dipole) and the lift from a thin GaP spacer with a donor sheet at the silicon side and an acceptor sheet at the
+CuFeS2 side (~0.3 V over 1 nm = 2e13 per cm2, 3 % of a plane; shallow dopants, the pocket sits where the film's valence band is higher anyway); (2) boron or aluminium instead of gallium next to the P/Si plane.
+Caveats: (1) PBE+U puts the valence top to +-0.3 eV, larger than the window; U itself matters little (U = 2 to 4 eV moves it by +0.18 against the metal and -0.06 eV against the sulfur potential);
+(2) the thin stack has no gap in PBE (interface states overlap by 0.30 eV), so some charge moves across and shifts the line-up; (3) films of 4 planes each, only two middle planes used.
+Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
 2. **The real number:** DFT offset of Si(111)|SrSn2As2(0001) (77-atom cell from `build_interface.py`). Do the same for the first

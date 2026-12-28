@@ -10,6 +10,8 @@ This repository has three layers. Install only the ones you need; each one is a 
 | **gw** | GPAW with ScaLAPACK (full-frequency G0W0) and Yambo 5.2.4 | `bash scripts/install.sh gw` | 30 min |
 | **latex** | the write-ups in `latex/` | `bash scripts/install.sh latex` | 5 min |
 
+Reach scripts also need public reference data in `$DMT_WORK/ref` (AxionLimits, DarkELF, refractiveindex.info): `bash scripts/get_ref_data.sh`, a few seconds.
+
 `bash scripts/install.sh all` installs everything.
 
 **Tested platform:** Ubuntu 24.04, x86_64, Python 3.13. The CCDarkSens layer only needs `curl`, `git` and a C compiler toolchain from the OS; ROOT comes from conda-forge, so it should also work on macOS and other Linux distributions. The DFT and GW layers build Fortran codes against system libraries (apt, or Homebrew on macOS). The macOS paths are written but untested.

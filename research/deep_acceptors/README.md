@@ -196,11 +196,30 @@ Coulomb table is cut off in momentum, so do not use that corner).
 1. Absorption and overlap of B, Ga and In from the real valence bands (6-band k.p with a central-cell term), to replace the one-mass
    model and the 19-41 A overlap bracket.
 2. Queue 90 (running after queue 89): PBE 64-atom levels of 13 impurities (`dft/acceptor_levels.py`), calibrated on B, Al, Ga, In, Tl.
+   Status 2026-12-26: the five calibration levels come out 0.01-0.07 eV too low against indium (B worst), in the right order. **First blind test: Zn 0.29 eV, measured 0.319 eV.** Heat and light thresholds differ by only 0.01-0.03 eV for all of them. Cd, Cu, Au (tests) and Be, Hg, Mg, Ag follow. Table: `results/dft_levels.md`.
+   **Cutoff (2026-12-26): 60 Ry is too low for the total energies of d electrons** (metals: Cd 2.7, Zn 0.9, In 0.02 eV per atom from 90 Ry; 90 Ry is converged). Cd comes out at 0.44 eV, close to the 0.46 eV aim; a review quotes 0.55 eV from Hall effect and photoconductivity (only the search extract was readable). **Checked at 90 Ry: the error cancels.** The energy difference moves by -38 (Ga), -38 (Zn) and -35 meV (Cd), the forces in the 60 Ry geometries stay at 0.01 eV/A. From the gallium marker: Zn 0.301 eV (measured 0.319), **Cd 0.458 eV**; from indium 0.288 and 0.445 eV (indium moves by -37 meV). The 0.55 eV of the review is 0.1 eV higher than the calculation and has to be read in the original.
+   **Second blind test: Cu 0.399 eV, measured 0.430 eV.** Zn and Cu both come out 0.031 eV too low (indium marker), so the best estimate for Cd is 0.445 + 0.031 = **~0.48 eV** at the time (two test points). **Third blind test: Au 0.560 eV, measured 0.62 eV (0.060 too low).** The miss grows with depth, so Cd is most likely at **0.48-0.50 eV** (a line through Zn, Cu and Au gives 0.49 eV). The straight-line fit to the five shallow acceptors makes the deep ones worse (Cu 0.384 eV): use the marker value for deep levels, not the `calibrated` column.
+   **Fourth test: Ag 0.546 eV.** DLTS puts the silver acceptor at Ec - 0.54 to 0.55 eV, that is ~Ev + 0.62 to 0.63 eV with a gap of 1.17 eV: 0.08 eV too low. A line through the four tests puts Cd at 0.49 eV (0.48-0.50 unchanged).
+   **Hg 0.464 eV (In marker, 90 Ry; 0.477 from Ga): second candidate next to Cd.** With the correction from the four tests ~0.50-0.52 eV. Heat and light thresholds differ by 0.037 eV (Cd 0.040). No measured value found yet.
+   **Fifth test: Be 0.148 eV, measured 0.191 eV (0.043 too low).** All five tests are low by 0.03-0.08 eV; a line through them gives Cd 0.50 and Hg 0.52 eV.
+   **Mg 0.430 eV (corrected ~0.48 eV): right depth on paper**, but magnesium in silicon is known mainly as an interstitial donor, so only its substitutional share would count; the solubility runs compare both sites.
+   **Solubility (queue 95, `dft/solubility.py`, substitutional site, relative to In = 2.7e17 cm-3, at 1550 K, factor ~10 uncertain):** Zn 1.6e17, Cu 4.5e16, Be 2.9e16, Hg 5e15 (upper limit),
+   Cd 2e15, Mg 1e15 cm-3. The three levels near 0.46 eV come with ~100 times fewer atoms than In; **Zn (0.319 eV) is the best compromise so far.**
+   Queue 95 is complete (`results/solubility.md`). Neutral X between the silicon atoms, relative to X on silicon sites at 1550 K: In 6e-10, Hg 1e-6, Cd 4e-5, Au 5e-5, Be 0.04, Zn 0.05, Ag 0.13,
+   **Mg 2.4 and Cu 20: most Mg and Cu does not act as an acceptor** (as known for Cu, and Mg is known as an interstitial donor): Mg is out. Zn (E_int - E_sub = 0.41 eV) is close enough that the
+   charged state decides: **with Zn 2+ included 98 % of the zinc is on silicon sites at 1550 K (intrinsic Fermi level; >= 97 % with the charged energy 0.3 eV lower).** Reference: exact potential average
+   (`far_potential`; the grid average of `v_far` was off by 0.25-0.4 eV for relaxed atoms), agrees with the shift of the silicon bands to 0.05 eV.
+   **Zn, Cd and Hg boil below the doping temperature**, so the solubility next to the metal needs a sealed tube: at 1350 K and 1 atm Zn 3e16 (1.5e17 at 4.4 atm), Cd 8e13, Hg 7e12 cm-3.
+   **Zinc is the best of the deep dopants; Cd and Hg are out in practice.** What zinc buys is temperature, not sensitivity (`results/reach.md`, dark photon at 0.5 eV, one CCD-year, known background):
+   Si:In 1.5e-12 at 23 K, Si:Tl 3.5e-12 at 37 K, Si:Zn 6.5e-12 at 49 K (3e16 cm-3; ~3e-12 with 1.5e17 from a sealed tube) against 2.9e-12 for the best existing limit. The optical cross section of Zn is
+   assumed (mean of In and Tl). **Indium stays the first choice wherever 23 K is possible.**
    A ~0.46 eV acceptor is no longer required; mid-depth levels would allow warmer, simpler cryogenics.
 3. 2D device model: pixel wells during warm-up, charge sharing, bias sequence through freeze-out.
 4. Proper novelty search (INSPIRE, patents) before any claim.
 
 ## Sources
+- Beryllium acceptor in Si, 191 meV (and 145 meV from a complex): Crouch et al., Phys. Rev. B 5, 3111 (1972), https://scilit.net/publications/69c0b85974901af80cf6c96a7cfa0f19
+- Silver acceptor in Si, Ec - 0.55 eV: https://www.fkf.mpg.de/51404/kk208.pdf ; Ec - 0.54 eV: https://scilit.com/publications/5940c648974da52fb8c337e6bbbf0fc5 (values read from search extracts).
 
 - Du et al.: [arXiv:2212.04504](https://arxiv.org/abs/2212.04504). SENSEI at SNOLAB single-electron rate:
   [PRL 134, 161002](https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.134.161002).
