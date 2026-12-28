@@ -1251,11 +1251,25 @@ the step vary by 0.24 eV (1 nm), 0.16 eV (2 nm), 0.12 eV (3 nm), 1 sigma**, and 
 **Neutral GaP/Si(001) contact with two transition planes (2026-12-28, `dft/gap_si_neutral.py`, V variant Si3P1 | Ga3Si1, 80 atoms, relaxed): Ev(GaP) - Ev(Si) = -0.29 eV, as at the (110) face (-0.31), and no field in the film.** But the filled level does not vanish: **+0.17 eV above
 Ev(Si)** (two levels 3 meV apart, one per contact; 40 % on the contact planes, which are 20 % of the cell), against +0.31 eV for the phosphorus contact and +0.09 eV for the gallium contact. All three have Ga-Si bonds, which hold less than two electrons; that is where a hole sits.
 A trap of 0.17 eV lets a hole go again (1e-13 s exp(E/kT)): 20 s at 60 K, 0.2 s at 70 K; from 0.31 eV it takes longer than any exposure below ~90 K.
+III variant (Si3Ga1 | P3Si1): the same within the error, Ev(GaP) - Ev(Si) = -0.30 eV, filled level +0.16 eV (1 s at 60 K). So the order of the two mixed planes does not matter.
 **Aluminium instead of gallium at the phosphorus contact (`GaP_AlP_V`, 40 atoms, relaxed, 2026-12-28): no gain.** The filled level goes from +0.31 to +0.22 eV above Ev(Si), but the film goes down with it: Ev(GaP) - Ev(Si) = -0.10 instead of 0.00 eV. Level minus Ev(GaP) is
 +0.32 eV in both. A trap at the silicon is therefore the price of a lift at the silicon, whatever the group-III atom.
 **New plan: gallium contact on silicon (level only +0.09 eV, a hole leaves within microseconds at 60 K) and the whole lift at the CuFeS2 side** (`cufes2.py --stage lift`, queued): contact plane all phosphorus, last gallium plane half silicon (donor). Needed: Ev(CuFeS2) - Ev(GaP) = +0.81 eV in PBE+U
 (-0.05 against Ev(Si), +0.24 for HSE06, +0.62 for the gallium contact), against +0.19 with the S/P plane; 1 e per a^2 moved by a/4 gives roughly 0.5 to 0.7 eV more. Then Ec would be 0.50 eV and the limit 75 K (`contact_capture.t_max(0.09, 0.50)`) instead of ~60 K.
 To be checked in the run: does the phosphorus plane at the CuFeS2 now hold the trap? It would be next to the film, and its level counts against Ev(CuFeS2).
+**Result (2026-12-28, 40 atoms, 60 Ry, relaxed in 12 steps; `lift` in `dft_cufes2.json`): the shift can be made at the CuFeS2 side.** Ev(CuFeS2) - Ev(GaP) = **+0.61 eV** (+0.60 for its own lattice; metal and anion sites agree to 0.01 eV) against +0.21 with the S/P plane: +0.40 eV more. GaP is field-free.
+Stack gap 0.24 eV. The top filled state lies +0.14 eV above Ev(CuFeS2) (32 % on the contact phosphorus, 46 % in the CuFeS2). That pocket sits next to the film, so it holds holes only if it lies above Ev(Si).
+On the gallium contact (-0.62):
+
+| position of CuFeS2 itself | Ev(CuFeS2) | Ec | pocket at the CuFeS2 | matching contact at the silicon |
+|---|---|---|---|---|
+| PBE+U as calculated | -0.02 | 0.53 | +0.12 | gallium |
+| HSE06 (-0.24) | -0.26 | 0.29 | -0.12 | too low by 0.2 eV; neutral contact (-0.30) gives +0.06 |
+| exchange tuned to the gap (+0.24) | +0.22 | 0.77 | +0.36 | too high; S/P plane on the gallium contact gives -0.17 |
+
+So the contacts now cover the whole uncertainty of CuFeS2 (silicon side -0.62, -0.30, -0.10, 0.00; film side +0.2, +0.6; the silicon share in the last gallium plane is a fine adjustment), and **the position of CuFeS2 itself (+-0.24 eV) is what decides**: a measurement, or a check of HSE06 on a chalcopyrite with a measured offset.
+**CORRECTION of the 75 K above: it used the level of the gallium contact in the thin cell (+0.09 eV).** In thick silicon it is +0.115 eV, with the HSE06 and single-contact shifts used for InAs (+0.05) about +0.165 eV: **60-67 K for Ec 0.50-0.53 eV, no warmer than the phosphorus contact.** The gain is the trap: 0.17 eV lets a hole go
+within about 10 s at 60 K, 0.31 eV never does.
 Caveats: (1) PBE+U puts the valence top to +-0.3 eV, larger than the window; U itself matters little (U = 2 to 4 eV moves it by +0.18 against the metal and -0.06 eV against the sulfur potential);
 (2) the thin stack has no gap in PBE (interface states overlap by 0.30 eV), so some charge moves across and shifts the line-up; (3) films of 4 planes each, only two middle planes used.
 Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.
