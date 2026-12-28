@@ -21,12 +21,14 @@ Limits: PBE+U places Ev(CuFeS2) to perhaps +-0.3 eV; no spin-orbit; GaP needs it
         Electrons per P: 2.75 at the contact, 3.25 one plane deeper (3 needed), so the stack is neutral and holds a dipole of 1 e per a^2 over a/4 on top of the S/P case.
         Meant for the gallium contact on silicon, whose own level is the shallowest (+0.09 eV).
   mass : place of the band edges in the zone and effective masses of holes and electrons, own lattice
+  optics : dielectric function (epsilon.x), own lattice: how thin may the film be?
 
     python cufes2.py --stage own --np 4 ; --stage str ; --stage sl ; --stage hyb ; --stage c001 ; --stage c001_90 ; --stage full
         -> ../results/dft_cufes2.json
 """
 import argparse
 import json
+import glob
 import os
 import re
 import shutil
@@ -464,6 +466,31 @@ def stage_mass(np_, wd):
     m['gap'] = m['electron']['E'] - m['hole']['E']; save(r); print('gap', m['gap'], flush=True)
 
 
+def optics_inputs(U, nbnd=90, k=6):
+    cell, sym, frac = own_cell(); t = text('optics', cell, sym, frac, (k, k, k), 60, U, 'nscf').replace(' tprnfor=.true.,', '')
+    t = re.sub(r'nbnd=\d+', f'nbnd={nbnd}, nosym=.true., noinv=.true.', t)                       # epsilon.x wants the full uniform grid
+    return t, ("&inputpp\n  outdir='./tmp_optics', prefix='optics', calculation='eps'\n/\n&energy_grid\n"
+               "  smeartype='gauss', intersmear=0.05, intrasmear=0.05, wmin=0.0, wmax=4.0, nw=401, shift=0.0\n/\n")
+
+
+def stage_optics(np_, wd):
+    """Dielectric function of CuFeS2 (own lattice, PBE+U, no local fields, no excitons), mean of the three directions."""
+    r = load(); dst = os.path.join(wd, 'tmp_optics', 'optics.save'); shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(os.path.join(wd, 'tmp_own_ref60', 'own_ref60.save'), dst); a, b = optics_inputs(r['U'])
+    Q.run_pw('optics_nscf', a, np_, wd)                              # other name than the prefix: run_pw deletes the wavefunctions of tmp_<name>
+    Q.run_pw('optics_eps', b, 1, wd, prog='epsilon.x', nk=False); er, ei = (np.loadtxt(os.path.join(wd, f'{n}_optics.dat'), comments='#') for n in ('epsr', 'epsi'))
+    for f in glob.glob(os.path.join(dst, 'wfc*.dat')) + glob.glob(os.path.join(wd, 'tmp_optics', 'optics.wfc*')):
+        os.remove(f)
+    r['optics'] = dict(E=er[::2, 0].tolist(), e1=er[::2, 1:4].mean(1).round(4).tolist(), e2=ei[::2, 1:4].mean(1).round(4).tolist(), gap=r['c001']['own_U%.0f' % r['U']]['gap'])
+    save(r); print('eps1(0) %.1f' % er[1, 1:4].mean(), 'absorption (1/cm) at 0.6 / 0.8 / 1.0 / 1.5 eV:', ['%.1e' % absorption(r['optics'], x) for x in (.6, .8, 1., 1.5)], flush=True)
+
+
+def absorption(o, E, gap=.55):
+    """1/cm at the energy E (eV), with the calculated onset moved to the measured gap."""
+    x = E - (gap - o['gap']); e = np.interp(x, o['E'], o['e1']) + 1j * np.interp(x, o['E'], o['e2'])
+    return float(2 * E / 1.97327e-5 * np.sqrt(e).imag)
+
+
 def gamma_states(run, cell, s, wd, np_, U, share, Ev=None):
     """States around the gap at Gamma of a finished run (stack s): energy against the top filled one, and against Ev if given; share per layer."""
     import subprocess
@@ -510,7 +537,7 @@ def offset(r, nf, ng, m=1):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--stage', choices=['own', 'str', 'sl', 'hyb', 'c001', 'c001_90', 'full', 'states', 'lift', 'mass'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
+    ap.add_argument('--stage', choices=['own', 'str', 'sl', 'hyb', 'c001', 'c001_90', 'full', 'states', 'lift', 'mass', 'optics'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
     a = ap.parse_args()
     Q.NK = a.nk; os.makedirs(WORK, exist_ok=True)
-    dict(own=stage_own, str=stage_str, sl=stage_sl, hyb=stage_hyb, c001=stage_c001, c001_90=stage_c001_90, full=stage_full, states=stage_states, lift=stage_lift, mass=stage_mass)[a.stage](a.np, WORK)
+    dict(own=stage_own, str=stage_str, sl=stage_sl, hyb=stage_hyb, c001=stage_c001, c001_90=stage_c001_90, full=stage_full, states=stage_states, lift=stage_lift, mass=stage_mass, optics=stage_optics)[a.stage](a.np, WORK)

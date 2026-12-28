@@ -44,6 +44,22 @@ def collected(d, T, tau):
     L = length(T, tau); return L / d * np.tanh(d / L)
 
 
+def trench(d, depth, pitch):
+    """Film of thickness d (cm) on both walls of trenches: film volume per chip area (cm) and contact area per chip area."""
+    return 2 * d * depth / pitch, 2 * depth / pitch
+
+
+def trench_table(tau=1e-9, T=50.):
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import contact_capture as K
+    out = ['| film on the walls (um) | trenches (um) | film per chip area (um) | holes collected at 50 K | collected film (um) | the same collected from a flat film of any thickness (um), at most | contact limit (step 0.50 eV, level 0.165 eV) |', '|---|---|---|---|---|---|---|']
+    for d in (.05, .1, .2):
+        for depth, pitch in ((20, 2), (50, 2)):
+            t, a = trench(d * 1e-4, depth * 1e-4, pitch * 1e-4); c = collected(d * 1e-4, T, tau)
+            out.append(f'| {d} | {depth} deep, every {pitch} | {t * 1e4:.1f} | {100 * c:.0f} % | {t * 1e4 * c:.2f} | {length(T, tau) * 1e4:.2f} | {K.t_max(.165, .50, goal=GOAL / a):.0f} K |')
+    return '\n'.join(out) + '\n'
+
+
 def table():
     out = ['| film (um) | hole lifetime | depleted film | n-type film, 1e18 donors per cm3 | holes collected from the n-type film at 60 K |', '|---|---|---|---|---|']
     for d in (.2, 1., 5.):
@@ -53,5 +69,5 @@ def table():
 
 
 if __name__ == '__main__':
-    t = f'# Dark current from inside a CuFeS2 film (scripts/film_budget.py)\n\nGoal {GOAL:.2e} holes per pixel and day, gap {GAP} eV, hole mobility {MU:.0f} cm2/Vs (assumed).\n\n' + table()
+    t = f'# Dark current from inside a CuFeS2 film (scripts/film_budget.py)\n\nGoal {GOAL:.2e} holes per pixel and day, gap {GAP} eV, hole mobility {MU:.0f} cm2/Vs (assumed).\n\n' + table() + '\n## Film on the walls of trenches (lifetime 1 ns)\n\n' + trench_table()
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'film_budget.md'), 'w').write(t); print(t)

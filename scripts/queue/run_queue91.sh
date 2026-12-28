@@ -31,10 +31,11 @@ if ! python -c "import json,sys;sys.exit(0 if 'S16' in json.load(open('$R/sige_w
   log "well S16 (16 layers of 50 % SiGe, moved here from queue 92)"
   nice -n 5 python $D/sige_well.py --well S16 --np 4 >> $DMT_WORK/queue92_S16.log 2>&1 && log "well S16 done" || log "well S16 FAILED (see queue92_S16.log)"
 fi
-if ! python -c "import json,sys;sys.exit(0 if 'gap' in json.load(open('$R/dft_cufes2.json')).get('mass',{}) else 1)" 2>/dev/null; then
-  log "CuFeS2 carrier masses"                                      # how far do holes get in the film? (scripts/film_budget.py assumes a mobility)
-  nice -n 5 python $D/cufes2.py --stage mass --np 4 --nk 4 >> $DMT_WORK/queue91_mass.log 2>&1 && log "CuFeS2 masses done" || log "CuFeS2 masses FAILED (see queue91_mass.log)"
-fi
+for S in mass optics; do                                          # carrier masses and absorption of CuFeS2: how far do holes get, how thin may the film be? (scripts/film_budget.py)
+  python -c "import json,sys;sys.exit(0 if '$S' in json.load(open('$R/dft_cufes2.json')) and ('$S' != 'mass' or 'gap' in json.load(open('$R/dft_cufes2.json'))['mass']) else 1)" 2>/dev/null && continue
+  log "CuFeS2 stage $S"
+  nice -n 5 python $D/cufes2.py --stage $S --np 4 --nk 4 >> $DMT_WORK/queue91_$S.log 2>&1 && log "stage $S done: $(tail -n1 $DMT_WORK/queue91_$S.log | cut -c1-300)" || log "stage $S FAILED (see queue91_$S.log)"
+done
 for X in Tl Al B; do                                             # 90 Ry repeats from queue 90 (low value: every element so far moved by -37 meV)
   python -c "import json,sys;sys.exit(0 if 'ecut90' in json.load(open('research/deep_acceptors/results/dft_levels.json'))['$X'] else 1)" && continue
   log "acceptor $X at 90 Ry"

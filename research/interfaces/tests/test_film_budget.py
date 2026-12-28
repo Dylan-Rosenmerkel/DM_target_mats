@@ -22,3 +22,7 @@ def test_activation_energies():
 def test_collection_and_limits():
     assert B.collected(1e-6, 60, 1e-8) > .99 and B.collected(1e-3, 60, 1e-10) == pytest.approx(B.length(60, 1e-10) / 1e-3, rel=1e-3)
     T = B.t_max(B.depleted, 1e-4, 1e-9); assert B.depleted(T, 1e-4, 1e-9) == pytest.approx(B.GOAL, rel=1e-6) and B.t_max(B.ntype, 1e-4, 1e-9, 1e18) > T
+
+
+def test_trench():
+    v, a = B.trench(1e-5, 5e-3, 2e-4); assert v == pytest.approx(5e-4) and a == pytest.approx(50)
