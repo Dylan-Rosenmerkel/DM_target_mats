@@ -883,7 +883,7 @@ For comparison, doped wafers: boron x31 (5 K), gallium x17 (8.5 K), indium x3.2 
 the number of layers a hole can cross; the recapture probability is assumed, not measured, and is what decides the method. A stack with a barrier below ~0.4 eV needs
 "expose cold, read warm" as well. **Queue 92** computes the barrier from first principles for 1-8 layers of pure Ge and for 50 % SiGe in Si(001) (`dft/sige_well.py`).
 
-Five wells (2026-12-22, PBE lineup, spin-orbit added as a perturbation; every stack keeps a gap and the spacer potential is flat to 2 meV):
+Six wells (2026-12-22, PBE lineup, spin-orbit added as a perturbation; every stack keeps a gap and the spacer potential is flat to 2 meV):
 
 | well in Si(001) | barrier in the calculation (eV) | barrier of a single, isolated well (eV) | cold enough for 50 layers (K) | hole state on Ge |
 |---|---|---|---|---|
@@ -892,6 +892,7 @@ Five wells (2026-12-22, PBE lineup, spin-orbit added as a perturbation; every st
 | 4 layers of Ge (0.45 nm) | 0.31 | 0.30 | 51 | 51 % |
 | 8 layers of 50 % SiGe (1.0 nm) | 0.20 | 0.20 | 34 | 31 % |
 | 8 layers of Ge (1.0 nm) | 0.54 | 0.54 | 92 | 78 % |
+| 16 layers of 50 % SiGe (2.1 nm, 2026-12-28) | 0.32 | 0.32 | 54 | 44 % |
 
 - The cell repeats the well every 3.4-4.4 nm. A weakly bound hole overlaps with the copies, which makes the barrier look too high; the correction k tanh(kL/2) = k0 matches a
   numerical square-well solution to 1 meV. Check: k0 per Ge layer is the same for 1 and 2 layers (0.041, 0.042 per A), as it must be for a very thin well.
@@ -899,7 +900,7 @@ Five wells (2026-12-22, PBE lineup, spin-orbit added as a perturbation; every st
 - Same amount of Ge, spread out (8 layers of 50 %): 0.10 eV lower than 4 pure layers. PBE lineups are uncertain by ~0.1 eV, so the trend is safer than the values.
 - **8 layers of Ge: 0.54 eV, 92 K, but no gain.** Doped with 1e12-1e13 holes per cm2 it reaches only x0.1-0.5 of today's limits (76-90 K). Warmer operation and signal pull in opposite
   directions: every well with a barrier of 0.3 eV or more stays below the limits. 8 pure layers also exceed the 3-4 layers at which Ge starts to form islands.
-- 16 layers of 50 % moved to the end of queue 91: at a similar barrier it cannot change this verdict.
+- 16 layers of 50 %: 0.32 eV, as deep as 4 layers of pure Ge. Also 0.3 eV or more, so below the limits; the verdict stays. The well series is complete.
 
 **Signal of these thin wells, computed directly** (`qwell.py`, `scripts/well_stack.py`, `results/well_stack.md`). The SiGe rows in the table further up scale JPL's measured yield, but the
 layers their papers describe are 40 nm or thicker, with ~1e20 boron per cm3, i.e. ~4e14 holes per cm2. A two-layer Ge sheet holds ~1e13 at most. So the thin wells were computed as a
@@ -1286,9 +1287,15 @@ What follows for CuFeS2: **PBE puts the copper-sulfur valence top too high in ev
 **Best estimate for CuFeS2: 0.24 + 0.26 = 0.5 eV below the PBE+U position, +-0.2 eV** (as with 1.5 times the exchange, -0.52). Both tests are without iron, and more calculations will not narrow this much: a photoemission measurement of Ev(CuFeS2), on a natural crystal and on a thin film on GaP, would.
 With -0.5 eV and the +0.60 eV at the CuFeS2 side: neutral contact Ev -0.20, Ec 0.35 eV (0.15 eV more shift wanted; silicon partly one plane deeper gives it); aluminium-phosphorus contact 0.00 / 0.55 eV (trap 0.22 eV).
 
-**Dark current from inside the film (`scripts/film_budget.py`, `results/film_budget.md`; gap 0.55 eV, defects in the middle of the gap, hole mobility 5 cm2/Vs assumed).** Depleted film: 48-54 K for lifetimes of 0.1 to 10 ns. n-type film (1e18 per cm3, as natural CuFeS2 is n-type): 55-60 K, almost independent of its
-thickness, because the field empties less than one atomic plane. **So the film allows about 50 to 60 K whatever the contact does, and a contact good for ~60 K is good enough.** The limit that remains is collection: holes diffuse only 0.05 to 0.15 um in 1 to 10 ns, so 5-16 % of the holes of a 1 um film arrive, 25-68 % of a 0.2 um film.
+**Dark current from inside the film (`scripts/film_budget.py`, `results/film_budget.md`; gap 0.55 eV, defects in the middle of the gap, hole mobility 5 cm2/Vs assumed for a poor film).** Depleted film: 48-54 K for lifetimes of 0.1 to 10 ns. n-type film (1e18 per cm3, as natural CuFeS2 is n-type): 56-61 K, almost independent of its
+thickness, because the field empties less than one atomic plane. **So the film allows about 50 to 60 K whatever the contact does, and a contact good for ~60 K is good enough.** The limit that remains is collection: in a poor film holes diffuse only 0.05 to 0.15 um in 1 to 10 ns, so 5-15 % of the holes of a 1 um film arrive, 23-64 % of a 0.2 um film.
+**In a good crystal holes get much further (2026-12-28, `cufes2.py --stage mass`, `scripts/hole_range.py`, `results/hole_range.md`).** Hole mass 0.78, electron mass 1.40 (PBE+U); valence top at (1/2, 1/2, 0), conduction bottom at (0, 0, 1) in 2pi/a, 2pi/c, so the gap is indirect.
+Sound waves and 1e18 donors per cm3 leave a mobility of ~1000 cm2/Vs at 50 K (660-1310 for other elastic and dielectric constants), a range of 0.65 um in 1 ns and 2 um in 10 ns: **60 to 93 % of the holes of a flat 1 um film arrive.** This is an upper value: grain boundaries, copper-iron disorder and self-trapping
+at the iron are not in it. So crystal quality decides, and the two numbers to measure on a real film are the hole lifetime and the hole mobility at ~50 K.
 **Working point: expose at ~50 K, read warm.** At 50 K a hole stays in the 0.165 eV level of the neutral contact for about an hour; at 70 K it leaves in 0.1 s. Warming for the readout gives the caught holes back.
+**Way out if the film is poor: the film on the walls of trenches (`film_budget.py`, second table; lifetime 1 ns, 50 K).** A flat film of any thickness gives at most one diffusion length, 0.05 um of collected film. The same film, 0.05 um thin, on both walls of
+trenches 50 um deep every 2 um: 74 % collected, 1.8 um per chip area (x37), and 50 times the contact area costs about 4 K (62 to 58 K; the film's own limit drops by about 2 K as well). Open: the film must be drained sideways into silicon that is depleted between the trenches, and walls along {110} have other
+contacts than (100) (walls along {100}, trenches turned by 45 degrees, keep the (100) contact). Mobility and lifetime are assumed; the absorption is running (`--stage optics`, queue 91).
 Caveats: (1) PBE+U puts the valence top to +-0.3 eV, larger than the window; U itself matters little (U = 2 to 4 eV moves it by +0.18 against the metal and -0.06 eV against the sulfur potential);
 (2) the thin stack has no gap in PBE (interface states overlap by 0.30 eV), so some charge moves across and shifts the line-up; (3) films of 4 planes each, only two middle planes used.
 Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.

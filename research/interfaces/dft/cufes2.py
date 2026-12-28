@@ -20,12 +20,15 @@ Limits: PBE+U places Ev(CuFeS2) to perhaps +-0.3 eV; no spin-orbit; GaP needs it
   lift : the shift made at the CuFeS2 side, not at the silicon: contact plane all P, last Ga plane half Si (a donor there), 4 + 6 planes, 40 atoms, and its states.
         Electrons per P: 2.75 at the contact, 3.25 one plane deeper (3 needed), so the stack is neutral and holds a dipole of 1 e per a^2 over a/4 on top of the S/P case.
         Meant for the gallium contact on silicon, whose own level is the shallowest (+0.09 eV).
+  mass : place of the band edges in the zone and effective masses of holes and electrons, own lattice
+  optics : dielectric function (epsilon.x), own lattice: how thin may the film be?
 
     python cufes2.py --stage own --np 4 ; --stage str ; --stage sl ; --stage hyb ; --stage c001 ; --stage c001_90 ; --stage full
         -> ../results/dft_cufes2.json
 """
 import argparse
 import json
+import glob
 import os
 import re
 import shutil
@@ -428,6 +431,66 @@ def stage_states(np_, wd):
     g['states'] = gamma_states('full', cell, s, wd, np_, r['U'], lambda p, z: layer_shares(p, z, np.array(s['plane']), g['nf'], g['nb'], g['ns'])); save(r)
 
 
+def bands_at(tag, k, wd, np_, U):
+    """Highest filled and lowest empty level (eV) at the wave vectors k (1/A, without 2 pi) of CuFeS2 on its own lattice, from the density of own_ref60."""
+    cell, sym, frac = own_cell(); dst = os.path.join(wd, f'tmp_{tag}', f'{tag}.save'); shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(os.path.join(wd, 'tmp_own_ref60', 'own_ref60.save'), dst); Q.run_pw(tag, k_input(tag, cell, sym, frac, k, U), np_, wd)
+    bs = ET.parse(os.path.join(dst, 'data-file-schema.xml')).getroot().find('.//band_structure'); n = int(round(float(bs.find('nelec').text) / 2))
+    e = np.array([np.array(q.find('eigenvalues').text.split(), float).reshape(2, -1) for q in bs.findall('ks_energies')]) * HA
+    assert len(e) == len(k), (len(e), len(k))
+    return e[:, :, n - 1].max(1), e[:, :, n].min(1)
+
+
+def k_input(tag, cell, sym, frac, k, U):
+    t = text(tag, cell, sym, frac, (1, 1, 1), 60, U, 'nscf').replace(' tprnfor=.true.,', '').replace('&system\n', '&system\n nosym=.true., noinv=.true.,\n')
+    rows = ''.join(' %.8f %.8f %.8f 1\n' % tuple(q) for q in np.round(np.atleast_2d(k) @ np.asarray(cell).T, 8) + 0.)      # crystal coordinates
+    head, tail = t.split('K_POINTS automatic\n'); return head + f'K_POINTS crystal\n{len(np.atleast_2d(k))}\n' + rows + tail.split('\n', 1)[1]
+
+
+def inverse_masses(k, e, k0):
+    """Fit e = e0 + g q + H2M (2 pi)^2 sum q_i^2 / m_i around k0; masses along x, y, z in m0 (negative for a valence top)."""
+    q = 2 * np.pi * (np.asarray(k) - k0); c = np.linalg.lstsq(np.hstack([np.ones((len(q), 1)), q, q ** 2]), e, rcond=None)[0]
+    return 3.80998 / c[4:]
+
+
+def stage_mass(np_, wd):
+    """Where the band edges of CuFeS2 lie in the zone and how heavy the carriers are (own lattice, PBE+U, 60 Ry)."""
+    r = load(); cell, _, _ = own_cell(); rec = np.linalg.inv(cell).T; g = np.array(np.meshgrid(*[np.arange(6)] * 3, indexing='ij')).reshape(3, -1).T / 6
+    g = np.array([x for x in g if tuple(np.round(x * 6)) <= tuple(np.round(-x * 6) % 6)]); u = np.eye(3)
+    lines = np.concatenate([np.linspace(0, b, 9)[1:, None] * d for d, b in ((u[0], .5 / A_OWN), (u[2], 1 / C_OWN), ((u[0] + u[1]) / 2 ** .5, .7 / A_OWN))])
+    k = np.concatenate([g @ rec, lines]); up, lo = bands_at('mass_grid', k, wd, np_, r['U']); m = r['mass'] = {}
+    for name, e, i in (('hole', up, up.argmax()), ('electron', lo, lo.argmin())):
+        q = np.concatenate([[0 * u[0]]] + [[s * d * u[j]] for j in range(3) for d in (.004, .008) for s in (1, -1)]) + k[i]      # up to 0.05 1/A with 2 pi
+        a, b = bands_at('mass_' + name, q, wd, np_, r['U']); x = inverse_masses(q, a if name == 'hole' else b, k[i])
+        m[name] = dict(k=k[i].tolist(), E=float(e[i]), gamma=float(e[0]), mass=[float(v) for v in x]); save(r); print(name, m[name], flush=True)
+    m['gap'] = m['electron']['E'] - m['hole']['E']; save(r); print('gap', m['gap'], flush=True)
+
+
+def optics_inputs(U, nbnd=90, k=6):
+    cell, sym, frac = own_cell(); t = text('optics', cell, sym, frac, (k, k, k), 60, U, 'nscf').replace(' tprnfor=.true.,', '')
+    t = re.sub(r'nbnd=\d+', f'nbnd={nbnd}, nosym=.true., noinv=.true.', t)                       # epsilon.x wants the full uniform grid
+    return t, ("&inputpp\n  outdir='./tmp_optics', prefix='optics', calculation='eps'\n/\n&energy_grid\n"
+               "  smeartype='gauss', intersmear=0.05, intrasmear=0.05, wmin=0.0, wmax=4.0, nw=401, shift=0.0\n/\n")
+
+
+def stage_optics(np_, wd):
+    """Dielectric function of CuFeS2 (own lattice, PBE+U, no local fields, no excitons), mean of the three directions."""
+    r = load(); dst = os.path.join(wd, 'tmp_optics', 'optics.save'); shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(os.path.join(wd, 'tmp_own_ref60', 'own_ref60.save'), dst); a, b = optics_inputs(r['U'])
+    Q.run_pw('optics_nscf', a, np_, wd)                              # other name than the prefix: run_pw deletes the wavefunctions of tmp_<name>
+    Q.run_pw('optics_eps', b, 1, wd, prog='epsilon.x', nk=False); er, ei = (np.loadtxt(os.path.join(wd, f'{n}_optics.dat'), comments='#') for n in ('epsr', 'epsi'))
+    for f in glob.glob(os.path.join(dst, 'wfc*.dat')) + glob.glob(os.path.join(wd, 'tmp_optics', 'optics.wfc*')):
+        os.remove(f)
+    r['optics'] = dict(E=er[::2, 0].tolist(), e1=er[::2, 1:4].mean(1).round(4).tolist(), e2=ei[::2, 1:4].mean(1).round(4).tolist(), gap=r['c001']['own_U%.0f' % r['U']]['gap'])
+    save(r); print('eps1(0) %.1f' % er[1, 1:4].mean(), 'absorption (1/cm) at 0.6 / 0.8 / 1.0 / 1.5 eV:', ['%.1e' % absorption(r['optics'], x) for x in (.6, .8, 1., 1.5)], flush=True)
+
+
+def absorption(o, E, gap=.55):
+    """1/cm at the energy E (eV), with the calculated onset moved to the measured gap."""
+    x = E - (gap - o['gap']); e = np.interp(x, o['E'], o['e1']) + 1j * np.interp(x, o['E'], o['e2'])
+    return float(2 * E / 1.97327e-5 * np.sqrt(e).imag)
+
+
 def gamma_states(run, cell, s, wd, np_, U, share, Ev=None):
     """States around the gap at Gamma of a finished run (stack s): energy against the top filled one, and against Ev if given; share per layer."""
     import subprocess
@@ -474,7 +537,7 @@ def offset(r, nf, ng, m=1):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--stage', choices=['own', 'str', 'sl', 'hyb', 'c001', 'c001_90', 'full', 'states', 'lift'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
+    ap.add_argument('--stage', choices=['own', 'str', 'sl', 'hyb', 'c001', 'c001_90', 'full', 'states', 'lift', 'mass', 'optics'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int)
     a = ap.parse_args()
     Q.NK = a.nk; os.makedirs(WORK, exist_ok=True)
-    dict(own=stage_own, str=stage_str, sl=stage_sl, hyb=stage_hyb, c001=stage_c001, c001_90=stage_c001_90, full=stage_full, states=stage_states, lift=stage_lift)[a.stage](a.np, WORK)
+    dict(own=stage_own, str=stage_str, sl=stage_sl, hyb=stage_hyb, c001=stage_c001, c001_90=stage_c001_90, full=stage_full, states=stage_states, lift=stage_lift, mass=stage_mass, optics=stage_optics)[a.stage](a.np, WORK)
