@@ -7,7 +7,7 @@ export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue96.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO || exit 1
 until tail -n1 $DMT_WORK/queue95.log 2>/dev/null | grep -q "queue 95 finished"; do sleep 120; done
-while pgrep -f "python .*(gap_si_neutral|cufes2|qe_mixed001|interface_states|solubility).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
+while pgrep -f "python .*(gap_si_neutral|cufes2|qe_mixed001|interface_states|solubility|cugas2).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 charged(){ for X in "$@"; do
   python -c "import json,sys;sys.exit(0 if 'intq_$X' in json.load(open('research/deep_acceptors/results/solubility.json')) else 1)" 2>/dev/null && continue
   log "charged interstitial $X"
@@ -39,5 +39,10 @@ neutral V
 alcontact
 neutral III
 cufes2 lift                                                     # the shift made at the CuFeS2 side by silicon in the last gallium plane
-charged Cd Hg Mg Be
+charged Cd Hg Mg
+if ! python -c "import json,sys;sys.exit(0 if 'summary' in json.load(open('research/interfaces/results/dft_cugas2.json')) else 1)" 2>/dev/null; then
+  log "CuGaS2 test"                                              # which functional places the copper-sulfur valence top? CuGaS2 has a measured offset
+  nice -n 5 python research/interfaces/dft/cugas2.py --np 4 --nk 4 >> $DMT_WORK/queue96_cugas2.log 2>&1 && log "CuGaS2 test done: $(tail -n1 $DMT_WORK/queue96_cugas2.log | cut -c1-300)" || log "CuGaS2 test FAILED (see queue96_cugas2.log)"
+fi
+charged Be
 log "queue 96 finished"
