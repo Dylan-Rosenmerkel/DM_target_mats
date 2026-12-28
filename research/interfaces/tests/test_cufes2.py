@@ -162,3 +162,14 @@ def test_lifted_stack_is_neutral_with_a_dipole():
             q.setdefault(plane[i], []).append(sum(give[sym[j]] for j, _ in nb) - need[sym[i]])
     q = {p: np.mean(v) for p, v in q.items()}
     assert sum(q.values()) == pytest.approx(0) and all(abs(q[p] - {3.5: -.25, 9.5: -.25, 4.5: .25, 8.5: .25}.get(p, 0)) < 1e-9 for p in q)      # missing electrons at the film
+
+
+def test_electron_numbers_match_the_element_files():
+    """nbnd is set from ZVAL; Se was entered with 6 instead of 16 electrons (2026-12-28) and pw.x stopped with too few bands."""
+    import re
+    d = C.Q.env()[2]
+    if not os.path.exists(os.path.join(d, 'Se.upf')):
+        pytest.skip('element files not installed')
+    for e, z in C.ZVAL.items():
+        t = open(os.path.join(d, e.rstrip('12') + '.upf'), errors='ignore').read()
+        assert float(re.search(r'z_valence\s*=\s*"\s*([\d.Ee+-]+)', t).group(1)) == z, e

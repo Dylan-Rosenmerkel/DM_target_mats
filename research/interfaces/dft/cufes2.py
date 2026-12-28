@@ -44,7 +44,7 @@ WORK = os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'i
 A_SI, SCALE = 5.469, 5.469 / 5.431
 A_OWN, C_OWN, X_S = 5.289 * SCALE, 10.423 * SCALE, 0.2574       # measured cell in the PBE silicon frame
 ANION = ('S', 'P', 'Se')
-ZVAL = {'In': 13, 'Zn': 20, 'Se': 6, 'Si': 4, 'Cu': 19, 'Fe1': 16, 'Fe2': 16, 'S': 6, 'Ga': 13, 'P': 5}
+ZVAL = {'In': 13, 'Zn': 20, 'Se': 16, 'Si': 4, 'Cu': 19, 'Fe1': 16, 'Fe2': 16, 'S': 6, 'Ga': 13, 'P': 5}
 MASS = {'In': 114.818, 'Zn': 65.38, 'Se': 78.971, 'Si': 28.086, 'Cu': 63.546, 'Fe1': 55.845, 'Fe2': 55.845, 'S': 32.06, 'Ga': 69.723, 'P': 30.974}
 HA = 27.211386
 T1, T2 = np.array([.5, -.5, 1.]), np.array([.5, -.5, -1.])      # in-plane vectors of the (110) cell, units of a (c = 2a)
