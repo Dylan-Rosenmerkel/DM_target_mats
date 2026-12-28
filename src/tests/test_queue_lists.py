@@ -38,3 +38,12 @@ def test_empty_work_directory_starts_only_active_queues(tmp_path):
     started = {int(n) for n in re.findall(r'queue(\d+) launched', out)}
     assert started and not started & (numbers('finished.txt') | numbers('paused.txt')), started
     assert 'queue 94 finished' in open(tmp_path / 'w' / 'queue94.log').read()
+
+
+def test_queue_scripts_are_executable():
+    """resume_all.sh skips a script without the execute bit without a word (queue 96, 2026-12-28)."""
+    import glob
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    files = glob.glob(os.path.join(here, '..', '..', 'scripts', 'queue', 'run_queue*.sh'))
+    assert files and not [f for f in files if not os.access(f, os.X_OK)]
