@@ -23,7 +23,7 @@ done
 for V in V III; do                                               # GaP/Si(001) contact without a dipole (two transition planes, 80 atoms): is there still a level that catches holes?
   python -c "import json,sys;sys.exit(0 if 'states' in json.load(open('research/interfaces/results/dft_gap_si_neutral.json')).get('$V',{}) else 1)" 2>/dev/null && continue
   log "neutral GaP/Si contact $V"
-  nice -n 5 python research/interfaces/dft/gap_si_neutral.py --variant $V --np 4 --nk 4 >> $DMT_WORK/queue96_neutral_$V.log 2>&1 \
+  nice -n 5 python research/interfaces/dft/gap_si_neutral.py --variant $V --np 4 --nk 2 >> $DMT_WORK/queue96_neutral_$V.log 2>&1 \
     && log "neutral contact $V done: $(tail -n1 $DMT_WORK/queue96_neutral_$V.log | cut -c1-300)" || log "neutral contact $V FAILED (see queue96_neutral_$V.log)"
 done
 charged Cd Hg Mg Be

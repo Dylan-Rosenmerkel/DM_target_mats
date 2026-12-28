@@ -108,5 +108,5 @@ def main(variant, np_):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--variant', choices=['V', 'III'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int, default=4)
+    ap.add_argument('--variant', choices=['V', 'III'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int, default=2)          # 4 pools need 16 GB
     a = ap.parse_args(); Q.NK = a.nk; main(a.variant, a.np)
