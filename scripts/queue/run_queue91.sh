@@ -7,7 +7,7 @@ export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue91.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO || exit 1
 until tail -n1 $DMT_WORK/queue96.log 2>/dev/null | grep -q "queue 96 finished"; do sleep 120; done
-while pgrep -f "python .*(sige_well|cufes2|acceptor_levels|qe_fesi2_si).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
+while pgrep -f "python .*(sige_well|cufes2|cufesse|acceptor_levels|qe_fesi2_si).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 while m=$(df -m --output=avail $DMT_WORK | tail -n1); [ $m -lt 700 ]; do log "waiting: $m MB free"; sleep 120; done
 D=research/interfaces/dft; R=research/interfaces/results; W=$DMT_WORK/interfaces/fesi2_si
 # 2026-12-26: the bulk files of the FeSi2 stages were lost with the old container (~15 h to redo) and are not redone: the gap of FeSi2 is too
@@ -35,6 +35,12 @@ for S in mass optics; do                                          # carrier mass
   python -c "import json,sys;sys.exit(0 if '$S' in json.load(open('$R/dft_cufes2.json')) and ('$S' != 'mass' or 'gap' in json.load(open('$R/dft_cufes2.json'))['mass']) else 1)" 2>/dev/null && continue
   log "CuFeS2 stage $S"
   nice -n 5 python $D/cufes2.py --stage $S --np 4 --nk 4 >> $DMT_WORK/queue91_$S.log 2>&1 && log "stage $S done: $(tail -n1 $DMT_WORK/queue91_$S.log | cut -c1-300)" || log "stage $S FAILED (see queue91_$S.log)"
+done
+for S in lat stack; do                                            # selenium in CuFeS2: lattice closer to silicon, valence top higher?
+  K=$S; [ $S = stack ] && K=step
+  python -c "import json,sys;r=json.load(open('$R/dft_cufesse.json'));sys.exit(0 if ('own' in r['lat']['0.5'] if '$K' == 'lat' else 'step' in r) else 1)" 2>/dev/null && continue
+  log "CuFe(S,Se)2 stage $S"
+  nice -n 5 python $D/cufesse.py --stage $S --np 4 --nk 4 >> $DMT_WORK/queue91_se_$S.log 2>&1 && log "selenium $S done: $(tail -n1 $DMT_WORK/queue91_se_$S.log | cut -c1-300)" || log "selenium $S FAILED (see queue91_se_$S.log)"
 done
 for X in Tl Al B; do                                             # 90 Ry repeats from queue 90 (low value: every element so far moved by -37 meV)
   python -c "import json,sys;sys.exit(0 if 'ecut90' in json.load(open('research/deep_acceptors/results/dft_levels.json'))['$X'] else 1)" && continue
