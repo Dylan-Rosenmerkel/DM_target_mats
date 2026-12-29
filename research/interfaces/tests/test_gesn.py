@@ -29,3 +29,8 @@ def test_line_up_recovers_known_step():
     _, sym, _, p = G.superlattice(5.7); v = {'Ge': -3., 'Sn': -5.}; V = [v[s] + .1 * (q > 7) for s, q in zip(sym, p)]
     r = dict(sl=dict(plane=p, sym=sym, V=V), Ge=dict(Ev=1., V={'Ge': -3.}), GeSn=dict(Ev=1.2, V=v), tr=[.01, -.01]); o = G.line_up(r, 2.)
     assert o['pbe'] == pytest.approx(.1 + .2 + .04) and o['at_sn'] == pytest.approx(o['pbe'])
+
+
+def test_equal_vectors_same_crystal():
+    cell, sym, f = G.bulk(True, 5.8); c2, f2 = G.equal(cell, f); assert np.allclose(np.linalg.norm(c2, axis=1), 5.8 * 1.5 ** .5) and np.linalg.det(c2) == pytest.approx(np.linalg.det(cell))
+    d = (f2 @ c2 - f @ cell) @ np.linalg.inv(cell); assert np.allclose(d, np.round(d))
