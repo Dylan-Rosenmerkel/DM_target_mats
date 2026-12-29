@@ -32,6 +32,10 @@ def test_stack():
         assert b == ['Cu', 'Cu', 'Fe', 'Fe'] if s in C.ANION else set(b) <= {'S', 'Se'}
 
 
+def test_optics_input():
+    a, b = X.optics_inputs(.5, 1.03, np.zeros((16, 3)), 2.); assert "nbnd=170, nosym=.true., noinv=.true." in a and " 5 5 3 0 0 0" in a and "calculation='nscf'" in a and "prefix='optics'" in b
+
+
 def test_step_recovers_known_shift():
     _, sym, _, plane = X.stack(.92, .98); v = {'Cu': -1., 'Fe': -2., 'S': -3., 'Se': -4.}; k = X.kinds(sym)
     V = [v[e] + (.2 if p > 3.5 else 0) for e, p in zip(k, plane)]; A, B = dict(Ev=5., V=v), dict(Ev=5.1, V=v)

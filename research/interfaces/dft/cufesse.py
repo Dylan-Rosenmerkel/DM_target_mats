@@ -4,12 +4,15 @@ Measured (Materials 18, 1366, 2025): CuFeS2 a 5.292, c 10.438 A; CuFeSe2 5.525, 
 Calculated here with the PBE+U of cufes2.py, cells of 16 atoms (4 metal planes along [001]) at x = 0, 1/4, 1/2:
   lat   : lattice constant (90 Ry, c/a as measured in CuFeS2), atoms relaxed; gap at that lattice, scaled so that x = 0 has the measured cell
   stack : CuFeS2 | CuFeSSe on the silicon spacing, 4 + 4 metal planes, 32 atoms: change of the valence top from x = 0 to 1/2, read at the Cu, Fe and S sites separately
+  optics: dielectric function at x = 1/2 on its own lattice (epsilon.x, no local fields, no excitons), as cufes2.py --stage optics
 
-    python cufesse.py --stage lat|stack --np 4 --nk 4       -> ../results/dft_cufesse.json
+    python cufesse.py --stage lat|stack|optics --np 4 --nk 4       -> ../results/dft_cufesse.json
 """
 import argparse
+import glob
 import json
 import os
+import shutil
 
 import numpy as np
 
@@ -104,7 +107,27 @@ def stage_stack(np_, wd):
     m = float(np.mean(list(d.values()))); r['step'] = dict(by_site=d, on_silicon=m, own=float(m + own['0.5'] - own['0']), gap=r['sl']['gap']); save(r); print(r['step'], flush=True)
 
 
+def optics_inputs(x, scale, frac, U, nbnd=170, k=(5, 5, 3)):
+    """pw.x (full uniform grid, wavefunctions kept) and epsilon.x inputs."""
+    cell, sym, _ = bulk(x, scale * C.A_OWN, H_OWN); t = C.text('optics', cell, sym, frac, k, 60, U, 'nscf').replace(' tprnfor=.true.,', '')
+    nel = sum(C.ZVAL[s] for s in sym); a = f'nbnd={nel // 2 + 12}'; assert a in t
+    return t.replace(a, f'nbnd={nbnd}, nosym=.true., noinv=.true.'), C.optics_inputs(U)[1]
+
+
+def stage_optics(np_, wd, x='0.5'):
+    r = load(); d = r['lat'][x]; near = min(d['E'], key=lambda k: abs(float(k) - d['scale'])); dst = os.path.join(wd, 'tmp_optics', 'optics.save')
+    a, b = optics_inputs(float(x), d['scale'] / r['lat']['0']['scale'], d['E'][near][1], r['U'])
+    if not os.path.exists(os.path.join(wd, 'optics_nscf.done')):
+        shutil.rmtree(dst, ignore_errors=True); shutil.copytree(os.path.join(wd, f'tmp_own_{x}', f'own_{x}.save'), dst)
+    Q.run_pw('optics_nscf', a, np_, wd); Q.run_pw('optics_eps', b, 1, wd, prog='epsilon.x', nk=False)
+    er, ei = (np.loadtxt(os.path.join(wd, f'{n}_optics.dat'), comments='#') for n in ('epsr', 'epsi'))
+    for f in glob.glob(os.path.join(dst, 'wfc*.dat')) + glob.glob(os.path.join(wd, 'tmp_optics', 'optics.wfc*')):
+        os.remove(f)
+    r['optics'] = dict(E=er[::2, 0].tolist(), e1=er[::2, 1:4].mean(1).round(4).tolist(), e2=ei[::2, 1:4].mean(1).round(4).tolist(), gap=d['own']['gap']); save(r)
+    print('eps1(0) %.1f' % er[1, 1:4].mean(), 'absorption (1/cm) at 0.6 / 0.8 / 1.0 / 1.5 eV:', ['%.1e' % C.absorption(r['optics'], e, d['own']['gap']) for e in (.6, .8, 1., 1.5)], flush=True)
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--stage', choices=['lat', 'stack'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int); a = ap.parse_args()
-    Q.NK = a.nk; os.makedirs(WORK, exist_ok=True); dict(lat=stage_lat, stack=stage_stack)[a.stage](a.np, WORK)
+    ap.add_argument('--stage', choices=['lat', 'stack', 'optics'], required=True); ap.add_argument('--np', type=int, default=4); ap.add_argument('--nk', type=int); a = ap.parse_args()
+    Q.NK = a.nk; os.makedirs(WORK, exist_ok=True); dict(lat=stage_lat, stack=stage_stack, optics=stage_optics)[a.stage](a.np, WORK)

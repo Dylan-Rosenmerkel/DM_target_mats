@@ -36,9 +36,9 @@ for S in mass optics; do                                          # carrier mass
   log "CuFeS2 stage $S"
   nice -n 5 python $D/cufes2.py --stage $S --np 4 --nk 4 >> $DMT_WORK/queue91_$S.log 2>&1 && log "stage $S done: $(tail -n1 $DMT_WORK/queue91_$S.log | cut -c1-300)" || log "stage $S FAILED (see queue91_$S.log)"
 done
-for S in lat stack; do                                            # selenium in CuFeS2: lattice closer to silicon, valence top higher?
-  K=$S; [ $S = stack ] && K=step
-  python -c "import json,sys;r=json.load(open('$R/dft_cufesse.json'));sys.exit(0 if ('own' in r['lat']['0.5'] if '$K' == 'lat' else 'step' in r) else 1)" 2>/dev/null && continue
+for S in lat stack optics; do                                            # selenium in CuFeS2: lattice closer to silicon, valence top higher?
+  K=$S; [ $S = stack ] && K=step                              # optics: does it absorb better than plain CuFeS2?
+  python -c "import json,sys;r=json.load(open('$R/dft_cufesse.json'));sys.exit(0 if ('own' in r['lat']['0.5'] if '$K' == 'lat' else '$K' in r) else 1)" 2>/dev/null && continue
   log "CuFe(S,Se)2 stage $S"
   nice -n 5 python $D/cufesse.py --stage $S --np 4 --nk 4 >> $DMT_WORK/queue91_se_$S.log 2>&1 && log "selenium $S done: $(tail -n1 $DMT_WORK/queue91_se_$S.log | cut -c1-300)" || log "selenium $S FAILED (see queue91_se_$S.log)"
 done
