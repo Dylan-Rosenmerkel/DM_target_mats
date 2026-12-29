@@ -46,7 +46,7 @@ if ! python -c "import json,sys;sys.exit(0 if 'summary' in json.load(open('$R/df
   log "germanium with tin"                                       # valence top against germanium, gap: next absorber for the Al-P contact
   nice -n 5 python $D/gesn.py --np 4 --nk 4 >> $DMT_WORK/queue91_gesn.log 2>&1 && log "germanium-tin done: $(tail -n1 $DMT_WORK/queue91_gesn.log | cut -c1-300)" || log "germanium-tin FAILED (see queue91_gesn.log)"
 fi
-if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/coverage_check.json'))) >= 15 else 1)" 2>/dev/null; then
+if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/coverage_check.json'))) >= 19 else 1)" 2>/dev/null; then
   log "coverage check"                                            # the 3x1 cell gives a larger shift per atom than the a x a cell: k-points, arrangement, or real?
   nice -n 5 python $D/coverage_check.py --np 4 >> $DMT_WORK/queue91_cov.log 2>&1 && log "coverage check done" || log "coverage check FAILED (see queue91_cov.log)"
 fi
