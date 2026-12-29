@@ -97,7 +97,8 @@ def main(np_, wd):
                     for f in (f for f in os.listdir(p) if f.startswith('charge-density')):
                         shutil.copy(os.path.join(p, f), q)
                     inp = hybrid(inp, 2, 120.0)
-                Q.run_pw(t, inp, np_, wd); Ev, Ec = C.edges(t, wd); keep(t, dict(Ev=float(Ev - Q.potential_and_atoms(t, wd)[0].mean()), gap=float(Ec - Ev)))
+                nk, Q.NK = Q.NK, 1 if x == 'hse' else Q.NK       # hybrid: every k-point group holds all 64 k points x 58 bands of the exchange grid (6 GB); four groups ran out of memory
+                Q.run_pw(t, inp, np_, wd); Q.NK = nk; Ev, Ec = C.edges(t, wd); keep(t, dict(Ev=float(Ev - Q.potential_and_atoms(t, wd)[0].mean()), gap=float(Ec - Ev)))
     h = r['GeSn_eq_hse']['Ev'] - r['GeSn_eq_pbe']['Ev'] - r['Ge_eq_hse']['Ev'] + r['Ge_eq_pbe']['Ev']; keep('summary', dict(step=r['line_up']['pbe'] + h + D_SO / 3, hse_part=h, so_part=D_SO / 3, gap_Ge=r['Ge_eq_hse']['gap'], gap_GeSn=r['GeSn_eq_hse']['gap'] - D_SO / 3))
 
 
