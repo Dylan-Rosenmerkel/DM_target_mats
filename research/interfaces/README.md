@@ -1225,7 +1225,7 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
   (A first run with a 1x3x1 grid gave 0.10 eV more for germanium at one third; the grid was too coarse.)
   **Two thirds of a layer, relaxed (`qe_dipole001.py --per3 --cov 2`, `ge_line_up.py`): relaxed germanium at -0.39 eV against silicon, a shift of -1.00 eV (half: -0.63), 19 % more than its share.** Part of this is the arrangement: aluminium and phosphorus in rows (this cell) give 7 to 9 % more than the checkerboard
   of the half layer. Half a layer in rows is queued. Until then the wanted coverage is 0.58 (straight line between the two results) to 0.64 (in proportion to the half layer). The PBE gap of this stack is closed (-0.05 eV) with fixed occupations, one more reason for care.
-  States at the contact (`interface_states.py`): the highest filled state lies +0.04 eV above silicon's valence band, half of it on the contact planes: a hole held there comes free within ~1e-9 s at 50 K. No deep trap. A run with thicker silicon follows.
+  States at the contact (`interface_states.py`): the highest filled state lies +0.04 eV above silicon's valence band, half of it on the contact planes: a hole held there comes free within ~3e-9 s at 50 K. No deep trap. A run with thicker silicon follows.
   The gap itself is not taken from this calculation: PBE's lattice is 1.9 % too large, which closes it (HSE06 0.12 eV for germanium, 0 with tin). 0.50 eV is an estimate for low temperature from the measured direct gaps with a bowing of about 2.1 eV.
 
 ## 4. Next steps (in order)
