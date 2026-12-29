@@ -44,6 +44,12 @@ def superlattice(a, n=8):
     cell = np.diag([m, m, z[-1]]); return cell, sym, np.array(cart) @ np.linalg.inv(cell), np.array(plane)
 
 
+def equal(cell, frac):
+    """The same crystal with three lattice vectors of equal length, (-a/2,a/2,a), (a/2,-a/2,a), (a/2,a/2,-a): the exchange grid of the hybrid run then has all symmetries (with the vectors of
+    `bulk` pw.x stops with 'incompatible FFT grid'). A 4x4x4 grid holds the same k points in both."""
+    M = np.array([[-1, 0, 1], [0, -1, 1], [1, 1, -1]]); return M @ cell, np.array(frac) @ np.linalg.inv(M) % 1
+
+
 def traces(cell, frac, plane, a, n=8):
     """tr(strain) of the two layers from the relaxed plane distances: four planes of each side (one period of the alloy)."""
     z = np.array([np.mean(np.array(frac)[plane == p, 2]) for p in range(2 * n)]) * cell[2, 2]; z = np.unwrap(z, period=cell[2, 2]); m = cell[0, 0]
@@ -83,16 +89,17 @@ def main(np_, wd):
     for n, tin in (('Ge', False), ('GeSn', True)):
         cell, sym, _ = bulk(tin, a * (RATIO if tin else 1))
         for x in ('pbe', 'hse'):
-            t = f'{n}_{x}'
+            t = f'{n}_eq_{x}'
             if t not in r:
-                inp = C.text(t, cell, sym, r[n]['frac'], (4, 4, 4), 60, 0)
+                c2, f2 = equal(cell, r[n]['frac']); inp = C.text(t, c2, sym, f2, (4, 4, 4), 60, 0)
                 if x == 'hse':                                   # starts from the PBE density
-                    p, q = (os.path.join(wd, f'tmp_{n}_{y}', f'{n}_{y}.save') for y in ('pbe', 'hse')); os.makedirs(q, exist_ok=True)
+                    p, q = (os.path.join(wd, f'tmp_{n}_eq_{y}', f'{n}_eq_{y}.save') for y in ('pbe', 'hse')); os.makedirs(q, exist_ok=True)
                     for f in (f for f in os.listdir(p) if f.startswith('charge-density')):
                         shutil.copy(os.path.join(p, f), q)
                     inp = hybrid(inp, 2, 120.0)
-                Q.run_pw(t, inp, np_, wd); Ev, Ec = C.edges(t, wd); keep(t, dict(Ev=float(Ev - Q.potential_and_atoms(t, wd)[0].mean()), gap=float(Ec - Ev)))
-    h = r['GeSn_hse']['Ev'] - r['GeSn_pbe']['Ev'] - r['Ge_hse']['Ev'] + r['Ge_pbe']['Ev']; keep('summary', dict(step=r['line_up']['pbe'] + h + D_SO / 3, hse_part=h, so_part=D_SO / 3, gap_Ge=r['Ge_hse']['gap'], gap_GeSn=r['GeSn_hse']['gap'] - D_SO / 3))
+                nk, Q.NK = Q.NK, 1 if x == 'hse' else Q.NK       # hybrid: every k-point group holds all 64 k points x 58 bands of the exchange grid (6 GB); four groups ran out of memory
+                Q.run_pw(t, inp, np_, wd); Q.NK = nk; Ev, Ec = C.edges(t, wd); keep(t, dict(Ev=float(Ev - Q.potential_and_atoms(t, wd)[0].mean()), gap=float(Ec - Ev)))
+    h = r['GeSn_eq_hse']['Ev'] - r['GeSn_eq_pbe']['Ev'] - r['Ge_eq_hse']['Ev'] + r['Ge_eq_pbe']['Ev']; keep('summary', dict(step=r['line_up']['pbe'] + h + D_SO / 3, hse_part=h, so_part=D_SO / 3, gap_Ge=r['Ge_eq_hse']['gap'], gap_GeSn=r['GeSn_eq_hse']['gap'] - D_SO / 3))
 
 
 if __name__ == '__main__':

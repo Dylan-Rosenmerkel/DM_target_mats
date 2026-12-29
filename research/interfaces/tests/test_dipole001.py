@@ -33,3 +33,17 @@ def test_step_of_a_synthetic_dipole():
     c, sym, frac, host = C.cell('Si', 'Al', 'P', 1); Lz = c[2][2]; z = np.arange(n) * Lz / n
     v = np.where((z > 11.5 * C.D['Si']) & (z < 22.5 * C.D['Si']), -0.6, 0.0)
     assert abs(C.step(v, Lz, frac, host, 'Si')['step'] + 0.6) < 0.02
+
+
+def test_two_thirds_coverage_is_fourfold_and_neutral():
+    keep = {k: getattr(C, k) for k in ('SITES', 'KSCF', 'KRELAX', 'AB', 'PER')}
+    try:
+        C.use_3x1(); c, sym, frac, host = C.cell('Ge', 'Al', 'P', 2, na=7, nb=5); r = np.array(frac) @ np.array(c); assert len(sym) == 48 and sum(C.VAL[s] for s in sym) == 192
+        shift = np.array([(i, j, k) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)]) @ np.array(c); touch = []
+        for i, s in enumerate(sym):
+            d = np.linalg.norm(r[None] + shift[:, None] - r[i], axis=2); j = np.argwhere((d > .1) & (d < 2.8))[:, 1]; assert len(j) == 4
+            touch += [sum(sym[q] == 'Al' for q in j)] * (s == 'P')
+        assert sorted(touch) == [1, 2, 2, 2]; assert C.name('Ge', 'Al', 'P', 2, 'pn') == 'Ge_AlP2_pn_3x1' and abs(C.ideal_step(4 / 3) - .919) < .01
+    finally:
+        for k, v in keep.items():
+            setattr(C, k, v)

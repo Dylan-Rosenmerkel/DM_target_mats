@@ -1218,6 +1218,9 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
   electron layer from textbook coefficients. **Films with less mismatch have fewer crossings: CuFeS2 4.6e11, with 20 % selenium 2.0e11 per cm2, inside the window without any treatment if each crossing gives one donor there too (not known).**
 - **New candidate from this: germanium-tin (Ge with ~10-12 % Sn, gap ~0.5 eV) on the aluminium-phosphorus half layers.** That contact brings relaxed germanium level with silicon (-0.02 eV) without a trap; tin raises the valence top a little and makes the gap direct. No polar bonds, so no donors of the kind above; the films are grown on Si(100) by CVD today.
   To check: valence top against germanium (DFT), the p-type background of such films (must be doped over with donors), acceptor levels of dislocations in germanium.
+  **Calculated (2026-12-29, `dft/gesn.py`, `results/dft_gesn.json`): 12.5 % tin raises the valence top of germanium by +0.165 eV** (superlattice in PBE +0.094, read at germanium and at tin sites within 3 meV; HSE06 +0.050; spin-orbit +0.021). On the aluminium-phosphorus half
+  layers the film then lies at +0.14 eV: 0.17 eV too high, holes would stay in it. A fuller layer can take that back: half coverage moves germanium by -0.63 eV, so in proportion two thirds give about -0.07 / 0.43 eV (Ev / Ec with a gap of 0.50 eV). Two thirds are running (`qe_dipole001.py --per3 --cov 2`).
+  The gap itself is not taken from this calculation: PBE's lattice is 1.9 % too large, which closes it (HSE06 0.12 eV for germanium, 0 with tin). 0.50 eV is an estimate for low temperature from the measured direct gaps with a bowing of about 2.1 eV.
 
 ## 4. Next steps (in order)
 
