@@ -50,16 +50,19 @@ if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/coverage_ch
   log "coverage check"                                            # the 3x1 cell gives a larger shift per atom than the a x a cell: k-points, arrangement, or real?
   nice -n 5 python $D/coverage_check.py --np 4 >> $DMT_WORK/queue91_cov.log 2>&1 && log "coverage check done" || log "coverage check FAILED (see queue91_cov.log)"
 fi
-for c in 2 1; do                                                 # germanium on 2/3 and 1/3 of an Al-P layer: is the shift proportional to the coverage? Tin raises germanium by 0.165 eV, a fuller layer can take that back
-  python -c "import json,sys;sys.exit(0 if 'Ge_AlP${c}_pn_3x1' in json.load(open('$R/dipole001.json')) else 1)" 2>/dev/null || {
-    log "germanium on $c/3 of an Al-P layer"
-    nice -n 5 python $D/qe_dipole001.py --X Ge --cov $c --per3 --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 && python $D/strain_refs.py --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 && python $D/ge_line_up.py --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 \
-      && log "$c/3 done: $(tail -n1 $DMT_WORK/queue91_AlP3.log | cut -c1-300)" || log "$c/3 FAILED (see queue91_AlP3.log)"; }
-  [ $c = 2 ] || continue                                          # does the fuller layer hold a level that catches holes?
-  python -c "import json,sys;sys.exit(0 if 'dipole001/Ge_AlP2_pn_3x1' in json.load(open('$R/interface_states.json')) else 1)" 2>/dev/null && continue
-  log "states of the 2/3 contact"
-  nice -n 5 python $D/interface_states.py --run dipole001/Ge_AlP2_pn_3x1 --np 4 >> $DMT_WORK/queue91_states.log 2>&1 && log "states done" || log "states FAILED (see queue91_states.log)"
-done
+if ! python -c "import json,sys;sys.exit(0 if 'Ge_AlP2_pn_3x1' in json.load(open('$R/dipole001.json')) else 1)" 2>/dev/null; then
+  log "germanium on 2/3 of an Al-P layer"                         # the shift is proportional to the coverage (coverage check); tin raises germanium by 0.165 eV, a fuller layer can take that back
+  nice -n 5 python $D/qe_dipole001.py --X Ge --cov 2 --per3 --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 && python $D/strain_refs.py --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 && python $D/ge_line_up.py --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 \
+    && log "2/3 done: $(tail -n1 $DMT_WORK/queue91_AlP3.log | cut -c1-300)" || log "2/3 FAILED (see queue91_AlP3.log)"
+fi
+if python -c "import json,sys;sys.exit(0 if 'Ge_AlP2_pn_3x1' in json.load(open('$R/dipole001.json')) else 1)" 2>/dev/null; then
+  for T in 0 8; do                                                # does the fuller layer hold a level that catches holes? second run with thicker silicon, to tell the two contacts apart
+    K=dipole001/Ge_AlP2_pn_3x1; [ $T = 8 ] && K=${K}_si17
+    python -c "import json,sys;sys.exit(0 if '$K' in json.load(open('$R/interface_states.json')) else 1)" 2>/dev/null && continue
+    log "states of the 2/3 contact, $T more silicon planes"
+    nice -n 5 python $D/interface_states.py --run dipole001/Ge_AlP2_pn_3x1 --thick $T --np 4 >> $DMT_WORK/queue91_states.log 2>&1 && log "states $T done" || log "states $T FAILED (see queue91_states.log)"
+  done
+fi
 for X in Tl Al B; do                                             # 90 Ry repeats from queue 90 (low value: every element so far moved by -37 meV)
   python -c "import json,sys;sys.exit(0 if 'ecut90' in json.load(open('research/deep_acceptors/results/dft_levels.json'))['$X'] else 1)" && continue
   log "acceptor $X at 90 Ry"

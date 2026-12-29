@@ -1220,6 +1220,8 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
   To check: valence top against germanium (DFT), the p-type background of such films (must be doped over with donors), acceptor levels of dislocations in germanium.
   **Calculated (2026-12-29, `dft/gesn.py`, `results/dft_gesn.json`): 12.5 % tin raises the valence top of germanium by +0.165 eV** (superlattice in PBE +0.094, read at germanium and at tin sites within 3 meV; HSE06 +0.050; spin-orbit +0.021). On the aluminium-phosphorus half
   layers the film then lies at +0.14 eV: 0.17 eV too high, holes would stay in it. A fuller layer can take that back: half coverage moves germanium by -0.63 eV, so in proportion two thirds give about -0.07 / 0.43 eV (Ev / Ec with a gap of 0.50 eV). Two thirds are running (`qe_dipole001.py --per3 --cov 2`).
+  **The shift is proportional to the coverage (2026-12-29, `dft/coverage_check.py`, unrelaxed stacks, fine k-point grid):** silicon 0.49 eV at one third and 0.69 at half; germanium 0.47 and 0.66 eV. One third gives 7 % more than its share in both. So the amount of Al and P sets the line-up: 0.013 eV per 1 % of a layer.
+  (A first run with a 1x3x1 grid gave 0.10 eV more for germanium at one third; the grid was too coarse.)
   The gap itself is not taken from this calculation: PBE's lattice is 1.9 % too large, which closes it (HSE06 0.12 eV for germanium, 0 with tin). 0.50 eV is an estimate for low temperature from the measured direct gaps with a bowing of about 2.1 eV.
 
 ## 4. Next steps (in order)
