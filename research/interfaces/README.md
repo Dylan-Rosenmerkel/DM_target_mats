@@ -1203,7 +1203,21 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
 - **Second route for the InP contacts (strain route against atom route):** `onGaP` -0.601 / -0.596 eV, `onGaP_half` -0.571 / -0.592 eV. They agree within 0.02 eV.
 - **What can mismatch defects do to the dark current? A bound (`t_defects` in `scripts/contact_capture.py`): with the worst defects possible the InAs contact still meets the dark goal up to 29 K** (barrier 0.31 eV; 39 K with the spacer contact alone, 56 K with no level at all). Worst means a level at half height and every carrier that reaches the interface caught. The reason is detailed balance: a carrier climbs from Ev(Si) to Ec(film) through the defects with one step of at least half the barrier, whatever their number or energy. More defects do not lower it. A ladder of levels along a dislocation changes the prefactor only (about 28 K).
   Not covered by this bound: emission helped by tunnelling at high field, holes lost at the defects, and the charge the defects hold (1 % of the misfit sites charged is ~1e12 cm-2, enough to block or flood the contact). So for InAs the open question is charge and hole loss, not heat.
-- Open: charge and hole loss at mismatch defects (11.6 %), not in any of these numbers.
+- **Charge of the mismatch defects (2026-12-29, `scripts/misfit_charge.py`, `results/misfit_charge.md`): left alone, it blocks an InAs contact.** InAs on GaP(001), our spacer, was measured: a sheet of 1e13 donors per cm2, fully ionised, the same for every film thickness, no freeze-out at 5 K; the authors place it at the crossings of the
+  90-degree misfit dislocations (abstracts only: [MRS Proc.](https://resolve.cambridge.org/core/journals/mrs-online-proceedings-library-archive/article/unique-defectinduced-donor-structure-at-the-lattice-mismatched-inasgap-heterointerface/CBEFDB51C92F7A4FAC10F11F8A73AC7D), [JVST B 1999](https://acnpsearch.tweb-dev.unibo.it/singlejournalindex/64579075),
+  [Purdue thesis](https://docs.lib.purdue.edu/dissertations/AAI3018201), [Tsukamoto 2001](https://research.engineering.ucdavis.edu/woodall/wp-content/uploads/sites/84/2016/02/tsukamoto2001.pdf)). The number of crossings for InAs on silicon is the same, 9e12 per cm2. Electrons gather there and the bands of the film bend down: a hill for holes.
+
+  | donors left per cm2 | hill (eV) | holes that pass at 37 K |
+  |---|---|---|
+  | 1e13 (untreated) | 0.63 | 1e-9 |
+  | 1e12 | 0.14 | 1 % |
+  | 5e11 | 0.08 | 41 % |
+  | 3e11 | 0.06 | 94 % |
+
+  So 95 to 97 % of the charge must be cancelled with acceptors (beryllium in the InAs, or boron in the silicon next to it, which also gives a dipole of the wanted sign). Too many acceptors instead leave holes at the contact and flood it, so the window is a few per cent wide. Rough: Thomas-Fermi hill, one hole band at a time, recombination in the
+  electron layer from textbook coefficients. **Films with less mismatch have fewer crossings: CuFeS2 4.6e11, with 20 % selenium 2.0e11 per cm2, inside the window without any treatment if each crossing gives one donor there too (not known).**
+- **New candidate from this: germanium-tin (Ge with ~10-12 % Sn, gap ~0.5 eV) on the aluminium-phosphorus half layers.** That contact brings relaxed germanium level with silicon (-0.02 eV) without a trap; tin raises the valence top a little and makes the gap direct. No polar bonds, so no donors of the kind above; the films are grown on Si(100) by CVD today.
+  To check: valence top against germanium (DFT), the p-type background of such films (must be doped over with donors), acceptor levels of dislocations in germanium.
 
 ## 4. Next steps (in order)
 
