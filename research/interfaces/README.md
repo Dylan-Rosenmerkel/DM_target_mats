@@ -1332,6 +1332,14 @@ Scattering on electrons says the same: at 0.3 MeV 1 um of CuFeS2 needs a cross s
 | 50 % | 5.438 | +0.1 % (-0.4 % if the two measured ends are interpolated) | 0.50 |
 
 One ordered arrangement each, so +-0.05 eV on the gaps. The cited 0.16 eV of CuFeSe2 belongs to another crystal structure (eskebornite). Catch: pressed powder splits into two phases at 40-60 % selenium; a film held by a silicon lattice that fits may not, to be shown.
+**Band position (2026-12-29, stack of 4 + 4 metal planes, PBE+U): half selenium raises the valence top by +0.08 eV** (read at Cu +0.09, Fe +0.08, S +0.08; the same on the silicon spacing and on the own lattices). The conduction bottom rises by 0.03 eV. With the best estimate for CuFeS2 (0.5 +-0.2 eV below PBE+U) and the lift at the film side (+0.60 eV):
+
+| contact at the silicon | Ev / Ec, CuFeS2 (eV) | Ev / Ec, half selenium (eV) |
+|---|---|---|
+| neutral | -0.20 / 0.35 | **-0.12 / 0.38** |
+| aluminium-phosphorus | 0.00 / 0.55 | +0.08 / 0.58 (holes stay in a 0.08 eV pocket) |
+
+Target: Ev between -0.05 and 0, Ec about 0.5. The neutral contact needs ~0.1 eV more shift, half of what plain CuFeS2 needs; the uncertainty of the starting value (+-0.2 eV) is larger than that. So the fit to the lattice is the main gain of selenium, the band position a small one.
 Caveats: (1) PBE+U puts the valence top to +-0.3 eV, larger than the window; U itself matters little (U = 2 to 4 eV moves it by +0.18 against the metal and -0.06 eV against the sulfur potential);
 (2) the thin stack has no gap in PBE (interface states overlap by 0.30 eV), so some charge moves across and shifts the line-up; (3) films of 4 planes each, only two middle planes used.
 Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.
