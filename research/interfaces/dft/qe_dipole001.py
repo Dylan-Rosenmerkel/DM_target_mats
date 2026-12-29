@@ -40,6 +40,7 @@ DSO = dict(Si=0.044, Ge=0.296)
 KSCF, KRELAX = (3, 3, 1), (2, 2, 1, 1, 1, 0)                 # bands / density. Two shifted points against 4x4x1 on Si|Al-P: step -0.675 / -0.684 eV, forces within 8e-4 Ry/bohr
 MINGAP = 0.03                                                # eV; below it fixed occupations are unsafe (runs may lower it when relaxation is known to open the gap)
 SMEAR = ''                                                   # set to a smearing string for contacts without a PBE gap: positions and energies are fine, line-ups then include charge that flowed
+PER = 2                                                      # atoms per plane
 AB = None                                                    # in-plane cell edges; None: a x a. use_2x1() switches cell, sites and k-points together
 
 
@@ -49,6 +50,13 @@ def use_2x1():
     global SITES, KSCF, KRELAX, AB
     AB = (A_SI * 2**0.5, A_SI / 2**0.5); KSCF, KRELAX = (2, 4, 1), (2, 3, 1, 1, 1, 0)
     SITES = [((x / 2, y), (x / 2 + .5, y)) for x, y in Q.TET]
+
+
+def use_3x1():
+    """Three atoms per plane in rows, 3 a/sqrt2 x a/sqrt2: coverages 1/3 and 2/3 (--cov counts atoms per plane of 3)."""
+    global SITES, KSCF, KRELAX, AB, PER
+    AB = (A_SI * 3 / 2**0.5, A_SI / 2**0.5); KSCF, KRELAX, PER = (2, 4, 1), (1, 3, 1, 1, 1, 0), 3
+    SITES = [tuple(((x + i) / 3, y) for i in range(3)) for x, y in Q.TET]
 
 
 def lattice(H):
@@ -62,8 +70,8 @@ def ecut(sp):
 def planes(X, p, n, cov, order='pn', na=11, nb=9):
     """List of planes, each a pair of atoms. Stack: A = Si (na planes), sheet, sheet, X (nb planes), mirrored sheets."""
     s1, s2 = (p, n) if order == 'pn' else (n, p)
-    sheet = lambda host, x: (x if cov > 0 else host, x if cov > 1 else host)      # noqa: E731
-    a, b = [('Si', 'Si')] * na, [(X, X)] * nb
+    sheet = lambda host, x: tuple(x if i < cov else host for i in range(PER))      # noqa: E731
+    a, b = [('Si',) * PER] * na, [(X,) * PER] * nb
     return a + [sheet('Si', s1), sheet(X, s2)] + b + [sheet(X, s2), sheet('Si', s1)]
 
 
@@ -77,7 +85,7 @@ def cell(X, p, n, cov, order='pn', na=11, nb=9):
     for i, q in enumerate(pl):
         for s, (x, y) in zip(q, SITES[i % 4]):
             sym.append(s); frac.append((x, y, z[i] / H))
-    return [[A_SI, 0, 0], [0, A_SI, 0], [0, 0, H]], sym, frac, host
+    return lattice(H), sym, frac, host
 
 
 def ideal_step(cov, eps=12.0):
@@ -101,7 +109,7 @@ def reference(X, ec, np_):
 
 
 def name(X, p, n, cov, order):
-    return X if not cov else '%s_%s%s%d_%s' % (X, p, n, cov, order)
+    return (X if not cov else '%s_%s%s%d_%s' % (X, p, n, cov, order)) + ('' if PER == 2 else '_3x1')
 
 
 def pw(tag, prefix, wd, np_, *a, calc='scf', start=None, **k):
@@ -153,14 +161,14 @@ def run(X, p, n, cov, order, np_, na=9, nb=7):
     for q in r:
         q.update(dEv_av=q['step'] + x['av'] - s['av'], dEv_top=q['step'] + x['top'] - s['top'])
     a = json.load(open(RES)) if os.path.exists(RES) else {}
-    a[tag] = dict(X=X, p=p, n=n, cov=cov, order=order, nat=len(sym), ideal=float(ideal_step(cov)), rigid=r[0], relaxed=r[1])
+    a[tag] = dict(X=X, p=p, n=n, cov=cov, order=order, nat=len(sym), ideal=float(ideal_step(2 * cov / PER)), per=PER, rigid=r[0], relaxed=r[1])
     json.dump(a, open(RES, 'w'), indent=1); print(a[tag])
 
 
 def step(v, Lz, frac, host, X):
     """Vmacro(middle of X) - Vmacro(middle of Si), and the residual ripple in both."""
     vm = Q.macro_average(v, Lz, [D['Si'], D[X]]); z = np.arange(len(vm)) * Lz / len(vm)
-    zp = np.array([p[2] for p in frac]).reshape(-1, 2).mean(axis=1) * Lz
+    zp = np.array([p[2] for p in frac]).reshape(-1, PER).mean(axis=1) * Lz
     na = (host.index(X, len(frac) // 4) if X == 'Si' else host.index(X))
     zs, zx = zp[:na - 1], zp[na + 1:-2]                      # inner Si planes and inner X planes, without the sheets
     m = {}
@@ -175,11 +183,16 @@ def summary():
     for r in a.values():
         q = r['relaxed']; so = (DSO[r['X']] - DSO['Si']) / 3
         print('| %s | %s | %s | %.2f / %.2f | %.2f | %+.2f | %.2f |' % (r['X'], '-' if not r['cov'] else (r['p'] + ' then ' + r['n'] if r['order'] == 'pn' else r['n'] + ' then ' + r['p']),
-              {0: '-', 1: 'half', 2: 'full'}[r['cov']], r['rigid']['step'], q['step'], r['ideal'], q['dEv_top'] + so, q['gap']))
+              '%g' % (r['cov'] / r.get('per', 2)), r['rigid']['step'], q['step'], r['ideal'], q['dEv_top'] + so, q['gap']))
 
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(); q.add_argument('--X', default='Si'); q.add_argument('--p', default='Al'); q.add_argument('--n', default='P')
-    q.add_argument('--cov', type=int, default=1); q.add_argument('--order', default='pn'); q.add_argument('--np', type=int, default=4); q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=7); q.add_argument('--summary', action='store_true')
+    q.add_argument('--cov', type=int, default=1); q.add_argument('--order', default='pn'); q.add_argument('--np', type=int, default=4); q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=7); q.add_argument('--summary', action='store_true'); q.add_argument('--per3', action='store_true', help='3x1 cell, --cov of 3 atoms per plane')
+    q.add_argument('--smear', action='store_true', help='for stacks without a PBE gap')
     a = q.parse_args()
+    if a.per3:
+        use_3x1()
+    if a.smear:
+        SMEAR = ", occupations='smearing', smearing='gauss', degauss=0.002"
     summary() if a.summary else run(a.X, a.p, a.n, a.cov, a.order, a.np, a.na, a.nb)
