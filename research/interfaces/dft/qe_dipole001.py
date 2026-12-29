@@ -109,7 +109,7 @@ def reference(X, ec, np_):
 
 
 def name(X, p, n, cov, order):
-    return (X if not cov else '%s_%s%s%d_%s' % (X, p, n, cov, order)) + ('' if PER == 2 else '_3x1')
+    return (X if not cov else '%s_%s%s%d_%s' % (X, p, n, cov, order)) + ('_3x1' if PER == 3 else '_2x1' if AB else '')
 
 
 def pw(tag, prefix, wd, np_, *a, calc='scf', start=None, **k):
@@ -189,10 +189,13 @@ def summary():
 if __name__ == '__main__':
     q = argparse.ArgumentParser(); q.add_argument('--X', default='Si'); q.add_argument('--p', default='Al'); q.add_argument('--n', default='P')
     q.add_argument('--cov', type=int, default=1); q.add_argument('--order', default='pn'); q.add_argument('--np', type=int, default=4); q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=7); q.add_argument('--summary', action='store_true'); q.add_argument('--per3', action='store_true', help='3x1 cell, --cov of 3 atoms per plane')
+    q.add_argument('--rows', action='store_true', help='2x1 cell: half coverage in rows instead of a checkerboard')
     q.add_argument('--smear', action='store_true', help='for stacks without a PBE gap')
     a = q.parse_args()
     if a.per3:
         use_3x1()
+    if a.rows:
+        use_2x1()
     if a.smear:
         SMEAR = ", occupations='smearing', smearing='gauss', degauss=0.002"
     summary() if a.summary else run(a.X, a.p, a.n, a.cov, a.order, a.np, a.na, a.nb)

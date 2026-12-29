@@ -67,6 +67,11 @@ if python -c "import json,sys;sys.exit(0 if 'Ge_AlP2_pn_3x1' in json.load(open('
     nice -n 5 python $D/interface_states.py --run dipole001/Ge_AlP2_pn_3x1 --thick $T --np 4 >> $DMT_WORK/queue91_states.log 2>&1 && log "states $T done" || log "states $T FAILED (see queue91_states.log)"
   done
 fi
+if ! python -c "import json,sys;sys.exit(0 if 'Ge_AlP1_pn_2x1' in json.load(open('$R/ge_line_up.json')) else 1)" 2>/dev/null; then
+  log "half a layer in rows"                                      # rows give more shift than a checkerboard: how much does the arrangement matter?
+  nice -n 5 python $D/qe_dipole001.py --X Ge --cov 1 --rows --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 && python $D/strain_refs.py --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 && python $D/ge_line_up.py --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 \
+    && log "rows done: $(tail -n1 $DMT_WORK/queue91_AlP3.log | cut -c1-300)" || log "rows FAILED (see queue91_AlP3.log)"
+fi
 if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/misplaced.json'))) >= 4 else 1)" 2>/dev/null; then
   log "Al-P layer: do the atoms stay in their planes?"            # energy and band step with P one plane further out, Al one plane deeper, both swapped
   nice -n 5 python $D/misplaced.py --np 4 >> $DMT_WORK/queue91_misplaced.log 2>&1 && log "misplaced done" || log "misplaced FAILED (see queue91_misplaced.log)"

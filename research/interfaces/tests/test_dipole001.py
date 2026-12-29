@@ -38,7 +38,7 @@ def test_step_of_a_synthetic_dipole():
 def test_two_thirds_coverage_is_fourfold_and_neutral():
     keep = {k: getattr(C, k) for k in ('SITES', 'KSCF', 'KRELAX', 'AB', 'PER')}
     try:
-        C.use_3x1(); c, sym, frac, host = C.cell('Ge', 'Al', 'P', 2, na=7, nb=5); r = np.array(frac) @ np.array(c); assert len(sym) == 48 and sum(C.VAL[s] for s in sym) == 192
+        C.use_3x1(); c, sym, frac, host = C.cell('Ge', 'Al', 'P', 2, na=7, nb=5); r = np.array(frac) @ np.array(c); assert len(sym) == 48 and sum(C.VAL[s] for s in sym) == 192 and C.name('Ge', 'Al', 'P', 1, 'pn') == 'Ge_AlP1_pn_3x1'
         shift = np.array([(i, j, k) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)]) @ np.array(c); touch = []
         for i, s in enumerate(sym):
             d = np.linalg.norm(r[None] + shift[:, None] - r[i], axis=2); j = np.argwhere((d > .1) & (d < 2.8))[:, 1]; assert len(j) == 4
@@ -70,5 +70,14 @@ def test_step_finds_the_layers_in_the_3x1_cell():
             for X in ('Si', 'Ge'):
                 K.use(shape); c, sym, frac, host = C.cell(X, 'Al', 'P', 1, na=7, nb=5); Lz = c[2][2]; zp = np.array([p[2] for p in frac]).reshape(-1, C.PER).mean(1) * Lz; z = np.arange(600) * Lz / 600
                 r = C.step(np.where((z > (zp[7] + zp[8]) / 2) & (z < (zp[13] + zp[14]) / 2 + .1), -.5, 0.), Lz, frac, host, X); assert abs(r['step'] + .5) < .01 and max(r['flat_Si'], r['flat_X']) < .02
+    finally:
+        K.use('axa')
+
+
+def test_names_of_the_cells():
+    import coverage_check as K
+    try:
+        for shape, end in (('axa', ''), ('2x1', '_2x1'), ('3x1', '_3x1')):
+            K.use(shape); assert C.name('Ge', 'Al', 'P', 1, 'pn') == 'Ge_AlP1_pn' + end
     finally:
         K.use('axa')
