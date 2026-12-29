@@ -61,3 +61,14 @@ def test_thicker_silicon_in_the_3x1_cell():
     finally:
         for k, v in keep.items():
             setattr(C, k, v)
+
+
+def test_step_finds_the_layers_in_the_3x1_cell():
+    import coverage_check as K
+    try:
+        for shape in ('axa', '3x1'):
+            for X in ('Si', 'Ge'):
+                K.use(shape); c, sym, frac, host = C.cell(X, 'Al', 'P', 1, na=7, nb=5); Lz = c[2][2]; zp = np.array([p[2] for p in frac]).reshape(-1, C.PER).mean(1) * Lz; z = np.arange(600) * Lz / 600
+                r = C.step(np.where((z > (zp[7] + zp[8]) / 2) & (z < (zp[13] + zp[14]) / 2 + .1), -.5, 0.), Lz, frac, host, X); assert abs(r['step'] + .5) < .01 and max(r['flat_Si'], r['flat_X']) < .02
+    finally:
+        K.use('axa')

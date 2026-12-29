@@ -169,7 +169,7 @@ def step(v, Lz, frac, host, X):
     """Vmacro(middle of X) - Vmacro(middle of Si), and the residual ripple in both."""
     vm = Q.macro_average(v, Lz, [D['Si'], D[X]]); z = np.arange(len(vm)) * Lz / len(vm)
     zp = np.array([p[2] for p in frac]).reshape(-1, PER).mean(axis=1) * Lz
-    na = (host.index(X, len(frac) // 4) if X == 'Si' else host.index(X))
+    na = (host.index(X, len(frac) // (2 * PER)) if X == 'Si' else host.index(X))
     zs, zx = zp[:na - 1], zp[na + 1:-2]                      # inner Si planes and inner X planes, without the sheets
     m = {}
     for k, q in (('Si', zs), ('X', zx)):
