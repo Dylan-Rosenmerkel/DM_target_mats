@@ -1323,6 +1323,15 @@ It screens a dark photon strongly (loss function e2 / |eps|^2) and absorbs weakl
 Scattering on electrons says the same: at 0.3 MeV 1 um of CuFeS2 needs a cross section ~100 times larger than 5 um of InAs (light mediator; loss function at zero wave vector). **So CuFeS2 has the easier contact and lattice, InAs the better signal: for the same amount of film x3.4 in kappa at 0.6 eV, x2.6 at 0.8 eV and equal at 1.0 eV. The trench walls help both.** The open question for InAs stays the 11.6 % mismatch.
 **Next knob: selenium for part of the sulfur (`dft/cufesse.py`, queued 2026-12-28).** CuFeS2 is 2.6 % smaller than silicon and its valence top sits ~0.2 eV too deep on the neutral contact; selenium should help both. Measured cells: CuFeS2 a 5.292 A, CuFeSe2 5.525 A, one single phase up to 20 % selenium
 (pressed powder, https://pmc.ncbi.nlm.nih.gov/articles/PMC11944033/; n-type there), so 20 % brings the mismatch from 2.6 to 1.7 %. The gap falls as well (0.53 -> 0.16 eV cited for the two ends), which costs step height: that balance is what the run decides.
+**Lattice and gap (2026-12-29, PBE+U, `results/dft_cufesse.json`): half selenium fits silicon, and the gap hardly falls.**
+
+| selenium | lattice constant (A) | mismatch to silicon | gap (eV) |
+|---|---|---|---|
+| 0 | 5.292 (measured, sets the scale) | -2.6 % | 0.55 |
+| 25 % | 5.363 | -1.3 % | 0.48 |
+| 50 % | 5.438 | +0.1 % (-0.4 % if the two measured ends are interpolated) | 0.50 |
+
+One ordered arrangement each, so +-0.05 eV on the gaps. The cited 0.16 eV of CuFeSe2 belongs to another crystal structure (eskebornite). Catch: pressed powder splits into two phases at 40-60 % selenium; a film held by a silicon lattice that fits may not, to be shown.
 Caveats: (1) PBE+U puts the valence top to +-0.3 eV, larger than the window; U itself matters little (U = 2 to 4 eV moves it by +0.18 against the metal and -0.06 eV against the sulfur potential);
 (2) the thin stack has no gap in PBE (interface states overlap by 0.30 eV), so some charge moves across and shifts the line-up; (3) films of 4 planes each, only two middle planes used.
 Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.
