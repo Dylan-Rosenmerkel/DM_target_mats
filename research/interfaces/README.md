@@ -1226,6 +1226,15 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
   **Two thirds of a layer, relaxed (`qe_dipole001.py --per3 --cov 2`, `ge_line_up.py`): relaxed germanium at -0.39 eV against silicon, a shift of -1.00 eV (half: -0.63), 19 % more than its share.** Part of this is the arrangement: aluminium and phosphorus in rows (this cell) give 7 to 9 % more than the checkerboard
   of the half layer. Half a layer in rows is queued. Until then the wanted coverage is 0.58 (straight line between the two results) to 0.64 (in proportion to the half layer). The PBE gap of this stack is closed (-0.05 eV) with fixed occupations, one more reason for care.
   States at the contact (`interface_states.py`): the highest filled state lies +0.04 eV above silicon's valence band, half of it on the contact planes: a hole held there comes free within ~3e-9 s at 50 K. No deep trap. With thicker silicon (17 planes) it lies at +0.08 eV, again half on the contact: release in ~5e-6 s at 50 K, still harmless; a hole caught there can be lost to the film's electrons, as at the other contacts.
+  **Reach and dark current of the film (2026-12-29, `scripts/gesn_film.py`, `results/gesn_film.md`; gap, masses, absorption strength and mobility assumed, not calculated): on trench walls it gains, flat it does not.** Lifetime 1 ns, 50 K:
+
+  | film | holes collected | gain at 0.6 / 0.8 / 1.0 eV | film's own dark limit (depleted / n-type) |
+  |---|---|---|---|
+  | flat 1 um | 45 % | x0.7 / x0.5 / x0.4 | 49 / 54 K |
+  | 0.2 um on trench walls (50 um deep, every 2 um) | 94 % | **x3.2 / x2.2 / x1.6** | 47 / 54 K |
+
+  Next to the half-selenium CuFeS2 (x1.4 / x2.5 / x3.3 on the same walls) it is better at low energy, worse at high energy. The film sets the temperature (~50 K), not the contact (64 to 71 K; 44 K with the worst defects).
+  Doping: as grown the films are p-type and would pour holes into the silicon; they need n-type doping of about 1e17 per cm3, not much more (1e18 fills the light band and moves the edge up by 0.10 eV). Not counted: loss at the misfit dislocations of the contact (mismatch ~5.5 %).
   The gap itself is not taken from this calculation: PBE's lattice is 1.9 % too large, which closes it (HSE06 0.12 eV for germanium, 0 with tin). 0.50 eV is an estimate for low temperature from the measured direct gaps with a bowing of about 2.1 eV.
 
 ## 4. Next steps (in order)
