@@ -7,7 +7,7 @@ export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue91.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO || exit 1
 until tail -n1 $DMT_WORK/queue96.log 2>/dev/null | grep -q "queue 96 finished"; do sleep 120; done
-while pgrep -f "python .*(sige_well|cufes2|cufesse|gesn|qe_dipole001|strain_refs|ge_line_up|interface_states|acceptor_levels|qe_fesi2_si).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
+while pgrep -f "python .*(sige_well|cufes2|cufesse|gesn|qe_dipole001|coverage_check|strain_refs|ge_line_up|interface_states|acceptor_levels|qe_fesi2_si).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 while m=$(df -m --output=avail $DMT_WORK | tail -n1); [ $m -lt 700 ]; do log "waiting: $m MB free"; sleep 120; done
 D=research/interfaces/dft; R=research/interfaces/results; W=$DMT_WORK/interfaces/fesi2_si
 # 2026-12-26: the bulk files of the FeSi2 stages were lost with the old container (~15 h to redo) and are not redone: the gap of FeSi2 is too
@@ -45,6 +45,10 @@ done
 if ! python -c "import json,sys;sys.exit(0 if 'summary' in json.load(open('$R/dft_gesn.json')) else 1)" 2>/dev/null; then
   log "germanium with tin"                                       # valence top against germanium, gap: next absorber for the Al-P contact
   nice -n 5 python $D/gesn.py --np 4 --nk 4 >> $DMT_WORK/queue91_gesn.log 2>&1 && log "germanium-tin done: $(tail -n1 $DMT_WORK/queue91_gesn.log | cut -c1-300)" || log "germanium-tin FAILED (see queue91_gesn.log)"
+fi
+if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/coverage_check.json'))) >= 13 else 1)" 2>/dev/null; then
+  log "coverage check"                                            # the 3x1 cell gives a larger shift per atom than the a x a cell: k-points, arrangement, or real?
+  nice -n 5 python $D/coverage_check.py --np 4 >> $DMT_WORK/queue91_cov.log 2>&1 && log "coverage check done" || log "coverage check FAILED (see queue91_cov.log)"
 fi
 for c in 2 1; do                                                 # germanium on 2/3 and 1/3 of an Al-P layer: is the shift proportional to the coverage? Tin raises germanium by 0.165 eV, a fuller layer can take that back
   python -c "import json,sys;sys.exit(0 if 'Ge_AlP${c}_pn_3x1' in json.load(open('$R/dipole001.json')) else 1)" 2>/dev/null || {
