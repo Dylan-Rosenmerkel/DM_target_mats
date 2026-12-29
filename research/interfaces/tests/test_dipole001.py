@@ -47,3 +47,17 @@ def test_two_thirds_coverage_is_fourfold_and_neutral():
     finally:
         for k, v in keep.items():
             setattr(C, k, v)
+
+
+def test_thicker_silicon_in_the_3x1_cell():
+    import interface_states as I
+    keep = {k: getattr(C, k) for k in ('SITES', 'KSCF', 'KRELAX', 'AB', 'PER')}
+    try:
+        C.use_3x1(); c, sym, frac, host = C.cell('Ge', 'Al', 'P', 2, na=9, nb=7); H = c[2][2]; zp = np.array([p[2] for p in frac]).reshape(-1, 3).mean(1) * H
+        z, Hn, s2, f2 = I.thicker(zp, H, sym, frac, 9, 4); assert len(s2) == len(f2) == len(sym) + 12 == 72 and s2.count('Al') == sym.count('Al') == 4 and np.allclose(np.diff(z)[:8], C.D['Si'])
+        r = np.array(f2) @ np.array(C.lattice(Hn)); shift = np.array([(i, j, k) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)]) @ np.array(C.lattice(Hn))
+        for a in r:
+            d = np.linalg.norm(r[None] + shift[:, None] - a, axis=2); assert ((d > .1) & (d < 2.8)).sum() == 4
+    finally:
+        for k, v in keep.items():
+            setattr(C, k, v)

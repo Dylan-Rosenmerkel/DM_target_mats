@@ -39,19 +39,21 @@ def planar(path, n=600):
 def thicker(zp, H, sym, frac, na, k):
     """k (a multiple of 4) bulk planes inserted behind the middle silicon plane; the contacts keep their relaxed positions."""
     assert k % 4 == 0
-    d, m = S.middle(zp, 0, na), (na - 1) // 2; Hn = H + k * d; i = 2 * (m + 1)
+    d, m = S.middle(zp, 0, na), (na - 1) // 2; Hn = H + k * d; i = C.PER * (m + 1)
     up = lambda q, s: [(x, y, (z * H + s) / Hn) for x, y, z in q]                                             # noqa: E731
     new = [(x, y, (zp[m] + (j + 1) * d) / Hn) for j in range(k) for x, y in C.SITES[(m + 1 + j) % 4]]
     frac = up(frac[:i], 0) + new + up(frac[i:], k * d)
-    return np.array([p[2] for p in frac]).reshape(-1, 2).mean(1) * Hn, Hn, sym[:i] + ['Si'] * (2 * k) + sym[i:], frac
+    return np.array([p[2] for p in frac]).reshape(-1, C.PER).mean(1) * Hn, Hn, sym[:i] + ['Si'] * (C.PER * k) + sym[i:], frac
 
 
 def main(run, np_, extra=2, thick=0):
     if run.endswith('_2x1'):
         C.use_2x1()
+    if run.endswith('_3x1'):
+        C.use_3x1()
     kind, tag = run.split('/'); wd = os.path.join(S.W, kind, tag); r = json.load(open(S.RES(kind)))[tag]
     zp, H = S.spacings(wd); na = (9 if kind == 'mixed001' else {'Si_AlP1_pn': 11}.get(tag, 9)); txt = open(os.path.join(wd, 'relax.in')).read()
-    sym = [q.split()[0] for q in txt.split('ATOMIC_POSITIONS')[1].split('\n')[1:1 + 2 * len(zp)]]; frac = Q.last_positions(open(os.path.join(wd, 'relax.out')).read(), len(sym))
+    sym = [q.split()[0] for q in txt.split('ATOMIC_POSITIONS')[1].split('\n')[1:1 + C.PER * len(zp)]]; frac = Q.last_positions(open(os.path.join(wd, 'relax.out')).read(), len(sym))
     ec = M.ECUT if kind == 'mixed001' else C.ecut(sym)
     if thick:
         zp, H, sym, frac = thicker(zp, H, sym, frac, na, thick); na += thick; wd += '_si%d' % na; run += '_si%d' % na; os.makedirs(wd, exist_ok=True)

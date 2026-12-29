@@ -19,11 +19,16 @@ C, K, Q, W = M.C, M.K, M.Q, os.path.join(str(M.paths.WORK), 'interfaces')
 RES = lambda kind: os.path.join(M.HERE, '..', 'results', kind + '.json')          # noqa: E731
 
 
+def per_plane(name):
+    """Atoms per plane of a finished stack."""
+    return 3 if '_3x1' in name else 2
+
+
 def spacings(wd):
     """Mean spacing of the planes in the middle of the silicon and film layers (A). Middle = the planes at least 2 away from a contact."""
     inp = open(os.path.join(wd, 'relax.in')).read(); m = re.search(r'CELL_PARAMETERS.*\n(?:.+\n){2}\s*\S+\s+\S+\s+(\S+)', inp); H = float(m.group(1))
     nat = int(re.search(r'nat\s*=\s*(\d+)', inp).group(1)); frac = Q.last_positions(open(os.path.join(wd, 'relax.out')).read(), nat)
-    z = np.array([p[2] for p in frac]).reshape(-1, 2).mean(1) * H
+    z = np.array([p[2] for p in frac]).reshape(-1, per_plane(os.path.basename(wd))).mean(1) * H
     return z, H
 
 

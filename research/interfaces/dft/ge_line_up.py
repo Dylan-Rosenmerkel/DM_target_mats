@@ -27,13 +27,13 @@ def volume_strain(d, a):
 
 def main(np_):
     a = R.a_eq('Ge'); site = json.load(open(RES('site_deform')))['Ge']['a_site']; h = json.load(open(RES('dft_hse_edges_sr'))); dh = h['Ge']['dEv'] - h['Si']['dEv']
-    ref = F.ev_site('Ge', a, np_) - R.bulk('Si', F.M.ECUT, np_); out = {}
+    ref = F.ev_site('Ge', a, np_) - R.bulk('Si', F.M.ECUT, np_); out = json.load(open(RES('ge_line_up'))) if os.path.exists(RES('ge_line_up')) else {}      # stacks of earlier containers are gone, their results stay
     print('| layer | relaxed Ge, PBE | with volume shift | with spin-orbit and HSE (%+.3f) |\n|---|---|---|---|' % dh)
     for tag in json.load(open(RES('dipole001'))):
         wd = os.path.join(W, 'dipole001', tag)
         if not tag.startswith('Ge') or not os.path.exists(os.path.join(wd, 'relax.cube')):
             continue
-        v = R.sites(wd, 'relax')[0].reshape(-1, 2).mean(1); z, _ = S.spacings(wd)
+        v = R.sites(wd, 'relax')[0].reshape(-1, S.per_plane(tag)).mean(1); z, _ = S.spacings(wd)
         e = ref + R.middle(v, NA + 2, NB) - R.middle(v, 0, NA); t = volume_strain(S.middle(z, NA + 2, NB), a); c = e - site * t
         out[tag] = dict(pbe=e, tr=t, corrected=c, full=c + SO + dh); print('| %s | %+.3f | %+.3f | %+.3f |' % (tag, e, c, c + SO + dh))
     json.dump(out, open(RES('ge_line_up'), 'w'), indent=1)
