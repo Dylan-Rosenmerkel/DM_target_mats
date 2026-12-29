@@ -1295,7 +1295,20 @@ at the iron are not in it. So crystal quality decides, and the two numbers to me
 **Working point: expose at ~50 K, read warm.** At 50 K a hole stays in the 0.165 eV level of the neutral contact for about an hour; at 70 K it leaves in 0.1 s. Warming for the readout gives the caught holes back.
 **Way out if the film is poor: the film on the walls of trenches (`film_budget.py`, second table; lifetime 1 ns, 50 K).** A flat film of any thickness gives at most one diffusion length, 0.05 um of collected film. The same film, 0.05 um thin, on both walls of
 trenches 50 um deep every 2 um: 74 % collected, 1.8 um per chip area (x37), and 50 times the contact area costs about 4 K (62 to 58 K; the film's own limit drops by about 2 K as well). Open: the film must be drained sideways into silicon that is depleted between the trenches, and walls along {110} have other
-contacts than (100) (walls along {100}, trenches turned by 45 degrees, keep the (100) contact). Mobility and lifetime are assumed; the absorption is running (`--stage optics`, queue 91).
+contacts than (100) (walls along {100}, trenches turned by 45 degrees, keep the (100) contact). Mobility and lifetime are assumed.
+**What a CuFeS2 film would see (2026-12-29, `cufes2.py --stage optics`, `scripts/cufes2_reach.py`, `results/cufes2_reach.md`): too little if it is flat.** Calculated dielectric constant ~25, absorption 4e3 per cm at 0.6 eV, 1e4 at 0.8 eV, 1.5e5 at 1.0 eV (PBE+U, single particles, 6x6x6 k points: a factor ~2 uncertain near the edge).
+It screens a dark photon strongly (loss function e2 / |eps|^2) and absorbs weakly between 0.55 and 0.9 eV. Gain over today's limits in kappa, every hole collected:
+
+| film on Si(100) | gain at 0.6 / 0.8 / 1.0 eV | expose at |
+|---|---|---|
+| CuFeS2, flat, 1 um | x0.4 / x0.4 / x0.8 | ~50 K |
+| CuFeS2, 0.2 um on trench walls (50 um deep, every 2 um), good crystal | x1.2 / x1.3 / x2.5 | ~50 K |
+| InAs, flat, 5 um | x3.0 / x2.3 / x1.8 (best x3.2 at 0.5 eV) | 39 K |
+| InAs, 0.2 um on the same trench walls | x4.2 / x3.3 / x2.6 (best x4.5 at 0.5 eV) | 37 K |
+
+Scattering on electrons says the same: at 0.3 MeV 1 um of CuFeS2 needs a cross section ~100 times larger than 5 um of InAs (light mediator; loss function at zero wave vector). **So CuFeS2 has the easier contact and lattice, InAs the better signal by a factor 3 in kappa (half of it thickness), and the trench walls help both.** The open question for InAs stays the 11.6 % mismatch.
+**Next knob: selenium for part of the sulfur (`dft/cufesse.py`, queued 2026-12-28).** CuFeS2 is 2.6 % smaller than silicon and its valence top sits ~0.2 eV too deep on the neutral contact; selenium should help both. Measured cells: CuFeS2 a 5.292 A, CuFeSe2 5.525 A, one single phase up to 20 % selenium
+(pressed powder, https://pmc.ncbi.nlm.nih.gov/articles/PMC11944033/; n-type there), so 20 % brings the mismatch from 2.6 to 1.7 %. The gap falls as well (0.53 -> 0.16 eV cited for the two ends), which costs step height: that balance is what the run decides.
 Caveats: (1) PBE+U puts the valence top to +-0.3 eV, larger than the window; U itself matters little (U = 2 to 4 eV moves it by +0.18 against the metal and -0.06 eV against the sulfur potential);
 (2) the thin stack has no gap in PBE (interface states overlap by 0.30 eV), so some charge moves across and shifts the line-up; (3) films of 4 planes each, only two middle planes used.
 Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.
