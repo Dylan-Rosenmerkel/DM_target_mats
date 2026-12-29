@@ -1226,7 +1226,19 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
   **Two thirds of a layer, relaxed (`qe_dipole001.py --per3 --cov 2`, `ge_line_up.py`): relaxed germanium at -0.39 eV against silicon, a shift of -1.00 eV (half: -0.63), 19 % more than its share.** Part of this is the arrangement: aluminium and phosphorus in rows (this cell) give 7 to 9 % more than the checkerboard
   of the half layer. 
   **Half a layer in rows, relaxed: germanium at -0.19 eV, 0.17 eV lower than the -0.02 eV of the checkerboard.** GeSn would then sit at -0.02 / 0.48 eV on half a layer. In silicon rows give only 0.05 eV more, so the old checkerboard value for germanium (2x2x1 shifted points) is in doubt;
-  it is being repeated with a finer grid (`--fine`). Until then the wanted coverage is 0.5 to 0.6. The PBE gap of this stack is closed (-0.05 eV) with fixed occupations, one more reason for care.
+  it is being repeated with a finer grid (`--fine`). Until then the wanted coverage is 0.5 to 0.6.
+  **Both half-layer values move with the k-point grid (unrelaxed stacks, `coverage_check.py`):** rows -0.268 (2x3) -> -0.212 eV (2x5), checkerboard -0.180 (2x2) -> -0.153 eV (3x3). At the finer grids rows are only 0.06 eV lower, as in silicon (0.05 eV).
+  Corrected for the grid, relaxed germanium on half a layer in rows is at about -0.13 eV, not -0.19 eV, and the shift per layer (1.48 eV) agrees with the two-thirds result (1.50 eV). GeSn at -0.03 / 0.47 eV then wants **about 0.54 of a layer in rows**, a few % more as a checkerboard (superseded by the next table).
+  **Third grid and the relaxed checkerboard (2026-12-29).** Each finer grid still raises the step by 0.02 eV; without a layer it does not move (+0.505 / +0.506 eV).
+
+  | layer | step, unrelaxed, three grids (eV) | relaxed germanium, full result (eV) | corrected to the finest grid | shift per full layer |
+  |---|---|---|---|---|
+  | none | +0.505 / +0.506 | +0.61 | +0.61 | |
+  | half, checkerboard | -0.180 / -0.153 / -0.132 | -0.054 (3x3x1) | **-0.03** | 1.29 eV |
+  | half, rows | -0.268 / -0.212 / -0.192 | -0.188 (2x3x1) | **-0.11** | 1.44 eV |
+  | two thirds, rows | (1x3 not run) / -0.457 / -0.433 | -0.390 (2x4x1) | **-0.37** | 1.46 eV |
+
+  Rows are proportional to the coverage within 2 %. GeSn at -0.03 / 0.47 eV wants **0.56 of a layer in rows, 0.62 as a checkerboard**; the remaining grid error (~0.02 eV) is worth 0.01 to 0.02 of a layer. The arrangement matters as much as the coverage: 0.08 eV between the two at half a layer. The PBE gap of this stack is closed (-0.05 eV) with fixed occupations, one more reason for care.
   States at the contact (`interface_states.py`): the highest filled state lies +0.04 eV above silicon's valence band, half of it on the contact planes: a hole held there comes free within ~3e-9 s at 50 K. No deep trap. With thicker silicon (17 planes) it lies at +0.08 eV, again half on the contact: release in ~5e-6 s at 50 K, still harmless; a hole caught there can be lost to the film's electrons, as at the other contacts.
   **Do aluminium and phosphorus stay in their planes? (2026-12-29, `dft/misplaced.py`, germanium on silicon, half a layer, relaxed)**
 

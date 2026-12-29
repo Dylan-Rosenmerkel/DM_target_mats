@@ -1,5 +1,5 @@
 """Is the band shift of an Al-P layer proportional to its coverage? Unrelaxed stacks (7 + 5 planes), one SCF each, in the a x a cell (coverage 1/2), the 2x1 cell (1/2 in rows) and the 3x1 cell
-(1/3, 2/3), with a coarse and a finer k-point grid. Silicon on both sides needs no reference; for germanium the stack without a layer is the zero.
+(1/3, 2/3), with a coarse, a finer and, where germanium still moved, a third k-point grid. Silicon on both sides needs no reference; for germanium the stack without a layer is the zero.
 
     python coverage_check.py --np 4       -> ../results/coverage_check.json"""
 import argparse
@@ -11,9 +11,10 @@ import qe_dipole001 as C
 
 RES = os.path.join(C.HERE, '..', 'results', 'coverage_check.json')
 WD = os.path.join(str(C.paths.WORK), 'interfaces', 'coverage_check')
-GRID = {'axa': ((2, 2, 1, 1, 1, 0), (3, 3, 1, 1, 1, 0)), '2x1': ((2, 3, 1, 1, 1, 0), (2, 5, 1, 1, 1, 0)), '3x1': ((1, 3, 1, 1, 1, 0), (2, 4, 1, 1, 1, 0))}
+GRID = {'axa': ((2, 2, 1, 1, 1, 0), (3, 3, 1, 1, 1, 0), (4, 4, 1, 1, 1, 0)), '2x1': ((2, 3, 1, 1, 1, 0), (2, 5, 1, 1, 1, 0), (3, 6, 1, 1, 1, 0)), '3x1': ((1, 3, 1, 1, 1, 0), (2, 4, 1, 1, 1, 0), (2, 6, 1, 1, 1, 0))}
 RUNS = [('Si', 'axa', 1, 0), ('Si', '3x1', 1, 0), ('Si', '3x1', 1, 1), ('Si', 'axa', 1, 1), ('Si', '2x1', 1, 0), ('Ge', 'axa', 1, 0), ('Ge', '3x1', 0, 0), ('Ge', 'axa', 0, 0), ('Ge', '3x1', 1, 0),
-        ('Ge', '3x1', 1, 1), ('Ge', '3x1', 0, 1), ('Ge', 'axa', 1, 1), ('Ge', 'axa', 0, 1), ('Ge', '2x1', 1, 0), ('Ge', '2x1', 1, 1)]
+        ('Ge', '3x1', 1, 1), ('Ge', '3x1', 0, 1), ('Ge', 'axa', 1, 1), ('Ge', 'axa', 0, 1), ('Ge', '2x1', 1, 0), ('Ge', '2x1', 1, 1),
+        ('Ge', '2x1', 1, 2), ('Ge', '3x1', 2, 1), ('Ge', '3x1', 2, 2), ('Ge', 'axa', 1, 2)]
 START = {k: getattr(C, k) for k in ('SITES', 'KSCF', 'KRELAX', 'AB', 'PER')}
 
 
