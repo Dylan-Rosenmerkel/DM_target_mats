@@ -1228,6 +1228,16 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
   **Half a layer in rows, relaxed: germanium at -0.19 eV, 0.17 eV lower than the -0.02 eV of the checkerboard.** GeSn would then sit at -0.02 / 0.48 eV on half a layer. In silicon rows give only 0.05 eV more, so the old checkerboard value for germanium (2x2x1 shifted points) is in doubt;
   it is being repeated with a finer grid (`--fine`). Until then the wanted coverage is 0.5 to 0.6. The PBE gap of this stack is closed (-0.05 eV) with fixed occupations, one more reason for care.
   States at the contact (`interface_states.py`): the highest filled state lies +0.04 eV above silicon's valence band, half of it on the contact planes: a hole held there comes free within ~3e-9 s at 50 K. No deep trap. With thicker silicon (17 planes) it lies at +0.08 eV, again half on the contact: release in ~5e-6 s at 50 K, still harmless; a hole caught there can be lost to the film's electrons, as at the other contacts.
+  **Do aluminium and phosphorus stay in their planes? (2026-12-29, `dft/misplaced.py`, germanium on silicon, half a layer, relaxed)**
+
+  | change | cost | potential step (ideal -0.10 eV) |
+  |---|---|---|
+  | phosphorus one plane further into the germanium | +0.53 eV per atom | -0.47 eV |
+  | aluminium one plane deeper in the silicon | +0.62 eV per atom | -0.57 eV |
+  | the two swapped | **-0.04 eV per pair: no preference** | +1.18 eV |
+
+  Atoms do not wander out of the double layer (1 in 4e4 at 300 C in equilibrium), but nothing in the energy fixes the order: it comes from the growth sequence only and lasts as long as the atoms cannot trade places. Swapped pairs in a share x of the layer reduce the shift by 2x.
+  Rough limit from the measured diffusion of phosphorus in germanium (about 44 cm2/s exp(-2.85 eV / kT), from memory, to be checked): one jump takes ~1 year at 300 C, ~3 days at 350 C, ~1 h at 400 C. So keep everything after the contact at or below ~350 C. Drift to the surface during growth is not included.
   **Reach and dark current of the film (2026-12-29, `scripts/gesn_film.py`, `results/gesn_film.md`; gap, masses, absorption strength and mobility assumed, not calculated): on trench walls it gains, flat it does not.** Lifetime 1 ns, 50 K:
 
   | film | holes collected | gain at 0.6 / 0.8 / 1.0 eV | film's own dark limit (depleted / n-type) |
