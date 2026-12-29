@@ -54,8 +54,8 @@ def use_2x1():
 
 def use_3x1():
     """Three atoms per plane in rows, 3 a/sqrt2 x a/sqrt2: coverages 1/3 and 2/3 (--cov counts atoms per plane of 3)."""
-    global SITES, KSCF, KRELAX, AB, PER
-    AB = (A_SI * 3 / 2**0.5, A_SI / 2**0.5); KSCF, KRELAX, PER = (2, 4, 1), (1, 3, 1, 1, 1, 0), 3
+    global SITES, KSCF, KRELAX, AB, PER, MINGAP                # 1x3x1 shifted points are too few: germanium's step was off by 0.05 eV (coverage_check.py)
+    AB = (A_SI * 3 / 2**0.5, A_SI / 2**0.5); KSCF, KRELAX, PER, MINGAP = (2, 4, 1), (2, 4, 1, 1, 1, 0), 3, -0.1      # relaxation opens the gap of these stacks by 0.03 to 0.07 eV
     SITES = [tuple(((x + i) / 3, y) for i in range(3)) for x, y in Q.TET]
 
 
@@ -169,7 +169,7 @@ def step(v, Lz, frac, host, X):
     """Vmacro(middle of X) - Vmacro(middle of Si), and the residual ripple in both."""
     vm = Q.macro_average(v, Lz, [D['Si'], D[X]]); z = np.arange(len(vm)) * Lz / len(vm)
     zp = np.array([p[2] for p in frac]).reshape(-1, PER).mean(axis=1) * Lz
-    na = (host.index(X, len(frac) // 4) if X == 'Si' else host.index(X))
+    na = (host.index(X, len(frac) // (2 * PER)) if X == 'Si' else host.index(X))
     zs, zx = zp[:na - 1], zp[na + 1:-2]                      # inner Si planes and inner X planes, without the sheets
     m = {}
     for k, q in (('Si', zs), ('X', zx)):

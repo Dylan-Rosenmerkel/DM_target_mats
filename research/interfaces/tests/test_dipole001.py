@@ -47,3 +47,28 @@ def test_two_thirds_coverage_is_fourfold_and_neutral():
     finally:
         for k, v in keep.items():
             setattr(C, k, v)
+
+
+def test_thicker_silicon_in_the_3x1_cell():
+    import interface_states as I
+    keep = {k: getattr(C, k) for k in ('SITES', 'KSCF', 'KRELAX', 'AB', 'PER')}
+    try:
+        C.use_3x1(); c, sym, frac, host = C.cell('Ge', 'Al', 'P', 2, na=9, nb=7); H = c[2][2]; zp = np.array([p[2] for p in frac]).reshape(-1, 3).mean(1) * H
+        z, Hn, s2, f2 = I.thicker(zp, H, sym, frac, 9, 4); assert len(s2) == len(f2) == len(sym) + 12 == 72 and s2.count('Al') == sym.count('Al') == 4 and np.allclose(np.diff(z)[:8], C.D['Si'])
+        r = np.array(f2) @ np.array(C.lattice(Hn)); shift = np.array([(i, j, k) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)]) @ np.array(C.lattice(Hn))
+        for a in r:
+            d = np.linalg.norm(r[None] + shift[:, None] - a, axis=2); assert ((d > .1) & (d < 2.8)).sum() == 4
+    finally:
+        for k, v in keep.items():
+            setattr(C, k, v)
+
+
+def test_step_finds_the_layers_in_the_3x1_cell():
+    import coverage_check as K
+    try:
+        for shape in ('axa', '3x1'):
+            for X in ('Si', 'Ge'):
+                K.use(shape); c, sym, frac, host = C.cell(X, 'Al', 'P', 1, na=7, nb=5); Lz = c[2][2]; zp = np.array([p[2] for p in frac]).reshape(-1, C.PER).mean(1) * Lz; z = np.arange(600) * Lz / 600
+                r = C.step(np.where((z > (zp[7] + zp[8]) / 2) & (z < (zp[13] + zp[14]) / 2 + .1), -.5, 0.), Lz, frac, host, X); assert abs(r['step'] + .5) < .01 and max(r['flat_Si'], r['flat_X']) < .02
+    finally:
+        K.use('axa')
