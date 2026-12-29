@@ -46,7 +46,7 @@ if ! python -c "import json,sys;sys.exit(0 if 'summary' in json.load(open('$R/df
   log "germanium with tin"                                       # valence top against germanium, gap: next absorber for the Al-P contact
   nice -n 5 python $D/gesn.py --np 4 --nk 4 >> $DMT_WORK/queue91_gesn.log 2>&1 && log "germanium-tin done: $(tail -n1 $DMT_WORK/queue91_gesn.log | cut -c1-300)" || log "germanium-tin FAILED (see queue91_gesn.log)"
 fi
-if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/coverage_check.json'))) >= 13 else 1)" 2>/dev/null; then
+if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/coverage_check.json'))) >= 15 else 1)" 2>/dev/null; then
   log "coverage check"                                            # the 3x1 cell gives a larger shift per atom than the a x a cell: k-points, arrangement, or real?
   nice -n 5 python $D/coverage_check.py --np 4 >> $DMT_WORK/queue91_cov.log 2>&1 && log "coverage check done" || log "coverage check FAILED (see queue91_cov.log)"
 fi
@@ -75,6 +75,11 @@ fi
 if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/misplaced.json'))) >= 4 else 1)" 2>/dev/null; then
   log "Al-P layer: do the atoms stay in their planes?"            # energy and band step with P one plane further out, Al one plane deeper, both swapped
   nice -n 5 python $D/misplaced.py --np 4 >> $DMT_WORK/queue91_misplaced.log 2>&1 && log "misplaced done" || log "misplaced FAILED (see queue91_misplaced.log)"
+fi
+if ! python -c "import json,sys;sys.exit(0 if 'Ge_AlP1_pn_fine' in json.load(open('$R/ge_line_up.json')) else 1)" 2>/dev/null; then
+  log "half a layer, checkerboard, finer k-point grid"            # the old value (-0.02 eV) used 2x2x1 shifted points
+  nice -n 5 python $D/qe_dipole001.py --X Ge --cov 1 --fine --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 && python $D/strain_refs.py --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 && python $D/ge_line_up.py --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 \
+    && log "fine done: $(tail -n1 $DMT_WORK/queue91_AlP3.log | cut -c1-300)" || log "fine FAILED (see queue91_AlP3.log)"
 fi
 for X in Tl Al B; do                                             # 90 Ry repeats from queue 90 (low value: every element so far moved by -37 meV)
   python -c "import json,sys;sys.exit(0 if 'ecut90' in json.load(open('research/deep_acceptors/results/dft_levels.json'))['$X'] else 1)" && continue
