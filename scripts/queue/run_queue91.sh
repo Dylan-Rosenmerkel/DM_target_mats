@@ -7,7 +7,7 @@ export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue91.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO || exit 1
 until tail -n1 $DMT_WORK/queue96.log 2>/dev/null | grep -q "queue 96 finished"; do sleep 120; done
-while pgrep -f "python .*(sige_well|cufes2|cufesse|gesn|qe_dipole001|coverage_check|strain_refs|ge_line_up|interface_states|acceptor_levels|qe_fesi2_si).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
+while pgrep -f "python .*(sige_well|cufes2|cufesse|gesn|qe_dipole001|coverage_check|misplaced|strain_refs|ge_line_up|interface_states|acceptor_levels|qe_fesi2_si).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 while m=$(df -m --output=avail $DMT_WORK | tail -n1); [ $m -lt 700 ]; do log "waiting: $m MB free"; sleep 120; done
 D=research/interfaces/dft; R=research/interfaces/results; W=$DMT_WORK/interfaces/fesi2_si
 # 2026-12-26: the bulk files of the FeSi2 stages were lost with the old container (~15 h to redo) and are not redone: the gap of FeSi2 is too
@@ -52,16 +52,24 @@ if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/coverage_ch
 fi
 if ! python -c "import json,sys;sys.exit(0 if 'Ge_AlP2_pn_3x1' in json.load(open('$R/dipole001.json')) else 1)" 2>/dev/null; then
   log "germanium on 2/3 of an Al-P layer"                         # the shift is proportional to the coverage (coverage check); tin raises germanium by 0.165 eV, a fuller layer can take that back
-  nice -n 5 python $D/qe_dipole001.py --X Ge --cov 2 --per3 --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 && python $D/strain_refs.py --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 && python $D/ge_line_up.py --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 \
+  nice -n 5 python $D/qe_dipole001.py --X Ge --cov 2 --per3 --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 \
     && log "2/3 done: $(tail -n1 $DMT_WORK/queue91_AlP3.log | cut -c1-300)" || log "2/3 FAILED (see queue91_AlP3.log)"
 fi
 if python -c "import json,sys;sys.exit(0 if 'Ge_AlP2_pn_3x1' in json.load(open('$R/dipole001.json')) else 1)" 2>/dev/null; then
+  if ! python -c "import json,sys;sys.exit(0 if 'Ge_AlP2_pn_3x1' in json.load(open('$R/ge_line_up.json')) else 1)" 2>/dev/null; then
+    log "line-up of relaxed germanium on it"
+    nice -n 5 python $D/strain_refs.py --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1; nice -n 5 python $D/ge_line_up.py --np 4 >> $DMT_WORK/queue91_AlP3.log 2>&1 && log "line-up done: $(tail -n1 $DMT_WORK/queue91_AlP3.log | cut -c1-300)" || log "line-up FAILED (see queue91_AlP3.log)"
+  fi
   for T in 0 8; do                                                # does the fuller layer hold a level that catches holes? second run with thicker silicon, to tell the two contacts apart
     K=dipole001/Ge_AlP2_pn_3x1; [ $T = 8 ] && K=${K}_si17
     python -c "import json,sys;sys.exit(0 if '$K' in json.load(open('$R/interface_states.json')) else 1)" 2>/dev/null && continue
     log "states of the 2/3 contact, $T more silicon planes"
     nice -n 5 python $D/interface_states.py --run dipole001/Ge_AlP2_pn_3x1 --thick $T --np 4 >> $DMT_WORK/queue91_states.log 2>&1 && log "states $T done" || log "states $T FAILED (see queue91_states.log)"
   done
+fi
+if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/misplaced.json'))) >= 4 else 1)" 2>/dev/null; then
+  log "Al-P layer: do the atoms stay in their planes?"            # energy and band step with P one plane further out, Al one plane deeper, both swapped
+  nice -n 5 python $D/misplaced.py --np 4 >> $DMT_WORK/queue91_misplaced.log 2>&1 && log "misplaced done" || log "misplaced FAILED (see queue91_misplaced.log)"
 fi
 for X in Tl Al B; do                                             # 90 Ry repeats from queue 90 (low value: every element so far moved by -37 meV)
   python -c "import json,sys;sys.exit(0 if 'ecut90' in json.load(open('research/deep_acceptors/results/dft_levels.json'))['$X'] else 1)" && continue
