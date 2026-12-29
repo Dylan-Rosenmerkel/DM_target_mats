@@ -1351,7 +1351,19 @@ A layer below ~40 nm feels the weaker screening of the silicon around it and abs
 | half selenium, 0.05 um on the same walls, poor film (74 % collected) | x1.1 / x1.7 / x1.9 |
 | InAs, 0.2 um on the same walls, if its defect charge were removed | x4.2 / x3.3 / x2.6 |
 
-**So trench walls are what makes this family worth building; flat films are not enough.** Not included: how the holes drift through the silicon between the trenches, and waves going back and forth between neighbouring films.
+**So trench walls are what makes this family worth building; flat films are not enough.** Not included: waves going back and forth between neighbouring films.
+**Getting the holes out from between the trenches (2026-12-29, `scripts/trench_drain.py`): plain silicon ribs lose every hole, ribs with a little boron lose almost none.** The film conducts, so no field enters the ribs; a hole wanders ~8000 times against the walls before it leaves.
+Each touch has a ~12 % chance (upper value) to be caught by the contact level, next to the film's electrons, and is then lost. Only trenches as shallow as they are wide would work. **Remedy: 5e14 boron per cm3 in the silicon that is trenched (ordinary epitaxial silicon, ~27 ohm cm).**
+The film's electrons fill the boron atoms, and their charge makes the middle of the rib 0.22 eV better for holes than the walls. Holes then leave a 50 um deep rib in ~20 us at 50 K without touching a wall.
+
+| boron (per cm3), ribs 1.5 um wide | middle against wall | hill where the rib meets the wafer (boron ends at the trench floor / 0.5 um deeper) |
+|---|---|---|
+| 2e14 | -0.09 eV | none / none |
+| **5e14** | **-0.22 eV** | 57 meV / **none** |
+| 8e14 | -0.35 eV | 129 meV / 3 meV |
+
+Rules: the boron must reach ~0.5 um below the trench floor; the well must stay clearly below the step Ec(film) - Ev(Si) (0.4 to 0.5 eV), else free holes fill the ribs. Still lost: ~12 % at the one crossing from film to silicon.
+Not checked: whether etching 50 um trenches and growing on their walls is compatible with the finished CCD on the other side, and charge at the bare trench corners.
 Caveats: (1) PBE+U puts the valence top to +-0.3 eV, larger than the window; U itself matters little (U = 2 to 4 eV moves it by +0.18 against the metal and -0.06 eV against the sulfur potential);
 (2) the thin stack has no gap in PBE (interface states overlap by 0.30 eV), so some charge moves across and shifts the line-up; (3) films of 4 planes each, only two middle planes used.
 Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.
