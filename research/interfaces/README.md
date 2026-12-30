@@ -1263,6 +1263,7 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
 
   | crystal | structure | fit (PBE) | fit (measured) | PBE gap | smallest direct gap (PBE) |
   |---|---|---|---|---|---|
+  | CoP3 (turned 45 deg) | skutterudite | -0.2 % | +0.3 % | -0.10 eV |  |
   | CrFeSi | half-Heusler | -2.2 % |  | -0.24 eV |  |
   | VFeP | half-Heusler | -2.4 % |  | 0.32 eV | 0.97 eV X |
   | FeS2 | pyrite | -1.3 % | -0.2 % | 0.33 eV |  |
@@ -1281,7 +1282,14 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
   | TiCoP | half-Heusler | -0.3 % |  | 1.40 eV | 2.15 eV  |
 
   **VFeAs stands out: +0.6 %, gap 0.36 eV**, then VCoSi (-0.9 %, 0.58 eV), VFeP and NbFeP. Their gaps are indirect (top at L or W, bottom at X): good for scattering, weak absorption below ~1 eV. ScCoS is direct at 0.60 eV. The pyrites are known crystals but their real gaps are far larger (FeS2: PBE 0.33, measured 0.95 eV).
-  Open: small half-Heuslers of this kind usually crystallise in the TiNiSi or ZrNiAl structure. `dft/hh_stability.py` (running next) compares the energies. Anti-site disorder closes gaps in this family; not looked at.
+  **Published energies (Ma et al., PRB 95, 024411, arXiv:1610.02444, DFT) support VFeAs:** in the cubic form it is their lowest phase, 0.11 eV per atom below the TiNiSi and 0.14 below the ZrNiAl/Fe2P structure, and lies on the convex hull; same lattice and gap as here (5.49 A, 0.37 eV).
+  But the bulk compound was made in the Fe2P structure, so the cubic form is a prediction. The authors suggest trying to make it. VCoGe: same situation (0.09 eV per atom below, bulk found in Pnma). VCoSi, VFeP and TiNiSi are NOT stable as cubic crystals (0.04, 0.10, 0.08 eV per atom above).
+  CoP3 exists and fits, but its gap is disputed: metallic or 0.07 eV in calculations, semiconducting resistivity in sintered samples (arXiv:cond-mat/9903177 and references); not pursued unless a hybrid run opens it.
+  **VFeAs on Si(001), line-up (`dft/vfeas.py`, 40 atoms, relaxed, PBE; contact plane half Fe, half Si): valence top -0.35 eV, conduction bottom -0.04 eV against silicon's valence top.** The bands lie about 0.35 eV too low: silicon's valence electrons could drop straight into the film.
+  Strained gap 0.31 eV (free 0.36), film region flat within 75 meV. A reversed layer (P in the silicon, Al in the film) worth 0.32 eV, about a fifth to a quarter of a layer, would put it at -0.03 / 0.28 eV. PBE may be off by a few tenths of an eV here (HSE06 queued).
+  Temperature limits then: contact 37 to 43 K (worst defects 26 K), film 29 to 32 K (1 um, 1 ns): colder than CuFeS2 or GeSn. **A larger gap at the same lattice may come from mixing with VCoGe** (18 electrons, +0.8 %, 0.68 eV): queued (`--stage mix`), also absorption (`--stage optics`).
+  Own energy check: cubic VFeAs 0.10 eV per atom below Pnma (published 0.11); the Fe2P structure is still to be run.
+  Our own check: small half-Heuslers of this kind usually crystallise in the TiNiSi or ZrNiAl structure. `dft/hh_stability.py` (running next) compares the energies. Anti-site disorder closes gaps in this family; not looked at.
   The gap itself is not taken from this calculation: PBE's lattice is 1.9 % too large, which closes it (HSE06 0.12 eV for germanium, 0 with tin). 0.50 eV is an estimate for low temperature from the measured direct gaps with a bowing of about 2.1 eV.
 
 ## 4. Next steps (in order)
