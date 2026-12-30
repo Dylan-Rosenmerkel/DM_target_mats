@@ -23,3 +23,9 @@ def test_stack():
     net = [i for i, e in enumerate(s) if e != 'V']; assert 5 * n['V'] + 5 * n['As'] - 2 * n['Fe'] + 4 * n['Si'] == 4 * len(net)      # closed shells
     nn = bonds(c, s, f)
     assert all(sum(q != 'V' for q in nn[i]) == 4 for i in net) and all(4 >= nn[i].count('Fe') + nn[i].count('Si') == 4 for i, e in enumerate(s) if e == 'V')
+
+
+def test_inputs():
+    c, s, f = F.primitive('VFeAs'); assert all(abs(np.linalg.norm(v) - 5.501 / 2 ** .5) < .01 for v in c)
+    x = F.grid(F.S.text('t', c, s, f, 1, 'scf', ecut=60), (4, 4, 4)); h = F.C.hybrid(x, 2, 120.); assert ' 4 4 4 0 0 0' in x and "input_dft='hse'" in h and ' tprnfor=.true., tstress=.true.,' in x
+    assert '10 10 8 0 0 0' in F.grid(F.S.text('mix', *F.film_cell(5.52), 1, 'scf'), (10, 10, 8))

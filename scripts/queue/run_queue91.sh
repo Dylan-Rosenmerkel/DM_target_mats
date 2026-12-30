@@ -90,6 +90,10 @@ if ! python -c "import json,sys;sys.exit(0 if 'stack' in json.load(open('$R/dft_
   log "VFeAs on Si(001): line-up"
   nice -n 5 python $D/vfeas.py --np 4 >> $DMT_WORK/queue91_vfeas.log 2>&1 && log "VFeAs done: $(tail -n1 $DMT_WORK/queue91_vfeas.log | cut -c1-300)" || log "VFeAs FAILED (see queue91_vfeas.log)"
 fi
+if ! python -c "import json,sys;sys.exit(0 if 'optics' in json.load(open('$R/dft_vfeas.json')) else 1)" 2>/dev/null; then
+  log "VFeAs: hybrid gap, mixture with VCoGe, absorption"
+  for S in hyb mix optics; do nice -n 5 python $D/vfeas.py --stage $S --np 4 >> $DMT_WORK/queue91_vfeas.log 2>&1 && log "VFeAs $S done" || log "VFeAs $S FAILED (see queue91_vfeas.log)"; done
+fi
 if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/surface_float.json'))) >= 8 else 1)" 2>/dev/null; then
   log "do phosphorus and aluminium float up during growth?"
   nice -n 5 python $D/surface_float.py --np 4 >> $DMT_WORK/queue91_float.log 2>&1 && log "surface done" || log "surface FAILED (see queue91_float.log)"
