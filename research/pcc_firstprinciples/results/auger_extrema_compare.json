@@ -1,0 +1,96 @@
+{
+ "auger_pa_extrema_w18_135_1e19_s505.json": {
+  "model": "w18",
+  "T": 135.0,
+  "n": 1e+19,
+  "extrema": {
+   "b": 7.085017036736667e-32,
+   "b_err": 7.453698989560279e-34,
+   "b_bkprotocol": 5.86398445724696e-32,
+   "init": "extrema"
+  },
+  "thermal": {
+   "files": [
+    "auger_pa_nint_135_1e19_s505.json"
+   ],
+   "b": 2.4277448544172307e-32,
+   "b_err": 2.4527582248497763e-33,
+   "b_bkprotocol": 2.2918284063435997e-32
+  },
+  "ratio_extrema_over_thermal": 2.918353229683765,
+  "ratio_err": 0.2964363502135012
+ },
+ "auger_pa_extrema_w18_300_1e18_s505.json": {
+  "model": "w18",
+  "T": 300.0,
+  "n": 1e+18,
+  "extrema": {
+   "b": 9.708433941044518e-32,
+   "b_err": 1.0796296993276877e-33,
+   "b_bkprotocol": 8.017515481896235e-32,
+   "init": "extrema"
+  },
+  "thermal": {
+   "files": [
+    "auger_pa_nint_300_1e18_s505.json"
+   ],
+   "b": 3.684767077010254e-32,
+   "b_err": 4.177492381850773e-33,
+   "b_bkprotocol": 3.4883768910240296e-32
+  },
+  "ratio_extrema_over_thermal": 2.6347483404356042,
+  "ratio_err": 0.30014011735630386,
+  "extrema_over_BK": 0.8333419691883707,
+  "extrema_bkprotocol_over_BK": 0.6881987538108357,
+  "thermal_over_BK": 0.31628901948585875
+ },
+ "auger_pa_extrema_w8_135_1e19_s505.json": {
+  "model": "w8",
+  "T": 135.0,
+  "n": 1e+19,
+  "extrema": {
+   "b": 3.2735803423727906e-32,
+   "b_err": 4.997543309303963e-34,
+   "b_bkprotocol": 3.193893803603503e-32,
+   "init": "extrema"
+  },
+  "thermal": {
+   "files": [
+    "auger_pa_ctn_135_1e+19.json",
+    "auger_pa_ctn_135_1e+19_s202.json",
+    "auger_pa_ctn_135_1e+19_s303.json"
+   ],
+   "b": 2.3185404705100097e-32,
+   "b_err": 1.5590742156451045e-33,
+   "b_bkprotocol": 2.3088230914202993e-32
+  },
+  "ratio_extrema_over_thermal": 1.4119142555457316,
+  "ratio_err": 0.0973584796595178
+ },
+ "auger_pa_extrema_w8_300_1e18_s505.json": {
+  "model": "w8",
+  "T": 300.0,
+  "n": 1e+18,
+  "extrema": {
+   "b": 4.8709430333883486e-32,
+   "b_err": 8.394162693086065e-34,
+   "b_bkprotocol": 4.696768943748955e-32,
+   "init": "extrema"
+  },
+  "thermal": {
+   "files": [
+    "auger_pa_ctn_300_1e+18.json",
+    "auger_pa_ctn_300_1e+18_s202.json",
+    "auger_pa_ctn_300_1e+18_s303.json"
+   ],
+   "b": 4.1867671600220995e-32,
+   "b_err": 3.0416787883448225e-33,
+   "b_bkprotocol": 3.73222236214296e-32
+  },
+  "ratio_extrema_over_thermal": 1.1634138816935398,
+  "ratio_err": 0.08686719389351612,
+  "extrema_over_BK": 0.4181066981449227,
+  "extrema_bkprotocol_over_BK": 0.4031561325106399,
+  "thermal_over_BK": 0.35937915536670384
+ }
+}

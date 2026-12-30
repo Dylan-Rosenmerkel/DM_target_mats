@@ -1,5 +1,6 @@
 {
  "pb210_rate_per_kg_year": 11236.532188841202,
+ "w_um": 5.0,
  "templates": {
   "bulk1": {
    "counts_per_kg_year_k1_20": 0.0032817391744609805,

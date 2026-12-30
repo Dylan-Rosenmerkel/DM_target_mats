@@ -7,7 +7,7 @@
   "model.material = 'Si'",
   "detector.target_element = 'Si'",
   "detector.density_g_cm3 = 2.33",
-  "response.charge_ionization.table_csv = '/root/work/ccd_build/src/data/p100K_table.csv'",
+  "response.charge_ionization.table_csv = '~/work/ccd_build/src/data/p100K_table.csv'",
   "response.charge_ionization.band_gap_eV = 1.11",
   "response.charge_ionization.eh_pair_eV = 3.8"
  ],
@@ -99,6 +99,6 @@
    1.4099055769985622e-39
   ],
   "exposure_kg_year": 1.0,
-  "root_file": "/root/work/ccd_trial/Si_light_pattern_p100K_v2026-11-25/out/scan_generic.root"
+  "root_file": "~/work/ccd_trial/Si_light_pattern_p100K_v2026-11-25/out/scan_generic.root"
  }
 }

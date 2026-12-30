@@ -37,7 +37,7 @@ FIG = os.path.join(HERE, 'figures')
 def auger_C():
     direct, _ = pc.load_direct()
     v300 = direct[(300.0, 1e18)]['C']
-    pa135, pa300 = pc.bk_pa_T(135.0), pc.bk_pa_T(300.0)
+    pa135, pa300 = pc.pa_T(135.0), pc.pa_T(300.0)
     return lambda n: pc.C_EXP_300 * (2 * pc.c_dir_135(direct, np.asarray(n, float)) + pa135) / \
         (2 * v300 * pc.bk_dir_n(np.asarray(n, float)) + pa300)
 

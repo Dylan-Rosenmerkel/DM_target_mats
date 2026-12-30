@@ -112,7 +112,7 @@ photoemission energies reliable to ``a few tenths of an eV''. We draw $\pm0.3$~e
 uncertainties are stated for the optical levels. \textbf{Not sourced:} the Ge valence-band width (Ley \emph{et al.}\ XPS; Ortega
 and Himpsel ARPES) and the GaAs valence-band bottom (papers not accessible here), and the SnTe gap. The 0.18~eV used in
 \texttt{gap\_benchmark.py} is marked ``to verify'' and is not plotted. No published numerical DFT/GW band structure was available
-as a PDF in \texttt{docs/Literature} to digitize for the narrow-gap compounds.
+as a PDF in \texttt{docs/literature} to digitize for the narrow-gap compounds.
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{V_bands_Si}
@@ -468,7 +468,7 @@ because it does not use the meta-GGA routine.
   $-82\,000$~eV ($12^3$; gap 160--180~keV) and $-210\,000$~eV ($8^3$; gap normal). \texttt{src/dftkit/gpaw\_gap.py:sane()} now rejects
   $|E_F|>100$~eV (and absurd total energies), and \texttt{robust\_scf}/\texttt{ground\_state} retry with gentler mixing. Audit: all stored
   TB09 ground states of the benchmark set have $E_F=4.7$--6.8~eV and all SrSn$_2$As$_2$ TB09 runs 7.06--7.09~eV (logs in
-  \texttt{data/benchmarks/logs/}, \texttt{dft/SrSn2As2/runs/tb09/}); only the Si loss-function runs were affected.
+  \texttt{dft/SrSn2As2/runs/tb09/}); only the Si loss-function runs were affected.
 \item \textbf{GPAW non-self-consistent SOC is wrong for Pb and Bi} (PbTe 376 vs QE 94~meV), fine for Si, Ge, Ga, In, As, Sb, Sn. Gaps
   of heavy-element compounds get the additive QE correction~\eqref{eq:T3-dsoc}.
 \item \textbf{Meta-GGA code/pseudopotential consistency must be checked on known materials.} QE~7.3.1 r$^2$SCAN with NLCC

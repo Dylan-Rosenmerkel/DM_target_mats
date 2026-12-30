@@ -1,5 +1,5 @@
 """SrCd2Sb2 band structures of this work overlaid on the JHU r2SCAN band structure (CCD discovery summary,
-docs/ccd_discovery_summary-2/figures/dft_SrCd2Sb2.png), digitized from the image.
+docs/ccd_discovery_summary/figures/dft_SrCd2Sb2.png), digitized from the image.
 
 Digitization: dark (black) pixels inside the plot frame, excluding the red/green gap markers, one point per connected vertical run
 per pixel column; pixel -> energy from the frame (+2 eV at row 35.5, -2 eV at row 929); pixel -> k by piecewise-linear mapping of the
@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 from PIL import Image
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-IMG = os.path.join(ROOT, 'docs', 'ccd_discovery_summary-2', 'figures', 'dft_SrCd2Sb2.png')
+IMG = os.path.join(ROOT, 'docs', 'ccd_discovery_summary', 'figures', 'dft_SrCd2Sb2.png')
 RUN = os.path.join(ROOT, 'dft', 'SrCd2Sb2', 'runs')
 BLUE, ORANGE, INK, MUTED, GRID = '#2a78d6', '#eb6834', '#222222', '#6b6b6b', '#e4e4e0'
 PX_K = [184, 389, 506, 741, 848, 1051, 1169, 1403]             # Gamma M K Gamma A L H A grid-line columns

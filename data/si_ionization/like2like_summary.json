@@ -1,0 +1,34 @@
+{
+ "device": {
+  "tag": "_abinitio_v2",
+  "best_Ns": "3e+18",
+  "chi2_corr": 45.38948309122857,
+  "npts": 16,
+  "gap_in_band": false
+ },
+ "beem_rms": 0.05802391922984243,
+ "eps": {
+  "chain": {
+   "EPS": "",
+   "GAP": "",
+   "BUD": "",
+   "label": "RPA central"
+  },
+  "eps150_walk": null,
+  "eps150_cascade": 3.9911308203991127,
+  "eps_inf": 3.998848268339673,
+  "eps_inf_stat": 0.002315018655467199,
+  "gap_band_150": 0.10147792688145363,
+  "other_items_150": 0.07999462106080114,
+  "eps_inf_163K": 3.9861418273088174,
+  "fano_hiE": 0.10945536102694343,
+  "fano_hiE_stat": 0.0016177391854025965,
+  "fano_gap_band_hiE": 0.001964198802179273,
+  "fano_other_items": 0.0,
+  "lattice": {
+   "nsig": 0.0,
+   "ratio": 1.0,
+   "status": "pending"
+  }
+ }
+}

@@ -14,7 +14,7 @@ import json, os, sys
 import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 I = os.path.join(R, 'integrations', 'ccdarksens'); sys.path.insert(0, I)
-from run_cpp_trial import run, WORK, DE_EV   # noqa: E402
+from run_cpp_trial import run, WORK, DE_EV, tn_tag   # noqa: E402
 
 TPL = os.path.join(R, 'data', 'pcc', 'pcc_template_pb210_w3.1.csv')
 EFF = os.path.join(R, 'data', 'pcc', 'eff_back_w3.1.csv')
@@ -25,7 +25,7 @@ for med in ('light', 'heavy'):
     for roi, codes in ROI.items():
         res = {}
         for case in ('base', 'pcc'):
-            lab = f'Si_{med}_pm{roi}_{case}'
+            lab = f'Si_{med}_pm{roi}_{case}' + (tn_tag() if case == 'pcc' else '')
             f = os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_{lab}.json')
             if not os.path.exists(f):
                 s = json.load(open(os.path.join(I, 'configs', 'scan_SrCd2Sb2_heavy_projection_1kgyear.json')))
@@ -49,4 +49,4 @@ for med in ('light', 'heavy'):
         print(f'{med:5s} pattern roi {roi:4s}: 210Pb PCC ratio median {summary[f"{med}_{roi}"]["pcc_ratio_median"]:.2f} '
               f'(max {summary[f"{med}_{roi}"]["pcc_ratio_max"]:.2f}); baseline / n_e-mode baseline {summary[f"{med}_{roi}"]["base_vs_ne_mode_median"]:.2f}; '
               f'with PCC / n_e-mode no-PCC {summary[f"{med}_{roi}"]["pcc_vs_ne_mode_nopcc_median"]:.2f}', flush=True)
-json.dump(summary, open(os.path.join(R, 'data', 'pcc', 'pcc_pattern_mode_ratios.json'), 'w'), indent=1)
+json.dump(summary, open(os.path.join(R, 'data', 'pcc', 'pcc_pattern_mode_ratios' + tn_tag() + '.json'), 'w'), indent=1)

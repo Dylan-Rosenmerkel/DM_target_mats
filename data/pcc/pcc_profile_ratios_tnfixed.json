@@ -1,0 +1,29 @@
+{
+ "profile": {
+  "mu": 3.3763492704511715,
+  "beta": 0.745463414981867,
+  "eta0": 0.010731360244173649
+ },
+ "ratios": {
+  "light_pattern": {
+   "physprof_median": 3.5188409673477907,
+   "physprof_max": 3.8807671330353135,
+   "linear_median": 3.8984094834300724
+  },
+  "heavy_pattern": {
+   "physprof_median": 4.359659463080477,
+   "physprof_max": 5.13391116299279,
+   "linear_median": 4.763188940357032
+  },
+  "light_ne20": {
+   "physprof_median": 2.4852325181720927,
+   "physprof_max": 3.183478743610996,
+   "linear_median": 2.2369630954498474
+  },
+  "heavy_ne20": {
+   "physprof_median": 6.91957600330775,
+   "physprof_max": 10.928265542484668,
+   "linear_median": 5.4090591816043005
+  }
+ }
+}

@@ -117,9 +117,25 @@ def binding_energies(symbol, E_gap_eV, binding_eV=None, basis='ano-rcc'):
     return np.array(eb)
 
 
-def ia_loss(q_invA, omega_eV, symbols, cell_volume_A3, E_gap_eV, basis='ano-rcc', binding_eV='measured'):
+def onset_factor(x_eV, onset):
+    """Final-state onset g(x) = x^n / (x^n + Delta^n), x = omega - E_b (eV), onset = (Delta_eV, n); 1 for onset None.
+    Why: the IA counts free-electron final states from E_b up, so each shell switches on as a step. In the solid the joint density
+    of final states vanishes at the gap (~x^2 for 3D band edges), so at large q and omega - E_gap < few eV the IA step overestimates
+    the loss function by 10-600x against QCDark2 (Si/Ge/GaAs; src/analysis/large_q_onset_calibration.py)."""
+    if onset is None:
+        return np.where(x_eV > 0, 1.0, 0.0)
+    d, n = onset
+    xp = np.clip(x_eV, 0, None) ** n
+    return xp / (xp + d ** n)
+
+
+ONSET_CALIBRATED = None   # set from src/analysis/large_q_onset_calibration.py once adopted; production default stays None (step)
+
+
+def ia_loss(q_invA, omega_eV, symbols, cell_volume_A3, E_gap_eV, basis='ano-rcc', binding_eV='measured', onset=None):
     """Impulse-approximation loss function W(q, w) ~ Im eps on (q_invA, omega_eV) for a cell with atoms `symbols`.
-    binding_eV: 'measured' (SEMICORE_EB where listed, aligned HF otherwise), a dict of overrides, or None (aligned HF only)."""
+    binding_eV: 'measured' (SEMICORE_EB where listed, aligned HF otherwise), a dict of overrides, or None (aligned HF only).
+    onset: None (step at each E_b, standard IA) or (Delta_eV, n) for the final-state onset g(omega - E_b), see onset_factor."""
     q = np.asarray(q_invA, float) * BOHR_A                      # bohr^-1
     w = np.asarray(omega_eV, float) / HA_EV                     # Ha
     V = cell_volume_A3 / BOHR_A ** 3
@@ -135,11 +151,12 @@ def ia_loss(q_invA, omega_eV, symbols, cell_volume_A3, E_gap_eV, basis='ano-rcc'
                 continue
             pz = np.abs((w[None, :] - Eb) / q[:, None] - q[:, None] / 2)
             Ji = np.interp(pz, orb['p'], J[i], right=0.0)
-            S += n_at * orb['occ'][i] * np.where(w[None, :] > Eb, Ji, 0.0) / q[:, None]
+            S += n_at * orb['occ'][i] * onset_factor((w[None, :] - Eb) * HA_EV, onset) * Ji / q[:, None]
     return (4 * np.pi / q[:, None] ** 2) * (np.pi / V) * S
 
 
-def extend_large_q(mrp, q_max_invA=50.0, n_extra=200, symbols=None, match='none', n_match=3, basis='ano-rcc', binding_eV='measured'):
+def extend_large_q(mrp, q_max_invA=50.0, n_extra=200, symbols=None, match='none', n_match=3, basis='ano-rcc', binding_eV='measured',
+                   onset=None):
     """MaterialResponse with the IA tail appended above the table's last non-zero q (up to q_max_invA, log spaced).
     match='none': raw IA tail; 'scale': IA multiplied, per omega, by the DFT/IA ratio averaged over the last n_match q points (clipped
     to [0.2, 5]); the DFT table itself is never changed. symbols: atoms of the cell (default: mrp.structure['symbols'])."""
@@ -150,9 +167,9 @@ def extend_large_q(mrp, q_max_invA=50.0, n_extra=200, symbols=None, match='none'
     last = nz[-1]
     q0 = mrp.q_invA[:last + 1]; W0 = mrp.elf[:last + 1]
     qx = np.geomspace(q0[-1] * 1.02, q_max_invA, n_extra)
-    Wx = ia_loss(qx, mrp.omega_eV, symbols, mrp.cell_volume_A3, mrp.E_gap_eV, basis, binding_eV)
+    Wx = ia_loss(qx, mrp.omega_eV, symbols, mrp.cell_volume_A3, mrp.E_gap_eV, basis, binding_eV, onset)
     if match == 'scale':
-        Wj = ia_loss(q0[-n_match:], mrp.omega_eV, symbols, mrp.cell_volume_A3, mrp.E_gap_eV, basis, binding_eV)
+        Wj = ia_loss(q0[-n_match:], mrp.omega_eV, symbols, mrp.cell_volume_A3, mrp.E_gap_eV, basis, binding_eV, onset)
         num, den = W0[-n_match:].sum(axis=0), Wj.sum(axis=0)
         s = np.where(den > 0, num / np.where(den > 0, den, 1), 1.0)
         Wx = Wx * np.clip(s, 0.2, 5.0)[None, :]
@@ -161,5 +178,6 @@ def extend_large_q(mrp, q_max_invA=50.0, n_extra=200, symbols=None, match='none'
     out.counts = None
     out.notes = (mrp.notes + ' | ' if mrp.notes else '') + f'large-q IA tail ({basis}, match={match}) above {q0[-1]:.2f} 1/A to {q_max_invA} 1/A'
     out.provenance = dict(mrp.provenance or {}, large_q=dict(model='impulse approximation, atomic ROHF-X2C orbitals', basis=basis, binding_eV=binding_eV,
-                                                             match=match, q_join_invA=float(q0[-1]), q_max_invA=float(q_max_invA)))
+                                                             match=match, q_join_invA=float(q0[-1]), q_max_invA=float(q_max_invA),
+                                                             onset=None if onset is None else list(onset)))
     return out

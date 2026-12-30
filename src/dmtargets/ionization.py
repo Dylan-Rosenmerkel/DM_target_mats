@@ -252,7 +252,8 @@ class CascadeELF(CascadeMC):
 
     def __init__(self, mrp, Ev, gv, Ec, gc, Eg, hw_ph, D_eV_cm, volume_A3, rho_g_cm3, seed=1, Eth=None, frohlich=None, effective_mass=False,
                  ii_factor=None, first_pair=None, loss_table=None, discrete_phonons=False, T_K=0.0, phonon_rates=None,
-                 first_escape=None):
+                 first_escape=None, ii_rate=None, band_tables=None, band_blend=None, band_variant='base', band_secondary=False,
+                 band_first=False, ii_scale=1.0, phonon_hw_fixed=False):
         """frohlich: optional dict(eps_inf, eps0, hw_LO_eV) adding polar-optical (Froehlich) phonon emission,
         Gamma_LO(E) = (w_LO / v) (1/eps_inf - 1/eps0) ln[(sqrt E + sqrt(E - w_LO)) / (sqrt E - sqrt(E - w_LO))]  (atomic units, m = 1);
         the two phonon channels are combined through their total energy-loss rate.
@@ -262,6 +263,8 @@ class CascadeELF(CascadeMC):
         ii_factor: optional {0: (E, f_e), 1: (E, f_h)} multiplying the ionization rate of electrons / holes at kinetic energy E (eV):
         the momentum-conserving suppression near threshold from the DFT bands (dmtargets.ii_kspace.rate_factor; 0 below the
         momentum-conserving threshold, 1 well above). None = random-k (the original model).
+        phonon_hw_fixed: discrete phonon walk with one quantum hw_ph per event (behaviour before 2026-12-16). Default: with
+        phonon_rates, each emission / absorption moves the carrier by the table's rate-weighted mean phonon energy at its energy.
         first_pair: optional callable Ex -> (E_e, E_h) splitting the excess energy of the FIRST pair (dmtargets.first_pair.QSplit:
         vertical for photons, q-resolved for dark matter); None = joint DOS.
         loss_table: optional (E1_grid, w_grid, cdf[E1, w]) energy-loss distribution of an ionizing collision near threshold from the
@@ -275,9 +278,36 @@ class CascadeELF(CascadeMC):
         (dmtargets.eph.energy_tables) replacing the deformation-potential rate (D is then unused).
         first_escape: optional (p, Eb_e, Eb_h): a first-pair electron (hole) with kinetic energy above the interface barrier Eb_e
         (Eb_h) is lost with probability p before it can ionize (UV photons are absorbed within ~5-10 nm of the surface: hot carriers
-        cross into the oxide or recombine at the interface). A detector/sample property, not bulk physics; fitted per experiment."""
+        cross into the oxide or recombine at the interface). A detector/sample property, not bulk physics; fitted per experiment.
+        ii_rate: optional 'published' (or dict(shift_with_gap=bool)) replacing the ionization RATE below its crossing with the
+        loss-function rate by the published full-band Si rates (dmtargets.ii_published: Kamakura 1994 electrons, Kunikiyo 1996
+        holes; both already momentum-conserving, so ii_factor is not applied where they are used). The energy-loss kernel / loss
+        table are unchanged. Si only. Or dict {0: (E, rate_e), 1: (E, rate_h), 'E_lo': 6, 'E_hi': 8}: own k-resolved band rates
+        (src/analysis/ii_fullband_gw.py) used below E_lo, log-interpolated to the loss-function rate at E_hi.
+        band_tables: dmtargets.ii_band.BandTables (or path); band_variant selects the rate integrand (base, dir, brd<T>, dirbrd<T>) whose
+        shell-mean rates replace the ionization rate (as the ii_rate table, E_lo 6 / E_hi 8 eV; band_blend=(E_lo, E_hi) overrides).
+        band_secondary: ionizing collisions inside the table draw (w, |q|) from the band integrand and the created pair's split from the
+        band pair spectrum (momentum and energy conserving, with overlaps) instead of K(E, w) / loss_table and the joint DOS.
+        band_first: the first event of a photo-excited first-pair carrier uses R(E) x the ionization rate (optically weighted states).
+        ii_scale: multiplies the ionization rate: float (sensitivity bounds: exchange, GW/BSE loss function) or {kind: (E, factor)}
+        (e.g. the umklapp / exact-overlap correction from src/analysis/ii_band_validate.py overlaps), or
+        {kind: dict(E=, band=, elf_E=, elf_target=, common=, elf_hold_to=)}: a SPLIT correction of the band -> loss-function blend
+        g = (X_band g_band)^(1-a) (X_elf g_elf)^a x common, where X_band(E) = band (exact / Wannier table), X_elf(E) =
+        elf_target(E) / g_elf(E) (the exact rate over THIS cascade's loss-function rate, formed here so it always refers to the
+        rate actually blended; held at its last value above elf_E[-1], or tapered to 1 by elf_hold_to = (E1, E2)), common(E) =
+        corrections of both parts (exchange, local fields). a(E) is the blend weight (0 band ... 1 loss function)."""
         super().__init__(Ev, gv, Ec, gc, Eg, hw_ph, r=1.0, seed=seed, Eth=Eth)
         self.D = float(D_eV_cm)
+        if band_tables is not None:
+            if isinstance(band_tables, str):
+                from dmtargets.ii_band import BandTables
+                band_tables = BandTables(band_tables)
+            Eb = band_tables.E_sh
+            ii_rate = {k: (Eb, band_tables.rate(k, band_variant)[1]) for k in (0, 1)}
+            if band_blend is not None:                                    # (E_lo, E_hi) of the band -> loss-function handover
+                ii_rate.update(E_lo=float(band_blend[0]), E_hi=float(band_blend[1]))
+        self.band, self.band_variant = band_tables, band_variant
+        self.band_secondary, self.band_first = bool(band_secondary and band_tables is not None), bool(band_first and band_tables is not None)
         E = self.Ec if np.allclose(self.Ec, self.Ev) else self.Ev
         self._grid = E
         gv_on = np.interp(E, self.Ev, self.gv, right=0.0)
@@ -305,6 +335,7 @@ class CascadeELF(CascadeMC):
         self.discrete, self.T_K, self.hw = bool(discrete_phonons), float(T_K), float(hw_ph)
         self.n_ph = 1.0 / np.expm1(hw_ph / (8.617333e-5 * T_K)) if T_K > 0 else 0.0
         self._rate_ee, self._rate_em, self._rate_ab = {}, {}, {}
+        self._hw_walk = {}            # discrete walk: energy lost (gained) per emission (absorption) vs carrier energy, per kind
         g_ee = self.gamma_ee[0]
         Dsi = self.D * 1.602176634e-19 / 1e-2                                   # J/m
         rho = rho_g_cm3 * 1e3; wph = hw_ph * 1.602176634e-19 / 1.054571817e-34
@@ -329,10 +360,47 @@ class CascadeELF(CascadeMC):
                 g_ph = np.interp(E, Et, em, left=em[0], right=em[-1])
                 hw_eff = np.interp(E, Et, hwt, left=hwt[0], right=hwt[-1])
                 self._rate_ab[kind] = np.interp(E, Et, ab, left=ab[0], right=ab[-1])
+                if not phonon_hw_fixed:     # 2026-12-16: rate-weighted mean phonon energy of the EPW table (40-54 meV in Si), not hw_ph
+                    self._hw_walk[kind] = hw_eff
             g_ee = self.gamma_ee[kind]
             if ii_factor is not None and kind in ii_factor:
                 Ef, ff = ii_factor[kind]
                 g_ee = g_ee * np.interp(E, Ef, ff, left=0.0, right=1.0)   # factor -> 1 well above threshold (by construction)
+            if ii_rate is not None:                                       # published full-band rate below its crossing
+                from dmtargets.ii_published import blend
+                opt = ii_rate if isinstance(ii_rate, dict) else {}
+                if kind in opt:                                           # own table {kind: (E, rate)}: used up to E_lo, log-interp
+                    Et, gt = (np.asarray(x, float) for x in opt[kind])  # to the loss-function rate at E_hi, which is kept above
+                    E_lo, E_hi = opt.get('E_lo', 6.0), opt.get('E_hi', 8.0)
+                    lt_ = np.interp(E, Et, np.log(np.maximum(gt, 1e-30)), left=-69.0)
+                    lg_ = np.log(np.maximum(g_ee, 1e-30))
+                    a_ = np.clip((E - E_lo) / (E_hi - E_lo), 0, 1)
+                    g_pub, Ex = np.where(E < Et[0], 0.0, np.exp((1 - a_) * lt_ + a_ * lg_)), E_hi
+                    self._blend_a = getattr(self, '_blend_a', {}); self._blend_a[kind] = a_
+                    self._g_elf = getattr(self, '_g_elf', {}); self._g_elf[kind] = g_ee
+                else:
+                    g_pub, Ex = blend(E, g_ee, kind, Eg=Eg, shift_with_gap=bool(opt.get('shift_with_gap', False)))
+                self.ii_cross = getattr(self, 'ii_cross', {}); self.ii_cross[kind] = Ex
+                g_ee = g_pub
+            if isinstance(ii_scale, dict) and isinstance(ii_scale[kind], dict):     # split band / loss-function correction
+                sc = ii_scale[kind]
+                a_k = getattr(self, '_blend_a', {}).get(kind, np.ones_like(E))
+                g_el = getattr(self, '_g_elf', {}).get(kind, g_ee)
+                Xb = np.interp(E, sc['E'], sc['band'])
+                eE = np.asarray(sc['elf_E'], float); tgt = np.asarray(sc['elf_target'], float)
+                xe_pts = tgt / np.maximum(np.interp(eE, E, g_el), 1e-300)
+                Xe = np.interp(E, eE, xe_pts)                                       # held beyond the last exact point
+                if sc.get('elf_hold_to') is not None:
+                    e1, e2 = sc['elf_hold_to']; t_ = np.clip((E - e1) / (e2 - e1), 0, 1)
+                    Xe = np.where(E > e1, Xe * (1 - t_) + t_, Xe)
+                cm = np.interp(E, sc['E'], sc['common']) if 'common' in sc else 1.0
+                self.ii_split = getattr(self, 'ii_split', {}); self.ii_split[kind] = dict(Xb=Xb, Xe=Xe, a=a_k, common=cm)
+                g_ee = g_ee * np.exp((1 - a_k) * np.log(np.maximum(Xb, 1e-300)) + a_k * np.log(np.maximum(Xe, 1e-300))) * cm
+            elif isinstance(ii_scale, dict):                             # {kind: (E, factor)}: energy-dependent correction
+                Es_, fs_ = (np.asarray(x, float) for x in ii_scale[kind])
+                g_ee = g_ee * np.interp(E, Es_, fs_)
+            else:
+                g_ee = g_ee * float(ii_scale)
             self._rate_ee[kind] = np.where(E >= self.Eth, g_ee, 0.0)
             self._rate_em[kind] = g_ph                                   # emission rate at E (final DOS at E - hw)
             P = np.where(E >= self.Eth, g_ee / np.maximum(g_ee + g_ph, 1e-300), 0.0)
@@ -358,12 +426,32 @@ class CascadeELF(CascadeMC):
                     w[t] = wg[min(int(np.searchsorted(c / c[-1], u[t])), len(wg) - 1)]
         return np.clip(w, self.Eg, en)
 
-    def _phonon_walk(self, en, kd):
+    def _band_collision(self, en, kd):
+        """(w, E_e, E_h) of ionizing collisions: band tables where they apply, K(E, w) / loss_table and the joint-DOS split elsewhere.
+        With collision broadening w may fall below E_g (the bath supplies the difference); the created pair then has energy E_g."""
+        w = self._loss(en, kd)
+        qb = np.full(len(en), -1)
+        if self.band_secondary:
+            for kind in (0, 1):
+                s = kd == kind
+                if s.any():
+                    wb, qbb = self.band.sample_loss(en[s], kind, self.band_variant, self.rng)
+                    ok = np.isfinite(wb)
+                    ww = w[s]; ww[ok] = np.clip(wb[ok], 0.0, en[s][ok]); w[s] = ww
+                    qq = qb[s]; qq[ok] = qbb[ok]; qb[s] = qq
+        Ee, Eh = self._split2(np.maximum(w - self.Eg, 0.0))
+        if self.band_secondary:
+            be, bh = self.band.sample_split(np.maximum(w, self.Eg), qb, self.rng)
+            ok = np.isfinite(be)
+            Ee = np.where(ok, be, Ee); Eh = np.where(ok, bh, Eh)
+        return w, Ee, Eh
+
+    def _phonon_walk(self, en, kd, boost=None):
         """Discrete-phonon version of the step between ionizations: each event is an ionization (rate G_ee), a phonon emission
         (G_em(E), lose hw) or an absorption (n G_em(E + hw), gain hw), chosen by their rates. Returns (new energies, ionizes: bool).
         A carrier that cannot ionize and has no allowed transition stops."""
         en = en.copy(); done = np.zeros(len(en), bool); ion = np.zeros(len(en), bool)
-        for _ in range(100000):
+        for it in range(100000):
             act = ~done
             if not act.any():
                 break
@@ -373,7 +461,10 @@ class CascadeELF(CascadeMC):
                     continue
                 e = en[s]
                 gi = np.interp(e, self._grid, self._rate_ee[kind])
-                ge = np.where(e >= self.hw, np.interp(e, self._grid, self._rate_em[kind]), 0.0)
+                if boost is not None and it == 0:                    # first event of a photo-excited carrier (k memory)
+                    gi = gi * boost[s]
+                hwk = np.interp(e, self._grid, self._hw_walk[kind]) if kind in self._hw_walk else np.full(len(e), self.hw)
+                ge = np.where(e >= hwk, np.interp(e, self._grid, self._rate_em[kind]), 0.0)
                 ga = (np.interp(e, self._grid, self._rate_ab[kind]) if kind in self._rate_ab
                       else self.n_ph * np.interp(e + self.hw, self._grid, self._rate_em[kind]))
                 tot = gi + ge + ga
@@ -386,8 +477,8 @@ class CascadeELF(CascadeMC):
                 stop = (tot <= 0) | (e < max(self.Eg, self.Eth))
                 idx = np.nonzero(s)[0]
                 ion[idx[is_i]] = True; done[idx[is_i | stop]] = True
-                en[idx[is_e & ~stop]] -= self.hw
-                en[idx[is_a & ~stop]] += self.hw
+                en[idx[is_e & ~stop]] -= hwk[is_e & ~stop]
+                en[idx[is_a & ~stop]] += hwk[is_a & ~stop]
                 below = en[idx] < 0
                 done[idx[below]] = True; en[idx[below]] = 0.0
         return en, ion
@@ -410,18 +501,29 @@ class CascadeELF(CascadeMC):
                 pe, Ebe, Ebh = self.first_escape
                 lost = ((kd == 0) & (en > Ebe) | (kd == 1) & (en > Ebh)) & (self.rng.random(len(en)) < pe)
                 en = np.where(lost, 0.0, en)
+        boost = None
+        if self.band_first and inject is None:
+            boost = np.ones(len(en))
+            for kind in (0, 1):
+                Ef_, Rf_ = self.band.first_ratio(kind)
+                s = kd == kind
+                if len(Ef_):
+                    boost[s] = np.interp(en[s], Ef_, Rf_)
+        first = True
         while len(en):
             if self.discrete:                                        # whole phonon quanta, emission and absorption
                 act = en >= max(self.Eg, self.Eth)
                 ev, en, kd = ev[act], en[act], kd[act]
+                if boost is not None and first:
+                    boost = boost[act]
                 if not len(en):
                     break
-                new, ok = self._phonon_walk(en, kd)
+                new, ok = self._phonon_walk(en, kd, boost=boost if first else None)
+                first = False
                 ev, en, kd = ev[ok], new[ok], kd[ok]
                 if not len(en):
                     break
-                w = self._loss(en, kd)
-                Ee2, Eh2 = self._split2(w - self.Eg)
+                w, Ee2, Eh2 = self._band_collision(en, kd)
                 np.add.at(n, ev, 1)
                 ev = np.concatenate([ev, ev, ev]); kd = np.concatenate([kd, np.zeros(len(w), int), np.ones(len(w), int)])
                 en = np.concatenate([en - w, Ee2, Eh2])

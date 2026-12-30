@@ -9,7 +9,7 @@ to the original papers.
 
 ## A. Our own program
 
-### JHU Discovery: "CCD Discovery: Summary of Progress (2025–2026)" (`ccd_discovery_summary-2/`)
+### JHU Discovery: "CCD Discovery: Summary of Progress (2025–2026)" (`ccd_discovery_summary/`)
 * Goal: push Skipper-CCD sensitivity below the Si threshold (E_g = 1.12 eV). The two
   limits on reach are (i) the gap and (ii) dark current, which is still about 100× above
   the theoretical expectation.
@@ -360,7 +360,7 @@ about 100 eV.
 
 ## F. SrSn₂As₂ family, efficient DFT methods and DM-rate codes (added 2026-10-17)
 
-PDFs in `docs/Literature/{SrSn2As2 family, DFT Methods, DM Rate Calculations}/`, named `YEAR_Author_topic.pdf`. All arXiv IDs
+PDFs in `docs/literature/{srsn2as2_family,dft_methods,dm_rates}/`, named `YEAR_Author_topic.pdf`. All arXiv IDs
 checked against the arXiv API. Items marked † have no free arXiv copy here; they are listed by DOI.
 
 ### F1. SrSn₂As₂ and relatives: what has been measured
@@ -388,7 +388,7 @@ checked against the arXiv API. Items marked † have no free arXiv copy here; th
 
 ### F2. Other first-principles studies
 
-* **Inzani et al., PRR 3, 013069 (2021)** (in `docs/Semiconductors/`). Table I, SrSn₂As₂:
+* **Inzani et al., PRR 3, 013069 (2021)** (in `docs/literature/semiconductors/`). Table I, SrSn₂As₂:
   PBE 0 | PBE+SOC 57 meV | HSE06 29 meV | HSE06+SOC 70 meV.
   * BaSn₂As₂: PBE+SOC 54 meV, HSE06+SOC 112 meV.
   * SrSn₂P₂: HSE06+SOC 198 meV.
@@ -399,7 +399,7 @@ checked against the arXiv API. Items marked † have no free arXiv copy here; th
 * **Vidal, Zhang, Yu, Luo & Zunger, PRB 84, 041109 (2011), arXiv:1101.3734**: semilocal DFT gives false-positive TI
   assignments, and hybrids can give false negatives.
 * **Pattern:** semilocal functionals give inverted bands; mBJ and HSE give trivial ones. Our r²SCAN+SOC is barely inverted
-  (M = 0.023 eV), i.e. in between. The **JHU r²SCAN value of 20–30 meV** comes from the CCD-summary band plot (`docs/ccd_discovery_summary-2`), which **has no SOC** (T3); our r²SCAN+SOC at the experimental structure gives 39 ± 30 meV.
+  (M = 0.023 eV), i.e. in between. The **JHU r²SCAN value of 20–30 meV** comes from the CCD-summary band plot (`docs/ccd_discovery_summary`), which **has no SOC** (T3); our r²SCAN+SOC at the experimental structure gives 39 ± 30 meV.
 
 ### F3. Efficient-but-accurate methods
 

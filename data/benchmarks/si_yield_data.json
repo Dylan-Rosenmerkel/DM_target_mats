@@ -1,42 +1,66 @@
 {
- "source_notes": "Measured Si charge yield near threshold, for benchmarking the cascade model (docs/theory/yield_model_next.md, plan step 1).\n\nSources:\n  * Lewis et al., arXiv:2410.13033v2 (EPJC 2025), Geiger-mode SiPMs, 163-233 K: pair-number probabilities p1, p2 (p3 < 1.5e-6, taken\n    as 0) at 3.3-7.75 eV (their Fig. 3) and the mean quantum yield eta vs photon energy with earlier data (their Fig. 11: Canfield\n    1998 at 300 K, Korde 1987 at 300 K, WFC3/Borders 2010 at 224 K, and the Ramanathan-Kurinsky model at 100 K = CCDarkSens p100K).\n    The numbers are read from the marker positions in the vector PDF figures of the arXiv source (exact to the drawing precision,\n    ~0.002-0.003 in the plotted quantity; axes calibrated on the tick labels); error bars are not extracted.\n  * Rodrigues et al., arXiv:2004.11499 (Skipper-CCD, 55Fe 5.9 keV, 123 K): eps = 3.749 +- 0.001 eV, Fano 0.119 +- 0.002 (abstract).\n  * Botti et al., arXiv:2202.03924 (Skipper-CCD, Compton steps at 99.3 and 150 eV, 130 K): eps = 3.71 +- 0.08 eV, Fano < 0.31 (90% CL).\nRun: python src/analysis/si_yield_data.py  ->  data/benchmarks/si_yield_data.json (downloads the arXiv source into a temporary dir)\n",
+ "source_notes": "Measured Si charge yield near threshold, for benchmarking the cascade model (docs/theory/yield_model_next.md, plan step 1).\n\nSources:\n  * Lewis et al., arXiv:2410.13033v2 (EPJC 2025), Geiger-mode SiPMs, 163-233 K: pair-number probabilities p1, p2 (p3 < 1.5e-6, taken\n    as 0) at 3.3-7.75 eV (their Fig. 3) and the mean quantum yield eta vs photon energy with earlier data (their Fig. 11: Canfield\n    1998 at 300 K, Korde 1987 at 300 K, WFC3/Borders 2010 at 224 K, and the Ramanathan-Kurinsky model at 100 K = CCDarkSens p100K).\n    The numbers are read from the marker positions in the vector PDF figures of the arXiv source (exact to the drawing precision,\n    ~0.002-0.003 in the plotted quantity; axes calibrated on the tick labels). Error bars of Fig. 3 (statistical; the paper states\n    systematics negligible against them, but an alternative P_sat = 0.85 analysis gives slightly higher eta, their Sec. Psat) are\n    read from the vertical bar segments that touch each marker (p1_err / p2_err: half the bar length; a bar hidden inside the marker\n    gets the marker half-height as an upper bound, flagged in p*_err_hidden). They report no temperature dependence over 163-233 K.\n  * Rodrigues et al., arXiv:2004.11499 (Skipper-CCD, 55Fe 5.9 keV, 123 K): eps = 3.749 +- 0.001 eV, Fano 0.119 +- 0.002 (abstract).\n  * Botti et al., arXiv:2202.03924 (Skipper-CCD, Compton steps at 99.3 and 150 eV, 130 K): eps = 3.71 +- 0.08 eV, Fano < 0.31 (90% CL).\nRun: python src/analysis/si_yield_data.py  ->  data/benchmarks/si_yield_data.json (downloads the arXiv source into a temporary dir)\n",
  "lewis2025_pn": {
   "163K": [
    {
     "E_eV": 3.28,
     "p1": 1.0012,
     "p2": 0.0017,
-    "eta": 1.0046000000000002
+    "eta": 1.0046000000000002,
+    "p1_err": 0.0122,
+    "p1_err_hidden": true,
+    "p2_err": 0.0122,
+    "p2_err_hidden": true
    },
    {
     "E_eV": 4.15,
     "p1": 0.9986,
     "p2": 0.0017,
-    "eta": 1.002
+    "eta": 1.002,
+    "p1_err": 0.0122,
+    "p1_err_hidden": true,
+    "p2_err": 0.0122,
+    "p2_err_hidden": true
    },
    {
     "E_eV": 4.78,
     "p1": 0.9446,
     "p2": 0.0615,
-    "eta": 1.0676
+    "eta": 1.0676,
+    "p1_err": 0.0119,
+    "p1_err_hidden": false,
+    "p2_err": 0.0122,
+    "p2_err_hidden": true
    },
    {
     "E_eV": 5.65,
     "p1": 0.8466,
     "p2": 0.1593,
-    "eta": 1.1652
+    "eta": 1.1652,
+    "p1_err": 0.0122,
+    "p1_err_hidden": true,
+    "p2_err": 0.0122,
+    "p2_err_hidden": true
    },
    {
     "E_eV": 6.9,
     "p1": 0.5393,
     "p2": 0.4666,
-    "eta": 1.4725000000000001
+    "eta": 1.4725000000000001,
+    "p1_err": 0.0059,
+    "p1_err_hidden": false,
+    "p2_err": 0.0122,
+    "p2_err_hidden": true
    },
    {
     "E_eV": 7.76,
     "p1": 0.3563,
     "p2": 0.6522,
-    "eta": 1.6607
+    "eta": 1.6607,
+    "p1_err": 0.0141,
+    "p1_err_hidden": false,
+    "p2_err": 0.0122,
+    "p2_err_hidden": true
    }
   ],
   "213K": [
@@ -44,31 +68,51 @@
     "E_eV": 3.28,
     "p1": 1.0012,
     "p2": 0.0017,
-    "eta": 1.0046000000000002
+    "eta": 1.0046000000000002,
+    "p1_err": 0.0179,
+    "p1_err_hidden": false,
+    "p2_err": 0.016,
+    "p2_err_hidden": false
    },
    {
     "E_eV": 4.78,
     "p1": 0.8811,
     "p2": 0.1286,
-    "eta": 1.1383
+    "eta": 1.1383,
+    "p1_err": 0.0184,
+    "p1_err_hidden": false,
+    "p2_err": 0.0169,
+    "p2_err_hidden": false
    },
    {
     "E_eV": 5.65,
     "p1": 0.7694,
     "p2": 0.239,
-    "eta": 1.2473999999999998
+    "eta": 1.2473999999999998,
+    "p1_err": 0.0146,
+    "p1_err_hidden": false,
+    "p2_err": 0.0133,
+    "p2_err_hidden": false
    },
    {
     "E_eV": 6.9,
     "p1": 0.5539,
     "p2": 0.4517,
-    "eta": 1.4573
+    "eta": 1.4573,
+    "p1_err": 0.0219,
+    "p1_err_hidden": false,
+    "p2_err": 0.0202,
+    "p2_err_hidden": false
    },
    {
     "E_eV": 7.76,
     "p1": 0.3665,
     "p2": 0.6397,
-    "eta": 1.6459000000000001
+    "eta": 1.6459000000000001,
+    "p1_err": 0.0122,
+    "p1_err_hidden": true,
+    "p2_err": 0.0122,
+    "p2_err_hidden": true
    }
   ],
   "233K": [
@@ -76,31 +120,51 @@
     "E_eV": 3.28,
     "p1": 1.0012,
     "p2": 0.0017,
-    "eta": 1.0046000000000002
+    "eta": 1.0046000000000002,
+    "p1_err": 0.0122,
+    "p1_err_hidden": true,
+    "p2_err": 0.0105,
+    "p2_err_hidden": false
    },
    {
     "E_eV": 4.78,
     "p1": 0.9136,
     "p2": 0.0933,
-    "eta": 1.1002
+    "eta": 1.1002,
+    "p1_err": 0.0268,
+    "p1_err_hidden": false,
+    "p2_err": 0.0248,
+    "p2_err_hidden": false
    },
    {
     "E_eV": 5.65,
     "p1": 0.7779,
     "p2": 0.224,
-    "eta": 1.2259
+    "eta": 1.2259,
+    "p1_err": 0.0231,
+    "p1_err_hidden": false,
+    "p2_err": 0.0213,
+    "p2_err_hidden": false
    },
    {
     "E_eV": 6.9,
     "p1": 0.5564,
     "p2": 0.4499,
-    "eta": 1.4562
+    "eta": 1.4562,
+    "p1_err": 0.0351,
+    "p1_err_hidden": false,
+    "p2_err": 0.0328,
+    "p2_err_hidden": false
    },
    {
     "E_eV": 7.76,
     "p1": 0.379,
     "p2": 0.6229,
-    "eta": 1.6248
+    "eta": 1.6248,
+    "p1_err": 0.0182,
+    "p1_err_hidden": false,
+    "p2_err": 0.0168,
+    "p2_err_hidden": false
    }
   ]
  },

@@ -2,7 +2,7 @@
 - the Fe-55 collection depths (10/50/90 % at 1.7/3.1/4.0 um) are counted from the OUTER surface of the CCD;
 - the poly is ~1 um and is the ohmic contact through which the front-side-applied substrate voltage reaches the back;
 - the ~3e20 SIMS plateau is that poly; the crystalline Si holds only the P diffusion tail.
-The back-side ToF-SIMS (docs/ccd_discovery_summary-2/figures/tofsims_back.png) puts the poly/Si interface at ~1.4-1.6 um below the
+The back-side ToF-SIMS (docs/ccd_discovery_summary/figures/tofsims_back.png) puts the poly/Si interface at ~1.4-1.6 um below the
 outer surface (P starts to fall at ~1.45 um, where the interfacial SiO2Cs2+ bump sits; the depth axis is Si-calibrated, so the
 oxide/nitride layers above carry ~30 % depth uncertainty). Everything above the Si (oxides, nitride, both polys) is dead:
 holes made there never reach the bulk. So the targets in the model coordinate (z' below the poly/Si interface) are

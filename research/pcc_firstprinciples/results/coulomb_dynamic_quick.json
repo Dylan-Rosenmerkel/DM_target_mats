@@ -1,0 +1,41 @@
+{
+ "model": "Dynamic screening of the Auger Coulomb factors (e-h pair and the three-body e-e-h coalescence), plasmon-pole estimate.\n\nThe default g3 (coulomb_3body.py) uses STATIC (Lindhard) screening: the electron gas is assumed to rearrange instantly while the\npair moves. It cannot follow faster than its plasma frequency. In the plasmon-pole approximation (one collective mode,\n1/eps(q, w) = 1 + w_pl^2 / (w^2 - w_q^2),  w_q^2 = w_pl^2 (1 + q^2/kappa^2) + (hbar q^2 / 2 m_e)^2, which reproduces the static\nThomas-Fermi/Debye limit and the f-sum rule), exchanging one retarded plasmon while the pair's relative energy changes by\nE_q = hbar^2 q^2 / 2 m_r gives the standard effective (Shindo / Zimmermann) two-particle interaction\n        W_eff(q) = V(q) [1 - w_pl^2 / (w_q (w_q + E_q))]            (static plasmon pole: E_q",
+ "rows": [
+  {
+   "T": 135,
+   "n": 1e+19,
+   "hbar_wpl_meV": 67.32509904952929,
+   "static_ppa": {
+    "g_eh": 4.321527896911371,
+    "g_ee": 0.35487924188368886,
+    "pimc_g_eh": [
+     4.328637071297918,
+     0.0228217365915186
+    ],
+    "pimc_g3": [
+     6.050136434749488,
+     0.04546428083296919
+    ]
+   },
+   "dynamic_ppa": {
+    "g_eh": 6.3189250345226995,
+    "g_ee": 0.23449871576341913,
+    "pimc_g_eh": [
+     7.392624253419327,
+     0.04895907822516387
+    ],
+    "pimc_g3": [
+     10.885165544167824,
+     0.10004139585265892
+    ]
+   },
+   "lindhard": {
+    "g_eh": 3.4735308331833354,
+    "g_ee": 0.4096827125462984
+   },
+   "F_eh": 1.462196978767367,
+   "F3": 1.7991603431697711,
+   "F3_err": 0.021359032919546043
+  }
+ ]
+}

@@ -18,7 +18,7 @@ R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(R, 'src')); I = os.path.join(R, 'integrations', 'ccdarksens'); sys.path.insert(0, I)
 from dmtargets.pcc_background import pcc_ne_spectrum_profile, gumbel_profile, write_template   # noqa: E402
 from dmtargets.cce_models import FE55_SI_UM   # noqa: E402
-from run_cpp_trial import run, WORK, DE_EV                                                     # noqa: E402
+from run_cpp_trial import run, WORK, DE_EV, tn_tag                                                     # noqa: E402
 
 PB = 56e-9 * 86400 * 38.0 / (2.33 * 38.0 * 0.0675 / 1000.0) * 365.25
 SRC = [dict(kind='bulk', rate_per_kg_year_keV=1.0, E_lo_eV=50.0, E_hi_eV=20000.0),
@@ -37,7 +37,7 @@ card = os.path.join(I, 'materials', 'Si_dmchain.json')
 out = dict(profile={k: v for k, v in g.items() if k != 'z_of_eta'}, ratios={})
 for an, (cfgname, eff) in CFG.items():
     for med in ('light', 'heavy'):
-        lab = f'Si_{med}_{an}_pccpb210_physprof_backeff'
+        lab = f'Si_{med}_{an}_pccpb210_physprof_backeff' + tn_tag()
         f = os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_{lab}.json')
         if not os.path.exists(f):
             s = json.load(open(os.path.join(I, 'configs', cfgname)))
@@ -49,7 +49,7 @@ for an, (cfgname, eff) in CFG.items():
                 os.symlink(os.path.realpath(src), dst)
             run(card, lab, med, t, workdir=w, out_json=f, variant='p100K')
         base = json.load(open(os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_Si_{med}_{an}_p100K_v2026-11-25.json')))['result']
-        lin = json.load(open(os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_Si_{med}_{an}_pccpb210_w3.1_backeff.json')))['result']
+        lin = json.load(open(os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_Si_{med}_{an}_pccpb210_w3.1_backeff' + tn_tag() + '.json')))['result']
         r = json.load(open(f))['result']
         m = np.array(base['mchi_MeV']); x = np.array(base['sigma_UL_cm2']); y = np.array(r['sigma_UL_cm2']); yl = np.array(lin['sigma_UL_cm2'])
         ok = (m > 0.3) & (x < 1e-27) & np.isfinite(y)
@@ -57,4 +57,4 @@ for an, (cfgname, eff) in CFG.items():
                                             linear_median=float(np.median(yl[ok] / x[ok])))
         print(f'{med:5s} {an:7s}: 210Pb PCC limit ratio, physics profile {np.median(y[ok]/x[ok]):.2f} (max {np.max(y[ok]/x[ok]):.2f}) '
               f'vs linear 3.1 um {np.median(yl[ok]/x[ok]):.2f}', flush=True)
-json.dump(out, open(os.path.join(R, 'data', 'pcc', 'pcc_profile_ratios.json'), 'w'), indent=1)
+json.dump(out, open(os.path.join(R, 'data', 'pcc', 'pcc_profile_ratios' + tn_tag() + '.json'), 'w'), indent=1)

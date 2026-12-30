@@ -21,10 +21,12 @@ Reference cross sections (Dirac/Majorana-fermion chi, non-relativistic, spin-ind
     sigma_n     = g_chi^2 g_N^2 sin^2(theta) mu_n^2 / (pi m_phi^4),              g_N = f_N m_N / v   (at q = 0)
 Coherent nuclear cross section: sigma_A = sigma_n A^2 (mu_A/mu_n)^2 |F_med(q)|^2 (the scalar couples equally to p and n).
 """
+import os
+
 import numpy as np
 
 from . import core
-from .core import ALPHA, ME, AMU, CM, GRAM, KG, YEAR, Q0, RHO_DM_GEV_CM3, reduced_mass
+from .core import ALPHA, ME, AMU, CM, KG, YEAR, Q0, RHO_DM_GEV_CM3, reduced_mass
 
 V_HIGGS = 246.22e9            # eV
 M_NUCLEON = 938.92e6          # eV (average of p and n)
@@ -89,6 +91,32 @@ def dRdER(E_R_eV, m_chi_eV, sig_n_cm2=1.0, m_phi_eV=np.inf, target=SI, halo=None
     return r * KG * YEAR
 
 
+def measured_quenching(E_R_eV, model='impact'):
+    """Si ionization efficiency from measurements (report App. B):
+      'impact'    (default): IMPACT, PRL 131 (2023) 091801, published power law Y = 0.302 (E_R/10 keV)^0.261 fitted to their
+                  0.10-3.9 keVnr data; Lindhard above 10 keV (equal there by construction). Below 0.1 keVnr: the same power law
+                  (no threshold seen down to 0.1 keVnr; extrapolation).
+      'impact_cut' (conservative): as 'impact' but zero yield below 0.1 keVnr, the lowest measured point (no extrapolation).
+      'chavarria' (low edge): Chavarria et al. PRD 94 (2016) 082007 (0.68-2.28 keVnr) joined to Izraelevitch et al. JINST 12
+                  (2017) P06014 (1.79-20.7 keVnr), Lindhard above; below 0.68 keVnr a power law Q ~ E^0.6 fitted to the lowest
+                  Chavarria points (an assumption; IMPACT lies above it at 0.1-0.5 keVnr)."""
+    E = np.asarray(E_R_eV, float) / 1e3
+    if model in ('impact', 'impact_cut'):
+        y = np.where(E < 10.0, 0.302 * (np.maximum(E, 1e-6) / 10.0) ** 0.261, lindhard_quenching(E_R_eV))
+        return np.where(E < 0.1, 0.0, y) if model == 'impact_cut' else y
+    ref = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'audit', 'ref')
+    ch = np.loadtxt(os.path.join(ref, 'si_quenching_chavarria2016.csv'), delimiter=',', comments='#')
+    iz = np.loadtxt(os.path.join(ref, 'si_quenching_izraelevitch2017.csv'), delimiter=',', comments='#')
+    e = np.r_[ch[:, 1], iz[:, 0]]
+    q = np.r_[ch[:, 0] / ch[:, 1], iz[:, 1]]
+    o = np.argsort(e)
+    e, q = e[o], q[o]
+    slope = np.polyfit(np.log(ch[:5, 1]), np.log(ch[:5, 0] / ch[:5, 1]), 1)[0]
+    out = np.exp(np.interp(np.log(np.clip(E, e[0], e[-1])), np.log(e), np.log(q)))
+    out = np.where(E < e[0], q[0] * (np.maximum(E, 1e-6) / e[0]) ** slope, out)
+    return np.where(E > e[-1], lindhard_quenching(E_R_eV), out)
+
+
 def nuclear_ee_spectrum(m_chi_eV, sig_n_cm2=1.0, m_phi_eV=np.inf, Emax_ee=50.0, dE=0.01, halo=None, quench=lindhard_quenching):
     """Nuclear-recoil spectrum in electron-equivalent energy (events/kg/yr/eV_ee) on a grid 0..Emax_ee."""
     v0, vE, vesc = core.halo_c(halo)
@@ -96,6 +124,11 @@ def nuclear_ee_spectrum(m_chi_eV, sig_n_cm2=1.0, m_phi_eV=np.inf, Emax_ee=50.0, 
     ERmax = 2 * reduced_mass(m_chi_eV, mN) ** 2 * (vE + vesc) ** 2 / mN
     ER = np.geomspace(1.0, max(ERmax, 1.1), 3000)
     Eee = quench(ER) * ER
+    ok = Eee > 0                        # recoils below an ionization threshold give no charge (and dE_ee/dE_R = 0 there)
+    if ok.sum() < 2:
+        Eg = np.arange(dE, Emax_ee + 0.5 * dE, dE)
+        return Eg, np.zeros_like(Eg)
+    ER, Eee = ER[ok], Eee[ok]
     dEee = np.gradient(Eee, ER)
     R = dRdER(ER, m_chi_eV, sig_n_cm2, m_phi_eV, halo=halo) / dEee
     Eg = np.arange(dE, Emax_ee + 0.5 * dE, dE)

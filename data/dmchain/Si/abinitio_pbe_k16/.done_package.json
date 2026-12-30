@@ -1,0 +1,8 @@
+{
+ "stage": "package",
+ "hash": "87e5b91c20cd",
+ "outputs": {
+  "mrp": "Si_abinitio_pbe_k16.mrp.h5",
+  "mrp_eta": "Si_abinitio_pbe_k16_eta0.05.mrp.h5"
+ }
+}

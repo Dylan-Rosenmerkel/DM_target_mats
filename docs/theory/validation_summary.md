@@ -44,4 +44,4 @@ Tetrahedron integration was tried and failed: GPAW refuses a scissor with the te
 Not sourced: Ge valence-band width, GaAs valence-band bottom, SnTe gap (0.18 eV "to verify"), PbTe 0.19 eV citation, Bi₂Se₃ gap
 source; Ge ZPR. The Ge gap is 0.744 eV in `gap_benchmark.py` but 0.78 eV (L, van Schilfgaarde) in the T6 key-energy table.
 
-Plan: [docs/plan_improvements.md](../plan_improvements.md). Robustness lessons: T6, Sec. "Lessons for robustness".
+Plan: [docs/plans/plan_improvements.md](../plans/plan_improvements.md). Robustness lessons: T6, Sec. "Lessons for robustness".

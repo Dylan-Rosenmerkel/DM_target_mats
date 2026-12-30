@@ -1,0 +1,31 @@
+# Existing 90% CL limits on magnetic-dipole (g/Lambda, GeV^-1) and anapole (g/Lambda^2, GeV^-2) DM-electron couplings, read off the
+# published figures by eye (good to ~x1.5); conventions of Catena et al. 1912.08204 (rho_chi = 0.4 GeV/cm^3).
+#   xenon10_catena  : Catena, Emken, Spaldin, Tarantino, arXiv:1912.08204, Fig. 10 (XENON10)   -- later replots are 2-3x stronger at 10 MeV
+#   xenon1t_catena  : same, XENON1T S2-only
+#   pandax4t_liang  : Liang, Liao, Ma, Wang, arXiv:2406.10912, Fig. 10 (PandaX-4T S2-only; converted mu_chi/mu_B and cm^2 -> GeV units)
+#   minos_catena    : Catena, Emken, Matas, Spaldin, Urdshals, arXiv:2105.02233, Fig. 9 (SENSEI@MINOS, full Si responses)
+#   cmb_chu         : Chu, Pradler, Semmelrock, arXiv:1811.04095 (CMB energy injection; symmetric MDM only)
+# model,source,m_MeV,limit
+magnetic_dipole,xenon10_catena,10,1.4e-4
+magnetic_dipole,xenon10_catena,100,2.3e-5
+magnetic_dipole,xenon10_catena,1000,3.8e-5
+magnetic_dipole,xenon1t_catena,100,5e-6
+magnetic_dipole,xenon1t_catena,250,4e-6
+magnetic_dipole,xenon1t_catena,1000,6e-6
+magnetic_dipole,pandax4t_liang,100,7e-7
+magnetic_dipole,pandax4t_liang,1000,1.2e-6
+magnetic_dipole,minos_catena,10,1.5e-4
+magnetic_dipole,minos_catena,100,2.3e-4
+magnetic_dipole,minos_catena,1000,7e-4
+magnetic_dipole,cmb_chu,10,4e-6
+magnetic_dipole,cmb_chu,100,9e-6
+anapole,xenon10_catena,10,10
+anapole,xenon10_catena,100,0.22
+anapole,xenon10_catena,1000,0.3
+anapole,xenon1t_catena,100,0.045
+anapole,xenon1t_catena,300,0.03
+anapole,xenon1t_catena,1000,0.035
+anapole,pandax4t_liang,100,0.013
+anapole,minos_catena,10,25
+anapole,minos_catena,100,38
+anapole,minos_catena,1000,120

@@ -13,7 +13,7 @@ import json, os, subprocess, sys, shutil
 import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 I = os.path.join(R, 'integrations', 'ccdarksens'); sys.path.insert(0, I); sys.path.insert(0, os.path.join(R, 'src'))
-from run_cpp_trial import run, WORK, DE_EV, CCD   # noqa: E402
+from run_cpp_trial import run, WORK, DE_EV, tn_tag, CCD   # noqa: E402
 from dmtargets.transport import SI_DAMICM_45V     # noqa: E402
 APP = os.path.join(CCD, 'build', 'ccdarksens_pattern_signal_eff')
 NS = int(os.environ.get('NSIMS', 1000000))
@@ -93,7 +93,7 @@ for an, (cfgname, nmax, sfx, backeff) in AN.items():
         old = json.load(open(os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_Si_{med}_{an}_p100K_v2026-11-25.json')))['result']
         res = {}
         for case in ('base', 'pcc'):
-            lab = f'Si_{med}_{an}_effmeas_{case}'
+            lab = f'Si_{med}_{an}_effmeas_{case}' + (tn_tag() if case == 'pcc' else '')
             f = os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_{lab}.json')
             if not os.path.exists(f):
                 s = json.load(open(os.path.join(I, 'configs', cfgname)))
@@ -120,4 +120,4 @@ for an, (cfgname, nmax, sfx, backeff) in AN.items():
         print(f'{med:5s} {an:7s}: limit (measured diffusion) / limit (shipped table) median {d["new_over_shipped_median"]:.3f} '
               f'(range {d["new_over_shipped_min"]:.3f}-{d["new_over_shipped_max"]:.3f}); 210Pb PCC ratio {d["pcc_ratio_median"]:.2f} '
               f'(max {d["pcc_ratio_max"]:.2f})', flush=True)
-json.dump(summary, open(os.path.join(R, 'data', 'pcc', 'signal_eff_measured_ratios.json'), 'w'), indent=1)
+json.dump(summary, open(os.path.join(R, 'data', 'pcc', 'signal_eff_measured_ratios' + tn_tag() + '.json'), 'w'), indent=1)

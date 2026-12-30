@@ -40,16 +40,61 @@ for p in (os.path.join(REPO, 'millicharge'), os.path.join(REPO, 'src')):
 from mcp.rates import load_response, response_from_arrays, eta_shm, halo_c, ELFTable   # noqa: E402,F401
 from mcp.constants import (ALPHA, ME, HBARC_EV_A, HBARC_EV_CM, C_CM_S, CM, GRAM, KG, YEAR, AMU,      # noqa: E402,F401
                            RHO_DM_GEV_CM3, HALO_SHM)
-from dmtargets.paths import expand as dmt_expand   # noqa: E402,F401
+from dmtargets.paths import expand as dmt_expand, CCDARKSENS_ROOT   # noqa: E402,F401
 
 Q0 = ALPHA * ME                                  # 3.73 keV: reference momentum of sigma_e-bar
 SIGMA_REF = 1.0                                  # rates are computed per sigma_e-bar = 1 cm^2 and scale linearly
-SI_RESPONSE = '~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5'
+# Si loss-function package. $LDM_SI_RESPONSE overrides; otherwise the first existing of the work-area copy and the repository copy
+# (data/dmchain is where scripts/install.sh and the dmchain pipeline leave it on Saturn).
+_SI_REL = os.path.join('dmchain', 'Si', 'darkelf_recipe', 'Si_darkelf_recipe_lq.mrp.h5')
+_SI_CANDIDATES = [dmt_expand(os.path.join('~/work', _SI_REL)), os.path.join(REPO, 'data', _SI_REL)]
+SI_RESPONSE = os.environ.get('LDM_SI_RESPONSE') or next((p for p in _SI_CANDIDATES if os.path.exists(p)), _SI_CANDIDATES[0])
 
 
 def si_response(response='screened'):
-    """The silicon loss-function package used throughout (DarkELF recipe: GPAW RPA with local fields + large-q extension)."""
+    """Option 'package': the dmchain Si package (DarkELF recipe: GPAW RPA with local fields to 5 1/A + impulse-approximation tail with a
+    step at each binding energy). Not the default since 2026-12-06: its tail overestimates the near-gap, large-q response (finding F1)."""
     return load_response(dmt_expand(SI_RESPONSE), response)
+
+
+def qcdark2_response(path=None):
+    """Independent Si loss function: QCDark2 (Dreyer, Essig, Fernandez-Serra, Hott & Singal, arXiv:2603.12326; CC0), all-electron
+    Gaussian-basis RPA, LFE up to q_LFE, q = 0.01-25 alpha m_e, omega = 0-50 eV (data/ext/Si_comp.h5, scripts/fetch_ext_data.sh).
+    E_gap = first energy with response at any q (indirect transitions open at finite q)."""
+    import h5py
+    path = path or os.path.join(HERE, '..', 'data', 'ext', 'Si_comp.h5')
+    with h5py.File(path, 'r') as f:
+        E, q, eps = f['E'][()], f['q'][()], f['epsilon'][()]
+    elf = np.nan_to_num(np.imag(-1.0 / eps))
+    elf[elf < 0] = 0.0
+    on = (elf > 1e-6 * elf.max()).any(axis=0)
+    return response_from_arrays(q * ALPHA * ME / HBARC_EV_A, E, elf, float(E[np.argmax(on)]), 2.329, material='Si_QCDark2')
+
+
+ONSET_CALIBRATED = (5.65, 2.5)    # (Delta [eV], n): src/analysis/large_q_onset_calibration.py (QCDark2 Si/Ge/GaAs)
+
+
+def package_response(onset=ONSET_CALIBRATED, response='screened'):
+    """Option 'package_onset': the GPAW part of the Si package (q <= 4.975 1/A) with the impulse-approximation tail re-attached using the
+    final-state onset g(omega - E_b) of dmtargets.large_q (onset=None reproduces the 'package' option). Cached in data/ext."""
+    if onset is None:
+        return si_response(response)
+    tag = f'{onset[0]:g}_{onset[1]:g}'
+    out = os.path.join(HERE, '..', 'data', 'ext', f'Si_package_onset_{tag}.mrp.h5')
+    if not os.path.exists(out):
+        from dmtargets.material_response import MaterialResponse
+        from dmtargets.large_q import extend_large_q
+        base = MaterialResponse.load(dmt_expand(SI_RESPONSE).replace('_lq.mrp.h5', '.mrp.h5'))
+        extend_large_q(base, q_max_invA=50.0, binding_eV='measured', onset=tuple(onset)).save(out)
+    return load_response(out, response)
+
+
+def default_response():
+    """The Si loss function used for every result unless a configuration says otherwise: QCDark2 (all-electron RPA)."""
+    return qcdark2_response()
+
+
+RESPONSES = {'default': default_response, 'qcdark2': qcdark2_response, 'package': si_response, 'package_onset': package_response}
 
 
 def reduced_mass(a, b):

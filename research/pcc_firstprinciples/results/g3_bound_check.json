@@ -1,0 +1,30 @@
+{
+ "doc": "Check (Dec 18): does the choice of pair factor below ~5e18 cm^-3 matter for the collection curve?\nProduction g3 = g_eh(continuum, FD) x R3(T_eff). Below ~5e18 the weakly screened e-h attraction binds the pair; the path\nintegral then includes the bound states and its g_eh exceeds the continuum value (coulomb_3body.json). Variant: g3 straight\nfrom the path integral at T_eff. -> results/g3_bound_check.json",
+ "base": [
+  1.5170213467877944,
+  2.278356976468883,
+  3.1142733023443547
+ ],
+ "pimc_g3": [
+  1.5162917919254957,
+  2.27570727217088,
+  3.1136537643057585
+ ],
+ "shift": [
+  -0.0007295548622987535,
+  -0.0026497042980029306,
+  -0.0006195380385962679
+ ],
+ "C_base": {
+  "1e+18": 7.695098258527641e-31,
+  "3e+18": 5.053620766581982e-31,
+  "1e+19": 2.807893254192807e-31,
+  "1e+20": 1.4879356183525437e-31
+ },
+ "C_pimc": {
+  "1e+18": 1.1134177500418184e-30,
+  "3e+18": 5.369618377098564e-31,
+  "1e+19": 2.7893305189779242e-31,
+  "1e+20": 1.4732852447290464e-31
+ }
+}

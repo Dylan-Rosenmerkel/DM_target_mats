@@ -1,0 +1,64 @@
+{
+ "doc": "Check (Dec 18): sensitivity of the collection curve to the functional form of the smooth Auger fit (tscan/ctn_fit.py).\nDefault form: log C = a0 + a1 x + a2 x^2 + a3 t (x = log10 n - 19, t = ln(T/135)); variant adds x^3 and x t for both direct and\nphonon-assisted fits, and a variant with a 6 % error floor on the direct points (seed scatter). -> results/auger_fitform_check.json",
+ "base": [
+  1.5170213467877944,
+  2.278356976468883,
+  3.1142733023443547
+ ],
+ "variants": {
+  "default form (refit here)": {
+   "crossings": [
+    1.5170213467877944,
+    2.278356976468883,
+    3.1142733023443547
+   ],
+   "shift": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "C_1e19": 2.807893254192807e-31,
+   "C_3e19": 1.8916807546645685e-31,
+   "direct_chi2": 97.1963077223629,
+   "direct_dof": 31,
+   "pa_chi2": 79.90081816311445,
+   "pa_dof": 64
+  },
+  "+ x^3 + x t": {
+   "crossings": [
+    1.5163341092708553,
+    2.274202252673084,
+    3.113300541287246
+   ],
+   "shift": [
+    -0.0006872375169391098,
+    -0.004154723795799065,
+    -0.0009727610571088618
+   ],
+   "C_1e19": 2.865238381543659e-31,
+   "C_3e19": 1.8693258469729334e-31,
+   "direct_chi2": 63.828790194670965,
+   "direct_dof": 29,
+   "pa_chi2": 79.19120342889211,
+   "pa_dof": 62
+  },
+  "default form, 6% floor on direct": {
+   "crossings": [
+    1.5170213467877944,
+    2.278356976468883,
+    3.1142733023443547
+   ],
+   "shift": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "C_1e19": 2.807893254192807e-31,
+   "C_3e19": 1.8916807546645685e-31,
+   "direct_chi2": 24.299076930590726,
+   "direct_dof": 31,
+   "pa_chi2": 79.90081816311445,
+   "pa_dof": 64
+  }
+ }
+}

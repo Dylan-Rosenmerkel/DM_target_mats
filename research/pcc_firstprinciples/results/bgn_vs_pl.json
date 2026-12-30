@@ -1,0 +1,110 @@
+{
+ "note": "Our band-gap narrowing (bgn/bgn_rpa.py run at 20 K and 300 K -> results/bgn_rpa_20K.json) against the optical\n(photoluminescence) data of n-Si in data/literature/bgn_nSi_optical_digitized.csv.\n-> results/bgn_vs_pl.json, figures/bgn_vs_pl.png\n\nWhat is compared.\n  ours : dEg = -(sum of the chemical-potential shifts), i.e. the narrowing seen by p0*n0 (what the collection model uses).\n  PL   : Wagner 1985 line-shape fit E_G2 (+-10 meV per the paper); Wagner 1984 5%-edge and Dumke 1983 shown, not fitted.\nThe PL number is the shift of the band edge (self-energy at k=0), ours is the shift at the Fermi level; for a\ndegenerate electron gas the band-edge exchange shift is larger, so ours is expected to sit somewhat BELOW PL.\nThe cleanest like-for-like test is therefore the SLOPE d(dEg)/d(log10 N) over 1e19-1.6e20, not the offset.\nAbsorption data (Schmid, Balkanski) measure yet another quantity (gap minus Fermi filling) and are only listed.",
+ "err_meV": 10.0,
+ "range": [
+  1e+19,
+  1.6e+20
+ ],
+ "T": {
+  "20": {
+   "points": [
+    {
+     "N": 4e+18,
+     "pl": 53.9,
+     "ours": 33.95156103137146,
+     "diff": 19.948438968628537
+    },
+    {
+     "N": 8.4e+18,
+     "pl": 56.4,
+     "ours": 51.08652644334772,
+     "diff": 5.313473556652276
+    },
+    {
+     "N": 1.51e+19,
+     "pl": 75.4,
+     "ours": 64.08230854484887,
+     "diff": 11.317691455151135
+    },
+    {
+     "N": 5.07e+19,
+     "pl": 95.7,
+     "ours": 92.27868441703856,
+     "diff": 3.421315582961441
+    },
+    {
+     "N": 8.04e+19,
+     "pl": 99.4,
+     "ours": 105.41815260384476,
+     "diff": -6.018152603844754
+    },
+    {
+     "N": 1.53e+20,
+     "pl": 142.2,
+     "ours": 125.63212296959415,
+     "diff": 16.56787703040584
+    }
+   ],
+   "slope_pl": 60.213044911649796,
+   "slope_pl_err": 13.595909556730366,
+   "slope_ours": 59.116233375656876,
+   "offset_mean": 6.322182866168415,
+   "offset_sd": 9.842565137824161,
+   "chi2_offset_free": 2.906282654769347,
+   "npts": 4
+  },
+  "300": {
+   "points": [
+    {
+     "N": 7.9e+17,
+     "pl": 37.3,
+     "ours": 26.592080623765398,
+     "diff": 10.7079193762346
+    },
+    {
+     "N": 4e+18,
+     "pl": 53.9,
+     "ours": 46.451287060532174,
+     "diff": 7.448712939467825
+    },
+    {
+     "N": 8.6e+18,
+     "pl": 55.6,
+     "ours": 60.30416473530671,
+     "diff": -4.704164735306712
+    },
+    {
+     "N": 1.51e+19,
+     "pl": 77.9,
+     "ours": 71.94194032641755,
+     "diff": 5.958059673582454
+    },
+    {
+     "N": 5e+19,
+     "pl": 93.3,
+     "ours": 100.42107322114143,
+     "diff": -7.12107322114143
+    },
+    {
+     "N": 8e+19,
+     "pl": 94.6,
+     "ours": 114.0571301063722,
+     "diff": -19.457130106372205
+    },
+    {
+     "N": 1.52e+20,
+     "pl": 116.7,
+     "ours": 136.3071215530805,
+     "diff": -19.60712155308049
+    }
+   ],
+   "slope_pl": 35.64167376140532,
+   "slope_pl_err": 13.630350757240869,
+   "slope_ours": 60.91653230412719,
+   "offset_mean": -10.056816301752917,
+   "offset_sd": 12.174687812008203,
+   "chi2_offset_free": 4.446690699595832,
+   "npts": 4
+  }
+ }
+}

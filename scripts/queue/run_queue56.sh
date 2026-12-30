@@ -1,5 +1,5 @@
 #!/bin/bash
-# Queue 56 (2026-11-30): the backside dead stack is ~1.45-1.5 um, not 3.3 um (ToF-SIMS backside profile, docs/ccd_discovery_summary-2/
+# Queue 56 (2026-11-30): the backside dead stack is ~1.45-1.5 um, not 3.3 um (ToF-SIMS backside profile, docs/ccd_discovery_summary/
 # figures/tofsims_back.png: outer P-poly / oxide / thin poly / oxide / nitride? / ~0.5-0.6 um gettering poly; poly/Si interface at
 # ~1.4-1.6 um; mass thickness ~1.5 um Si-equivalent). User 2026-11-30: rerun the outer-oxide 210Pb/210Bi cases at 1.5 um after Yambo.
 # Same settings as queue 45 (Joy tracks, corrected decay scheme, measured 210Bi shape factor) for the h4 and pdiff collection profiles;
