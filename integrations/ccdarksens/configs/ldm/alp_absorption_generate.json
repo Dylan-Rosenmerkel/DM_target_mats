@@ -1,0 +1,42 @@
+{
+ "_comment": "python3 utils/ldm_generate_grid.py configs/ldm/alp_absorption_generate.json -- epsilon axis = g_aee",
+ "backend": "alp_absorption",
+ "material": "Si",
+ "mediator": "alp",
+ "rates_dir": "data/ldm_rates/Si/alp",
+ "filename_template": "dRdE_{material}_{mediator}_m{mA_eV}_e{epsilon}.csv",
+ "grid": {
+  "mA_eV": {
+   "logspace": {
+    "start": 1.5,
+    "stop": 48.0,
+    "num": 16,
+    "endpoint": true
+   }
+  },
+  "epsilon": {
+   "logspace": {
+    "start_exp": -16,
+    "stop_exp": -7,
+    "num": 109,
+    "endpoint": true
+   }
+  }
+ },
+ "detector": {
+  "Emax_eV": 50,
+  "binsize_eV": 0.01
+ },
+ "model_options": {
+  "half_width_eV": 0.05
+ },
+ "options": {
+  "skip_existing": true,
+  "overwrite": false,
+  "parallel": 8,
+  "format": {
+   "mchi": ".6f",
+   "sigma": ".3e"
+  }
+ }
+}

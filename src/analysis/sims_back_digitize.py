@@ -1,4 +1,4 @@
-"""Digitize the phosphorus (Cs2P+, calibrated) curve of the back-side ToF-SIMS plot (docs/ccd_discovery_summary-2/figures/
+"""Digitize the phosphorus (Cs2P+, calibrated) curve of the back-side ToF-SIMS plot (docs/ccd_discovery_summary/figures/
 tofsims_back.png, right panel) into depth (um, from the outer surface) and concentration (cm^-3).
 
 Axis calibration, found from the image itself (dark-pixel scan): right-panel spines at x = 473 / 756 px and y = 68 / 507 px;
@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[2]
-PNG = REPO / 'docs' / 'ccd_discovery_summary-2' / 'figures' / 'tofsims_back.png'
+PNG = REPO / 'docs' / 'ccd_discovery_summary' / 'figures' / 'tofsims_back.png'
 X0, PX_PER_UM = 472.0, 113.0
 Y_1E23, PX_PER_DECADE = 73.0, 74.2
 SPINE = dict(left=473, right=756, top=68, bottom=507)

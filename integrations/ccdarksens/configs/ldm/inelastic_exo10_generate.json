@@ -1,0 +1,47 @@
+{
+ "_comment": "python3 utils/ldm_generate_grid.py configs/ldm/inelastic_exo10_generate.json -- exothermic delta = -10 eV; coupling = f * sigma_e-bar. Other splittings: change delta_eV and mediator",
+ "backend": "inelastic",
+ "material": "Si",
+ "mediator": "idm_exo10",
+ "rates_dir": "data/ldm_rates/Si/idm_exo10",
+ "filename_template": "dRdE_{material}_{mediator}_m{mchi_MeV}_s{sigma_e_cm2}.csv",
+ "grid": {
+  "mchi_MeV": {
+   "logspace": {
+    "start": 0.001,
+    "stop": 1000.0,
+    "num": 31,
+    "endpoint": true
+   }
+  },
+  "sigma_e_cm2": {
+   "logspace": {
+    "start_exp": -48,
+    "stop_exp": -26,
+    "num": 133,
+    "endpoint": true
+   }
+  }
+ },
+ "detector": {
+  "Emax_eV": 50,
+  "binsize_eV": 0.01
+ },
+ "model_options": {
+  "delta_eV": -10.0
+ },
+ "options": {
+  "skip_existing": true,
+  "overwrite": false,
+  "parallel": 8,
+  "format": {
+   "mchi": ".6f",
+   "sigma": ".3e"
+  }
+ },
+ "halo": {
+  "v0_kms": 238.0,
+  "vE_kms": 253.7,
+  "vesc_kms": 544.0
+ }
+}

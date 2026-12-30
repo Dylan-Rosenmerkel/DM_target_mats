@@ -76,6 +76,8 @@ cat > epw1.in <<EOF
 EOF
 log "epw1 (wannierize)"; $MPI $QE_BIN/epw.x -nk $NP -in epw1.in > epw1.out && touch epw1.done; fi
 
+[ "${SKIP_LINDABS:-0}" = 1 ] && { log "SKIP_LINDABS=1: stop after the Wannierization (used by run_si_epw_holes.sh)"; exit 0; }
+
 # 5. EPW part 2: phonon-assisted absorption at each T, scissored to the measured indirect gap at that T
 #    (PBE ONCV indirect gap read from the Wannier-interpolated bands in epw1.out is ~0.6 eV; scissor = Eg(T) - PBE gap)
 # PBE gap and mid-gap Fermi level from the nscf run on the full coarse grid ("highest occupied, lowest unoccupied level")

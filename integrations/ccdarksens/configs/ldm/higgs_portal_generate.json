@@ -1,0 +1,49 @@
+{
+ "_comment": "python3 utils/ldm_generate_grid.py configs/ldm/higgs_portal_generate.json -- report headline (hp_heavy_phonon_qmeas): phonon Migdal + IMPACT-quenched nuclear recoils + electrons; set CCDARK_SENS_DARKELF_DIR for Si_pDoS.dat",
+ "backend": "higgs_portal",
+ "material": "Si",
+ "mediator": "higgs_portal",
+ "rates_dir": "data/ldm_rates/Si/higgs_portal",
+ "filename_template": "dRdE_{target_nucleus}_{mediator}_m{mchi_MeV}_s{sigma_n_cm2}.csv",
+ "grid": {
+  "mchi_MeV": {
+   "logspace": {
+    "start": 0.4,
+    "stop": 1000.0,
+    "num": 31,
+    "endpoint": true
+   }
+  },
+  "sigma_n_cm2": {
+   "logspace": {
+    "start_exp": -48,
+    "stop_exp": -26,
+    "num": 133,
+    "endpoint": true
+   }
+  }
+ },
+ "detector": {
+  "Emax_eV": 50,
+  "binsize_eV": 0.05
+ },
+ "model_options": {
+  "m_phi_eV": 1000000000000.0,
+  "quenching": "impact",
+  "migdal": "phonon"
+ },
+ "options": {
+  "skip_existing": true,
+  "overwrite": false,
+  "parallel": 8,
+  "format": {
+   "mchi": ".6f",
+   "sigma": ".3e"
+  }
+ },
+ "halo": {
+  "v0_kms": 238.0,
+  "vE_kms": 253.7,
+  "vesc_kms": 544.0
+ }
+}

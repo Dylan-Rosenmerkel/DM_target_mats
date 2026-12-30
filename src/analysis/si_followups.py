@@ -11,7 +11,7 @@ import json, os, sys
 import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 I = os.path.join(R, 'integrations', 'ccdarksens'); sys.path[:0] = [I, os.path.join(R, 'src'), os.path.dirname(__file__)]
-from run_cpp_trial import run, WORK, DE_EV   # noqa: E402
+from run_cpp_trial import run, WORK, DE_EV, tn_tag   # noqa: E402
 INT = os.path.join(R, 'data', 'benchmarks', 'integration')
 card = os.path.join(I, 'materials', 'Si_dmchain.json')
 CFG = {'pattern': ('scan_SrCd2Sb2_heavy_projection_1kgyear.json', 'eff_back_w3.1.csv'),
@@ -19,6 +19,8 @@ CFG = {'pattern': ('scan_SrCd2Sb2_heavy_projection_1kgyear.json', 'eff_back_w3.1
 
 
 def scan(lab, med, an, variant='p100K', migration=False, tpl=None, lee=None):
+    if tpl:
+        lab = lab + tn_tag()
     f = os.path.join(INT, f'cpp_scan_{lab}.json')
     if not os.path.exists(f):
         s = json.load(open(os.path.join(I, 'configs', CFG[an][0])))
@@ -71,7 +73,7 @@ for an in CFG:
         # (C)
         r = scan(f'Si_{med}_{an}_lee2023_mig', med, an, migration=True, lee=(10.0, 89.0))
         out['C_lee_migration'][f'{med}_{an}'] = ratio(r, base_mig)
-        json.dump(out, open(os.path.join(R, 'data', 'benchmarks', 'si_followups.json'), 'w'), indent=1)
+        json.dump(out, open(os.path.join(R, 'data', 'benchmarks', 'si_followups' + tn_tag() + '.json'), 'w'), indent=1)
 for sec, d in out.items():
     for k, v in d.items():
         print(f'{sec:28s} {k:40s} median x{v["median"]:.2f}  max x{v["max"]:.2f} at {v["at_MeV"]:.3g} MeV', flush=True)

@@ -1,0 +1,11 @@
+{
+ "stage": "large_q",
+ "hash": "139c5666b9fe",
+ "outputs": {
+  "mrp_lq": "Si_abinitio_pbe_k12_lq.mrp.h5",
+  "report": "large_q.json",
+  "uncalibrated_semicore": [
+   "Si 3s"
+  ]
+ }
+}

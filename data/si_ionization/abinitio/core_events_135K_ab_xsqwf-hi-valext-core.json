@@ -1,0 +1,365 @@
+{
+ "note": "Measurement-matched (like-to-like) bulk events for the skipper-CCD pair-energy data (completeness item M5).",
+ "chain": "_ab",
+ "ext": [
+  "sqwf",
+  "hi",
+  "valext",
+  "core"
+ ],
+ "T": 135.0,
+ "results": {
+  "dep:149.7": {
+   "E": 149.7,
+   "events": 6000,
+   "mean": 37.329,
+   "eps": 4.010286908301856,
+   "eps_err": 0.0027685626466665302,
+   "fano": 0.10674693828953097,
+   "fano_err": 0.0019948278717602276
+  },
+  "dep:5900.0": {
+   "E": 5900.0,
+   "events": 3000,
+   "mean": 1468.738,
+   "eps": 4.017054096782408,
+   "eps_err": 0.000640749539098057,
+   "fano": 0.11210547685016156,
+   "fano_err": 0.002937492506541776
+  },
+  "dep:99.4": {
+   "E": 99.4,
+   "events": 6000,
+   "mean": 24.772166666666667,
+   "eps": 4.01256786850834,
+   "eps_err": 0.003409497315889489,
+   "fano": 0.10731271118594311,
+   "fano_err": 0.0019173837533687048
+  },
+  "photon:5900.0": {
+   "E": 5900.0,
+   "events": 3000,
+   "mean": 1468.8353333333334,
+   "eps": 4.016787904067304,
+   "eps_err": 0.0006314729610169513,
+   "fano": 0.10890456464581681,
+   "fano_err": 0.0029300418082283436
+  },
+  "step:L1": {
+   "E": 149.7,
+   "events": 6000,
+   "mean": 37.66466666666667,
+   "eps": 3.974547321096695,
+   "eps_err": 0.0027362635108821747,
+   "fano": 0.10710897727870303,
+   "fano_err": 0.0019672467502388916
+  },
+  "step:L23": {
+   "E": 99.39999999999999,
+   "events": 6000,
+   "mean": 25.1295,
+   "eps": 3.955510455838755,
+   "eps_err": 0.003312477582533807,
+   "fano": 0.10573917555470733,
+   "fano_err": 0.0018857202660674862
+  }
+ },
+ "stats": [
+  {
+   "sqwf_used": 1029579,
+   "sqwf_fallback": 54126,
+   "hi_valence": 150245,
+   "hi_core": {
+    "L23": 7072,
+    "L1": 271,
+    "K": 1
+   },
+   "photon_shell": {
+    "K": 683,
+    "L23": 90,
+    "val": 3,
+    "L1": 13
+   }
+  },
+  {
+   "sqwf_used": 33276,
+   "sqwf_fallback": 1505,
+   "hi_valence": 2728,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 50053,
+   "sqwf_fallback": 2105,
+   "hi_valence": 2809,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 33970,
+   "sqwf_fallback": 1694,
+   "hi_valence": 3100,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 52156,
+   "sqwf_fallback": 2399,
+   "hi_valence": 4599,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 1030552,
+   "sqwf_fallback": 54435,
+   "hi_valence": 152931,
+   "hi_core": {
+    "L23": 7293,
+    "L1": 310,
+    "K": 0
+   },
+   "photon_shell": {
+    "val": 2
+   }
+  },
+  {
+   "sqwf_used": 1029496,
+   "sqwf_fallback": 54175,
+   "hi_valence": 150618,
+   "hi_core": {
+    "L23": 6964,
+    "L1": 282,
+    "K": 0
+   },
+   "photon_shell": {
+    "K": 666,
+    "L23": 91,
+    "L1": 12,
+    "val": 6
+   }
+  },
+  {
+   "sqwf_used": 33071,
+   "sqwf_fallback": 1599,
+   "hi_valence": 2735,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 49932,
+   "sqwf_fallback": 2124,
+   "hi_valence": 2853,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {
+    "val": 1
+   }
+  },
+  {
+   "sqwf_used": 33948,
+   "sqwf_fallback": 1685,
+   "hi_valence": 3041,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 51981,
+   "sqwf_fallback": 2402,
+   "hi_valence": 4572,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 1031937,
+   "sqwf_fallback": 53971,
+   "hi_valence": 153503,
+   "hi_core": {
+    "L23": 7213,
+    "L1": 286,
+    "K": 1
+   },
+   "photon_shell": {
+    "val": 1
+   }
+  },
+  {
+   "sqwf_used": 1029022,
+   "sqwf_fallback": 54419,
+   "hi_valence": 150068,
+   "hi_core": {
+    "L23": 7033,
+    "L1": 289,
+    "K": 0
+   },
+   "photon_shell": {
+    "K": 678,
+    "L23": 86,
+    "L1": 9,
+    "val": 3
+   }
+  },
+  {
+   "sqwf_used": 33084,
+   "sqwf_fallback": 1568,
+   "hi_valence": 2718,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 49882,
+   "sqwf_fallback": 2126,
+   "hi_valence": 2894,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 33847,
+   "sqwf_fallback": 1767,
+   "hi_valence": 3088,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 52111,
+   "sqwf_fallback": 2472,
+   "hi_valence": 4557,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 1030544,
+   "sqwf_fallback": 54349,
+   "hi_valence": 152733,
+   "hi_core": {
+    "L23": 7329,
+    "L1": 324,
+    "K": 1
+   },
+   "photon_shell": {
+    "val": 2
+   }
+  },
+  {
+   "sqwf_used": 1029479,
+   "sqwf_fallback": 54386,
+   "hi_valence": 150977,
+   "hi_core": {
+    "L23": 6929,
+    "L1": 275,
+    "K": 1
+   },
+   "photon_shell": {
+    "K": 679,
+    "L23": 93,
+    "L1": 6,
+    "val": 7
+   }
+  },
+  {
+   "sqwf_used": 33097,
+   "sqwf_fallback": 1577,
+   "hi_valence": 2717,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 49957,
+   "sqwf_fallback": 2071,
+   "hi_valence": 2861,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {
+    "val": 1
+   }
+  },
+  {
+   "sqwf_used": 34082,
+   "sqwf_fallback": 1640,
+   "hi_valence": 3076,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 52015,
+   "sqwf_fallback": 2438,
+   "hi_valence": 4523,
+   "hi_core": {
+    "L23": 0,
+    "L1": 0,
+    "K": 0
+   },
+   "photon_shell": {}
+  },
+  {
+   "sqwf_used": 1031042,
+   "sqwf_fallback": 54542,
+   "hi_valence": 153369,
+   "hi_core": {
+    "L23": 7237,
+    "L1": 323,
+    "K": 1
+   },
+   "photon_shell": {
+    "val": 4
+   }
+  }
+ ]
+}

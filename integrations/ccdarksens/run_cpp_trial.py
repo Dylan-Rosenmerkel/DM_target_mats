@@ -49,6 +49,17 @@ def threshold_table(src, dst, Eg):
     return dst
 
 
+# Normalization of backgrounds.ne_templates (e.g. backside PCC) in the likelihood, CCDarkSens patch 0008: 'fixed' (default since
+# 2026-11-30: predicted normalization, scale nuisance on the dark current only), 'free' (own unconstrained normalization) or 'shared'
+# (before 2026-11-30: one scale on dark current + templates, which can make the limit STRONGER at low mass). Scripts append tn_tag()
+# to the labels of template scans so that the modes do not overwrite each other.
+TEMPLATE_NUISANCE = os.environ.get('TEMPLATE_NUISANCE', 'fixed')
+
+
+def tn_tag():
+    return '' if TEMPLATE_NUISANCE == 'shared' else f'_tn{TEMPLATE_NUISANCE}'
+
+
 def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projection_1kgyear.json', workdir=None, out_json=None,
         grid=None, ccd=None, rootpy=None, variant=None, transport=None):
     """Card -> CCDarkSens rate grid (elf backend) -> C++ profile-likelihood scan -> sigma_UL(m_chi). workdir: scratch for rates and
@@ -78,6 +89,8 @@ def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projec
                       nbins=int(round(50.0 / DE_EV)))
     s['backgrounds'].setdefault('flat_background', {})['Emin_eV'] = 0.0
     s['run'].update(label=f'cpp_trial_{label}', outdir=os.path.join(w, 'out'))
+    if s.get('backgrounds', {}).get('ne_templates'):
+        s['run'].setdefault('template_nuisance', TEMPLATE_NUISANCE)
     s, log = resolve(s, CFG, CCD_)
     if transport:
         s['response'].setdefault('efficiency_mc', {}).setdefault('diffusion', {}).update(transport.get('diffusion', {}))

@@ -1,0 +1,45 @@
+{
+ "_comment": "python3 utils/ldm_generate_grid.py configs/ldm/magnetic_dipole_generate.json -- coupling = sigma_e-bar; g/Lambda [GeV^-1] = ccdarkphys.magnetic_dipole.entry.coupling_from_sigma(limit, m_eV); mu/mu_B = mu_over_muB",
+ "backend": "magnetic_dipole",
+ "material": "Si",
+ "mediator": "mdm",
+ "rates_dir": "data/ldm_rates/Si/mdm",
+ "filename_template": "dRdE_{material}_{mediator}_m{mchi_MeV}_s{sigma_e_cm2}.csv",
+ "grid": {
+  "mchi_MeV": {
+   "logspace": {
+    "start": 0.4,
+    "stop": 1000.0,
+    "num": 31,
+    "endpoint": true
+   }
+  },
+  "sigma_e_cm2": {
+   "logspace": {
+    "start_exp": -48,
+    "stop_exp": -26,
+    "num": 133,
+    "endpoint": true
+   }
+  }
+ },
+ "detector": {
+  "Emax_eV": 50,
+  "binsize_eV": 0.01
+ },
+ "model_options": {},
+ "options": {
+  "skip_existing": true,
+  "overwrite": false,
+  "parallel": 8,
+  "format": {
+   "mchi": ".6f",
+   "sigma": ".3e"
+  }
+ },
+ "halo": {
+  "v0_kms": 238.0,
+  "vE_kms": 253.7,
+  "vesc_kms": 544.0
+ }
+}
