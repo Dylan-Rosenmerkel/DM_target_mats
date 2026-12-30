@@ -1,0 +1,8 @@
+# IMPACT (SuperCDMS HVeV), PRL 131 (2023) 091801, arXiv:2303.02196, Table 2: E_r [keVnr], yield Y, err_up, err_down (total)
+# Published power-law fit (ring detectors): Y = 0.302 (E_r/10 keV)^B, B = 0.261 (-0.011, +0.017)
+0.10,0.102,0.034,0.030
+0.22,0.108,0.009,0.010
+0.46,0.136,0.009,0.008
+0.89,0.127,0.031,0.015
+2.33,0.173,0.044,0.019
+3.91,0.236,0.055,0.009

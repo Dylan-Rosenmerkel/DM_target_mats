@@ -1,0 +1,73 @@
+{
+ "C2": {
+  "core_heavy_m1MeV": 8.674879061254526e-05,
+  "core_light_m1MeV": 0.00010892159075437391,
+  "core_heavy_m10MeV": 0.00019422533628277172,
+  "core_light_m10MeV": 0.00022895581894855077,
+  "core_heavy_m100MeV": 0.0003882843691008775,
+  "core_light_m100MeV": 0.0003034901966310066,
+  "core_heavy_m1000MeV": 0.0026969567152811402,
+  "core_light_m1000MeV": 0.00998029204070583,
+  "idm_m0.1MeV_d-10": 1.4504808001358782e-06,
+  "idm_m10MeV_d-10": 0.00016778974666631363,
+  "idm_m10MeV_d3": 5.004104861017211e-05,
+  "migdal_impulse_m30MeV": 0.00014896981200651638,
+  "migdal_impulse_m300MeV": 3.7667166909560734e-05,
+  "migdal_phonon_m2MeV_qkc": 0.027722077297350656,
+  "migdal_phonon_m2MeV_dE": 9.3093667667965e-06,
+  "migdal_phonon_m2MeV_qsplit": 0.0,
+  "migdal_phonon_m10MeV_qkc": 0.02764976602188518,
+  "migdal_phonon_m10MeV_dE": 5.66364807541575e-06,
+  "migdal_phonon_m10MeV_qsplit": 0.0,
+  "migdal_phonon_m100MeV_qkc": 0.02762797899433933,
+  "migdal_phonon_m100MeV_dE": 2.0777068932220644e-05,
+  "migdal_phonon_m100MeV_qsplit": 6.830789245348967e-06
+ },
+ "C3": {
+  "elastic_heavy_m10MeV": [
+   0.0,
+   0.0
+  ],
+  "migdal_phonon_m10MeV": [
+   0.0,
+   0.0
+  ],
+  "elastic_heavy_m100MeV": [
+   0.01113269304633691,
+   0.013664852371097998
+  ],
+  "migdal_phonon_m100MeV": [
+   0.00010140052837981509,
+   9.268733325410716e-06
+  ],
+  "elastic_heavy_m1000MeV": [
+   0.01713727083698698,
+   0.021380384567552164
+  ],
+  "migdal_phonon_m1000MeV": [
+   0.00017332035612752238,
+   1.5309772083995216e-05
+  ],
+  "fabs_m5keV": [
+   0.08935341935072146,
+   0.46249780850577615
+  ],
+  "fabs_m7keV": [
+   0.23773528862602383,
+   0.8287331386352643
+  ],
+  "fabs_m10keV": [
+   0.404587751406877,
+   0.6882083146876555
+  ],
+  "fabs_m20keV": [
+   0.2311180871673754,
+   0.9369467557012289
+  ],
+  "idm_exo50_m1MeV": [
+   0.00010376996605174216,
+   0.0031397163040218366
+  ],
+  "_doc": "(fraction of the 1.1-60 eV rate above 50 eV, dR/dE(50 eV)/max)"
+ }
+}

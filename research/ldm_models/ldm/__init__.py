@@ -6,5 +6,5 @@
   simp          SIMP / ELDER / strongly interacting DM: predicted sigma_e bands and the overburden ceiling
   absorption    bosonic absorption beyond the dark photon (scalar, vector B-L, pseudoscalar)
   ccdarksens    rate grids in the CCDarkSens contract and the C++ profile-likelihood scan
-See research/ldm_models/README.md and latex/ldm_report.pdf.
+See research/ldm_models/README.md.
 """
