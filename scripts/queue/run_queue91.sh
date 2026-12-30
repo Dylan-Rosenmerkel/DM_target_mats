@@ -7,7 +7,7 @@ export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue91.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO || exit 1
 until tail -n1 $DMT_WORK/queue96.log 2>/dev/null | grep -q "queue 96 finished"; do sleep 120; done
-while pgrep -f "python .*(sige_well|cufes2|cufesse|gesn|qe_dipole001|coverage_check|misplaced|si_lattice_screen|surface_float|hh_stability|strain_refs|ge_line_up|interface_states|acceptor_levels|qe_fesi2_si).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
+while pgrep -f "python .*(sige_well|cufes2|cufesse|gesn|qe_dipole001|coverage_check|misplaced|si_lattice_screen|surface_float|hh_stability|vfeas|strain_refs|ge_line_up|interface_states|acceptor_levels|qe_fesi2_si).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 while m=$(df -m --output=avail $DMT_WORK | tail -n1); [ $m -lt 700 ]; do log "waiting: $m MB free"; sleep 120; done
 D=research/interfaces/dft; R=research/interfaces/results; W=$DMT_WORK/interfaces/fesi2_si
 # 2026-12-26: the bulk files of the FeSi2 stages were lost with the old container (~15 h to redo) and are not redone: the gap of FeSi2 is too
@@ -86,13 +86,17 @@ if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/si_lattice_
   nice -n 5 python $D/si_lattice_screen.py --np 4 --nk 4 >> $DMT_WORK/queue91_fit.log 2>&1 && log "lattice screen done" || log "lattice screen FAILED (see queue91_fit.log)"
 fi
 grep -q "small-gap crystals" $DMT_WORK/queue91.log && ! grep -q "lattice screen done\|lattice screen FAILED" $DMT_WORK/queue91.log && log "lattice screen done"      # finished under an earlier shell
-if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/hh_stability.json'))) >= 8 else 1)" 2>/dev/null; then
-  log "would the small cubic compounds exist as such?"
-  nice -n 5 python $D/hh_stability.py --np 4 --nk 4 >> $DMT_WORK/queue91_hh.log 2>&1 && log "stability done" || log "stability FAILED (see queue91_hh.log)"
+if ! python -c "import json,sys;sys.exit(0 if 'stack' in json.load(open('$R/dft_vfeas.json')) else 1)" 2>/dev/null; then
+  log "VFeAs on Si(001): line-up"
+  nice -n 5 python $D/vfeas.py --np 4 >> $DMT_WORK/queue91_vfeas.log 2>&1 && log "VFeAs done: $(tail -n1 $DMT_WORK/queue91_vfeas.log | cut -c1-300)" || log "VFeAs FAILED (see queue91_vfeas.log)"
 fi
 if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/surface_float.json'))) >= 8 else 1)" 2>/dev/null; then
   log "do phosphorus and aluminium float up during growth?"
   nice -n 5 python $D/surface_float.py --np 4 >> $DMT_WORK/queue91_float.log 2>&1 && log "surface done" || log "surface FAILED (see queue91_float.log)"
+fi
+if ! python -c "import json,sys;sys.exit(0 if (lambda r: all('above' in r.get(n, {}) for n in ('VFeAs', 'ScCoS', 'NbFeP')))(json.load(open('$R/hh_stability.json'))) else 1)" 2>/dev/null; then
+  log "would the small cubic compounds exist as such?"
+  nice -n 5 python $D/hh_stability.py --np 4 --nk 4 >> $DMT_WORK/queue91_hh.log 2>&1 && log "stability done" || log "stability FAILED (see queue91_hh.log)"
 fi
 for X in Tl Al B; do                                             # 90 Ry repeats from queue 90 (low value: every element so far moved by -37 meV)
   python -c "import json,sys;sys.exit(0 if 'ecut90' in json.load(open('research/deep_acceptors/results/dft_levels.json'))['$X'] else 1)" && continue

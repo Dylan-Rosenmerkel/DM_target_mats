@@ -1,7 +1,7 @@
 """Would the small half-Heusler compounds that fit silicon (si_lattice_screen.py) exist as such? Energy against the two structures that small ABX compounds usually take:
     TiNiSi type (Pnma, 4 formula units) and ZrNiAl / ordered Fe2P type (P-62m, 3 formula units); the large metal in the pyramids, the small one in the tetrahedra.
 E(half-Heusler) - E(best other) per atom. Below ~0: stable. Up to ~0.05 to 0.1 eV per atom a film held by a fitting substrate has a chance; above that it is not credible.
-The other structures are metals and may be magnetic, so their energy is also taken with free spins (lower of the two). Controls: TiNiSi must prefer Pnma, NbFeSb (made as a half-Heusler) the cubic form.
+The other structures are metals and may be magnetic, so their energy is also taken with free spins (lower of the two). Control: VFeAs against the published 0.11 (Pnma) and 0.14 eV per atom (P-62m) in favour of the cubic form.
 Not checked: decay into two or more other compounds.
 
     python hh_stability.py --np 4 --nk 4       -> ../results/hh_stability.json"""
@@ -17,8 +17,7 @@ import si_lattice_screen as S
 Q, C = S.Q, S.C
 RES = os.path.join(C.HERE, '..', 'results', 'hh_stability.json')
 WD = os.path.join(os.path.dirname(C.WORK), 'hh_stability')
-LIST = ('VFeAs', 'VCoSi', 'TiNiSi', 'VFeP', 'NbFeSb', 'NbFeP', 'VCoGe', 'ScCoS')
-S.LIST['NbFeSb'] = ('hh', ('Nb', 'Fe', 'Sb'), 5.95, 5.95)
+LIST = ('VFeAs', 'ScCoS', 'NbFeP')                                 # the others: Ma et al., PRB 95, 024411 (same functional): VCoGe stable, VCoSi, VFeP, TiNiSi not
 K = dict(hh=((8, 8, 8), (14, 14, 14)), pnma=((4, 6, 4), (6, 8, 6)), fe2p=((4, 4, 8), (6, 6, 10)))
 
 
@@ -50,7 +49,7 @@ def energy(out):
 def main(np_):
     os.makedirs(WD, exist_ok=True); r = json.load(open(RES)) if os.path.exists(RES) else {}; screen = json.load(open(S.RES))
     for n in LIST:
-        el = S.LIST[n][1]; a = screen[n]['a'] if n in screen else 6.0; q = r.setdefault(n, {})
+        el = S.LIST[n][1]; a = screen[n]['a']; q = r.setdefault(n, {})
         for kind in ('hh', 'pnma', 'fe2p'):
             if kind in q:
                 continue
