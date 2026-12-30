@@ -1,6 +1,6 @@
 # TB09 (mBJ) code cross-check: our GPAW gaps vs published mBJ (research notes)
 
-Context: plan item E1 (`docs/plan_improvements.md`). Our TB09 gaps come from GPAW 26.7 (`xc='TB09'`, PW 600 eV,
+Context: plan item E1 (`docs/plans/plan_improvements.md`). Our TB09 gaps come from GPAW 26.7 (`xc='TB09'`, PW 600 eV,
 Gamma-centred 8x8x8 SCF grid, gaps read on the SCF grid). They use experimental (300 K) lattice constants and
 non-self-consistent SOC, plus the additive QE-derived SOC correction in `data/benchmarks/soc_correction.json`
 (`corrected = gpaw + delta_soc`). The question: does our GPAW TB09 reproduce published TB09/mBJ? If it does, the

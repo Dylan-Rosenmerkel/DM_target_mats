@@ -58,17 +58,17 @@ assert np.all(np.isfinite(y)) and np.all(np.abs(ratio - 1) < 0.05), 'limits diff
 s = json.load(open(os.path.join(I, 'configs', tmpl)))
 s['backgrounds']['ne_templates'] = [{'csv': os.path.join(os.environ['DMT_PCC_OUT'], 'pcc_template_pbbi_track_joy_outer_h4_dead1.5_H4_135K.csv'),
                                      'scale': 1.0, 'efficiency_csv': os.path.join(R, 'data', 'pcc', 'eff_back_w3.1.csv')}]
+s['run']['template_nuisance'] = 'fixed'   # patch 0008: PCC at its predicted normalization, scale nuisance on the dark current only
 t = os.path.join(W, '_smoke_pcc_scan.json'); json.dump(s, open(t, 'w'), indent=1)
 b = run(card, 'smoke_Si_heavy_pcc', 'heavy', os.path.relpath(t, os.path.join(I, 'configs')), workdir=os.path.join(W, 'scan_pcc'),
         out_json=os.path.join(W, 'scan_pcc.json'), grid=grid, variant='p100K')['result']
 yb = np.array(b['sigma_UL_cm2'])
 print('with PCC template: sigma_UL', yb.tolist(), 'weakening', np.round(yb / y, 2).tolist())
-# Above ~2 MeV the PCC events overlap the signal's 2-5 e- bins and must weaken the limit. At <= 1 MeV (signal almost only in
-# 1 e-) the committed production scans also give ratios 0.1-0.7 with a template (data/pcc/pcc_track_ratios_*: an open question
-# about the template in the projection likelihood, HANDOFF 2026-11-30), so the light end is reported, not asserted.
-assert np.all(np.isfinite(yb)) and np.all(yb[m >= 5] >= y[m >= 5]), 'the PCC template must weaken the limit above 5 MeV'
-print(f'reference reproduced to {100 * np.max(np.abs(ratio - 1)):.1f} %, PCC weakening x{np.median(yb[m >= 5] / y[m >= 5]):.1f} at 10-100 MeV '
-      f'(x{yb[0] / y[0]:.2f} at 1 MeV, as in the production scans)')
+# With CCDarkSens patch 0008 (template_nuisance = fixed) the PCC template has its own normalization, so adding it can only weaken
+# the limit at every mass (with the old shared scale it strengthened the limit at <= 1 MeV: audit A15).
+assert np.all(np.isfinite(yb)) and np.all(yb >= y * 0.999), 'adding a background must not strengthen the limit'
+print(f'reference reproduced to {100 * np.max(np.abs(ratio - 1)):.1f} %, PCC weakening x{yb[0] / y[0]:.2f} / x{yb[1] / y[1]:.1f} / '
+      f'x{yb[2] / y[2]:.1f} at 1 / 10 / 100 MeV')
 EOF
   fi
 fi
@@ -101,10 +101,10 @@ EOF
 from ase.build import bulk
 from gpaw import GPAW, PW
 si = bulk('Si', 'diamond', 5.431)
-si.calc = GPAW(mode=PW(250), xc='PBE', kpts=(4, 4, 4), txt=None, nbands=8)
+si.calc = GPAW(mode=PW(250), xc='PBE', kpts={'size': (4, 4, 4), 'gamma': True}, txt=None, nbands=8)   # Gamma-centred: the Si VBM is at Gamma
 si.get_potential_energy()
 g = si.calc.get_homo_lumo()
-print(f'indirect-ish gap on the 4^3 grid {g[1] - g[0]:.2f} eV')
+print(f'gap on the Gamma-centred 4^3 grid {g[1] - g[0]:.2f} eV')
 assert 0.3 < g[1] - g[0] < 1.0
 EOF
 fi

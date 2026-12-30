@@ -15,7 +15,6 @@ for f in $W/srcd2sb2/relax/*.json $W/srcd2sb2/relax/*.log $W/srcd2sb2/relax/chai
 for f in $W/srcd2sb2/r2z/*.json $W/srcd2sb2/r2z/chain.log; do cp_if "$f" $R/dft/SrCd2Sb2/runs/r2z; done
 # plan E: TB09 with semicore LDA setups (records c and setups)
 for f in $W/tb09_E/bench_*.json; do cp_if "$f" $B/tb09_E; done
-for f in $W/tb09_E/bench_*.txt $W/tb09_E/run.log; do cp_if "$f" $B/tb09_E/logs; done
 # QE fully relativistic PBE+SOC: results, inputs, outputs
 for f in $W/qe_soc/qe_soc_*.json; do cp_if "$f" $B/qe_soc; done
 for d in $W/qe_soc/qe_*/; do m=$(basename $d); for f in $d*.in $d*.out; do cp_if "$f" $B/qe_soc/$m; done; done
@@ -37,5 +36,4 @@ for f in $W/elfrep/*.json $W/elfrep/*.log $W/elfrep/*.txt; do cp_if "$f" $B/elf_
 for f in $W/tb09/*.json $W/tb09/*.txt $W/tb09/tb09.log; do cp_if "$f" $S/tb09; done
 for f in $W/defects/*.json $W/defects/*.log $W/defects/*.txt; do cp_if "$f" $S/defects; done
 # job logs of the analysis reruns
-for f in $W/s8_*.log $W/s9_*.log $W/t5_scans.log $W/regen.log $W/hse_gw.log $W/soc_tb09.log; do cp_if "$f" $R/data/calculations/logs; done
 echo "synced; $(cd $R && git status --short | wc -l) changed paths"
