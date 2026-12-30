@@ -20,5 +20,5 @@ if [ ! -f $DMT_WORK/smoke/ccdarksens.done ]; then
   bash scripts/smoke_test.sh core pcc ccdarksens > $DMT_WORK/smoke/smoke_q57.log 2>&1 && touch $DMT_WORK/smoke/ccdarksens.done
   log "smoke test: $(tail -n1 $DMT_WORK/smoke/smoke_q57.log)"
 fi
-sed -i '/^56 /d; /^51 /d' scripts/queue/paused.txt; log "queues 56, 51 unpaused"; bash scripts/queue/resume_all.sh >/dev/null
+sed -i '/by the user/!{/^56 /d; /^51 /d}' scripts/queue/paused.txt; log "queues 56, 51 unpaused"; bash scripts/queue/resume_all.sh >/dev/null
 log "queue 57 finished"

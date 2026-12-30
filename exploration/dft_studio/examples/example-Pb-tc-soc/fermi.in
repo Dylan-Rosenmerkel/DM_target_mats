@@ -1,0 +1,38 @@
+! Pb: tc: Dense grid for the Fermi surface. Written by DFT Studio.
+&CONTROL
+  calculation = 'scf'
+  prefix = 'studio'
+  outdir = './tmp'
+  pseudo_dir = './pseudo'
+  verbosity = 'high'
+  disk_io = 'low'
+  tprnfor = .true.
+/
+&SYSTEM
+  ibrav = 0
+  nat = 1
+  ntyp = 1
+  ecutwfc = 49.9791
+  ecutrho = 199.9163
+  occupations = 'smearing'
+  smearing = 'mv'
+  degauss = 0.01984463
+  noncolin = .true.
+  lspinorb = .true.
+  la2F = .true.
+/
+&ELECTRONS
+  conv_thr = 1d-10
+  mixing_beta = 0.7
+  electron_maxstep = 200
+/
+ATOMIC_SPECIES
+  Pb   207.2000  Pb_dojo_FR.upf
+CELL_PARAMETERS angstrom
+     0.000000000    2.475500000    2.475500000
+     2.475500000    0.000000000    2.475500000
+     2.475500000    2.475500000    0.000000000
+ATOMIC_POSITIONS crystal
+  Pb     0.000000000   0.000000000  -0.000000000
+K_POINTS automatic
+  16 16 16 0 0 0

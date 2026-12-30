@@ -1,0 +1,8 @@
+[      0 s] 0/7 Lattice scaled by 0.960
+[      4 s] 1/7 Lattice scaled by 0.973
+[      8 s] 2/7 Lattice scaled by 0.987
+[     11 s] 3/7 Lattice scaled by 1.000
+[     15 s] 4/7 Lattice scaled by 1.013
+[     19 s] 5/7 Lattice scaled by 1.027
+[     24 s] 6/7 Lattice scaled by 1.040
+[     28 s] 1/1 Finished

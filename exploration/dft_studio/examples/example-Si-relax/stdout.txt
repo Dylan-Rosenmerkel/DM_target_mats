@@ -1,0 +1,4 @@
+[      4 s] 1/60 Relaxation step 1: largest force 0.000 eV/A
+[      6 s] 2/60 Relaxation step 2: largest force 0.000 eV/A
+[      9 s] 3/60 Relaxation step 3: largest force 0.000 eV/A
+[     12 s] 1/1 Finished

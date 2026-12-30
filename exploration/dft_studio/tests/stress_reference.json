@@ -1,0 +1,52 @@
+{
+ "about": "Quantum ESPRESSO 7.6, PBE, Si_ONCV_PBE-1.0.upf; cell and energy in atomic units (bohr, Hartree), cutoff in Hartree, stress in GPa, positive when the cell wants to shrink",
+ "cell": [
+  [
+   0.03078364,
+   5.20756552,
+   5.18191249
+  ],
+  [
+   5.07930036,
+   0.03078364,
+   5.18191249
+  ],
+  [
+   5.110084,
+   5.23834916,
+   0.0
+  ]
+ ],
+ "at": [
+  [
+   0,
+   0,
+   0
+  ],
+  [
+   0.26,
+   0.25,
+   0.245
+  ]
+ ],
+ "cutoff": 12.0,
+ "k": 3,
+ "energy": -7.85799953,
+ "stress": [
+  [
+   -4.3695,
+   2.2226,
+   0.5499
+  ],
+  [
+   2.2226,
+   -1.9494,
+   -0.5664
+  ],
+  [
+   0.5499,
+   -0.5664,
+   -2.4499
+  ]
+ ]
+}

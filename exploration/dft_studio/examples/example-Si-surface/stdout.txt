@@ -1,0 +1,3 @@
+[      0 s] 0/2 Bulk reference
+[     26 s] 1/2 Slab
+[    158 s] 1/1 Finished

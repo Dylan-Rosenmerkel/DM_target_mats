@@ -1,0 +1,26 @@
+[      0 s] 0/100 Self-consistent ground state
+[      3 s] 1/100 Computing 83 bands
+[      8 s] 2/14 Screened interaction, momentum 1 of 10
+[     11 s] 3/14 Screened interaction, momentum 2 of 10
+[     27 s] 4/14 Screened interaction, momentum 3 of 10
+[     52 s] 5/14 Screened interaction, momentum 4 of 10
+[    123 s] 6/14 Screened interaction, momentum 5 of 10
+[    161 s] 7/14 Screened interaction, momentum 6 of 10
+[    227 s] 8/14 Screened interaction, momentum 7 of 10
+[    258 s] 9/14 Screened interaction, momentum 8 of 10
+[    274 s] 10/14 Screened interaction, momentum 9 of 10
+[    334 s] 11/14 Screened interaction, momentum 10 of 10
+IBZ(<points: 10, symmetries: 24>)
+Occupied bands: 4
+Transforming wave functions from IBZ to BZ: 0.056 seconds
+Distributing wave functions and iFFT-ing to real space: 0.230 seconds
+Calculating eigenvalues:
+  k-points: 10
+  Bands: 0-7 (inclusive)
+  Seconds: 8.839 (wave-function broadcasting: 0.021 seconds)
+Eigenvalue shifts:
+  min: -7.058 eV
+  ave: 0.701 eV
+  max: 6.421 eV
+[    367 s] 98/100 Bands along the path
+[    378 s] 1/1 Finished

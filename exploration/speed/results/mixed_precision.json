@@ -1,0 +1,37 @@
+{
+ "switch_Ha": 0.001,
+ "target_Ha": 1e-06,
+ "runs": [
+  {
+   "atoms": 8,
+   "bands": 20,
+   "plane_waves": 751,
+   "double": {
+    "seconds": 0.201066416,
+    "single_seconds": 0.0,
+    "iterations": 23,
+    "applications": 321,
+    "residual": 8.86e-07,
+    "max_error_eV": 0.0
+   },
+   "mixed": {
+    "seconds": 0.157446993,
+    "single_seconds": 0.088035503,
+    "iterations": 23,
+    "applications": 317,
+    "residual": 4.28e-07,
+    "max_error_eV": 7.850252354857348e-12
+   },
+   "single": {
+    "seconds": 0.258679987,
+    "single_seconds": 0.258669178,
+    "iterations": 34,
+    "applications": 680,
+    "residual": 4.7944e-05,
+    "max_error_eV": 2.895924438072352e-05
+   },
+   "speedup": 1.28,
+   "gap_eV": 1.194127562981928
+  }
+ ]
+}

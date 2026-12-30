@@ -1,0 +1,17 @@
+[      0 s] 0/5 This material
+[     24 s] 0/5 This material, relaxation step 0: largest force 0.525 eV/A
+[     40 s] 0/5 This material, relaxation step 1: largest force 0.163 eV/A
+[     50 s] 0/5 This material, relaxation step 2: largest force 0.065 eV/A
+[     59 s] 0/5 This material, relaxation step 3: largest force 0.004 eV/A
+[     59 s] 1/5 Ti
+[     76 s] 1/5 Ti, relaxation step 0: largest force 0.001 eV/A
+[     76 s] 2/5 Cu
+[     82 s] 3/5 Ti3Cu (P4/mmm)
+[    133 s] 3/5 Ti3Cu (P4/mmm), relaxation step 0: largest force 0.000 eV/A
+[    133 s] 4/5 TiCu3 (beta Cu3Ti)
+[    290 s] 4/5 TiCu3 (beta Cu3Ti), relaxation step 0: largest force 0.357 eV/A
+[    372 s] 4/5 TiCu3 (beta Cu3Ti), relaxation step 1: largest force 0.235 eV/A
+[    440 s] 4/5 TiCu3 (beta Cu3Ti), relaxation step 2: largest force 0.096 eV/A
+[    509 s] 4/5 TiCu3 (beta Cu3Ti), relaxation step 3: largest force 0.095 eV/A
+[    574 s] 4/5 TiCu3 (beta Cu3Ti), relaxation step 4: largest force 0.026 eV/A
+[    574 s] 1/1 Finished

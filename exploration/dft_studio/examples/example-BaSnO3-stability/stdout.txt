@@ -1,0 +1,12 @@
+[      0 s] 0/6 This material
+[      6 s] 1/6 Ba
+[     11 s] 2/6 Sn
+[     16 s] 3/6 O2 molecule
+[     26 s] 3/6 O2 molecule, relaxation step 0: largest force 0.256 eV/A
+[     32 s] 3/6 O2 molecule, relaxation step 1: largest force 0.059 eV/A
+[     38 s] 3/6 O2 molecule, relaxation step 2: largest force 0.106 eV/A
+[     45 s] 3/6 O2 molecule, relaxation step 3: largest force 0.168 eV/A
+[     52 s] 3/6 O2 molecule, relaxation step 4: largest force 0.036 eV/A
+[     52 s] 4/6 SnO2 (Rutile)
+[     64 s] 5/6 BaO (Rock salt)
+[     67 s] 1/1 Finished

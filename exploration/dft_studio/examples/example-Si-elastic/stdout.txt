@@ -1,0 +1,5 @@
+[      0 s] 0/4 Strain xx +0.006
+[      7 s] 1/4 Strain xx -0.006
+[     12 s] 2/4 Strain yz +0.006
+[     28 s] 3/4 Strain yz -0.006
+[     44 s] 1/1 Finished

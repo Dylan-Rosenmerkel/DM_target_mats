@@ -1,0 +1,16 @@
+Pb: tc
+&INPUTPH
+  prefix = 'studio'
+  outdir = './tmp'
+  fildyn = 'studio.dyn'
+  fildvscf = 'dv'
+  ldisp = .true.
+  nq1 = 4
+  nq2 = 4
+  nq3 = 4
+  tr2_ph = 1d-14
+  alpha_mix(1) = 0.7
+  electron_phonon = 'interpolated'
+  el_ph_sigma = 0.005
+  el_ph_nsigma = 10
+/

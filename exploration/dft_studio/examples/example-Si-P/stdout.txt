@@ -1,0 +1,6 @@
+[      0 s] 0/5 Perfect crystal
+[     11 s] 1/5 Defect with charge +0
+[     24 s] 2/5 Defect with charge +1
+[     37 s] 3/5 Reference crystal P
+[    110 s] 4/5 Reference crystal Si
+[    118 s] 1/1 Finished

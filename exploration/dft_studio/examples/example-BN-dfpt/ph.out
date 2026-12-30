@@ -1,0 +1,1359 @@
+
+     Program PHONON v.7.6 starts on 23Dec2026 at  6:26:46 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI & OpenMP), running on       1 processor cores
+     Number of MPI processes:                 1
+     Threads/MPI process:                     1
+
+     MPI processes distributed on     1 nodes
+     10016 MiB available memory on the printing compute node when the environment starts
+
+     Reading input from ph.in
+
+     Reading xml data from directory:
+
+     ./tmp/studio.save/
+
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     a serial algorithm will be used
+
+
+     IMPORTANT: XC functional enforced from input :
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+     Any further DFT definition will be discarded
+     Please, verify this is what you really want
+
+
+     G-vector sticks info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Sum         511     511    163                 7727     7727    1363
+
+     Using Slab Decomposition
+
+     Reading collected, re-writing distributed wavefunctions in ./tmp/
+
+
+     Dynamical matrices for ( 2, 2, 2)  uniform grid of q-points
+     (   3 q-points):
+       N         xq(1)         xq(2)         xq(3) 
+       1   0.000000000   0.000000000   0.000000000
+       2  -0.353553391  -0.353553391   0.353553391
+       3  -0.707106781   0.000000000   0.000000000
+
+     Number and degeneracy of irreps per q-point
+       N         xq(1)         xq(2)         xq(3)   N irreps
+       1   0.000000000   0.000000000   0.000000000       2
+        3   3
+       2  -0.353553391  -0.353553391   0.353553391       4
+        1   1   2   2
+       3  -0.707106781   0.000000000   0.000000000       4
+        1   1   2   2
+
+     Calculation of q =    0.0000000   0.0000000   0.0000000
+
+     Boron nitride vibrations and electric response                             
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =       4.8305  a.u.
+     unit-cell volume          =      79.7006 (a.u.)^3
+     number of atoms/cell      =            2
+     number of atomic types    =            2
+     kinetic-energy cut-off    =      79.9665  Ry
+     charge density cut-off    =     319.8661  Ry
+     convergence threshold     =      1.0E-14
+     beta                      =       0.7000
+     number of iterations used =            4
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+
+
+     celldm(1)=    4.83050  celldm(2)=    0.00000  celldm(3)=    0.00000
+     celldm(4)=    0.00000  celldm(5)=    0.00000  celldm(6)=    0.00000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (  0.0000  0.7071  0.7071 )  
+               a(2) = (  0.7071  0.0000  0.7071 )  
+               a(3) = (  0.7071  0.7071  0.0000 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = ( -0.7071  0.7071  0.7071 )  
+               b(2) = (  0.7071 -0.7071  0.7071 )  
+               b(3) = (  0.7071  0.7071 -0.7071 )  
+
+
+     Atoms inside the unit cell: 
+
+     Cartesian axes
+
+     site n.  atom      mass           positions (alat units)
+        1  B      10.8100   tau(    1) = (    0.00000    0.00000    0.00000  )
+        2  N      14.0070   tau(    2) = (    0.35355    0.35355    0.35355  )
+
+     Computing dynamical matrix for 
+                    q = (   0.0000000   0.0000000   0.0000000 )
+
+     25 Sym.Ops. (with q -> -q+G )
+
+
+     G cutoff =  189.0570  (   7727 G-vectors)     FFT grid: ( 27, 27, 27)
+     G cutoff =  189.0570  (   7727 G-vectors)  smooth grid: ( 27, 27, 27)
+     number of k points=     8
+
+     PseudoPot. # 1 for B  read from file:
+     ./pseudo/B_dojo_SR.upf
+     MD5 check sum: 72f82fc31bc892420d0cab7e25c88ab8
+     Pseudo is Norm-conserving + core correction, Zval =  3.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1534 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+
+     PseudoPot. # 2 for N  read from file:
+     ./pseudo/N_dojo_SR.upf
+     MD5 check sum: d34365f73bb0e2ee98afc20ec3e87676
+     Pseudo is Norm-conserving + core correction, Zval =  5.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1058 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+
+     Mode symmetry, T_d (-43m)  point group:
+
+
+     Electric field:
+     Dielectric constant
+     Born effective charges in two ways 
+
+
+     Atomic displacements:
+     There are    2 irreducible representations
+
+     Representation     1      3 modes -  To be done
+
+     Representation     2      3 modes -  To be done
+
+
+
+     Alpha used in Ewald sum =   2.8000
+     PHONON       :      0.28s CPU      0.40s WALL
+
+
+     Electric Fields Calculation
+
+      iter #   1 total cpu time :     1.4 secs   av.it.:   6.5
+      thresh= 1.000E-02 alpha_mix =  0.700 |ddv_scf|^2 =  4.568E-08
+
+      iter #   2 total cpu time :     2.0 secs   av.it.:  10.6
+      thresh= 2.137E-05 alpha_mix =  0.700 |ddv_scf|^2 =  1.351E-09
+
+      iter #   3 total cpu time :     2.6 secs   av.it.:  10.3
+      thresh= 3.675E-06 alpha_mix =  0.700 |ddv_scf|^2 =  1.174E-10
+
+      iter #   4 total cpu time :     3.2 secs   av.it.:  10.4
+      thresh= 1.083E-06 alpha_mix =  0.700 |ddv_scf|^2 =  5.778E-13
+
+      iter #   5 total cpu time :     3.5 secs   av.it.:  10.7
+      thresh= 7.601E-08 alpha_mix =  0.700 |ddv_scf|^2 =  9.142E-16
+
+     End of electric fields calculation
+
+          Dielectric constant in cartesian axis 
+
+          (       5.167450776       0.000000000       0.000000000 )
+          (      -0.000000000       5.167450776      -0.000000000 )
+          (       0.000000000      -0.000000000       5.167450776 )
+
+          Effective charges (d Force / dE) in cartesian axis without acoustic sum rule applied (asr)
+
+           atom    1  B     Mean Z*:        1.83501
+      Ex  (        1.83501        0.00000        0.00000 )
+      Ey  (        0.00000        1.83501        0.00000 )
+      Ez  (        0.00000        0.00000        1.83501 )
+           atom    2  N     Mean Z*:       -2.23339
+      Ex  (       -2.23339        0.00000        0.00000 )
+      Ey  (        0.00000       -2.23339        0.00000 )
+      Ez  (        0.00000        0.00000       -2.23339 )
+
+          Effective charges Sum: Mean:       -0.39838
+             -0.39838        0.00000        0.00000
+              0.00000       -0.39838        0.00000
+              0.00000        0.00000       -0.39838
+
+          Effective charges (d Force / dE) in cartesian axis with asr applied: 
+           atom    1  B     Mean Z*:        2.03420
+      E*x (        2.03420       -0.00000        0.00000 )
+      E*y (        0.00000        2.03420       -0.00000 )
+      E*z (       -0.00000       -0.00000        2.03420 )
+           atom    2  N     Mean Z*:       -2.03420
+      E*x (       -2.03420        0.00000       -0.00000 )
+      E*y (       -0.00000       -2.03420        0.00000 )
+      E*z (        0.00000        0.00000       -2.03420 )
+
+
+     Representation #   1 modes #   1   2   3
+
+     Self-consistent Calculation
+
+      iter #   1 total cpu time :     4.1 secs   av.it.:   7.6
+      thresh= 1.000E-02 alpha_mix =  0.700 |ddv_scf|^2 =  1.128E-06
+
+      iter #   2 total cpu time :     4.6 secs   av.it.:  10.8
+      thresh= 1.062E-04 alpha_mix =  0.700 |ddv_scf|^2 =  4.232E-09
+
+      iter #   3 total cpu time :     5.0 secs   av.it.:  10.8
+      thresh= 6.505E-06 alpha_mix =  0.700 |ddv_scf|^2 =  3.268E-10
+
+      iter #   4 total cpu time :     5.5 secs   av.it.:  10.8
+      thresh= 1.808E-06 alpha_mix =  0.700 |ddv_scf|^2 =  1.480E-12
+
+      iter #   5 total cpu time :     5.9 secs   av.it.:  10.5
+      thresh= 1.217E-07 alpha_mix =  0.700 |ddv_scf|^2 =  2.283E-14
+
+      iter #   6 total cpu time :     6.2 secs   av.it.:  10.7
+      thresh= 1.511E-08 alpha_mix =  0.700 |ddv_scf|^2 =  7.238E-17
+
+     End of self-consistent calculation
+
+     Convergence has been achieved 
+
+
+     Representation #   2 modes #   4   5   6
+
+     Self-consistent Calculation
+
+      iter #   1 total cpu time :     6.6 secs   av.it.:   6.2
+      thresh= 1.000E-02 alpha_mix =  0.700 |ddv_scf|^2 =  3.125E-08
+
+      iter #   2 total cpu time :     7.0 secs   av.it.:  10.8
+      thresh= 1.768E-05 alpha_mix =  0.700 |ddv_scf|^2 =  9.479E-10
+
+      iter #   3 total cpu time :     7.5 secs   av.it.:  10.6
+      thresh= 3.079E-06 alpha_mix =  0.700 |ddv_scf|^2 =  2.387E-11
+
+      iter #   4 total cpu time :     7.9 secs   av.it.:  10.5
+      thresh= 4.886E-07 alpha_mix =  0.700 |ddv_scf|^2 =  4.134E-13
+
+      iter #   5 total cpu time :     8.3 secs   av.it.:  10.5
+      thresh= 6.429E-08 alpha_mix =  0.700 |ddv_scf|^2 =  2.301E-15
+
+     End of self-consistent calculation
+
+     Convergence has been achieved 
+
+     Number of q in the star =    1
+     List of q in the star:
+          1   0.000000000   0.000000000   0.000000000
+
+          Dielectric constant in cartesian axis 
+
+          (       5.167450776       0.000000000       0.000000000 )
+          (      -0.000000000       5.167450776      -0.000000000 )
+          (       0.000000000      -0.000000000       5.167450776 )
+
+          Effective charges (d Force / dE) in cartesian axis without acoustic sum rule applied (asr)
+
+           atom    1  B     Mean Z*:        1.83501
+      Ex  (        1.83501        0.00000        0.00000 )
+      Ey  (        0.00000        1.83501        0.00000 )
+      Ez  (        0.00000        0.00000        1.83501 )
+           atom    2  N     Mean Z*:       -2.23339
+      Ex  (       -2.23339        0.00000        0.00000 )
+      Ey  (        0.00000       -2.23339        0.00000 )
+      Ez  (        0.00000        0.00000       -2.23339 )
+
+          Effective charges Sum: Mean:       -0.39838
+             -0.39838        0.00000        0.00000
+              0.00000       -0.39838        0.00000
+              0.00000        0.00000       -0.39838
+
+          Effective charges (d Force / dE) in cartesian axis with asr applied: 
+           atom    1  B     Mean Z*:        2.03420
+      E*x (        2.03420       -0.00000        0.00000 )
+      E*y (        0.00000        2.03420       -0.00000 )
+      E*z (       -0.00000       -0.00000        2.03420 )
+           atom    2  N     Mean Z*:       -2.03420
+      E*x (       -2.03420        0.00000       -0.00000 )
+      E*y (       -0.00000       -2.03420        0.00000 )
+      E*z (        0.00000        0.00000       -2.03420 )
+
+          Effective charges (d P / du) in cartesian axis 
+
+           atom      1B     
+      Px  (        1.83506       -0.00000       -0.00000 )
+      Py  (       -0.00000        1.83506        0.00000 )
+      Pz  (       -0.00000        0.00000        1.83506 )
+           atom      2N     
+      Px  (       -2.23340        0.00000        0.00000 )
+      Py  (        0.00000       -2.23340       -0.00000 )
+      Pz  (        0.00000       -0.00000       -2.23340 )
+
+     Diagonalizing the dynamical matrix
+
+     q = (    0.000000000   0.000000000   0.000000000 ) 
+
+ **************************************************************************
+     freq (    1) =       0.157464 [THz] =       5.252426 [cm-1]
+     freq (    2) =       0.157464 [THz] =       5.252426 [cm-1]
+     freq (    3) =       0.157464 [THz] =       5.252426 [cm-1]
+     freq (    4) =      31.284108 [THz] =    1043.525523 [cm-1]
+     freq (    5) =      31.284108 [THz] =    1043.525523 [cm-1]
+     freq (    6) =      31.284108 [THz] =    1043.525523 [cm-1]
+ **************************************************************************
+
+     Mode symmetry, T_d (-43m)  point group:
+
+     freq (   1-   3) =          5.3  [cm-1]   --> T_2  G_15 P_4   I+R
+     freq (   4-   6) =       1043.5  [cm-1]   --> T_2  G_15 P_4   I+R
+
+     Calculation of q =   -0.3535534  -0.3535534   0.3535534
+
+     G-vector sticks info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Sum         511     511    187                 7727     7727    1639
+
+     Using Slab Decomposition
+
+
+     Title: 
+     Boron nitride vibrations and electric response                             
+
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =       4.8305  a.u.
+     unit-cell volume          =      79.7006 (a.u.)^3
+     number of atoms/cell      =            2
+     number of atomic types    =            2
+     number of electrons       =         8.00
+     number of Kohn-Sham states=            4
+     kinetic-energy cutoff     =      79.9665  Ry
+     charge density cutoff     =     319.8661  Ry
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+
+     celldm(1)=   4.830501  celldm(2)=   0.000000  celldm(3)=   0.000000
+     celldm(4)=   0.000000  celldm(5)=   0.000000  celldm(6)=   0.000000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (   0.000000   0.707107   0.707107 )  
+               a(2) = (   0.707107   0.000000   0.707107 )  
+               a(3) = (   0.707107   0.707107   0.000000 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = ( -0.707107  0.707107  0.707107 )  
+               b(2) = (  0.707107 -0.707107  0.707107 )  
+               b(3) = (  0.707107  0.707107 -0.707107 )  
+
+
+     PseudoPot. # 1 for B  read from file:
+     ./pseudo/B_dojo_SR.upf
+     MD5 check sum: 72f82fc31bc892420d0cab7e25c88ab8
+     Pseudo is Norm-conserving + core correction, Zval =  3.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1534 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+
+     PseudoPot. # 2 for N  read from file:
+     ./pseudo/N_dojo_SR.upf
+     MD5 check sum: d34365f73bb0e2ee98afc20ec3e87676
+     Pseudo is Norm-conserving + core correction, Zval =  5.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1058 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+
+     atomic species   valence    mass     pseudopotential
+     B                 3.00    10.81000     B ( 1.00)
+     N                 5.00    14.00700     N ( 1.00)
+
+     24 Sym. Ops. (no inversion) found
+
+
+
+   Cartesian axes
+
+     site n.     atom                  positions (alat units)
+         1        B      tau(   1) = (   0.0000000   0.0000000   0.0000000  )
+         2        N      tau(   2) = (   0.3535534   0.3535534   0.3535534  )
+
+     number of k points=    26
+                       cart. coord. in units 2pi/alat
+        k(    1) = (   0.0000000   0.0000000   0.0000000), wk =   0.0312500
+        k(    2) = (  -0.3535534  -0.3535534   0.3535534), wk =   0.0000000
+        k(    3) = (   0.1767767   0.1767767  -0.1767767), wk =   0.0625000
+        k(    4) = (  -0.1767767  -0.1767767   0.1767767), wk =   0.0000000
+        k(    5) = (  -0.3535534  -0.3535534   0.3535534), wk =   0.0312500
+        k(    6) = (  -0.7071068  -0.7071068   0.7071068), wk =   0.0000000
+        k(    7) = (   0.3535534   0.0000000   0.0000000), wk =   0.1875000
+        k(    8) = (   0.0000000  -0.3535534   0.3535534), wk =   0.0000000
+        k(    9) = (  -0.1767767  -0.5303301   0.5303301), wk =   0.1875000
+        k(   10) = (  -0.5303301  -0.8838835   0.8838835), wk =   0.0000000
+        k(   11) = (   0.0000000  -0.3535534   0.3535534), wk =   0.1875000
+        k(   12) = (  -0.3535534  -0.7071068   0.7071068), wk =   0.0000000
+        k(   13) = (  -0.7071068   0.0000000   0.0000000), wk =   0.0937500
+        k(   14) = (  -1.0606602  -0.3535534   0.3535534), wk =   0.0000000
+        k(   15) = (  -0.7071068   0.3535534   0.0000000), wk =   0.1875000
+        k(   16) = (  -1.0606602  -0.0000000   0.3535534), wk =   0.0000000
+        k(   17) = (  -0.1767767   0.1767767   0.1767767), wk =   0.1875000
+        k(   18) = (  -0.5303301  -0.1767767   0.5303301), wk =   0.0000000
+        k(   19) = (   0.3535534  -0.3535534  -0.3535534), wk =   0.0937500
+        k(   20) = (   0.0000000  -0.7071068   0.0000000), wk =   0.0000000
+        k(   21) = (   0.1767767  -0.5303301  -0.5303301), wk =   0.3750000
+        k(   22) = (  -0.1767767  -0.8838835  -0.1767767), wk =   0.0000000
+        k(   23) = (   0.5303301  -0.1767767  -0.5303301), wk =   0.1875000
+        k(   24) = (   0.1767767  -0.5303301  -0.1767767), wk =   0.0000000
+        k(   25) = (   0.0000000  -0.3535534  -0.3535534), wk =   0.1875000
+        k(   26) = (  -0.3535534  -0.7071068   0.0000000), wk =   0.0000000
+
+     Dense  grid:     7727 G-vectors     FFT dimensions: (  27,  27,  27)
+
+     Smooth grid:     7727 G-vectors     FFT dimensions: (  27,  27,  27)
+
+     Estimated max dynamical RAM per process >       4.28 MB
+
+     The potential is recalculated from file :
+     ./tmp/_ph0/studio.save/charge-density
+
+     Starting wfcs are    8 atomic wfcs
+
+     Band Structure Calculation
+     Davidson diagonalization with overlap
+
+     ethr =  1.25E-10,  avg # of iterations = 10.8
+
+     total cpu time spent up to now is        0.6 secs
+
+     End of band structure calculation
+
+          k = 0.0000 0.0000 0.0000 (   941 PWs)   bands (ev):
+
+    -9.0341  11.1901  11.1901  11.1901
+
+          k =-0.3536-0.3536 0.3536 (   960 PWs)   bands (ev):
+
+    -4.8056   0.4881   9.2407   9.2407
+
+          k = 0.1768 0.1768-0.1768 (   947 PWs)   bands (ev):
+
+    -7.5538   5.7121  10.0574  10.0574
+
+          k =-0.1768-0.1768 0.1768 (   947 PWs)   bands (ev):
+
+    -7.5538   5.7121  10.0574  10.0574
+
+          k =-0.3536-0.3536 0.3536 (   960 PWs)   bands (ev):
+
+    -4.8056   0.4881   9.2407   9.2407
+
+          k =-0.7071-0.7071 0.7071 (   941 PWs)   bands (ev):
+
+    -9.0341  11.1901  11.1901  11.1901
+
+          k = 0.3536 0.0000 0.0000 (   982 PWs)   bands (ev):
+
+    -7.0685   7.2153   8.1714   8.1714
+
+          k = 0.0000-0.3536 0.3536 (   975 PWs)   bands (ev):
+
+    -5.3686   3.6107   5.5906   9.0888
+
+          k =-0.1768-0.5303 0.5303 (   963 PWs)   bands (ev):
+
+    -4.3654   2.4360   6.0326   7.5239
+
+          k =-0.5303-0.8839 0.8839 (   947 PWs)   bands (ev):
+
+    -7.5538   5.7121  10.0574  10.0574
+
+          k = 0.0000-0.3536 0.3536 (   975 PWs)   bands (ev):
+
+    -5.3686   3.6107   5.5906   9.0888
+
+          k =-0.3536-0.7071 0.7071 (   982 PWs)   bands (ev):
+
+    -7.0685   7.2153   8.1714   8.1714
+
+          k =-0.7071 0.0000 0.0000 (   982 PWs)   bands (ev):
+
+    -3.4364   2.2672   6.2714   6.2714
+
+          k =-1.0607-0.3536 0.3536 (   960 PWs)   bands (ev):
+
+    -4.8056   0.4881   9.2407   9.2407
+
+          k =-0.7071 0.3536 0.0000 (   952 PWs)   bands (ev):
+
+    -3.1238   3.5967   4.2174   4.6737
+
+          k =-1.0607-0.0000 0.3536 (   975 PWs)   bands (ev):
+
+    -5.3686   3.6107   5.5906   9.0888
+
+          k =-0.1768 0.1768 0.1768 (   947 PWs)   bands (ev):
+
+    -7.5538   5.7121  10.0574  10.0574
+
+          k =-0.5303-0.1768 0.5303 (   963 PWs)   bands (ev):
+
+    -4.3654   2.4360   6.0326   7.5239
+
+          k = 0.3536-0.3536-0.3536 (   960 PWs)   bands (ev):
+
+    -4.8056   0.4881   9.2407   9.2407
+
+          k = 0.0000-0.7071 0.0000 (   982 PWs)   bands (ev):
+
+    -3.4364   2.2672   6.2714   6.2714
+
+          k = 0.1768-0.5303-0.5303 (   963 PWs)   bands (ev):
+
+    -4.3654   2.4360   6.0326   7.5239
+
+          k =-0.1768-0.8839-0.1768 (   963 PWs)   bands (ev):
+
+    -4.3654   2.4360   6.0326   7.5239
+
+          k = 0.5303-0.1768-0.5303 (   963 PWs)   bands (ev):
+
+    -4.3654   2.4360   6.0326   7.5239
+
+          k = 0.1768-0.5303-0.1768 (   963 PWs)   bands (ev):
+
+    -4.3654   2.4360   6.0326   7.5239
+
+          k = 0.0000-0.3536-0.3536 (   975 PWs)   bands (ev):
+
+    -5.3686   3.6107   5.5906   9.0888
+
+          k =-0.3536-0.7071 0.0000 (   952 PWs)   bands (ev):
+
+    -3.1238   3.5967   4.2174   4.6737
+
+     highest occupied level (ev):    11.1901
+
+     Writing config to output data dir ./tmp/_ph0/studio.save/ :
+     XML data file
+
+     Boron nitride vibrations and electric response                             
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =       4.8305  a.u.
+     unit-cell volume          =      79.7006 (a.u.)^3
+     number of atoms/cell      =            2
+     number of atomic types    =            2
+     kinetic-energy cut-off    =      79.9665  Ry
+     charge density cut-off    =     319.8661  Ry
+     convergence threshold     =      1.0E-14
+     beta                      =       0.7000
+     number of iterations used =            4
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+
+
+     celldm(1)=    4.83050  celldm(2)=    0.00000  celldm(3)=    0.00000
+     celldm(4)=    0.00000  celldm(5)=    0.00000  celldm(6)=    0.00000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (  0.0000  0.7071  0.7071 )  
+               a(2) = (  0.7071  0.0000  0.7071 )  
+               a(3) = (  0.7071  0.7071  0.0000 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = ( -0.7071  0.7071  0.7071 )  
+               b(2) = (  0.7071 -0.7071  0.7071 )  
+               b(3) = (  0.7071  0.7071 -0.7071 )  
+
+
+     Atoms inside the unit cell: 
+
+     Cartesian axes
+
+     site n.  atom      mass           positions (alat units)
+        1  B      10.8100   tau(    1) = (    0.00000    0.00000    0.00000  )
+        2  N      14.0070   tau(    2) = (    0.35355    0.35355    0.35355  )
+
+     Computing dynamical matrix for 
+                    q = (  -0.3535534  -0.3535534   0.3535534 )
+
+      7 Sym.Ops. (with q -> -q+G )
+
+
+     G cutoff =  189.0570  (   7727 G-vectors)     FFT grid: ( 27, 27, 27)
+     G cutoff =  189.0570  (   7727 G-vectors)  smooth grid: ( 27, 27, 27)
+     number of k points=    26
+
+     PseudoPot. # 1 for B  read from file:
+     ./pseudo/B_dojo_SR.upf
+     MD5 check sum: 72f82fc31bc892420d0cab7e25c88ab8
+     Pseudo is Norm-conserving + core correction, Zval =  3.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1534 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+
+     PseudoPot. # 2 for N  read from file:
+     ./pseudo/N_dojo_SR.upf
+     MD5 check sum: d34365f73bb0e2ee98afc20ec3e87676
+     Pseudo is Norm-conserving + core correction, Zval =  5.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1058 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+
+     Mode symmetry, C_3v (3m)   point group:
+
+
+     Atomic displacements:
+     There are    4 irreducible representations
+
+     Representation     1      1 modes -  To be done
+
+     Representation     2      1 modes -  To be done
+
+     Representation     3      2 modes -  To be done
+
+     Representation     4      2 modes -  To be done
+
+
+     Message from routine init_vloc:
+     Interpolation table for Vloc re-allocated
+
+     Alpha used in Ewald sum =   2.8000
+     PHONON       :      8.38s CPU      9.08s WALL
+
+
+
+     Representation #   1 mode #   1
+
+     Self-consistent Calculation
+
+      iter #   1 total cpu time :     9.3 secs   av.it.:   6.8
+      thresh= 1.000E-02 alpha_mix =  0.700 |ddv_scf|^2 =  5.647E-05
+
+      iter #   2 total cpu time :     9.5 secs   av.it.:   9.5
+      thresh= 7.515E-04 alpha_mix =  0.700 |ddv_scf|^2 =  4.217E-05
+
+      iter #   3 total cpu time :     9.7 secs   av.it.:   9.1
+      thresh= 6.494E-04 alpha_mix =  0.700 |ddv_scf|^2 =  2.245E-07
+
+      iter #   4 total cpu time :    10.0 secs   av.it.:   9.3
+      thresh= 4.739E-05 alpha_mix =  0.700 |ddv_scf|^2 =  1.430E-08
+
+      iter #   5 total cpu time :    10.3 secs   av.it.:   9.3
+      thresh= 1.196E-05 alpha_mix =  0.700 |ddv_scf|^2 =  1.874E-10
+
+      iter #   6 total cpu time :    10.6 secs   av.it.:   9.4
+      thresh= 1.369E-06 alpha_mix =  0.700 |ddv_scf|^2 =  2.709E-12
+
+      iter #   7 total cpu time :    10.7 secs   av.it.:   9.0
+      thresh= 1.646E-07 alpha_mix =  0.700 |ddv_scf|^2 =  1.715E-13
+
+      iter #   8 total cpu time :    10.9 secs   av.it.:   9.2
+      thresh= 4.141E-08 alpha_mix =  0.700 |ddv_scf|^2 =  6.145E-16
+
+     End of self-consistent calculation
+
+     Convergence has been achieved 
+
+
+     Representation #   2 mode #   2
+
+     Self-consistent Calculation
+
+      iter #   1 total cpu time :    11.1 secs   av.it.:   7.9
+      thresh= 1.000E-02 alpha_mix =  0.700 |ddv_scf|^2 =  4.149E-04
+
+      iter #   2 total cpu time :    11.3 secs   av.it.:   9.3
+      thresh= 2.037E-03 alpha_mix =  0.700 |ddv_scf|^2 =  2.946E-04
+
+      iter #   3 total cpu time :    11.5 secs   av.it.:   8.9
+      thresh= 1.716E-03 alpha_mix =  0.700 |ddv_scf|^2 =  8.558E-07
+
+      iter #   4 total cpu time :    11.8 secs   av.it.:   8.9
+      thresh= 9.251E-05 alpha_mix =  0.700 |ddv_scf|^2 =  1.323E-08
+
+      iter #   5 total cpu time :    12.1 secs   av.it.:   9.1
+      thresh= 1.150E-05 alpha_mix =  0.700 |ddv_scf|^2 =  1.911E-09
+
+      iter #   6 total cpu time :    12.4 secs   av.it.:   9.4
+      thresh= 4.371E-06 alpha_mix =  0.700 |ddv_scf|^2 =  1.396E-11
+
+      iter #   7 total cpu time :    12.7 secs   av.it.:   9.4
+      thresh= 3.736E-07 alpha_mix =  0.700 |ddv_scf|^2 =  2.162E-13
+
+      iter #   8 total cpu time :    13.0 secs   av.it.:   9.3
+      thresh= 4.650E-08 alpha_mix =  0.700 |ddv_scf|^2 =  5.966E-15
+
+     End of self-consistent calculation
+
+     Convergence has been achieved 
+
+
+     Representation #   3 modes #   3   4
+
+     Self-consistent Calculation
+
+      iter #   1 total cpu time :    13.5 secs   av.it.:   7.5
+      thresh= 1.000E-02 alpha_mix =  0.700 |ddv_scf|^2 =  3.322E-06
+
+      iter #   2 total cpu time :    14.1 secs   av.it.:  10.5
+      thresh= 1.823E-04 alpha_mix =  0.700 |ddv_scf|^2 =  1.389E-08
+
+      iter #   3 total cpu time :    14.7 secs   av.it.:  10.5
+      thresh= 1.179E-05 alpha_mix =  0.700 |ddv_scf|^2 =  7.892E-10
+
+      iter #   4 total cpu time :    15.1 secs   av.it.:  10.5
+      thresh= 2.809E-06 alpha_mix =  0.700 |ddv_scf|^2 =  2.401E-12
+
+      iter #   5 total cpu time :    15.5 secs   av.it.:  10.5
+      thresh= 1.549E-07 alpha_mix =  0.700 |ddv_scf|^2 =  2.823E-14
+
+      iter #   6 total cpu time :    15.8 secs   av.it.:  10.3
+      thresh= 1.680E-08 alpha_mix =  0.700 |ddv_scf|^2 =  3.129E-16
+
+     End of self-consistent calculation
+
+     Convergence has been achieved 
+
+
+     Representation #   4 modes #   5   6
+
+     Self-consistent Calculation
+
+      iter #   1 total cpu time :    16.2 secs   av.it.:   6.5
+      thresh= 1.000E-02 alpha_mix =  0.700 |ddv_scf|^2 =  1.386E-07
+
+      iter #   2 total cpu time :    16.7 secs   av.it.:  10.4
+      thresh= 3.722E-05 alpha_mix =  0.700 |ddv_scf|^2 =  1.915E-09
+
+      iter #   3 total cpu time :    17.1 secs   av.it.:  10.2
+      thresh= 4.376E-06 alpha_mix =  0.700 |ddv_scf|^2 =  1.252E-10
+
+      iter #   4 total cpu time :    17.6 secs   av.it.:  10.2
+      thresh= 1.119E-06 alpha_mix =  0.700 |ddv_scf|^2 =  1.755E-12
+
+      iter #   5 total cpu time :    18.0 secs   av.it.:  10.3
+      thresh= 1.325E-07 alpha_mix =  0.700 |ddv_scf|^2 =  5.346E-15
+
+     End of self-consistent calculation
+
+     Convergence has been achieved 
+
+     Number of q in the star =    4
+     List of q in the star:
+          1  -0.353553391  -0.353553391   0.353553391
+          2   0.353553391  -0.353553391  -0.353553391
+          3   0.353553391   0.353553391   0.353553391
+          4  -0.353553391   0.353553391  -0.353553391
+
+     Diagonalizing the dynamical matrix
+
+     q = (   -0.353553391  -0.353553391   0.353553391 ) 
+
+ **************************************************************************
+     freq (    1) =      14.477647 [THz] =     482.922315 [cm-1]
+     freq (    2) =      14.477647 [THz] =     482.922315 [cm-1]
+     freq (    3) =      28.885796 [THz] =     963.526426 [cm-1]
+     freq (    4) =      29.364991 [THz] =     979.510678 [cm-1]
+     freq (    5) =      29.364991 [THz] =     979.510678 [cm-1]
+     freq (    6) =      34.132275 [THz] =    1138.530141 [cm-1]
+ **************************************************************************
+
+     Mode symmetry, C_3v (3m)   point group:
+
+     freq (   1-   2) =        482.9  [cm-1]   --> E    L_3           
+     freq (   3-   3) =        963.5  [cm-1]   --> A_1  L_1           
+     freq (   4-   5) =        979.5  [cm-1]   --> E    L_3           
+     freq (   6-   6) =       1138.5  [cm-1]   --> A_1  L_1           
+
+     Calculation of q =   -0.7071068   0.0000000   0.0000000
+
+     G-vector sticks info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Sum         511     511    187                 7727     7727    1687
+
+     Using Slab Decomposition
+
+
+     Title: 
+     Boron nitride vibrations and electric response                             
+
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =       4.8305  a.u.
+     unit-cell volume          =      79.7006 (a.u.)^3
+     number of atoms/cell      =            2
+     number of atomic types    =            2
+     number of electrons       =         8.00
+     number of Kohn-Sham states=            4
+     kinetic-energy cutoff     =      79.9665  Ry
+     charge density cutoff     =     319.8661  Ry
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+
+     celldm(1)=   4.830501  celldm(2)=   0.000000  celldm(3)=   0.000000
+     celldm(4)=   0.000000  celldm(5)=   0.000000  celldm(6)=   0.000000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (   0.000000   0.707107   0.707107 )  
+               a(2) = (   0.707107   0.000000   0.707107 )  
+               a(3) = (   0.707107   0.707107   0.000000 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = ( -0.707107  0.707107  0.707107 )  
+               b(2) = (  0.707107 -0.707107  0.707107 )  
+               b(3) = (  0.707107  0.707107 -0.707107 )  
+
+
+     PseudoPot. # 1 for B  read from file:
+     ./pseudo/B_dojo_SR.upf
+     MD5 check sum: 72f82fc31bc892420d0cab7e25c88ab8
+     Pseudo is Norm-conserving + core correction, Zval =  3.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1534 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+
+     PseudoPot. # 2 for N  read from file:
+     ./pseudo/N_dojo_SR.upf
+     MD5 check sum: d34365f73bb0e2ee98afc20ec3e87676
+     Pseudo is Norm-conserving + core correction, Zval =  5.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1058 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+
+     atomic species   valence    mass     pseudopotential
+     B                 3.00    10.81000     B ( 1.00)
+     N                 5.00    14.00700     N ( 1.00)
+
+     24 Sym. Ops. (no inversion) found
+
+
+
+   Cartesian axes
+
+     site n.     atom                  positions (alat units)
+         1        B      tau(   1) = (   0.0000000   0.0000000   0.0000000  )
+         2        N      tau(   2) = (   0.3535534   0.3535534   0.3535534  )
+
+     number of k points=    26
+                       cart. coord. in units 2pi/alat
+        k(    1) = (   0.0000000   0.0000000   0.0000000), wk =   0.0312500
+        k(    2) = (  -0.7071068   0.0000000   0.0000000), wk =   0.0000000
+        k(    3) = (   0.1767767   0.1767767  -0.1767767), wk =   0.2500000
+        k(    4) = (  -0.5303301   0.1767767  -0.1767767), wk =   0.0000000
+        k(    5) = (  -0.3535534  -0.3535534   0.3535534), wk =   0.1250000
+        k(    6) = (  -1.0606602  -0.3535534   0.3535534), wk =   0.0000000
+        k(    7) = (   0.3535534   0.0000000   0.0000000), wk =   0.0625000
+        k(    8) = (  -0.3535534   0.0000000   0.0000000), wk =   0.0000000
+        k(    9) = (  -0.1767767  -0.5303301   0.5303301), wk =   0.2500000
+        k(   10) = (  -0.8838835  -0.5303301   0.5303301), wk =   0.0000000
+        k(   11) = (   0.0000000  -0.3535534   0.3535534), wk =   0.1250000
+        k(   12) = (  -0.7071068  -0.3535534   0.3535534), wk =   0.0000000
+        k(   13) = (  -0.7071068   0.0000000   0.0000000), wk =   0.0312500
+        k(   14) = (  -1.4142136   0.0000000   0.0000000), wk =   0.0000000
+        k(   15) = (  -0.7071068   0.3535534   0.0000000), wk =   0.1250000
+        k(   16) = (  -1.4142136   0.3535534   0.0000000), wk =   0.0000000
+        k(   17) = (   0.0000000   0.3535534   0.0000000), wk =   0.1250000
+        k(   18) = (  -0.7071068   0.3535534   0.0000000), wk =   0.0000000
+        k(   19) = (   0.5303301  -0.1767767  -0.5303301), wk =   0.5000000
+        k(   20) = (  -0.1767767  -0.1767767  -0.5303301), wk =   0.0000000
+        k(   21) = (   0.3535534   0.0000000  -0.3535534), wk =   0.2500000
+        k(   22) = (  -0.3535534   0.0000000  -0.3535534), wk =   0.0000000
+        k(   23) = (   0.0000000  -0.7071068   0.0000000), wk =   0.0625000
+        k(   24) = (  -0.7071068  -0.7071068   0.0000000), wk =   0.0000000
+        k(   25) = (   0.3535534   0.0000000   0.7071068), wk =   0.0625000
+        k(   26) = (  -0.3535534   0.0000000   0.7071068), wk =   0.0000000
+
+     Dense  grid:     7727 G-vectors     FFT dimensions: (  27,  27,  27)
+
+     Smooth grid:     7727 G-vectors     FFT dimensions: (  27,  27,  27)
+
+     Estimated max dynamical RAM per process >       4.29 MB
+
+     The potential is recalculated from file :
+     ./tmp/_ph0/studio.save/charge-density
+
+     Starting wfcs are    8 atomic wfcs
+
+     Band Structure Calculation
+     Davidson diagonalization with overlap
+
+     ethr =  1.25E-10,  avg # of iterations = 10.8
+
+     total cpu time spent up to now is        1.2 secs
+
+     End of band structure calculation
+
+          k = 0.0000 0.0000 0.0000 (   941 PWs)   bands (ev):
+
+    -9.0341  11.1901  11.1901  11.1901
+
+          k =-0.7071 0.0000 0.0000 (   982 PWs)   bands (ev):
+
+    -3.4364   2.2672   6.2714   6.2714
+
+          k = 0.1768 0.1768-0.1768 (   947 PWs)   bands (ev):
+
+    -7.5538   5.7121  10.0574  10.0574
+
+          k =-0.5303 0.1768-0.1768 (   963 PWs)   bands (ev):
+
+    -4.3654   2.4360   6.0326   7.5239
+
+          k =-0.3536-0.3536 0.3536 (   960 PWs)   bands (ev):
+
+    -4.8056   0.4881   9.2407   9.2407
+
+          k =-1.0607-0.3536 0.3536 (   960 PWs)   bands (ev):
+
+    -4.8056   0.4881   9.2407   9.2407
+
+          k = 0.3536 0.0000 0.0000 (   982 PWs)   bands (ev):
+
+    -7.0685   7.2153   8.1714   8.1714
+
+          k =-0.3536 0.0000 0.0000 (   982 PWs)   bands (ev):
+
+    -7.0685   7.2153   8.1714   8.1714
+
+          k =-0.1768-0.5303 0.5303 (   963 PWs)   bands (ev):
+
+    -4.3654   2.4360   6.0326   7.5239
+
+          k =-0.8839-0.5303 0.5303 (   947 PWs)   bands (ev):
+
+    -7.5538   5.7121  10.0574  10.0574
+
+          k = 0.0000-0.3536 0.3536 (   975 PWs)   bands (ev):
+
+    -5.3686   3.6107   5.5906   9.0888
+
+          k =-0.7071-0.3536 0.3536 (   975 PWs)   bands (ev):
+
+    -5.3686   3.6107   5.5906   9.0888
+
+          k =-0.7071 0.0000 0.0000 (   982 PWs)   bands (ev):
+
+    -3.4364   2.2672   6.2714   6.2714
+
+          k =-1.4142 0.0000 0.0000 (   941 PWs)   bands (ev):
+
+    -9.0341  11.1901  11.1901  11.1901
+
+          k =-0.7071 0.3536 0.0000 (   952 PWs)   bands (ev):
+
+    -3.1238   3.5967   4.2174   4.6737
+
+          k =-1.4142 0.3536 0.0000 (   982 PWs)   bands (ev):
+
+    -7.0685   7.2153   8.1714   8.1714
+
+          k = 0.0000 0.3536 0.0000 (   982 PWs)   bands (ev):
+
+    -7.0685   7.2153   8.1714   8.1714
+
+          k =-0.7071 0.3536 0.0000 (   952 PWs)   bands (ev):
+
+    -3.1238   3.5967   4.2174   4.6737
+
+          k = 0.5303-0.1768-0.5303 (   963 PWs)   bands (ev):
+
+    -4.3654   2.4360   6.0326   7.5239
+
+          k =-0.1768-0.1768-0.5303 (   963 PWs)   bands (ev):
+
+    -4.3654   2.4360   6.0326   7.5239
+
+          k = 0.3536 0.0000-0.3536 (   975 PWs)   bands (ev):
+
+    -5.3686   3.6107   5.5906   9.0888
+
+          k =-0.3536 0.0000-0.3536 (   975 PWs)   bands (ev):
+
+    -5.3686   3.6107   5.5906   9.0888
+
+          k = 0.0000-0.7071 0.0000 (   982 PWs)   bands (ev):
+
+    -3.4364   2.2672   6.2714   6.2714
+
+          k =-0.7071-0.7071 0.0000 (   982 PWs)   bands (ev):
+
+    -3.4364   2.2672   6.2714   6.2714
+
+          k = 0.3536 0.0000 0.7071 (   952 PWs)   bands (ev):
+
+    -3.1238   3.5967   4.2174   4.6737
+
+          k =-0.3536 0.0000 0.7071 (   952 PWs)   bands (ev):
+
+    -3.1238   3.5967   4.2174   4.6737
+
+     highest occupied level (ev):    11.1901
+
+     Writing config to output data dir ./tmp/_ph0/studio.save/ :
+     XML data file
+
+     Boron nitride vibrations and electric response                             
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =       4.8305  a.u.
+     unit-cell volume          =      79.7006 (a.u.)^3
+     number of atoms/cell      =            2
+     number of atomic types    =            2
+     kinetic-energy cut-off    =      79.9665  Ry
+     charge density cut-off    =     319.8661  Ry
+     convergence threshold     =      1.0E-14
+     beta                      =       0.7000
+     number of iterations used =            4
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+
+
+     celldm(1)=    4.83050  celldm(2)=    0.00000  celldm(3)=    0.00000
+     celldm(4)=    0.00000  celldm(5)=    0.00000  celldm(6)=    0.00000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (  0.0000  0.7071  0.7071 )  
+               a(2) = (  0.7071  0.0000  0.7071 )  
+               a(3) = (  0.7071  0.7071  0.0000 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = ( -0.7071  0.7071  0.7071 )  
+               b(2) = (  0.7071 -0.7071  0.7071 )  
+               b(3) = (  0.7071  0.7071 -0.7071 )  
+
+
+     Atoms inside the unit cell: 
+
+     Cartesian axes
+
+     site n.  atom      mass           positions (alat units)
+        1  B      10.8100   tau(    1) = (    0.00000    0.00000    0.00000  )
+        2  N      14.0070   tau(    2) = (    0.35355    0.35355    0.35355  )
+
+     Computing dynamical matrix for 
+                    q = (  -0.7071068   0.0000000   0.0000000 )
+
+      9 Sym.Ops. (with q -> -q+G )
+
+
+     G cutoff =  189.0570  (   7727 G-vectors)     FFT grid: ( 27, 27, 27)
+     G cutoff =  189.0570  (   7727 G-vectors)  smooth grid: ( 27, 27, 27)
+     number of k points=    26
+
+     PseudoPot. # 1 for B  read from file:
+     ./pseudo/B_dojo_SR.upf
+     MD5 check sum: 72f82fc31bc892420d0cab7e25c88ab8
+     Pseudo is Norm-conserving + core correction, Zval =  3.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1534 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+
+     PseudoPot. # 2 for N  read from file:
+     ./pseudo/N_dojo_SR.upf
+     MD5 check sum: d34365f73bb0e2ee98afc20ec3e87676
+     Pseudo is Norm-conserving + core correction, Zval =  5.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1058 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+
+     Mode symmetry, D_2d (-42m) point group:
+
+
+     Atomic displacements:
+     There are    4 irreducible representations
+
+     Representation     1      1 modes -  To be done
+
+     Representation     2      1 modes -  To be done
+
+     Representation     3      2 modes -  To be done
+
+     Representation     4      2 modes -  To be done
+
+
+
+     Alpha used in Ewald sum =   2.8000
+     PHONON       :     17.36s CPU     18.71s WALL
+
+
+
+     Representation #   1 mode #   1
+
+     Self-consistent Calculation
+
+      iter #   1 total cpu time :    19.0 secs   av.it.:   7.2
+      thresh= 1.000E-02 alpha_mix =  0.700 |ddv_scf|^2 =  2.052E-04
+
+      iter #   2 total cpu time :    19.3 secs   av.it.:   8.7
+      thresh= 1.433E-03 alpha_mix =  0.700 |ddv_scf|^2 =  8.347E-05
+
+      iter #   3 total cpu time :    19.5 secs   av.it.:   8.2
+      thresh= 9.136E-04 alpha_mix =  0.700 |ddv_scf|^2 =  2.357E-08
+
+      iter #   4 total cpu time :    19.7 secs   av.it.:   8.8
+      thresh= 1.535E-05 alpha_mix =  0.700 |ddv_scf|^2 =  8.101E-10
+
+      iter #   5 total cpu time :    19.9 secs   av.it.:   8.9
+      thresh= 2.846E-06 alpha_mix =  0.700 |ddv_scf|^2 =  3.128E-12
+
+      iter #   6 total cpu time :    20.3 secs   av.it.:   8.8
+      thresh= 1.769E-07 alpha_mix =  0.700 |ddv_scf|^2 =  7.272E-14
+
+      iter #   7 total cpu time :    20.7 secs   av.it.:   8.8
+      thresh= 2.697E-08 alpha_mix =  0.700 |ddv_scf|^2 =  4.046E-16
+
+     End of self-consistent calculation
+
+     Convergence has been achieved 
+
+
+     Representation #   2 mode #   2
+
+     Self-consistent Calculation
+
+      iter #   1 total cpu time :    21.0 secs   av.it.:   6.3
+      thresh= 1.000E-02 alpha_mix =  0.700 |ddv_scf|^2 =  2.375E-05
+
+      iter #   2 total cpu time :    21.3 secs   av.it.:   8.8
+      thresh= 4.873E-04 alpha_mix =  0.700 |ddv_scf|^2 =  1.662E-05
+
+      iter #   3 total cpu time :    21.6 secs   av.it.:   8.5
+      thresh= 4.077E-04 alpha_mix =  0.700 |ddv_scf|^2 =  2.156E-07
+
+      iter #   4 total cpu time :    21.8 secs   av.it.:   8.3
+      thresh= 4.643E-05 alpha_mix =  0.700 |ddv_scf|^2 =  3.174E-10
+
+      iter #   5 total cpu time :    22.1 secs   av.it.:   8.7
+      thresh= 1.782E-06 alpha_mix =  0.700 |ddv_scf|^2 =  2.024E-12
+
+      iter #   6 total cpu time :    22.5 secs   av.it.:   8.4
+      thresh= 1.423E-07 alpha_mix =  0.700 |ddv_scf|^2 =  7.526E-14
+
+      iter #   7 total cpu time :    22.7 secs   av.it.:   8.9
+      thresh= 2.743E-08 alpha_mix =  0.700 |ddv_scf|^2 =  6.886E-16
+
+     End of self-consistent calculation
+
+     Convergence has been achieved 
+
+
+     Representation #   3 modes #   3   4
+
+     Self-consistent Calculation
+
+      iter #   1 total cpu time :    23.1 secs   av.it.:   7.5
+      thresh= 1.000E-02 alpha_mix =  0.700 |ddv_scf|^2 =  6.341E-06
+
+      iter #   2 total cpu time :    23.8 secs   av.it.:  10.2
+      thresh= 2.518E-04 alpha_mix =  0.700 |ddv_scf|^2 =  1.043E-07
+
+      iter #   3 total cpu time :    24.2 secs   av.it.:  10.2
+      thresh= 3.230E-05 alpha_mix =  0.700 |ddv_scf|^2 =  9.601E-10
+
+      iter #   4 total cpu time :    24.8 secs   av.it.:  10.0
+      thresh= 3.099E-06 alpha_mix =  0.700 |ddv_scf|^2 =  1.882E-12
+
+      iter #   5 total cpu time :    25.3 secs   av.it.:  10.3
+      thresh= 1.372E-07 alpha_mix =  0.700 |ddv_scf|^2 =  3.180E-14
+
+      iter #   6 total cpu time :    25.9 secs   av.it.:   9.9
+      thresh= 1.783E-08 alpha_mix =  0.700 |ddv_scf|^2 =  4.140E-16
+
+     End of self-consistent calculation
+
+     Convergence has been achieved 
+
+
+     Representation #   4 modes #   5   6
+
+     Self-consistent Calculation
+
+      iter #   1 total cpu time :    26.6 secs   av.it.:   6.3
+      thresh= 1.000E-02 alpha_mix =  0.700 |ddv_scf|^2 =  4.690E-07
+
+      iter #   2 total cpu time :    27.1 secs   av.it.:  10.2
+      thresh= 6.849E-05 alpha_mix =  0.700 |ddv_scf|^2 =  6.982E-09
+
+      iter #   3 total cpu time :    27.6 secs   av.it.:  10.2
+      thresh= 8.356E-06 alpha_mix =  0.700 |ddv_scf|^2 =  2.094E-10
+
+      iter #   4 total cpu time :    28.1 secs   av.it.:  10.0
+      thresh= 1.447E-06 alpha_mix =  0.700 |ddv_scf|^2 =  4.972E-13
+
+      iter #   5 total cpu time :    28.5 secs   av.it.:  10.4
+      thresh= 7.051E-08 alpha_mix =  0.700 |ddv_scf|^2 =  5.084E-15
+
+     End of self-consistent calculation
+
+     Convergence has been achieved 
+
+     Number of q in the star =    3
+     List of q in the star:
+          1  -0.707106781   0.000000000   0.000000000
+          2   0.000000000  -0.707106781   0.000000000
+          3   0.000000000   0.000000000   0.707106781
+
+     Diagonalizing the dynamical matrix
+
+     q = (   -0.707106781   0.000000000   0.000000000 ) 
+
+ **************************************************************************
+     freq (    1) =      21.061956 [THz] =     702.551229 [cm-1]
+     freq (    2) =      21.061956 [THz] =     702.551229 [cm-1]
+     freq (    3) =      26.850984 [THz] =     895.652402 [cm-1]
+     freq (    4) =      26.850984 [THz] =     895.652402 [cm-1]
+     freq (    5) =      30.086357 [THz] =    1003.572844 [cm-1]
+     freq (    6) =      34.560535 [THz] =    1152.815353 [cm-1]
+ **************************************************************************
+
+     Mode symmetry, D_2d (-42m) point group:
+
+     freq (   1-   2) =        702.6  [cm-1]   --> E    X_5  W_3      
+     freq (   3-   4) =        895.7  [cm-1]   --> E    X_5  W_3      
+     freq (   5-   5) =       1003.6  [cm-1]   --> A_1  X_1  W_1      
+     freq (   6-   6) =       1152.8  [cm-1]   --> B_2  X_3  W_2      
+
+     init_run     :      0.12s CPU      0.13s WALL (       2 calls)
+     electrons    :      1.03s CPU      1.09s WALL (       2 calls)
+
+     Called by init_run:
+     wfcinit      :      0.00s CPU      0.00s WALL (       2 calls)
+     potinit      :      0.01s CPU      0.01s WALL (       2 calls)
+     hinit0       :      0.10s CPU      0.10s WALL (       2 calls)
+
+     Called by electrons:
+     c_bands      :      1.03s CPU      1.09s WALL (       2 calls)
+     v_of_rho     :      0.02s CPU      0.02s WALL (       3 calls)
+
+     Called by c_bands:
+     init_us_2    :      0.18s CPU      0.21s WALL (    1212 calls)
+     cegterg      :      0.86s CPU      0.91s WALL (      52 calls)
+
+     Called by *egterg:
+     cdiaghg      :      0.03s CPU      0.03s WALL (     612 calls)
+     h_psi        :     17.47s CPU     19.79s WALL (   15759 calls)
+     g_psi        :      0.01s CPU      0.01s WALL (     560 calls)
+
+     Called by h_psi:
+     h_psi:calbec :      0.44s CPU      0.50s WALL (   15759 calls)
+     vloc_psi     :     16.57s CPU     18.78s WALL (   15759 calls)
+     add_vuspsi   :      0.35s CPU      0.39s WALL (   15759 calls)
+
+     General routines
+     calbec       :      0.44s CPU      0.51s WALL (   16939 calls)
+     fft          :      0.54s CPU      0.67s WALL (    2428 calls)
+     ffts         :      0.11s CPU      0.13s WALL (     609 calls)
+     fftw         :     17.88s CPU     20.30s WALL (  136616 calls)
+     interpolate  :      0.11s CPU      0.13s WALL (     249 calls)
+     davcio       :      0.21s CPU      0.24s WALL (    6918 calls)
+
+     Parallel routines
+
+     PHONON       :     25.11s CPU     28.52s WALL
+
+     INITIALIZATION: 
+     phq_setup    :      0.05s CPU      0.06s WALL (       3 calls)
+     phq_init     :      0.18s CPU      0.18s WALL (       3 calls)
+
+     phq_init     :      0.18s CPU      0.18s WALL (       3 calls)
+     set_drhoc    :      0.04s CPU      0.04s WALL (       9 calls)
+     init_vloc    :      0.06s CPU      0.07s WALL (       3 calls)
+     init_us_1    :      0.00s CPU      0.00s WALL (       3 calls)
+     init_us_2    :      0.18s CPU      0.21s WALL (    1212 calls)
+
+     DYNAMICAL MATRIX:
+     dynmat0      :      0.05s CPU      0.05s WALL (       3 calls)
+     dynmat_us    :      0.02s CPU      0.02s WALL (       3 calls)
+     d2ionq       :      0.00s CPU      0.00s WALL (       3 calls)
+     dynmatcc     :      0.02s CPU      0.02s WALL (       3 calls)
+     phqscf       :     20.37s CPU     23.37s WALL (       3 calls)
+     dynmatrix    :      0.00s CPU      0.00s WALL (       3 calls)
+
+     phqscf       :     20.37s CPU     23.37s WALL (       3 calls)
+     solve_linter :     20.30s CPU     23.27s WALL (      10 calls)
+     dfpt_kernel  :     22.13s CPU     25.11s WALL (      11 calls)
+     sth_kernel   :     20.40s CPU     23.13s WALL (      68 calls)
+     h_prec       :      0.01s CPU      0.01s WALL (     828 calls)
+     apply_dpot_b :      1.37s CPU      1.59s WALL (    1118 calls)
+     ortho        :      0.04s CPU      0.05s WALL (    1370 calls)
+     cgsolve      :     17.50s CPU     19.90s WALL (    1370 calls)
+     incdrhoscf   :      1.79s CPU      1.99s WALL (    1346 calls)
+     dv_of_drho   :      0.43s CPU      0.49s WALL (     122 calls)
+     mix_pot      :      0.08s CPU      0.11s WALL (      68 calls)
+     drhodv       :      0.06s CPU      0.08s WALL (      10 calls)
+     psymdvscf    :      1.08s CPU      1.17s WALL (     136 calls)
+     com_dvloc    :      0.08s CPU      0.10s WALL (     312 calls)
+     addcore      :      0.05s CPU      0.05s WALL (     192 calls)
+
+     dvqpsi_us    :      0.52s CPU      0.60s WALL (     252 calls)
+     dvqpsi_us_on :      0.04s CPU      0.04s WALL (     252 calls)
+
+     add_vuspsi   :      0.35s CPU      0.39s WALL (   15759 calls)
+
+
+      General routines
+     calbec       :      0.44s CPU      0.51s WALL (   16939 calls)
+     fft          :      0.54s CPU      0.67s WALL (    2428 calls)
+     ffts         :      0.11s CPU      0.13s WALL (     609 calls)
+     fftw         :     17.88s CPU     20.30s WALL (  136616 calls)
+     davcio       :      0.21s CPU      0.24s WALL (    6918 calls)
+     write_rec    :      0.04s CPU      0.06s WALL (      78 calls)
+
+      Additional routines
+     ch_psi       :     17.13s CPU     19.48s WALL (   15095 calls)
+     last         :      0.40s CPU      0.45s WALL (   15095 calls)
+     Hesh         :      0.06s CPU      0.06s WALL (   15095 calls)
+     ch_psi_all_k :      0.32s CPU      0.36s WALL (   15095 calls)
+     h_psi_bgrp   :     17.48s CPU     19.81s WALL (   15759 calls)
+     h_psi        :     17.47s CPU     19.79s WALL (   15759 calls)
+     h_psi:pot    :     17.40s CPU     19.71s WALL (   15759 calls)
+     h_psi:calbec :      0.44s CPU      0.50s WALL (   15759 calls)
+     s_psi_bgrp   :      0.09s CPU      0.10s WALL (   31560 calls)
+
+
+     PHONON       :     25.11s CPU     28.52s WALL
+
+
+   This run was terminated on:   6:27:14  23Dec2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=

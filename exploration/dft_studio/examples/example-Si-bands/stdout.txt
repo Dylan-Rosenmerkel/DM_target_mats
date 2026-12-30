@@ -1,0 +1,4 @@
+[      0 s] 0/2 Self-consistent ground state
+[      3 s] 1/2 Bands along the path
+[     24 s] 1/2 Effective masses
+[     30 s] 1/1 Finished

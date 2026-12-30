@@ -1,0 +1,888 @@
+/* Choosing a material: search, cards, the periodic table, databases on the internet, a new one from a file or a formula. */
+import { api, later } from './api.js';
+import { dialog, guard, into, toast } from './dialogs.js';
+import { clear, h } from './dom.js';
+import { elColor } from './elements.js';
+import { check, field, numField, seg } from './fields.js';
+import { COMMON_NAME, elementsNamed } from './names.js';
+import { CORES } from './options.js';
+import { crystal, gapLine } from './picture.js';
+import { kv, more, nearlySymmetric, table } from './pieces.js';
+import { go } from './route.js';
+import { keep, S } from './state.js';
+import { ang, ATOMS, chem, dur, fmt, lowered, spaceGroup } from './text.js';
+import { viewer } from './viewer.js';
+
+export const FILTERS = [
+  ['all', 'All'],
+  ['semi', 'Semiconductors'],
+  ['metal', 'Metals'],
+  ['narrow', 'Gap below 1.2 eV'],
+  ['layer', 'Layered'],
+  ['magnet', 'Magnets'],
+  ['mof', 'MOFs, COFs, ZIFs'],
+  ['zeo', 'Zeolites'],
+  ['org', 'Organic crystals'],
+  ['molecule', 'Molecules'],
+  ['project', 'This project'],
+  ['proto', 'Structure types'],
+  ['user', 'Yours'],
+];
+
+const LAYERWORD = /layer|graphite|hexagonal bn|2H|1T|tetradymite|black phos|A7/i;
+
+export function matches(r, f) {
+  const g = r.gap_exp;
+  const p = r.proto_name || '';
+  switch (f) {
+    case 'semi':
+      return g > 0 && g < 4;
+    case 'metal':
+      return g === 0;
+    case 'narrow':
+      return g != null && g > 0 && g < 1.2;
+    case 'layer':
+      return LAYERWORD.test(p) || /^prj/.test(r.id);
+    case 'magnet':
+      return !!r.magnet;
+    case 'mof':
+      return /MOF|COF|ZIF/.test(p);
+    case 'zeo':
+      return p === 'Zeolite';
+    case 'org':
+      return /Organic|Molecular crystal|Polymer/.test(p);
+    case 'molecule':
+      return p === 'Molecule';
+    case 'project':
+      return r.source === 'project';
+    case 'proto':
+      return r.source === 'prototype';
+    case 'user':
+      return r.id.startsWith('usr-');
+  }
+  return r.source !== 'prototype' && p !== 'Molecule';
+}
+
+/* "Si", "silicon", "gallium arsenide", "ga as", "SrSn2As2", "perovskite", "gap<1" */
+export function finder(q) {
+  q = q.trim();
+  if (!q) return () => 1;
+  const common = COMMON_NAME[q.toLowerCase()];
+  const m = q.match(/^gap\s*([<>])=?\s*([\d.]+)$/i);
+  if (m) return r => (r.gap_exp != null && (m[1] === '<' ? r.gap_exp < +m[2] : r.gap_exp > +m[2]) ? 1 : 0);
+  const low = q.toLowerCase();
+  const els = q.split(/[\s,-]+/);
+  const elements = els.length > 1 && els.every(e => /^[A-Z][a-z]?$/.test(e));
+  const set = f => new Set(f.match(/[A-Z][a-z]?/g) || []);
+  /* the same text for the same formula, whatever the order of the elements */
+  const sorted = f =>
+    [...f.matchAll(/([A-Z][a-z]?)(\d*)/g)]
+      .map(([, element, count]) => element + (count || 1))
+      .sort()
+      .join(' ');
+  const symbol = PERIODIC.some(row => row.includes(q)); // then only what contains the element, not 'dichalcogenide' for Ge
+  const same = /^([A-Z][a-z]?\d*)+$/.test(q) ? sorted(q) : common && sorted(common);
+  const named = !elements && !symbol && !common && elementsNamed(q);
+  return r => {
+    if (named) {
+      const s = set(r.formula);
+      /* the element or compound itself, then what is called so, then what contains it */
+      if (named.every(e => s.has(e)))
+        return s.size === named.length ? 4 : (r.name || '').toLowerCase().startsWith(low) ? 3 : 1;
+    }
+    if (elements) {
+      const s = set(r.formula);
+      return els.every(e => s.has(e)) ? 1 : 0;
+    }
+    const f = r.formula.toLowerCase();
+    const n = (r.name || '').toLowerCase();
+    if (f === low || n === low || (same && sorted(r.formula) === same))
+      return common && n.includes(low) ? 5 : 4;
+    if (symbol) return set(r.formula).has(q) ? 2 + f.startsWith(low) : 0;
+    if (n.startsWith(low) || f.startsWith(low)) return 3;
+    const kind = (r.proto_name || '').toLowerCase();
+    if (kind.includes(low) || kind.replace(/ /g, '').includes(low)) return named ? 0.5 : 1; // zinc is also in zincblende
+    return n.includes(low) || (low.length > 2 && f.includes(low)) ? 1 : 0;
+  };
+}
+
+const SYSTEM = {
+  a: 'Triclinic',
+  m: 'Monoclinic',
+  o: 'Orthorhombic',
+  t: 'Tetragonal',
+  h: 'Hexagonal',
+  c: 'Cubic',
+};
+
+/* the structure type in words. AFLOW labels hold the crystal system, the space group and often the Strukturbericht name */
+export function kindOf(r) {
+  const p = r.proto_name || '';
+  const a = p.match(/^AFLOW \w+?_([amothc])([A-Z])\d+_(\d+)_[^,]*(?:, (.+))?$/);
+  if (a) {
+    const system = a[1] === 'h' && a[2] === 'R' ? 'Rhombohedral' : SYSTEM[a[1]];
+    return a[4]
+      ? `${system}, ${a[4].replace(/\\/g, '').replace(/_(\w+)/, (_, s) => lowered(s))} type`
+      : `${system}, space group ${a[3]}`;
+  }
+  return p
+    .replace(/\(.*?\)/g, '')
+    .replace(/;.*/, '')
+    .replace(/ A\d? B\d?( C\d?)?(?=[ ,]|$)/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/* 'antiferromagnet below 118 K, 4.6 μB' */
+export const orderOf = m =>
+  m.order + (m.T ? ` below ${fmt(m.T, 4)} K` : '') + (m.moment ? `, ${fmt(m.moment, 2)} μB` : '');
+
+export function matCard(r, href, shelf) {
+  const g = r.gap_exp;
+  const big = r.source === 'porous' || r.source === 'molecular';
+  const fact =
+    shelf === 'magnet'
+      ? r.magnet.order[0].toUpperCase() + orderOf({ ...r.magnet, moment: null }).slice(1)
+      : big && r.natoms
+        ? `${r.natoms} atoms per cell`
+        : g != null
+          ? g === 0
+            ? 'Metal or semimetal'
+            : `Gap ${fmt(g, 3)} eV${r.gap_type ? ', ' + r.gap_type : ''}`
+          : r.gap_calc != null
+            ? `Computed gap ${fmt(r.gap_calc, 3)} eV`
+            : '';
+  return h(
+    'a.mat',
+    { href },
+    h('div.shot', crystal(r.id, r.name)),
+    h('b', big || /[a-z]{4}/.test(r.name) ? r.name : chem(r.name)),
+    h('small', big ? chem(r.formula) : kindOf(r)),
+    fact && h('small', fact),
+    g != null && shelf !== 'magnet' && gapLine(g),
+  );
+}
+
+const PERIODIC = [
+  'H . . . . . . . . . . . . . . . . He',
+  'Li Be . . . . . . . . . . B C N O F Ne',
+  'Na Mg . . . . . . . . . . Al Si P S Cl Ar',
+  'K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr',
+  'Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe',
+  'Cs Ba La Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn',
+  '. . . Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu .',
+  '. . . Th Pa U Np Pu Am Cm . . . . . . . .',
+].map(l => l.split(' '));
+
+const elementsOf = r => (r._els ??= new Set(r.formula.match(/[A-Z][a-z]?/g) || []));
+
+/* periodic table: elements that every shown material must contain; on() after each change. .limit(records) greys out the rest */
+function periodicTable(chosen, on) {
+  const B = {};
+  const e = h(
+    'div.ptable',
+    { role: 'group', 'aria-label': 'Elements the material must contain' },
+    PERIODIC.flat().map(x => {
+      if (x === '.') return h('span');
+      B[x] = h(
+        'button',
+        {
+          type: 'button',
+          style: { '--c': elColor(x) },
+          'aria-pressed': String(chosen.has(x)),
+          onclick: () => {
+            if (!chosen.delete(x)) chosen.add(x);
+            B[x].setAttribute('aria-pressed', String(chosen.has(x)));
+            on();
+          },
+        },
+        x,
+      );
+      return B[x];
+    }),
+  );
+  e.limit = L => {
+    const there = new Set(L.flatMap(r => [...elementsOf(r)]));
+    for (const x in B) B[x].disabled = !there.has(x) && !chosen.has(x);
+  };
+  return e;
+}
+
+/* reusable picker: search + chips + cards; on(record) */
+const FIRST_CARDS = 20;
+
+/* the entries of the library that fit a search, a shelf and the chosen elements, best first */
+function foundMaterials(q, f, els) {
+  const t = finder(q);
+  return S.boot.materials
+    .map((r, i) => [r, q ? t(r) : 1, i])
+    .filter(([r, s]) => s && ((q || els.size) && f === 'all' ? true : matches(r, f)))
+    .filter(([r]) => [...els].every(x => elementsOf(r).has(x)))
+    .sort((a, b) => b[1] - a[1] || a[2] - b[2])
+    .map(x => x[0]);
+}
+
+export function matPicker(on, o = {}) {
+  let q = o.q || '';
+  let f = o.filter || 'all';
+  let n = FIRST_CARDS;
+  const els = o.elements || new Set();
+  const grid = h('div.mats');
+  const count = h('span.muted.small');
+  const rest = h('div', { style: { marginTop: '32px', textAlign: 'center' } });
+  const draw = () => {
+    const L = foundMaterials(q, f, els);
+    elements.limit(L);
+    choose.textContent = els.size ? `Elements: ${[...els].join(', ')}` : 'Elements';
+    clear(
+      grid,
+      L.slice(0, n).map(r => {
+        const c = matCard(r, '#/material/' + r.id, f);
+        if (o.chosen) {
+          c.setAttribute('role', 'button');
+          c.setAttribute('aria-pressed', String(o.chosen.has(r.id)));
+        }
+        if (on)
+          c.addEventListener('click', e => {
+            e.preventDefault();
+            on(r);
+            if (o.chosen) c.setAttribute('aria-pressed', String(o.chosen.has(r.id)));
+          });
+        return c;
+      }),
+    );
+    clear(
+      count,
+      `${L.length} ${L.length === 1 ? 'material' : 'materials'} `,
+      o.chosen &&
+        L.length < 60 &&
+        L.length > 1 &&
+        h(
+          'button.sm',
+          {
+            onclick: () => {
+              for (const x of L) if (!o.chosen.has(x.id)) on(x);
+              draw();
+            },
+          },
+          `Add all ${L.length}`,
+        ),
+    );
+    clear(
+      rest,
+      L.length > n &&
+        h(
+          'button',
+          {
+            onclick: () => {
+              n += 60;
+              draw();
+            },
+          },
+          `Show more (${L.length - n} left)`,
+        ),
+      !L.length &&
+        h(
+          'div.empty',
+          h('p', 'Nothing here matches. Search the online databases, or let Studio propose structures.'),
+          h(
+            'div.row.center',
+            h('button', { onclick: () => online(q) }, 'Search online'),
+            h('button', { onclick: () => addDialog(q) }, 'Start from the formula'),
+          ),
+        ),
+    );
+  };
+  const inp = h('input', {
+    type: 'search',
+    placeholder: 'Formula, elements, name or type: SrSn2As2 · Ga As · perovskite · gap<0.5',
+    value: q,
+    'aria-label': 'Search materials',
+    oninput: () => {
+      q = inp.value;
+      n = FIRST_CARDS;
+      draw();
+      if (o.remember) S.mem.mq = q;
+    },
+  });
+  const elements = periodicTable(els, () => {
+    n = FIRST_CARDS;
+    draw();
+  });
+  const drawer = h('div.wide', { hidden: !els.size, id: 'elements' }, elements);
+  const choose = h('button', {
+    type: 'button',
+    'aria-controls': 'elements',
+    'aria-expanded': String(!!els.size),
+    onclick: () => {
+      drawer.hidden = !drawer.hidden;
+      choose.setAttribute('aria-expanded', String(!drawer.hidden));
+    },
+  });
+  const chips = h(
+    'div.chips',
+    FILTERS.map(([k, t]) =>
+      h(
+        'button.chip',
+        {
+          type: 'button',
+          'aria-pressed': String(k === f),
+          onclick: e => {
+            f = k;
+            n = FIRST_CARDS;
+            if (o.remember) S.mem.mf = k;
+            [...chips.children].forEach(c => c.setAttribute('aria-pressed', String(c === e.currentTarget)));
+            draw();
+          },
+        },
+        t,
+      ),
+    ),
+  );
+  draw();
+  return h(
+    'div.gap',
+    h('div.row', h('div', { style: { flex: '1 1 320px' } }, inp), choose),
+    drawer,
+    h('div.row.between', chips, count),
+    grid,
+    rest,
+  );
+}
+
+/* several materials at once; chosen: records to begin with */
+export const pickMany = (title, chosen, on) => {
+  const all = new Map(chosen.map(r => [r.id, r]));
+  const use = h('button.primary', {
+    onclick: () => {
+      d.close();
+      on([...all.values()]);
+    },
+  });
+  const names = h('span.muted.small');
+  const say = () => {
+    use.textContent = all.size ? `Use these ${all.size}` : 'Use none';
+    names.textContent = [...all.values()].map(r => r.name).join(', ');
+  };
+  say();
+  const d = dialog(
+    title,
+    h(
+      'div.gap',
+      h('div.picked', use, names),
+      matPicker(
+        r => {
+          if (!all.delete(r.id)) all.set(r.id, r);
+          say();
+        },
+        { chosen: all },
+      ),
+    ),
+    true,
+  );
+};
+
+export const pickDialog = (title, on, o) => {
+  const d = dialog(
+    title,
+    matPicker(r => {
+      d.close();
+      on(r);
+    }, o),
+    true,
+  );
+};
+
+export function online(q, on) {
+  const out = h('div.gap');
+  const D = S.boot.databases;
+  const sel = new Set(keep.get('dbs', ['mp', 'cod', 'jarvis', 'oqmd']));
+  const inp = h('input', {
+    value: q || '',
+    placeholder: 'SrSn2As2, or elements: Sr Sn As',
+    'aria-label': 'Formula or elements',
+  });
+  let cap = 60;
+  const run = () => {
+    if (inp.value.trim())
+      into(
+        out,
+        async () => {
+          const r = await api('search', { text: inp.value, databases: [...sel], max_atoms: cap });
+          return h(
+            'div.gap',
+            r.results.map(d =>
+              h(
+                'section',
+                h(
+                  'div.row.between',
+                  h('h3', d.name),
+                  h(
+                    'span.muted.small',
+                    d.error ? '' : `${d.items.length} shown${d.total ? ` of ${d.total}` : ''}`,
+                  ),
+                ),
+                d.error
+                  ? h('p.muted.small', d.error)
+                  : !d.items.length
+                    ? h('p.muted.small', 'No entry.')
+                    : table(
+                        ['Formula', 'Atoms', 'Computed gap', 'Entry', ''],
+                        d.items.map(x => [
+                          chem(x.formula),
+                          x.natoms,
+                          x.gap_calc != null ? fmt(x.gap_calc, 3) + ' eV' : '',
+                          x.link
+                            ? h('a', { href: x.link, target: '_blank', rel: 'noopener' }, x.id.split(':')[1])
+                            : x.id.split(':')[1],
+                          x.problem
+                            ? h('span.muted.small', x.problem)
+                            : h(
+                                'button.sm',
+                                {
+                                  onclick: guard(async () => {
+                                    const s = await api('save_material', {
+                                      name: x.formula,
+                                      structure: { cell: x.cell, atoms: x.atoms },
+                                      note: `${x.source} entry ${x.id.split(':')[1]}`,
+                                      link: x.link,
+                                    });
+                                    await refresh();
+                                    dlg.close();
+                                    on ? on(s) : go('material/' + s.id);
+                                  }),
+                                },
+                                'Use',
+                              ),
+                        ]),
+                      ),
+              ),
+            ),
+            h('details', h('summary.muted.small', 'Question sent'), h('code', r.filter)),
+          );
+        },
+        'Asking the databases…',
+      );
+  };
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') run();
+  });
+  const dlg = dialog(
+    'Search online databases',
+    h(
+      'div.gap',
+      h(
+        'p.muted',
+        'One question goes to all databases you tick, through the shared OPTIMADE interface. Only what you type here is sent.',
+      ),
+      h('div.row', h('div', { style: { flex: 1 } }, inp), h('button.primary', { onclick: run }, 'Search')),
+      h(
+        'div.chips',
+        D.map(d => {
+          const b = h(
+            'button.chip',
+            {
+              type: 'button',
+              title: `${d.note} (${d.kind} structures)`,
+              'aria-pressed': String(sel.has(d.id)),
+              onclick: () => {
+                sel.has(d.id) ? sel.delete(d.id) : sel.add(d.id);
+                b.setAttribute('aria-pressed', String(sel.has(d.id)));
+                keep.set('dbs', [...sel]);
+              },
+            },
+            d.name,
+          );
+          return b;
+        }),
+      ),
+      h(
+        'details.more',
+        h('summary', 'About these databases'),
+        h(
+          'div.body',
+          table(
+            ['Database', 'Structures', 'Good for'],
+            D.map(d => [d.name, d.kind, d.note]),
+          ),
+        ),
+      ),
+      check('Only structures with at most 60 atoms', true, v => (cap = v ? 60 : 0)),
+      out,
+    ),
+    true,
+  );
+  if (q) run();
+}
+
+export const refresh = async () => {
+  const b = await api('boot');
+  S.boot = b;
+};
+
+/* the button that fetches a pseudopotential set; then() runs once it is there */
+export const getPseudos = then => {
+  const b = h(
+    'button.sm',
+    {
+      onclick: guard(async () => {
+        b.disabled = true;
+        b.textContent = 'Downloading, about a minute…';
+        try {
+          const { files } = await api('get_pseudos', {});
+          await refresh();
+          toast(`${files} pseudopotential files are ready`);
+        } finally {
+          b.disabled = false;
+          b.textContent = label;
+        }
+        then();
+      }),
+    },
+    `Get the PseudoDojo set (${S.boot.pseudo_set.MB} MB)`,
+  );
+  const label = b.textContent;
+  return b;
+};
+
+function fromFormula(formula, leave, use) {
+  const out = h('div');
+  const inp = h('input', {
+    type: 'search',
+    value: formula || '',
+    placeholder: 'SrSn2As2',
+    'aria-label': 'Formula',
+    onkeydown: e => e.key === 'Enter' && find(),
+  });
+  const find = () =>
+    into(out, async () => found(await api('propose', { formula: inp.value })), 'Comparing structure types…');
+  const found = d => {
+    const L = d.candidates;
+    const on = new Set(L.filter(c => !c.skip).slice(0, 4));
+    const start = h('button.primary', {
+      onclick: guard(async () => {
+        const r = await api('launch_proposals', { formula: d.formula, candidates: [...on].map(plain) });
+        leave();
+        go('sheet/' + encodeURIComponent(r.group));
+      }),
+    });
+    const plain = c => ({ name: c.label, structure: c.structure });
+    const save = h(
+      'button',
+      {
+        onclick: guard(async () => {
+          let s;
+          for (const c of on)
+            s = await api('save_material', {
+              ...plain(c),
+              note: `Guessed structure: the type of ${c.name}, not relaxed.`,
+            });
+          await refresh();
+          leave();
+          on.size === 1 ? use(s) : go('materials?f=user');
+        }),
+      },
+      'Add without computing',
+    );
+    const say = () => {
+      const t = [...on].reduce((s, c) => s + c.seconds, 0);
+      start.textContent = on.size > 1 ? `Relax these ${on.size} and compare energies` : 'Relax this one';
+      start.disabled = save.disabled = !on.size;
+      clear(time, on.size > 0 && `About ${dur(t)} on ${CORES(S.boot.cores)}`);
+    };
+    const time = h('span.muted.small');
+    say();
+    return h(
+      'div.gap',
+      d.known.length > 0 &&
+        h(
+          'p',
+          'Already here: ',
+          d.known.map((r, i) => [
+            i > 0 && ', ',
+            h(
+              'a',
+              { href: '#/material/' + r.id, onclick: leave },
+              `${r.name}${r.proto_name ? ` (${r.proto_name})` : ''}`,
+            ),
+          ]),
+          '.',
+        ),
+      L.length
+        ? [
+            h(
+              'p.muted',
+              `Compounds with the same ratio of elements crystallise like this. Studio put the atoms of `,
+              chem(d.formula),
+              ' in their places. The most similar come first.',
+            ),
+            h(
+              'div.mats',
+              L.map((c, i) => {
+                const b = h(
+                  'button.mat',
+                  {
+                    type: 'button',
+                    disabled: !!c.skip,
+                    title: c.skip || c.name,
+                    'aria-pressed': String(on.has(c)),
+                    onclick: () => {
+                      if (!on.delete(c)) on.add(c);
+                      b.setAttribute('aria-pressed', String(on.has(c)));
+                      say();
+                    },
+                  },
+                  h('div.shot', crystal(`guess:${d.formula}:${i}`, `${d.formula} like ${c.like}`, c.picture)),
+                  h(
+                    'b',
+                    c.label.replace(`${d.formula}, `, '').replace(/^./, k => k.toUpperCase()),
+                  ),
+                  h('small', `${spaceGroup(c.sg_symbol)}, ${ATOMS(c.natoms)}`),
+                );
+                return b;
+              }),
+            ),
+            h('div.row', start, save, time),
+          ]
+        : h(
+            'div.empty',
+            h('p', 'No structure type on the shelf has this ratio of elements.'),
+            h('p.muted', 'Search the online databases, or paste a structure file.'),
+          ),
+      h(
+        'div.stack',
+        more('A measured structure is better', 'search the databases first', () =>
+          h(
+            'div.gap',
+            h(
+              'p',
+              'If the compound has been made, its structure is probably in the Crystallography Open Database. Computed databases hold many compounds that nobody has made yet.',
+            ),
+            h(
+              'button',
+              {
+                onclick: () => {
+                  leave();
+                  online(d.formula, use);
+                },
+              },
+              'Search for ',
+              chem(d.formula),
+            ),
+          ),
+        ),
+        L.length > 0 &&
+          more('How far to trust a guess', 'what is known and what is not', () =>
+            h(
+              'div.gap',
+              h(
+                'p',
+                'Each element replaces the one it resembles most in size, electronegativity and place in the periodic table. The cell is scaled to the room the atoms need. In a test on 304 known compounds, each hidden in turn, the true structure type was the first proposal for 84 % and among the first three for 96 %.',
+              ),
+              h(
+                'p',
+                'The energies then rank the types that were tried. They cannot tell you that a type nobody tried is lower still, nor that the compound can be made: it may fall apart into other compounds.',
+              ),
+              h('p', 'Differences below about 20 meV per atom are too small for DFT to decide.'),
+            ),
+          ),
+      ),
+    );
+  };
+  if (formula) find();
+  return h(
+    'div.gap',
+    h(
+      'div.row',
+      h('div', { style: { flex: 1 } }, inp),
+      h('button.primary', { onclick: find }, 'Propose structures'),
+    ),
+    out,
+  );
+}
+
+/* on(record) says what happens with the new material; without it its page opens */
+export function addDialog(formula, on = m => go('material/' + m.id)) {
+  const out = h('div');
+  const nm = h('input', { placeholder: 'Name' });
+  const ta = h('textarea', {
+    rows: 11,
+    spellcheck: 'false',
+    placeholder:
+      'Paste a structure file here: CIF, POSCAR, XYZ, Quantum ESPRESSO or ABINIT input, …\n\nOr drop a file onto this box.',
+  });
+  let ready = null;
+  const test = later(() => {
+    ready = null;
+    if (!ta.value.trim()) {
+      clear(out);
+      return;
+    }
+    into(
+      out,
+      async () => {
+        const r = await api('structure', { text: ta.value });
+        ready = r;
+        if (!nm.value) nm.value = r.info.formula;
+        return h('div.grid.g2', viewer(r.view, { height: 270 }).el, facts(r));
+      },
+      'Reading…',
+    );
+  }, 400);
+  ta.addEventListener('input', test);
+  const readFile = async f => {
+    ta.value = await f.text();
+    if (!nm.value) nm.value = f.name.replace(/\.\w+$/, '');
+    test();
+  };
+  ta.addEventListener('dragover', e => e.preventDefault());
+  ta.addEventListener('drop', e => {
+    e.preventDefault();
+    if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+  });
+  const sg = { num: 227, a: 5.431, b: null, c: null, al: 90, be: 90, ga: 90, rows: 'Si 0.125 0.125 0.125' };
+  const byGroup = h(
+    'div.gap',
+    h(
+      'p.muted.small',
+      'Give the space group, the cell and only the symmetry-distinct atoms. Studio makes the rest. An empty b or c is taken to be as long as a. Groups with two origin choices use choice 2 (centre of symmetry at the origin).',
+    ),
+    h(
+      'div.fields',
+      numField('Space group number', sg.num, v => (sg.num = v), { min: 1, max: 230 }),
+      ...[
+        ['a', 'a (Å)'],
+        ['b', 'b (Å)'],
+        ['c', 'c (Å)'],
+        ['al', 'α (°)'],
+        ['be', 'β (°)'],
+        ['ga', 'γ (°)'],
+      ].map(([k, t]) => numField(t, sg[k], v => (sg[k] = v))),
+    ),
+    field(
+      'Atoms: element x y z, one per line',
+      h('textarea', { rows: 4, value: sg.rows, oninput: e => (sg.rows = e.target.value) }),
+    ),
+    h(
+      'button',
+      {
+        onclick: () =>
+          into(out, async () => {
+            const r = await api('structure', {
+              structure: {
+                spacegroup: sg.num,
+                cellpar: [sg.a, sg.b || sg.a, sg.c || sg.a, sg.al, sg.be, sg.ga],
+                sites: sg.rows
+                  .trim()
+                  .split('\n')
+                  .map(l => {
+                    const p = l.trim().split(/\s+/);
+                    return [p[0], +p[1], +p[2], +p[3]];
+                  }),
+              },
+            });
+            ready = r;
+            if (!nm.value) nm.value = r.info.formula;
+            return h('div.grid.g2', viewer(r.view, { height: 270 }).el, facts(r));
+          }),
+      },
+      'Build',
+    ),
+  );
+  const tab = h(
+    'div',
+    ta,
+    h(
+      'div.row',
+      { style: { marginTop: '8px' } },
+      h(
+        'label.btn.sm',
+        'Choose a file',
+        h('input', {
+          type: 'file',
+          style: { display: 'none' },
+          onchange: e => e.target.files[0] && readFile(e.target.files[0]),
+        }),
+      ),
+    ),
+  );
+  const own = h(
+    'div.gap',
+    { hidden: true },
+    out,
+    h(
+      'div.row',
+      h('div', { style: { flex: '0 1 280px' } }, nm),
+      h(
+        'button.primary',
+        {
+          onclick: guard(async () => {
+            if (!ready) throw new Error('First paste or build a structure that can be read.');
+            const s = await api('save_material', {
+              name: nm.value || ready.info.formula,
+              structure: ready.structure,
+            });
+            await refresh();
+            d.close();
+            on(s);
+          }),
+        },
+        'Add to my materials',
+      ),
+    ),
+  );
+  const byFormula = fromFormula(formula, () => d.close(), on);
+  const body = h('div', byFormula);
+  const d = dialog(
+    'Add a material',
+    h(
+      'div.gap',
+      seg(
+        [
+          ['f', 'From its formula'],
+          ['p', 'Paste or open a file'],
+          ['g', 'From a space group'],
+          ['o', 'Search online'],
+        ],
+        'f',
+        v => {
+          if (v === 'o') {
+            d.close();
+            online('', on);
+            return;
+          }
+          own.hidden = v === 'f';
+          clear(body, { f: byFormula, p: tab, g: byGroup }[v]);
+        },
+        'Way to add',
+      ),
+      body,
+      own,
+    ),
+    true,
+  );
+}
+
+/* the facts that identify a crystal, then the finer ones */
+export function facts(r, known = [], repair = null) {
+  const i = r.info;
+  const c = i.cellpar || [];
+  return h(
+    'div.gap',
+    kv([
+      ['Formula', chem(i.formula)],
+      ['Space group', i.spacegroup ? [spaceGroup(i.sg_symbol), ' (', i.spacegroup, ')'] : null],
+      [
+        'Cell',
+        c.length &&
+          `${c
+            .slice(0, 3)
+            .map(v => fmt(v, 5))
+            .join(' × ')} Å`,
+      ],
+      ...known,
+    ]),
+    nearlySymmetric(i, repair),
+    i.warnings.map(w => h('div.msg.warn', ang(w))),
+  );
+}

@@ -1,0 +1,6 @@
+                Step[ FC]     Time          Energy          fmax
+BFGSLineSearch:    0[  0] 06:06:55      -34.370722       0.3571
+BFGSLineSearch:    1[  1] 06:08:18      -34.425636       0.2346
+BFGSLineSearch:    2[  2] 06:09:25      -34.443310       0.0960
+BFGSLineSearch:    3[  3] 06:10:35      -34.448698       0.0945
+BFGSLineSearch:    4[  4] 06:11:40      -34.450139       0.0258

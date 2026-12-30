@@ -1,0 +1,126 @@
+// Opens every page of a running Studio in Chromium, and every drop-down on it. Reports script errors, error boxes, empty
+// drop-downs, curves that are not drawn, sideways scrolling, and pages that say too much before anything is opened.
+//   node pages.cjs http://127.0.0.1:8765
+//   node pages.cjs ADDRESS_OF_A_PREVIEW http://127.0.0.1:8765     (a preview has no server that could list its pages)
+const { chromium } = require('playwright');
+
+const PAGES = require('./pages.json'); // the recorder of the preview visits the same ones
+const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height: 844 } };
+
+(async () => {
+  const base = process.argv[2];
+  const browser = await chromium.launch({
+    args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
+  });
+  const boot = await (await fetch((process.argv[3] || base) + '/api/boot')).json();
+  const pages = [
+    ...PAGES,
+    ...boot.examples.map(j => 'run/' + j.id),
+    ...boot.goals.map(g => 'new?m=cur-Si-diamond&goal=' + g.id),
+  ];
+  const problems = [];
+  /* opens the drop-downs, then those inside them; each must hold something in the end */
+  const LISTS = /^(gallery|guide(\/.*)?|materials|runs|report\/.*)$/; // as long as what they list, or a text to read
+  const FIRST_LOOK = 1500; // characters
+  const unfold = async (page, where) => {
+    for (let depth = 0; depth < 4; depth++) {
+      const opened = await page.evaluate(() => {
+        const closed = [...document.querySelectorAll('main details:not([open])')].filter(e => e.offsetParent);
+        for (const e of closed) e.open = true;
+        return closed.length;
+      });
+      if (!opened) break;
+      await page.waitForTimeout(150);
+      await page
+        .waitForFunction(() => !document.querySelector('main .wait'), null, { timeout: 60000 })
+        .catch(() => problems.push(`${where}: a drop-down is still working after a minute`));
+    }
+    const bad = await page.evaluate(() =>
+      [...document.querySelectorAll('main details[open]')]
+        .filter(e => e.offsetParent)
+        .map(e => [e.querySelector('summary').innerText.split('\n')[0], e.lastElementChild])
+        .filter(([, body]) => !body.innerText.trim() || body.querySelector(':scope > .msg.bad'))
+        .map(([name, body]) => `"${name}" ${body.innerText || 'is empty'}`),
+    );
+    for (const b of bad) problems.push(`${where}: ${b}`);
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
+      problems.push(`${where}: wider than the window with everything open`);
+    /* a curve without one valid point has an empty path: its legend would name something that is not there */
+    const empty = await page.evaluate(
+      () => document.querySelectorAll('main svg path[d=""], main svg path[d*="NaN"]').length,
+    );
+    if (empty) problems.push(`${where}: ${empty} curves without a single point`);
+  };
+  const visit = async (size, list) => {
+    const context = await browser.newContext({ viewport: SIZES[size] });
+    const page = await context.newPage();
+    let where = '';
+    page.on('pageerror', e => problems.push(`${where}: ${e.message}`));
+    page.on('console', m => {
+      if (m.type() === 'error') problems.push(`${where}: ${m.text().split('\n')[0]}`);
+    });
+    for (const p of list) {
+      where = `${p} (${size})`;
+      await page.goto(`${base}/#/${p}`);
+      try {
+        await page.waitForFunction(
+          () => {
+            const main = document.querySelector('main');
+            const t = (main.offsetParent ? main : document.querySelector('#list')).innerText; // in a small window the list is a page
+            return t.length > 30 && !/^Loading/.test(t);
+          },
+          null,
+          { timeout: 30000 },
+        );
+      } catch {
+        problems.push(`${where}: did not load`);
+        continue;
+      }
+      await page.waitForTimeout(400);
+      await page
+        .waitForFunction(
+          () => ![...document.querySelectorAll('main .wait')].some(e => e.offsetParent),
+          null,
+          {
+            timeout: 60000,
+          },
+        )
+        .catch(() => problems.push(`${where}: still working after a minute`));
+      const [text, wide] = await page.evaluate(() => [
+        document.querySelector('main').innerText.slice(0, 300),
+        document.documentElement.scrollWidth > innerWidth,
+      ]);
+      if (/That did not work/.test(text)) problems.push(`${where}: ${text.split('\n')[0]}`);
+      if (wide) problems.push(`${where}: wider than the window`);
+      const said = await page.evaluate(() => {
+        const options = [...document.querySelectorAll('main option')].reduce(
+          (n, o) => n + o.innerText.length,
+          0,
+        );
+        return document.querySelector('main').innerText.length - options;
+      });
+      if (said > FIRST_LOOK && !LISTS.test(p)) problems.push(`${where}: ${said} characters at first sight`);
+      if (size === 'wide' || !/^(run|new\?)/.test(p)) await unfold(page, where);
+      if (size === 'wide' && p.startsWith('run/'))
+        for (const id of await page.$$eval('main .parts button', L => L.map(e => e.dataset.id))) {
+          await page.$eval(`main .parts [data-id="${id}"]`, e => e.click()); // in a wide window the column shows them instead
+          await unfold(page, `${where}, ${id}`);
+        }
+    }
+    await context.close();
+  };
+  /* two windows of each size share the pages */
+  await Promise.all(
+    Object.keys(SIZES).flatMap(size =>
+      [0, 1].map(n =>
+        visit(
+          size,
+          pages.filter((_, i) => i % 2 === n),
+        ),
+      ),
+    ),
+  );
+  await browser.close();
+  console.log(JSON.stringify({ pages: pages.length, problems }, null, 1));
+  process.exit(problems.length ? 1 : 0);
+})();

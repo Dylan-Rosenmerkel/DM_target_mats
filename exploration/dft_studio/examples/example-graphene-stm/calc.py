@@ -1,0 +1,227 @@
+"""C: microscope picture (STM): Microscope picture (STM) with the built-in engine and PBE. Written by DFT Studio.
+
+python calc.py [cores]
+The program is in the folder planewave next to this file. It needs Python with numpy, scipy, spglib and ASE. Numbers go to results.json."""
+
+import json
+import os
+import sys
+import time
+
+for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
+    os.environ[name] = '1'  # the program shares out its work itself; must stand before the next lines
+import numpy as np
+from ase import Atoms
+from ase.parallel import world
+from downhill import Downhill
+from planewave.atoms import Engine
+from tunnel import average, scan
+
+# ---- settings
+ECUT = 1088  # plane-wave cutoff, eV
+KPTS = (22, 22, 1)  # momenta along each reciprocal vector
+SMEARING = 0.1  # eV; used only when there is no gap
+PROGRAM = {
+    'cores': int(sys.argv[1]) if len(sys.argv) > 1 else 1,
+    'cutoff': ECUT,
+    'smearing': SMEARING,
+    'accuracy': 1e-09,  # electrostatic energy of the last change of the density, eV
+    'pseudos': {
+        'C': 'pseudo/C_dojo_SR.upf',
+    },
+    'functional': 'PBE',
+}
+
+# ---- structure: cell vectors in Angstrom, positions as fractions of them
+atoms = Atoms(['C'] * 2, pbc=True,
+    cell=[[2.461, 0.0, 0.0],
+         [-1.2305, 2.131288518714, 0.0],
+         [0.0, 0.0, 15.0]],
+    scaled_positions=[[0.0, 0.0, 0.5],
+         [0.666666666667, 0.333333333333, 0.5]])
+
+T0 = time.time()
+RESULTS = {}
+
+
+def save(**kw):
+    """Add entries to results.json (what the interface reads)."""
+    RESULTS.update(kw)
+    if world.rank == 0:
+        with open('results.tmp', 'w') as f:
+            json.dump(RESULTS, f)
+        os.replace('results.tmp', 'results.json')
+
+
+def progress(done, total, label):
+    if world.rank == 0:
+        with open('progress.tmp', 'w') as f:
+            json.dump({'done': done, 'total': total, 'label': label, 'time': time.time()}, f)
+        os.replace('progress.tmp', 'progress.json')
+        print(f'[{time.time() - T0:7.0f} s] {done}/{total} {label}', flush=True)
+
+
+ENGINES = {}  # the last one, and for what kind of question it was made
+
+
+def attach(at, kpts=None, symmetry=True, charge=0, **more):
+    """Give `at` the engine as its calculator, and return it. Arrangements of the same atoms with the same momenta share one program, which learns from
+    each of them for the next.
+    kpts: size, and gamma: whether zero is one of the momenta. symmetry: True, False or what planewave.atoms.shared() found. more: other settings."""
+    kpts = kpts or {'size': KPTS, 'gamma': True}
+    half = tuple(int(n % 2 == 0 and not kpts['gamma']) for n in kpts['size'])        # half a step away from zero
+    settings = dict(PROGRAM, kpts=tuple(kpts['size']), shift=half, charge=charge, symmetry=symmetry, **more)
+    kind = at.get_chemical_symbols(), tuple(kpts['size']), half, charge, id(symmetry), more
+    if ENGINES.get('kind') != kind:
+        if ENGINES:
+            ENGINES['calc'].rest()                            # its memory is needed
+        ENGINES.update(kind=kind, calc=Engine(**settings))
+    at.calc = ENGINES['calc'].twin()
+    return at.calc
+
+
+def is_metal(calc):
+    """Whether the last calculation found a metal. Metals need more momenta, and the results page checks that."""
+    return calc.metal
+
+
+def eigenvalues(calc):
+    """Band energies e[spin, momentum, band] (eV), some empty bands included, and the momenta (fractions of the reciprocal vectors)."""
+    calc.find_empty(4)
+    k = calc.get_ibz_k_points()
+    return np.array([[calc.get_eigenvalues(i, s) for i in range(len(k))] for s in range(calc.get_number_of_spins())]), k
+
+
+def fermi_level(calc):
+    return calc.get_fermi_level()
+
+
+def edges(e, k, nel, ef, per_band):
+    """Band edges. per_band: electrons a band can hold (2, or 1 for one spin channel or with spin-orbit).
+    Without spin polarisation bands are counted, so overlapping bands give a negative gap. With it, states below the Fermi level are."""
+    ef = np.atleast_1d(ef)[:, None, None]
+    if e.shape[0] == 1 and abs(nel / per_band - round(nel / per_band)) < 1e-3:
+        n = int(round(nel / per_band))
+        v, c = e[:, :, :n], e[:, :, n:]
+    else:
+        count = (e < ef).sum(axis=2)
+        if (count != count[:, :1]).any():
+            return {'metal': True, 'gap': 0.0, 'fermi': float(ef.max())}
+        v = np.where(e < ef, e, -np.inf)
+        c = np.where(e >= ef, e, np.inf)
+    iv = np.unravel_index(np.argmax(v), v.shape)
+    ic = np.unravel_index(np.argmin(c), c.shape)
+    direct = float((c.min(axis=2).min(axis=0) - v.max(axis=2).max(axis=0)).min())
+    return {'metal': bool(c[ic] - v[iv] < 1e-3), 'gap': float(c[ic] - v[iv]), 'direct_gap': direct, 'vbm': float(v[iv]), 'cbm': float(c[ic]), 'k_vbm': np.round(k[iv[1]], 5).tolist(),
+            'k_cbm': np.round(k[ic[1]], 5).tolist(), 'direct': bool(np.allclose(k[iv[1]], k[ic[1]], atol=1e-4)), 'fermi': float(ef.max())}
+
+
+def revived(at):
+    """Every step starts from the electrons of the one before, so moments that vanish once stay away. Where all of them have, this starts once more from
+    the moments that were given, as pw.x does. True if that lowers the energy: then the atoms have to go on."""
+    parts, start = [at.calc], at.get_initial_magnetic_moments()
+    if not start.any():
+        return False
+    for x in parts:                                           # the program may stand in a sum, with a van der Waals term or a part of the stress
+        parts += getattr(getattr(x, 'mixer', None), 'calcs', [])
+    calc = next(x for x in parts if hasattr(x, 'create_new_calculation'))
+    if np.abs(calc.get_magnetic_moments()).max() > 0.05:
+        return False
+    before = at.get_potential_energy()
+    for size in (1, 1e-3):                                    # the second start leads back, should the moments cost energy
+        at.set_initial_magnetic_moments(size * start)
+        calc.create_new_calculation(at)
+        for x in parts:
+            if x is not calc:
+                x.results = {}
+        change = at.get_potential_energy() - before
+        if change < 0.001:
+            break
+    return change < -0.001
+
+
+def downhill(target, fmax, steps, log, each=None, at=None):
+    """Move the atoms, and the cell when target is a FrechetCellFilter, until the largest force is below fmax; True when that worked.
+    The search starts from the stiffness of the bonds (bonds.py), which takes a third to a half of the usual steps.
+    each: called after every step. at: (done, total, label) for the progress display when there is no such function."""
+
+    def show():
+        f = np.linalg.norm(target.get_forces(), axis=1).max()
+        progress(*at[:2], f'{at[2]}, relaxation step {mover.nsteps}: largest force {f:.3f} eV/A')
+
+    for turn in range(2):
+        mover = Downhill(target, logfile=log)
+        if each or at:
+            mover.attach(each or show)
+        done = bool(mover.run(fmax=fmax, steps=steps))
+        if turn or not revived(getattr(target, 'atoms', target)):
+            return done
+
+
+# ---- the slab, in the middle of a cell with empty space above and below
+atoms = Atoms(['C'] * 2, pbc=True,
+    cell=[[2.461, 0.0, 0.0],
+         [-1.2305, 2.131288518714, 0.0],
+         [0.0, 0.0, 15.0]],
+    scaled_positions=[[0.0, 0.0, 0.5],
+         [0.666666666667, 0.333333333333, 0.5]])
+progress(0, 3, 'Self-consistent ground state')
+calc = attach(atoms)
+energy = float(atoms.get_potential_energy())
+downhill(atoms, 0.02, 60, 'relax.log', at=(0, 3, 'Slab'))
+energy = float(atoms.get_potential_energy())
+e, k = eigenvalues(calc)
+nspin = calc.get_number_of_spins()
+nel = calc.get_number_of_electrons()
+gap = edges(e, k, nel, fermi_level(calc), calc.holds)
+save(energy_eV=energy, gap=gap, relaxed=True, fmax=float(np.linalg.norm(atoms.get_forces(), axis=1).max()),
+     symbols=atoms.get_chemical_symbols(), positions=atoms.positions.tolist(), cell=atoms.cell[:].tolist())
+
+VOLTAGES = [-2.0, -1.0, -0.5, 0.5, 1.0, 2.0]               # on the sample; negative: filled states
+HEIGHTS = np.arange(1, 8.001, 0.25)                         # A above the outermost atom
+TIP = 5                                                       # A: height of the spectra
+DENSE = (45, 45, 1)                                       # k-points for the states
+WAYS = [([[1, 0], [0, 1]], [0.0, 0.0], False),
+        ([[-1, 0], [0, -1]], [0.66666667, 0.33333333], True),
+        ([[1, -1], [1, 0]], [0.66666667, 0.33333333], False),
+        ([[-1, 1], [-1, 0]], [0.0, 0.0], True),
+        ([[0, -1], [1, -1]], [0.0, 0.0], False),
+        ([[0, 1], [-1, 1]], [0.66666667, 0.33333333], True),
+        ([[-1, 0], [0, -1]], [0.66666667, 0.33333333], False),
+        ([[1, 0], [0, 1]], [0.0, 0.0], True),
+        ([[-1, 1], [-1, 0]], [0.0, 0.0], False),
+        ([[1, -1], [1, 0]], [0.66666667, 0.33333333], True),
+        ([[0, 1], [-1, 1]], [0.66666667, 0.33333333], False),
+        ([[0, -1], [1, -1]], [0.0, 0.0], True),
+        ([[0, -1], [-1, 0]], [0.0, 0.0], True),
+        ([[0, 1], [1, 0]], [0.66666667, 0.33333333], False),
+        ([[-1, 0], [-1, 1]], [0.66666667, 0.33333333], True),
+        ([[1, 0], [1, -1]], [0.0, 0.0], False),
+        ([[-1, 1], [0, 1]], [0.0, 0.0], True),
+        ([[1, -1], [0, -1]], [0.66666667, 0.33333333], False),
+        ([[0, 1], [1, 0]], [0.66666667, 0.33333333], True),
+        ([[0, -1], [-1, 0]], [0.0, 0.0], False),
+        ([[1, 0], [1, -1]], [0.0, 0.0], True),
+        ([[-1, 0], [-1, 1]], [0.66666667, 0.33333333], False),
+        ([[1, -1], [0, -1]], [0.66666667, 0.33333333], True),
+        ([[-1, 1], [0, 1]], [0.0, 0.0], False)]   # symmetries of the slab: turn, shift, turned over?
+
+# ---- the states around the Fermi energy in the same potential, on a dense grid
+progress(1, 3, 'States on a dense grid')
+states = calc.states(DENSE, empty=6)
+gap = edges(states.e.swapaxes(0, 1), states.k, nel, states.fermi, calc.holds)
+if gap['gap'] < 0.01:  # levels that touch: the basis for these states can part them by a few meV
+    gap = {'metal': True, 'gap': 0.0, 'fermi': states.fermi}
+levels = (gap['fermi'],) * 2 if gap['metal'] else (gap['vbm'], gap['cbm'])
+save(gap=gap)
+
+# ---- the states at the place of the tip (tunnel.py)
+progress(2, 3, 'The states at the tip')
+electric, density = (x.mean(axis=(0, 1)) for x in (calc.get_electrostatic_potential(), calc.get_pseudo_density()))
+scope = scan(states, average(electric, density), levels, DENSE, voltages=VOLTAGES, heights=HEIGHTS, tip=TIP, ways=WAYS)
+scope.save()
+reach = float(states.e[..., -1].min())  # above this some momenta have no more bands
+save(stm={'levels': [float(x) for x in levels], 'reach': reach, 'states': int(scope.states)})
+
+save(finished=True, wall_s=time.time() - T0)
+progress(1, 1, 'Finished')

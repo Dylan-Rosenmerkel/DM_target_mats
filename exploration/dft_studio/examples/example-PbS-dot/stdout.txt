@@ -1,0 +1,25 @@
+[      0 s] 0/4 The crystal
+[      9 s] 1/4 Relaxing the dot
+[     34 s] 1/4 Dot, relaxation step 0: largest force 1.993 eV/A
+[     66 s] 1/4 Dot, relaxation step 1: largest force 0.615 eV/A
+[    113 s] 1/4 Dot, relaxation step 2: largest force 0.403 eV/A
+[    143 s] 1/4 Dot, relaxation step 3: largest force 0.113 eV/A
+[    163 s] 1/4 Dot, relaxation step 4: largest force 0.215 eV/A
+[    229 s] 1/4 Dot, relaxation step 5: largest force 0.219 eV/A
+[    251 s] 1/4 Dot, relaxation step 6: largest force 0.133 eV/A
+[    275 s] 1/4 Dot, relaxation step 7: largest force 0.087 eV/A
+[    308 s] 1/4 Dot, relaxation step 8: largest force 0.145 eV/A
+[    325 s] 1/4 Dot, relaxation step 9: largest force 0.089 eV/A
+[    343 s] 1/4 Dot, relaxation step 10: largest force 0.087 eV/A
+[    360 s] 1/4 Dot, relaxation step 11: largest force 0.081 eV/A
+[    376 s] 1/4 Dot, relaxation step 12: largest force 0.027 eV/A
+[    391 s] 1/4 Dot, relaxation step 13: largest force 0.057 eV/A
+[    408 s] 1/4 Dot, relaxation step 14: largest force 0.134 eV/A
+[    425 s] 1/4 Dot, relaxation step 15: largest force 0.067 eV/A
+[    442 s] 1/4 Dot, relaxation step 16: largest force 0.127 eV/A
+[    459 s] 1/4 Dot, relaxation step 17: largest force 0.005 eV/A
+[    459 s] 2/4 The levels of the dot
+[    709 s] 3/4 Light
+[    722 s] 3/4 Steps at finite momentum
+[    937 s] 4/4 Done
+[    937 s] 1/1 Finished

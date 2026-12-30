@@ -1,0 +1,201 @@
+[      0 s] 0/6 (100): the crystal
+[    0.0 s] cycle 1, goal 1.00e-09 eV
+[    2.7 s] step   1  energy -1694.007792 eV  change 6.73e-01 eV
+[    3.3 s] step   2  energy -1693.824565 eV  change 1.35e-01 eV
+[    3.9 s] step   3  energy -1693.808282 eV  change 3.18e-03 eV
+[    4.6 s] step   4  energy -1693.810292 eV  change 9.18e-05 eV
+[    5.7 s] step   5  energy -1693.810307 eV  change 3.26e-06 eV
+[    6.6 s] step   6  energy -1693.810319 eV  change 1.24e-07 eV
+[    7.4 s] step   7  energy -1693.810319 eV  change 1.13e-08 eV
+[    8.2 s] step   8  energy -1693.810319 eV  change 3.38e-10 eV
+[    8.4 s] converged
+[    9.1 s] gap on the grid 5.109 eV: an insulator
+[      9 s] 1/6 (100): slab of 8 atoms
+[    0.1 s] cycle 1, goal 1.00e-09 eV
+[    9.6 s] step   1  energy -6776.118783 eV  change 3.57e+00 eV
+[   12.6 s] step   2  energy -6775.069915 eV  change 7.02e-01 eV
+[   15.5 s] step   3  energy -6774.943911 eV  change 1.80e-02 eV
+[   19.0 s] step   4  energy -6774.952440 eV  change 6.66e-03 eV
+[   22.4 s] step   5  energy -6774.951041 eV  change 2.71e-04 eV
+[   28.1 s] step   6  energy -6774.950965 eV  change 6.66e-06 eV
+[   33.5 s] step   7  energy -6774.950980 eV  change 2.41e-06 eV
+[   38.6 s] step   8  energy -6774.950980 eV  change 1.55e-07 eV
+[   43.8 s] step   9  energy -6774.950980 eV  change 1.55e-08 eV
+[   48.7 s] step  10  energy -6774.950980 eV  change 7.30e-10 eV
+[   49.1 s] converged
+[   50.6 s] gap on the grid 4.898 eV: an insulator
+[     60 s] 1/6 (100): slab of 8 atoms, relaxation step 0: largest force 0.193 eV/A
+[   51.0 s] cycle 2, goal 1.00e-09 eV
+[   58.2 s] step   1  energy -6774.983417 eV  change 4.87e-02 eV
+[   61.1 s] step   2  energy -6774.969452 eV  change 1.05e-03 eV
+[   64.5 s] step   3  energy -6774.969208 eV  change 6.50e-05 eV
+[   70.1 s] step   4  energy -6774.969110 eV  change 2.55e-06 eV
+[   74.9 s] step   5  energy -6774.969111 eV  change 2.72e-07 eV
+[   78.5 s] step   6  energy -6774.969111 eV  change 4.74e-09 eV
+[   83.1 s] step   7  energy -6774.969111 eV  change 5.38e-10 eV
+[   83.5 s] converged
+[   83.8 s] gap on the grid at least 0.473 eV: an insulator
+[     93 s] 1/6 (100): slab of 8 atoms, relaxation step 1: largest force 0.045 eV/A
+[   84.2 s] cycle 3, goal 1.00e-09 eV
+[   88.9 s] step   1  energy -6774.971740 eV  change 5.60e-04 eV
+[   93.0 s] step   2  energy -6774.971374 eV  change 4.43e-05 eV
+[   96.7 s] step   3  energy -6774.971371 eV  change 5.96e-06 eV
+[  100.1 s] step   4  energy -6774.971372 eV  change 8.10e-08 eV
+[  103.8 s] step   5  energy -6774.971372 eV  change 4.28e-09 eV
+[  107.2 s] step   6  energy -6774.971372 eV  change 2.26e-10 eV
+[  107.5 s] converged
+[  107.5 s] gap on the grid at least 0.827 eV: an insulator
+[    117 s] 1/6 (100): slab of 8 atoms, relaxation step 2: largest force 0.023 eV/A
+[  107.9 s] cycle 4, goal 1.00e-09 eV
+[  115.1 s] step   1  energy -6774.971935 eV  change 2.99e-04 eV
+[  118.9 s] step   2  energy -6774.971844 eV  change 8.77e-06 eV
+[  122.3 s] step   3  energy -6774.971847 eV  change 5.19e-07 eV
+[  126.2 s] step   4  energy -6774.971847 eV  change 4.68e-08 eV
+[  129.9 s] step   5  energy -6774.971847 eV  change 1.58e-09 eV
+[  134.1 s] step   6  energy -6774.971847 eV  change 5.66e-11 eV
+[  134.5 s] converged
+[  134.5 s] gap on the grid at least 0.282 eV: an insulator
+[    144 s] 1/6 (100): slab of 8 atoms, relaxation step 3: largest force 0.027 eV/A
+[  134.9 s] cycle 5, goal 1.00e-09 eV
+[  140.9 s] step   1  energy -6774.972155 eV  change 7.20e-06 eV
+[  144.8 s] step   2  energy -6774.972152 eV  change 8.78e-07 eV
+[  149.1 s] step   3  energy -6774.972152 eV  change 1.02e-08 eV
+[  153.4 s] step   4  energy -6774.972152 eV  change 6.56e-10 eV
+[  153.6 s] converged
+[  153.6 s] gap on the grid at least 0.189 eV: an insulator
+[    163 s] 1/6 (100): slab of 8 atoms, relaxation step 4: largest force 0.006 eV/A
+[    166 s] 2/6 (110): the crystal
+[    0.1 s] cycle 1, goal 1.00e-09 eV
+[    3.1 s] step   1  energy -3388.015723 eV  change 1.35e+00 eV
+[    3.8 s] step   2  energy -3387.649264 eV  change 2.70e-01 eV
+[    4.6 s] step   3  energy -3387.616599 eV  change 6.26e-03 eV
+[    5.4 s] step   4  energy -3387.620662 eV  change 9.48e-05 eV
+[    6.5 s] step   5  energy -3387.620711 eV  change 3.80e-06 eV
+[    7.7 s] step   6  energy -3387.620728 eV  change 6.30e-08 eV
+[    8.7 s] step   7  energy -3387.620728 eV  change 6.74e-09 eV
+[    9.7 s] step   8  energy -3387.620728 eV  change 2.92e-10 eV
+[    9.9 s] converged
+[   10.5 s] gap on the grid 5.109 eV: an insulator
+[    177 s] 3/6 (110): slab of 12 atoms
+[    0.2 s] cycle 1, goal 1.00e-09 eV
+[   20.4 s] step   1  energy -10163.900963 eV  change 5.88e+00 eV
+[   25.9 s] step   2  energy -10162.129719 eV  change 1.20e+00 eV
+[   31.8 s] step   3  energy -10161.882797 eV  change 2.84e-02 eV
+[   38.7 s] step   4  energy -10161.897009 eV  change 8.99e-03 eV
+[   45.8 s] step   5  energy -10161.895407 eV  change 6.99e-04 eV
+[   57.9 s] step   6  energy -10161.895249 eV  change 1.02e-05 eV
+[   69.3 s] step   7  energy -10161.895274 eV  change 2.90e-06 eV
+[   80.8 s] step   8  energy -10161.895274 eV  change 1.76e-07 eV
+[   91.5 s] step   9  energy -10161.895274 eV  change 1.22e-08 eV
+[  103.0 s] step  10  energy -10161.895274 eV  change 9.67e-10 eV
+[  103.8 s] converged
+[  107.2 s] gap on the grid 4.099 eV: an insulator
+[    286 s] 3/6 (110): slab of 12 atoms, relaxation step 0: largest force 0.314 eV/A
+[  108.5 s] cycle 2, goal 1.00e-09 eV
+[  128.8 s] step   1  energy -10161.969417 eV  change 4.23e-02 eV
+[  136.2 s] step   2  energy -10161.965170 eV  change 2.36e-03 eV
+[  143.6 s] step   3  energy -10161.965657 eV  change 2.61e-04 eV
+[  156.7 s] step   4  energy -10161.965620 eV  change 7.49e-06 eV
+[  167.9 s] step   5  energy -10161.965627 eV  change 9.41e-07 eV
+[  178.9 s] step   6  energy -10161.965627 eV  change 7.47e-08 eV
+[  189.9 s] step   7  energy -10161.965627 eV  change 4.65e-09 eV
+[  203.7 s] step   8  energy -10161.965627 eV  change 1.62e-10 eV
+[  204.4 s] converged
+[  205.8 s] gap on the grid at least 0.060 eV: an insulator
+[    384 s] 3/6 (110): slab of 12 atoms, relaxation step 1: largest force 0.119 eV/A
+[  206.9 s] cycle 3, goal 1.00e-09 eV
+[  219.1 s] step   1  energy -10161.975867 eV  change 3.53e-03 eV
+[  224.9 s] step   2  energy -10161.974431 eV  change 8.68e-05 eV
+[  236.8 s] step   3  energy -10161.974352 eV  change 6.70e-06 eV
+[  249.2 s] step   4  energy -10161.974352 eV  change 5.14e-07 eV
+[  259.3 s] step   5  energy -10161.974352 eV  change 3.04e-08 eV
+[  270.0 s] step   6  energy -10161.974352 eV  change 1.40e-09 eV
+[  287.4 s] step   7  energy -10161.974352 eV  change 1.49e-10 eV
+[  287.8 s] converged
+[  290.4 s] gap on the grid at least 1.071 eV: an insulator
+[    469 s] 3/6 (110): slab of 12 atoms, relaxation step 2: largest force 0.037 eV/A
+[  292.2 s] cycle 4, goal 1.00e-09 eV
+[  319.7 s] step   1  energy -10161.975218 eV  change 1.04e-04 eV
+[  334.5 s] step   2  energy -10161.975201 eV  change 1.89e-05 eV
+[  349.1 s] step   3  energy -10161.975199 eV  change 1.18e-06 eV
+[  364.7 s] step   4  energy -10161.975199 eV  change 4.73e-08 eV
+[  380.1 s] step   5  energy -10161.975199 eV  change 3.29e-09 eV
+[  395.5 s] step   6  energy -10161.975199 eV  change 1.43e-10 eV
+[  396.1 s] converged
+[  396.1 s] gap on the grid at least 0.993 eV: an insulator
+[    575 s] 3/6 (110): slab of 12 atoms, relaxation step 3: largest force 0.021 eV/A
+[  398.0 s] cycle 5, goal 1.00e-09 eV
+[  423.2 s] step   1  energy -10161.975622 eV  change 1.06e-04 eV
+[  436.1 s] step   2  energy -10161.975605 eV  change 1.25e-05 eV
+[  446.0 s] step   3  energy -10161.975604 eV  change 1.04e-06 eV
+[  455.7 s] step   4  energy -10161.975604 eV  change 6.00e-08 eV
+[  466.7 s] step   5  energy -10161.975604 eV  change 1.67e-09 eV
+[  477.3 s] step   6  energy -10161.975604 eV  change 1.23e-10 eV
+[  477.8 s] converged
+[  477.8 s] gap on the grid at least 0.891 eV: an insulator
+[    656 s] 3/6 (110): slab of 12 atoms, relaxation step 4: largest force 0.004 eV/A
+[    663 s] 4/6 (210): the crystal
+[    0.0 s] cycle 1, goal 1.00e-09 eV
+[    5.9 s] step   1  energy -3388.015404 eV  change 1.35e+00 eV
+[    7.7 s] step   2  energy -3387.648940 eV  change 2.70e-01 eV
+[    9.5 s] step   3  energy -3387.616298 eV  change 6.28e-03 eV
+[   11.4 s] step   4  energy -3387.620344 eV  change 9.71e-05 eV
+[   15.3 s] step   5  energy -3387.620406 eV  change 3.83e-06 eV
+[   18.1 s] step   6  energy -3387.620422 eV  change 7.33e-08 eV
+[   21.0 s] step   7  energy -3387.620422 eV  change 9.18e-09 eV
+[   23.4 s] step   8  energy -3387.620422 eV  change 8.15e-10 eV
+[   23.8 s] converged
+[   25.5 s] gap on the grid 5.109 eV: an insulator
+[    689 s] 5/6 (210): slab of 20 atoms
+[    0.3 s] cycle 1, goal 1.00e-09 eV
+[   65.2 s] step   1  energy -16940.010647 eV  change 9.38e+00 eV
+[   84.7 s] step   2  energy -16937.225567 eV  change 1.89e+00 eV
+[  111.5 s] step   3  energy -16936.865871 eV  change 4.63e-02 eV
+[  139.2 s] step   4  energy -16936.888142 eV  change 1.38e-02 eV
+[  165.9 s] step   5  energy -16936.885741 eV  change 1.18e-03 eV
+[  202.3 s] step   6  energy -16936.885374 eV  change 1.66e-05 eV
+[  239.6 s] step   7  energy -16936.885418 eV  change 4.31e-06 eV
+[  270.0 s] step   8  energy -16936.885418 eV  change 2.76e-07 eV
+[  305.3 s] step   9  energy -16936.885418 eV  change 2.66e-08 eV
+[  340.5 s] step  10  energy -16936.885418 eV  change 1.45e-09 eV
+[  375.8 s] step  11  energy -16936.885418 eV  change 1.71e-10 eV
+[  377.3 s] converged
+[  387.6 s] gap on the grid 4.607 eV: an insulator
+[   1080 s] 5/6 (210): slab of 20 atoms, relaxation step 0: largest force 0.348 eV/A
+[  391.7 s] cycle 2, goal 1.00e-09 eV
+[  439.1 s] step   1  energy -16937.032062 eV  change 8.80e-02 eV
+[  463.7 s] step   2  energy -16937.021852 eV  change 1.05e-02 eV
+[  488.7 s] step   3  energy -16937.019953 eV  change 7.60e-04 eV
+[  538.6 s] step   4  energy -16937.019824 eV  change 4.87e-05 eV
+[  582.5 s] step   5  energy -16937.019832 eV  change 2.58e-06 eV
+[  626.9 s] step   6  energy -16937.019833 eV  change 1.87e-07 eV
+[  672.9 s] step   7  energy -16937.019833 eV  change 1.74e-08 eV
+[  724.1 s] step   8  energy -16937.019833 eV  change 1.08e-09 eV
+[  758.4 s] step   9  energy -16937.019833 eV  change 1.12e-10 eV
+[  759.7 s] converged
+[  772.7 s] gap on the grid at least 0.153 eV: an insulator
+[   1466 s] 5/6 (210): slab of 20 atoms, relaxation step 1: largest force 0.087 eV/A
+[  777.9 s] cycle 3, goal 1.00e-09 eV
+[  833.5 s] step   1  energy -16937.036438 eV  change 4.96e-03 eV
+[  857.7 s] step   2  energy -16937.034893 eV  change 7.07e-04 eV
+[  904.2 s] step   3  energy -16937.034279 eV  change 4.67e-05 eV
+[  949.0 s] step   4  energy -16937.034283 eV  change 2.60e-06 eV
+[  996.5 s] step   5  energy -16937.034283 eV  change 2.02e-07 eV
+[ 1042.1 s] step   6  energy -16937.034283 eV  change 1.99e-08 eV
+[ 1073.4 s] step   7  energy -16937.034283 eV  change 1.11e-09 eV
+[ 1112.4 s] step   8  energy -16937.034283 eV  change 1.05e-10 eV
+[ 1113.5 s] converged
+[ 1115.8 s] gap on the grid at least 2.184 eV: an insulator
+[   1809 s] 5/6 (210): slab of 20 atoms, relaxation step 2: largest force 0.032 eV/A
+[ 1120.5 s] cycle 4, goal 1.00e-09 eV
+[ 1165.1 s] step   1  energy -16937.036958 eV  change 8.73e-04 eV
+[ 1207.3 s] step   2  energy -16937.035968 eV  change 1.70e-04 eV
+[ 1239.7 s] step   3  energy -16937.035933 eV  change 5.52e-06 eV
+[ 1275.4 s] step   4  energy -16937.035935 eV  change 3.12e-07 eV
+[ 1320.1 s] step   5  energy -16937.035935 eV  change 1.87e-08 eV
+[ 1370.0 s] step   6  energy -16937.035935 eV  change 2.14e-09 eV
+[ 1418.9 s] step   7  energy -16937.035935 eV  change 1.42e-10 eV
+[ 1420.3 s] converged
+[ 1420.3 s] gap on the grid at least 1.143 eV: an insulator
+[   2114 s] 5/6 (210): slab of 20 atoms, relaxation step 3: largest force 0.014 eV/A
+[   2149 s] 1/1 Finished

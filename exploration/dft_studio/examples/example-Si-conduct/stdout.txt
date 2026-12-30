@@ -1,0 +1,10 @@
+[      1 s] 0/10 Vibrations: displacement 1 of 1 (128 atoms)
+[   1683 s] 1/10 Shaken crystal 1 of 8 (54 atoms)
+[   1877 s] 2/10 Shaken crystal 2 of 8 (54 atoms)
+[   2086 s] 3/10 Shaken crystal 3 of 8 (54 atoms)
+[   2310 s] 4/10 Shaken crystal 4 of 8 (54 atoms)
+[   2646 s] 5/10 Shaken crystal 5 of 8 (54 atoms)
+[   2875 s] 6/10 Shaken crystal 6 of 8 (54 atoms)
+[   3070 s] 7/10 Shaken crystal 7 of 8 (54 atoms)
+[   3276 s] 8/10 Shaken crystal 8 of 8 (54 atoms)
+[   3473 s] 9/10 Collisions of the vibrations

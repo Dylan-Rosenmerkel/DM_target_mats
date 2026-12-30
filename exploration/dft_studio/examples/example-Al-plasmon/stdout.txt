@@ -1,0 +1,19 @@
+[      0 s] 0/1 Self-consistent ground state
+[     23 s] 1/18 Response at long wavelength
+[     27 s] 2/18 Loss function at momentum 1 of 16
+[     33 s] 3/18 Loss function at momentum 2 of 16
+[     42 s] 4/18 Loss function at momentum 3 of 16
+[     51 s] 5/18 Loss function at momentum 4 of 16
+[     60 s] 6/18 Loss function at momentum 5 of 16
+[     69 s] 7/18 Loss function at momentum 6 of 16
+[     76 s] 8/18 Loss function at momentum 7 of 16
+[     84 s] 9/18 Loss function at momentum 8 of 16
+[     88 s] 10/18 Loss function at momentum 9 of 16
+[     94 s] 11/18 Loss function at momentum 10 of 16
+[     99 s] 12/18 Loss function at momentum 11 of 16
+[    106 s] 13/18 Loss function at momentum 12 of 16
+[    114 s] 14/18 Loss function at momentum 13 of 16
+[    121 s] 15/18 Loss function at momentum 14 of 16
+[    130 s] 16/18 Loss function at momentum 15 of 16
+[    137 s] 17/18 Loss function at momentum 16 of 16
+[    140 s] 1/1 Finished

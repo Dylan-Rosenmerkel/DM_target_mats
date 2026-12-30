@@ -1,0 +1,2192 @@
+Using integrator: PointIntegrator
+NonLinearFrequencyDescriptor(from 0.000 to 60.119 eV, 227 points)
+Nonperiodic BCs:  [False False False]
+Using integrator: PointIntegrator
+NonLinearFrequencyDescriptor(from 0.000 to 60.119 eV, 227 points)
+Nonperiodic BCs:  [False False False]
+Using integrator: PointIntegrator
+
+Wed Dec 23 18:46:53 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.0, 0.0, 0.0]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 15
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 0.7793426513671875 M / cpu
+        Memory usage before allocation: 179.671875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 48
+    Indirect symmetries (TUq -> q): 0
+In total 48 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 1  0  0)  ( 1  0  0)  ( 1  0 -1)  ( 1  0 -1)
+  ( 1  0 -1)  ( 1 -1  0)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 1 -1  0)
+  ( 1 -1  0)  ( 1  0 -1)  ( 0  0  1)  ( 0  1  0)  ( 1 -1  0)  ( 1  0  0)
+
+  ( 1  0 -1)  ( 1  0 -1)  ( 1 -1  0)  ( 1 -1  0)  ( 1 -1  0)  ( 1 -1  0)
+  ( 0  1 -1)  ( 0  0 -1)  ( 1  0  0)  ( 1  0 -1)  ( 0 -1  1)  ( 0 -1  0)
+  ( 0  0 -1)  ( 0  1 -1)  ( 1  0 -1)  ( 1  0  0)  ( 0 -1  0)  ( 0 -1  1)
+
+  ( 0  1  0)  ( 0  1  0)  ( 0  1  0)  ( 0  1  0)  ( 0  1 -1)  ( 0  1 -1)
+  ( 1  0  0)  ( 0  1 -1)  ( 0  0  1)  (-1  1  0)  ( 1  0 -1)  ( 0  1  0)
+  ( 0  0  1)  (-1  1  0)  ( 1  0  0)  ( 0  1 -1)  ( 0  0 -1)  (-1  1  0)
+
+  ( 0  1 -1)  ( 0  1 -1)  ( 0  0  1)  ( 0  0  1)  ( 0  0  1)  ( 0  0  1)
+  ( 0  0 -1)  (-1  1  0)  ( 1  0  0)  ( 0  1  0)  ( 0 -1  1)  (-1  0  1)
+  ( 1  0 -1)  ( 0  1  0)  ( 0  1  0)  ( 1  0  0)  (-1  0  1)  ( 0 -1  1)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  1)  ( 0 -1  1)
+  ( 1  0 -1)  ( 0  1 -1)  ( 0 -1  0)  (-1  0  0)  ( 1 -1  0)  ( 0  0  1)
+  ( 0  1 -1)  ( 1  0 -1)  (-1  0  0)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  1)
+
+  ( 0 -1  1)  ( 0 -1  1)  ( 0 -1  0)  ( 0 -1  0)  ( 0 -1  0)  ( 0 -1  0)
+  ( 0 -1  0)  (-1  0  1)  ( 1 -1  0)  ( 0  0 -1)  ( 0 -1  1)  (-1  0  0)
+  ( 1 -1  0)  ( 0  0  1)  ( 0 -1  1)  (-1  0  0)  ( 1 -1  0)  ( 0  0 -1)
+
+  (-1  1  0)  (-1  1  0)  (-1  1  0)  (-1  1  0)  (-1  0  1)  (-1  0  1)
+  ( 0  1  0)  ( 0  1 -1)  (-1  0  1)  (-1  0  0)  ( 0  0  1)  ( 0 -1  1)
+  ( 0  1 -1)  ( 0  1  0)  (-1  0  0)  (-1  0  1)  ( 0 -1  1)  ( 0  0  1)
+
+  (-1  0  1)  (-1  0  1)  (-1  0  0)  (-1  0  0)  (-1  0  0)  (-1  0  0)
+  (-1  1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  (-1  1  0)  (-1  0  1)
+  (-1  0  0)  (-1  1  0)  ( 0 -1  0)  ( 0  0 -1)  (-1  0  1)  (-1  1  0)
+
+145 groups of equivalent kpoints. 96.4599609375% reduction.
+
+Integral kind: spectral function
+0.9850919246673584s |----------------------------------------| Time: 1.025s
+
+Wed Dec 23 18:46:54 2026
+Calculating chi0 optical extensions with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 15
+    Broadening (eta): 0.2
+Integrating chi0 head and wings.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 48
+    Indirect symmetries (TUq -> q): 0
+In total 48 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 1  0  0)  ( 1  0  0)  ( 1  0 -1)  ( 1  0 -1)
+  ( 1  0 -1)  ( 1 -1  0)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 1 -1  0)
+  ( 1 -1  0)  ( 1  0 -1)  ( 0  0  1)  ( 0  1  0)  ( 1 -1  0)  ( 1  0  0)
+
+  ( 1  0 -1)  ( 1  0 -1)  ( 1 -1  0)  ( 1 -1  0)  ( 1 -1  0)  ( 1 -1  0)
+  ( 0  1 -1)  ( 0  0 -1)  ( 1  0  0)  ( 1  0 -1)  ( 0 -1  1)  ( 0 -1  0)
+  ( 0  0 -1)  ( 0  1 -1)  ( 1  0 -1)  ( 1  0  0)  ( 0 -1  0)  ( 0 -1  1)
+
+  ( 0  1  0)  ( 0  1  0)  ( 0  1  0)  ( 0  1  0)  ( 0  1 -1)  ( 0  1 -1)
+  ( 1  0  0)  ( 0  1 -1)  ( 0  0  1)  (-1  1  0)  ( 1  0 -1)  ( 0  1  0)
+  ( 0  0  1)  (-1  1  0)  ( 1  0  0)  ( 0  1 -1)  ( 0  0 -1)  (-1  1  0)
+
+  ( 0  1 -1)  ( 0  1 -1)  ( 0  0  1)  ( 0  0  1)  ( 0  0  1)  ( 0  0  1)
+  ( 0  0 -1)  (-1  1  0)  ( 1  0  0)  ( 0  1  0)  ( 0 -1  1)  (-1  0  1)
+  ( 1  0 -1)  ( 0  1  0)  ( 0  1  0)  ( 1  0  0)  (-1  0  1)  ( 0 -1  1)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  1)  ( 0 -1  1)
+  ( 1  0 -1)  ( 0  1 -1)  ( 0 -1  0)  (-1  0  0)  ( 1 -1  0)  ( 0  0  1)
+  ( 0  1 -1)  ( 1  0 -1)  (-1  0  0)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  1)
+
+  ( 0 -1  1)  ( 0 -1  1)  ( 0 -1  0)  ( 0 -1  0)  ( 0 -1  0)  ( 0 -1  0)
+  ( 0 -1  0)  (-1  0  1)  ( 1 -1  0)  ( 0  0 -1)  ( 0 -1  1)  (-1  0  0)
+  ( 1 -1  0)  ( 0  0  1)  ( 0 -1  1)  (-1  0  0)  ( 1 -1  0)  ( 0  0 -1)
+
+  (-1  1  0)  (-1  1  0)  (-1  1  0)  (-1  1  0)  (-1  0  1)  (-1  0  1)
+  ( 0  1  0)  ( 0  1 -1)  (-1  0  1)  (-1  0  0)  ( 0  0  1)  ( 0 -1  1)
+  ( 0  1 -1)  ( 0  1  0)  (-1  0  0)  (-1  0  1)  ( 0 -1  1)  ( 0  0  1)
+
+  (-1  0  1)  (-1  0  1)  (-1  0  0)  (-1  0  0)  (-1  0  0)  (-1  0  0)
+  (-1  1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  (-1  1  0)  (-1  0  1)
+  (-1  0  0)  (-1  1  0)  ( 0 -1  0)  ( 0  0 -1)  (-1  0  1)  (-1  1  0)
+
+145 groups of equivalent kpoints. 96.4599609375% reduction.
+
+Integral kind: spectral function wings
+3.8139426708221436s |----------------------------------------| Time: 1.634s
+
+Wed Dec 23 18:46:56 2026
+Calculating drude chi0 with:
+    Number of frequency points:227
+    Plasma frequency decay rate: 0.2 eV
+
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 48
+    Indirect symmetries (TUq -> q): 0
+In total 48 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 1  0  0)  ( 1  0  0)  ( 1  0 -1)  ( 1  0 -1)
+  ( 1  0 -1)  ( 1 -1  0)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 1 -1  0)
+  ( 1 -1  0)  ( 1  0 -1)  ( 0  0  1)  ( 0  1  0)  ( 1 -1  0)  ( 1  0  0)
+
+  ( 1  0 -1)  ( 1  0 -1)  ( 1 -1  0)  ( 1 -1  0)  ( 1 -1  0)  ( 1 -1  0)
+  ( 0  1 -1)  ( 0  0 -1)  ( 1  0  0)  ( 1  0 -1)  ( 0 -1  1)  ( 0 -1  0)
+  ( 0  0 -1)  ( 0  1 -1)  ( 1  0 -1)  ( 1  0  0)  ( 0 -1  0)  ( 0 -1  1)
+
+  ( 0  1  0)  ( 0  1  0)  ( 0  1  0)  ( 0  1  0)  ( 0  1 -1)  ( 0  1 -1)
+  ( 1  0  0)  ( 0  1 -1)  ( 0  0  1)  (-1  1  0)  ( 1  0 -1)  ( 0  1  0)
+  ( 0  0  1)  (-1  1  0)  ( 1  0  0)  ( 0  1 -1)  ( 0  0 -1)  (-1  1  0)
+
+  ( 0  1 -1)  ( 0  1 -1)  ( 0  0  1)  ( 0  0  1)  ( 0  0  1)  ( 0  0  1)
+  ( 0  0 -1)  (-1  1  0)  ( 1  0  0)  ( 0  1  0)  ( 0 -1  1)  (-1  0  1)
+  ( 1  0 -1)  ( 0  1  0)  ( 0  1  0)  ( 1  0  0)  (-1  0  1)  ( 0 -1  1)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  1)  ( 0 -1  1)
+  ( 1  0 -1)  ( 0  1 -1)  ( 0 -1  0)  (-1  0  0)  ( 1 -1  0)  ( 0  0  1)
+  ( 0  1 -1)  ( 1  0 -1)  (-1  0  0)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  1)
+
+  ( 0 -1  1)  ( 0 -1  1)  ( 0 -1  0)  ( 0 -1  0)  ( 0 -1  0)  ( 0 -1  0)
+  ( 0 -1  0)  (-1  0  1)  ( 1 -1  0)  ( 0  0 -1)  ( 0 -1  1)  (-1  0  0)
+  ( 1 -1  0)  ( 0  0  1)  ( 0 -1  1)  (-1  0  0)  ( 1 -1  0)  ( 0  0 -1)
+
+  (-1  1  0)  (-1  1  0)  (-1  1  0)  (-1  1  0)  (-1  0  1)  (-1  0  1)
+  ( 0  1  0)  ( 0  1 -1)  (-1  0  1)  (-1  0  0)  ( 0  0  1)  ( 0 -1  1)
+  ( 0  1 -1)  ( 0  1  0)  (-1  0  0)  (-1  0  1)  ( 0 -1  1)  ( 0  0  1)
+
+  (-1  0  1)  (-1  0  1)  (-1  0  0)  (-1  0  0)  (-1  0  0)  (-1  0  0)
+  (-1  1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  (-1  1  0)  (-1  0  1)
+  (-1  0  0)  (-1  1  0)  ( 0 -1  0)  ( 0  0 -1)  (-1  0  1)  (-1  1  0)
+
+145 groups of equivalent kpoints. 96.4599609375% reduction.
+
+Integral kind: intraband
+0.803837776184082s |----------------------------------------| Time: 0.725s
+Plasma frequency:
+[[11.68+0.j  0.  +0.j  0.  -0.j]
+ [ 0.  +0.j 11.68+0.j  0.  -0.j]
+ [ 0.  -0.j  0.  -0.j 11.68+0.j]]
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get a k-point:                      0.130     0.007   0.2% |
+ Load projections:                  0.022     0.022   0.5% |
+ load wfs:                          0.100     0.100   2.4% ||
+Get eigenvalues:                    0.039     0.039   0.9% |
+Get kpoints:                        0.026     0.026   0.6% |
+Get matrix element:                 2.310     0.092   2.2% ||
+ Get kpoint pair:                   1.092     0.019   0.5% |
+  fft indices:                      0.013     0.013   0.3% |
+  get k-points:                     1.060     0.002   0.0% |
+   Get a k-point:                   1.058     0.029   0.7% |
+    Load projections:               0.094     0.094   2.2% ||
+    load wfs:                       0.935     0.935  22.4% |--------|
+ get_optical_pair_density_head:     0.542     0.036   0.9% |
+  Optical limit:                    0.506     0.187   4.5% |-|
+   Derivatives:                     0.318     0.318   7.6% |--|
+ get_pair_density:                  0.585     0.006   0.1% |
+  conj:                             0.009     0.009   0.2% |
+  paw:                              0.570     0.019   0.5% |
+   Calculate pair-densities:        0.551     0.132   3.2% ||
+    fft:                            0.406     0.406   9.8% |---|
+    gemm:                           0.012     0.012   0.3% |
+Hilbert transform:                  0.018     0.018   0.4% |
+Intraband:                          0.545     0.141   3.4% ||
+ Derivatives:                       0.404     0.404   9.7% |---|
+symmetrize_wGG:                     0.009     0.009   0.2% |
+Other:                              1.091     1.091  26.2% |---------|
+----------------------------------------------------------
+Total:                                        4.167 100.0%
+
+Wed Dec 23 18:46:57 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:46:57 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.0625, 0.0625, 0.0625]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 15
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 0.7793426513671875 M / cpu
+        Memory usage before allocation: 282.26953125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 6
+    Indirect symmetries (TUq -> q): 0
+In total 6 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+816 groups of equivalent kpoints. 80.078125% reduction.
+
+Integral kind: spectral function
+5.326377868652344s |----------------------------------------| Time: 5.912s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   0.390     0.150   1.4% ||
+ Create unfoldable Q_dG mapping:                       0.001     0.000   0.0% |
+  Create Q_dG map:                                     0.000     0.000   0.0% |
+ LocalFT:                                              0.239     0.007   0.1% |
+  Calculate PAW corrections:                           0.232     0.015   0.1% |
+   Expand plane waves in real spherical harmonics:     0.213     0.014   0.1% |
+    Compute spherical bessel functions:                0.198     0.198   1.9% ||
+   Integrate PAW correction:                           0.005     0.005   0.0% |
+Get a k-point:                                         0.130     0.007   0.1% |
+ Load projections:                                     0.022     0.022   0.2% |
+ load wfs:                                             0.100     0.100   1.0% |
+Get eigenvalues:                                       0.154     0.154   1.5% ||
+Get kpoints:                                           0.034     0.034   0.3% |
+Get matrix element:                                    7.364     0.335   3.2% ||
+ Get kpoint pair:                                      4.236     0.071   0.7% |
+  fft indices:                                         0.052     0.052   0.5% |
+  get k-points:                                        4.113     0.007   0.1% |
+   Get a k-point:                                      4.106     0.112   1.1% |
+    Load projections:                                  0.364     0.364   3.5% ||
+    load wfs:                                          3.630     3.630  34.5% |-------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.3% |
+  Optical limit:                                       0.506     0.187   1.8% ||
+   Derivatives:                                        0.318     0.318   3.0% ||
+ get_pair_density:                                     2.250     0.022   0.2% |
+  conj:                                                0.035     0.035   0.3% |
+  paw:                                                 2.194     0.073   0.7% |
+   Calculate pair-densities:                           2.121     0.513   4.9% |-|
+    fft:                                               1.561     1.561  14.8% |-----|
+    gemm:                                              0.046     0.046   0.4% |
+Hilbert transform:                                     0.028     0.028   0.3% |
+Intraband:                                             0.545     0.141   1.3% ||
+ Derivatives:                                          0.404     0.404   3.8% |-|
+symmetrize_wGG:                                        0.011     0.011   0.1% |
+Other:                                                 1.865     1.865  17.7% |------|
+-----------------------------------------------------------------------------
+Total:                                                          10.520 100.0%
+
+Wed Dec 23 18:47:03 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:47:03 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.125, 0.125, 0.125]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 15
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 0.7793426513671875 M / cpu
+        Memory usage before allocation: 283.04296875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 6
+    Indirect symmetries (TUq -> q): 0
+In total 6 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+816 groups of equivalent kpoints. 80.078125% reduction.
+
+Integral kind: spectral function
+8.753562927246094s |----------------------------------------| Time: 8.272s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   0.651     0.152   0.8% |
+ Create unfoldable Q_dG mapping:                       0.002     0.001   0.0% |
+  Create Q_dG map:                                     0.001     0.001   0.0% |
+ LocalFT:                                              0.497     0.014   0.1% |
+  Calculate PAW corrections:                           0.483     0.026   0.1% |
+   Expand plane waves in real spherical harmonics:     0.447     0.028   0.1% |
+    Compute spherical bessel functions:                0.419     0.419   2.2% ||
+   Integrate PAW correction:                           0.009     0.009   0.0% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.1% |
+ load wfs:                                             0.100     0.100   0.5% |
+Get eigenvalues:                                       0.288     0.288   1.5% ||
+Get kpoints:                                           0.053     0.053   0.3% |
+Get matrix element:                                   14.495     0.649   3.4% ||
+ Get kpoint pair:                                      8.871     0.146   0.8% |
+  fft indices:                                         0.112     0.112   0.6% |
+  get k-points:                                        8.613     0.014   0.1% |
+   Get a k-point:                                      8.599     0.218   1.1% |
+    Load projections:                                  0.713     0.713   3.7% ||
+    load wfs:                                          7.668     7.668  40.1% |---------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.2% |
+  Optical limit:                                       0.506     0.187   1.0% |
+   Derivatives:                                        0.318     0.318   1.7% ||
+ get_pair_density:                                     4.433     0.045   0.2% |
+  conj:                                                0.069     0.069   0.4% |
+  paw:                                                 4.318     0.151   0.8% |
+   Calculate pair-densities:                           4.167     0.989   5.2% |-|
+    fft:                                               3.085     3.085  16.1% |-----|
+    gemm:                                              0.093     0.093   0.5% |
+Hilbert transform:                                     0.045     0.045   0.2% |
+Intraband:                                             0.545     0.141   0.7% |
+ Derivatives:                                          0.404     0.404   2.1% ||
+symmetrize_wGG:                                        0.015     0.015   0.1% |
+Other:                                                 2.922     2.922  15.3% |-----|
+-----------------------------------------------------------------------------
+Total:                                                          19.143 100.0%
+
+Wed Dec 23 18:47:12 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:47:12 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.1875, 0.1875, 0.1875]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 15
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 0.7793426513671875 M / cpu
+        Memory usage before allocation: 283.04296875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 6
+    Indirect symmetries (TUq -> q): 0
+In total 6 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+816 groups of equivalent kpoints. 80.078125% reduction.
+
+Integral kind: spectral function
+12.389888763427734s |----------------------------------------| Time: 8.557s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   0.978     0.156   0.6% |
+ Create unfoldable Q_dG mapping:                       0.003     0.001   0.0% |
+  Create Q_dG map:                                     0.002     0.002   0.0% |
+ LocalFT:                                              0.819     0.020   0.1% |
+  Calculate PAW corrections:                           0.798     0.042   0.2% |
+   Expand plane waves in real spherical harmonics:     0.741     0.042   0.1% |
+    Compute spherical bessel functions:                0.700     0.700   2.5% ||
+   Integrate PAW correction:                           0.015     0.015   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.1% |
+ load wfs:                                             0.100     0.100   0.4% |
+Get eigenvalues:                                       0.425     0.425   1.5% ||
+Get kpoints:                                           0.074     0.074   0.3% |
+Get matrix element:                                   21.864     0.992   3.5% ||
+ Get kpoint pair:                                     13.661     0.223   0.8% |
+  fft indices:                                         0.177     0.177   0.6% |
+  get k-points:                                       13.261     0.020   0.1% |
+   Get a k-point:                                     13.241     0.336   1.2% |
+    Load projections:                                  1.058     1.058   3.8% |-|
+    load wfs:                                         11.847    11.847  42.1% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.1% |
+  Optical limit:                                       0.506     0.187   0.7% |
+   Derivatives:                                        0.318     0.318   1.1% |
+ get_pair_density:                                     6.670     0.068   0.2% |
+  conj:                                                0.105     0.105   0.4% |
+  paw:                                                 6.497     0.231   0.8% |
+   Calculate pair-densities:                           6.265     1.488   5.3% |-|
+    fft:                                               4.641     4.641  16.5% |------|
+    gemm:                                              0.137     0.137   0.5% |
+Hilbert transform:                                     0.062     0.062   0.2% |
+Intraband:                                             0.545     0.141   0.5% |
+ Derivatives:                                          0.404     0.404   1.4% ||
+symmetrize_wGG:                                        0.019     0.019   0.1% |
+Other:                                                 4.038     4.038  14.4% |-----|
+-----------------------------------------------------------------------------
+Total:                                                          28.135 100.0%
+
+Wed Dec 23 18:47:21 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:47:21 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.25, 0.25, 0.25]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 18
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 1.12225341796875 M / cpu
+        Memory usage before allocation: 283.04296875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 6
+    Indirect symmetries (TUq -> q): 0
+In total 6 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+816 groups of equivalent kpoints. 80.078125% reduction.
+
+Integral kind: spectral function
+15.890613555908203s |----------------------------------------| Time: 9.032s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   1.306     0.159   0.4% |
+ Create unfoldable Q_dG mapping:                       0.004     0.002   0.0% |
+  Create Q_dG map:                                     0.003     0.003   0.0% |
+ LocalFT:                                              1.143     0.027   0.1% |
+  Calculate PAW corrections:                           1.116     0.059   0.2% |
+   Expand plane waves in real spherical harmonics:     1.037     0.053   0.1% |
+    Compute spherical bessel functions:                0.984     0.984   2.6% ||
+   Integrate PAW correction:                           0.020     0.020   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.1% |
+ load wfs:                                             0.100     0.100   0.3% |
+Get eigenvalues:                                       0.571     0.571   1.5% ||
+Get kpoints:                                           0.096     0.096   0.3% |
+Get matrix element:                                   29.608     1.330   3.5% ||
+ Get kpoint pair:                                     18.714     0.308   0.8% |
+  fft indices:                                         0.244     0.244   0.6% |
+  get k-points:                                       18.162     0.028   0.1% |
+   Get a k-point:                                     18.135     0.447   1.2% |
+    Load projections:                                  1.433     1.433   3.8% |-|
+    load wfs:                                         16.255    16.255  43.2% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.1% |
+  Optical limit:                                       0.506     0.187   0.5% |
+   Derivatives:                                        0.318     0.318   0.8% |
+ get_pair_density:                                     9.023     0.094   0.2% |
+  conj:                                                0.144     0.144   0.4% |
+  paw:                                                 8.785     0.319   0.8% |
+   Calculate pair-densities:                           8.466     2.043   5.4% |-|
+    fft:                                               6.241     6.241  16.6% |------|
+    gemm:                                              0.182     0.182   0.5% |
+Hilbert transform:                                     0.082     0.082   0.2% |
+Intraband:                                             0.545     0.141   0.4% |
+ Derivatives:                                          0.404     0.404   1.1% |
+symmetrize_wGG:                                        0.023     0.023   0.1% |
+Other:                                                 5.248     5.248  14.0% |-----|
+-----------------------------------------------------------------------------
+Total:                                                          37.608 100.0%
+
+Wed Dec 23 18:47:30 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:47:31 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.3125, 0.3125, 0.3125]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 18
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 1.12225341796875 M / cpu
+        Memory usage before allocation: 284.6640625 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 6
+    Indirect symmetries (TUq -> q): 0
+In total 6 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+816 groups of equivalent kpoints. 80.078125% reduction.
+
+Integral kind: spectral function
+9.197525024414062s |----------------------------------------| Time: 7.871s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   1.632     0.163   0.4% |
+ Create unfoldable Q_dG mapping:                       0.006     0.002   0.0% |
+  Create Q_dG map:                                     0.004     0.004   0.0% |
+ LocalFT:                                              1.463     0.032   0.1% |
+  Calculate PAW corrections:                           1.431     0.075   0.2% |
+   Expand plane waves in real spherical harmonics:     1.332     0.064   0.1% |
+    Compute spherical bessel functions:                1.267     1.267   2.8% ||
+   Integrate PAW correction:                           0.024     0.024   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.0% |
+ load wfs:                                             0.100     0.100   0.2% |
+Get eigenvalues:                                       0.752     0.752   1.6% ||
+Get kpoints:                                           0.109     0.109   0.2% |
+Get matrix element:                                   36.263     1.644   3.6% ||
+ Get kpoint pair:                                     22.905     0.374   0.8% |
+  fft indices:                                         0.304     0.304   0.7% |
+  get k-points:                                       22.228     0.037   0.1% |
+   Get a k-point:                                     22.191     0.542   1.2% |
+    Load projections:                                  1.764     1.764   3.8% |-|
+    load wfs:                                         19.885    19.885  43.3% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.1% |
+  Optical limit:                                       0.506     0.187   0.4% |
+   Derivatives:                                        0.318     0.318   0.7% |
+ get_pair_density:                                    11.172     0.120   0.3% |
+  conj:                                                0.198     0.198   0.4% |
+  paw:                                                10.854     0.391   0.9% |
+   Calculate pair-densities:                          10.463     2.532   5.5% |-|
+    fft:                                               7.710     7.710  16.8% |------|
+    gemm:                                              0.222     0.222   0.5% |
+Hilbert transform:                                     0.093     0.093   0.2% |
+Intraband:                                             0.545     0.141   0.3% |
+ Derivatives:                                          0.404     0.404   0.9% |
+symmetrize_wGG:                                        0.026     0.026   0.1% |
+Other:                                                 6.339     6.339  13.8% |-----|
+-----------------------------------------------------------------------------
+Total:                                                          45.889 100.0%
+
+Wed Dec 23 18:47:38 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:47:39 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.375, 0.375, 0.375]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 18
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 1.12225341796875 M / cpu
+        Memory usage before allocation: 284.828125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 6
+    Indirect symmetries (TUq -> q): 0
+In total 6 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+816 groups of equivalent kpoints. 80.078125% reduction.
+
+Integral kind: spectral function
+10.048873901367188s |----------------------------------------| Time: 7.116s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   2.056     0.165   0.3% |
+ Create unfoldable Q_dG mapping:                       0.007     0.003   0.0% |
+  Create Q_dG map:                                     0.004     0.004   0.0% |
+ LocalFT:                                              1.884     0.037   0.1% |
+  Calculate PAW corrections:                           1.847     0.086   0.2% |
+   Expand plane waves in real spherical harmonics:     1.728     0.074   0.1% |
+    Compute spherical bessel functions:                1.654     1.654   3.1% ||
+   Integrate PAW correction:                           0.033     0.033   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.0% |
+ load wfs:                                             0.100     0.100   0.2% |
+Get eigenvalues:                                       0.879     0.879   1.6% ||
+Get kpoints:                                           0.130     0.130   0.2% |
+Get matrix element:                                   42.308     1.942   3.6% ||
+ Get kpoint pair:                                     26.687     0.441   0.8% |
+  fft indices:                                         0.357     0.357   0.7% |
+  get k-points:                                       25.890     0.043   0.1% |
+   Get a k-point:                                     25.847     0.658   1.2% |
+    Load projections:                                  2.066     2.066   3.9% |-|
+    load wfs:                                         23.124    23.124  43.2% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.1% |
+  Optical limit:                                       0.506     0.187   0.3% |
+   Derivatives:                                        0.318     0.318   0.6% |
+ get_pair_density:                                    13.137     0.137   0.3% |
+  conj:                                                0.225     0.225   0.4% |
+  paw:                                                12.775     0.459   0.9% |
+   Calculate pair-densities:                          12.316     3.035   5.7% |-|
+    fft:                                               9.020     9.020  16.9% |------|
+    gemm:                                              0.261     0.261   0.5% |
+Hilbert transform:                                     0.104     0.104   0.2% |
+Intraband:                                             0.545     0.141   0.3% |
+ Derivatives:                                          0.404     0.404   0.8% |
+symmetrize_wGG:                                        0.028     0.028   0.1% |
+Other:                                                 7.347     7.347  13.7% |----|
+-----------------------------------------------------------------------------
+Total:                                                          53.526 100.0%
+
+Wed Dec 23 18:47:46 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:47:46 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.4375, 0.4375, 0.4375]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 18
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 1.12225341796875 M / cpu
+        Memory usage before allocation: 284.828125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 6
+    Indirect symmetries (TUq -> q): 0
+In total 6 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+816 groups of equivalent kpoints. 80.078125% reduction.
+
+Integral kind: spectral function
+10.961700439453125s |----------------------------------------| Time: 7.311s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   2.427     0.168   0.3% |
+ Create unfoldable Q_dG mapping:                       0.009     0.004   0.0% |
+  Create Q_dG map:                                     0.005     0.005   0.0% |
+ LocalFT:                                              2.250     0.041   0.1% |
+  Calculate PAW corrections:                           2.210     0.096   0.2% |
+   Expand plane waves in real spherical harmonics:     2.076     0.082   0.1% |
+    Compute spherical bessel functions:                1.994     1.994   3.3% ||
+   Integrate PAW correction:                           0.038     0.038   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.0% |
+ load wfs:                                             0.100     0.100   0.2% |
+Get eigenvalues:                                       1.025     1.025   1.7% ||
+Get kpoints:                                           0.146     0.146   0.2% |
+Get matrix element:                                   48.514     2.232   3.6% ||
+ Get kpoint pair:                                     30.601     0.506   0.8% |
+  fft indices:                                         0.417     0.417   0.7% |
+  get k-points:                                       29.678     0.056   0.1% |
+   Get a k-point:                                     29.622     0.759   1.2% |
+    Load projections:                                  2.400     2.400   3.9% |-|
+    load wfs:                                         26.462    26.462  43.2% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.1% |
+  Optical limit:                                       0.506     0.187   0.3% |
+   Derivatives:                                        0.318     0.318   0.5% |
+ get_pair_density:                                    15.139     0.153   0.2% |
+  conj:                                                0.251     0.251   0.4% |
+  paw:                                                14.735     0.528   0.9% |
+   Calculate pair-densities:                          14.206     3.470   5.7% |-|
+    fft:                                              10.442    10.442  17.0% |------|
+    gemm:                                              0.294     0.294   0.5% |
+Hilbert transform:                                     0.127     0.127   0.2% |
+Intraband:                                             0.545     0.141   0.2% |
+ Derivatives:                                          0.404     0.404   0.7% |
+symmetrize_wGG:                                        0.036     0.036   0.1% |
+Other:                                                 8.370     8.370  13.6% |----|
+-----------------------------------------------------------------------------
+Total:                                                          61.319 100.0%
+
+Wed Dec 23 18:47:54 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:47:54 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.5, 0.5]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 14
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 0.67889404296875 M / cpu
+        Memory usage before allocation: 284.828125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 12
+    Indirect symmetries (TUq -> q): 0
+In total 12 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  0)  (-1  0  0)
+  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)
+  (-1  0  0)  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  ( 0  0 -1)
+
+417 groups of equivalent kpoints. 89.8193359375% reduction.
+
+Integral kind: spectral function
+3.6880052089691167s |----------------------------------------| Time: 3.714s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   2.705     0.175   0.3% |
+ Create unfoldable Q_dG mapping:                       0.010     0.004   0.0% |
+  Create Q_dG map:                                     0.006     0.006   0.0% |
+ LocalFT:                                              2.520     0.052   0.1% |
+  Calculate PAW corrections:                           2.469     0.119   0.2% |
+   Expand plane waves in real spherical harmonics:     2.304     0.095   0.1% |
+    Compute spherical bessel functions:                2.209     2.209   3.4% ||
+   Integrate PAW correction:                           0.045     0.045   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.0% |
+ load wfs:                                             0.100     0.100   0.2% |
+Get eigenvalues:                                       1.093     1.093   1.7% ||
+Get kpoints:                                           0.157     0.157   0.2% |
+Get matrix element:                                   51.636     2.368   3.6% ||
+ Get kpoint pair:                                     32.545     0.536   0.8% |
+  fft indices:                                         0.452     0.452   0.7% |
+  get k-points:                                       31.557     0.059   0.1% |
+   Get a k-point:                                     31.498     0.808   1.2% |
+    Load projections:                                  2.567     2.567   3.9% |-|
+    load wfs:                                         28.122    28.122  43.0% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.1% |
+  Optical limit:                                       0.506     0.187   0.3% |
+   Derivatives:                                        0.318     0.318   0.5% |
+ get_pair_density:                                    16.181     0.162   0.2% |
+  conj:                                                0.273     0.273   0.4% |
+  paw:                                                15.746     0.563   0.9% |
+   Calculate pair-densities:                          15.183     3.722   5.7% |-|
+    fft:                                              11.149    11.149  17.0% |------|
+    gemm:                                              0.312     0.312   0.5% |
+Hilbert transform:                                     0.143     0.143   0.2% |
+Intraband:                                             0.545     0.141   0.2% |
+ Derivatives:                                          0.404     0.404   0.6% |
+symmetrize_wGG:                                        0.041     0.041   0.1% |
+Other:                                                 8.947     8.947  13.7% |----|
+-----------------------------------------------------------------------------
+Total:                                                          65.396 100.0%
+
+Wed Dec 23 18:47:58 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:47:58 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.0, 0.0625, 0.0625]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 15
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 0.7793426513671875 M / cpu
+        Memory usage before allocation: 284.828125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 8
+    Indirect symmetries (TUq -> q): 0
+In total 8 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1 -1)  ( 0  1 -1)  ( 0 -1  1)  ( 0 -1  1)
+  ( 0  1  0)  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  0  1)  (-1  0  1)
+  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  1  0)  (-1  0  1)  ( 0  0  1)
+
+  (-1  0  0)  (-1  0  0)
+  (-1  1  0)  (-1  0  1)
+  (-1  0  1)  (-1  1  0)
+
+648 groups of equivalent kpoints. 84.1796875% reduction.
+
+Integral kind: spectral function
+9.804576873779297s |----------------------------------------| Time: 5.651s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   3.085     0.178   0.2% |
+ Create unfoldable Q_dG mapping:                       0.011     0.004   0.0% |
+  Create Q_dG map:                                     0.006     0.006   0.0% |
+ LocalFT:                                              2.896     0.057   0.1% |
+  Calculate PAW corrections:                           2.839     0.134   0.2% |
+   Expand plane waves in real spherical harmonics:     2.652     0.111   0.2% |
+    Compute spherical bessel functions:                2.540     2.540   3.6% ||
+   Integrate PAW correction:                           0.054     0.054   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.0% |
+ load wfs:                                             0.100     0.100   0.1% |
+Get eigenvalues:                                       1.187     1.187   1.7% ||
+Get kpoints:                                           0.172     0.172   0.2% |
+Get matrix element:                                   56.474     2.581   3.6% ||
+ Get kpoint pair:                                     35.600     0.580   0.8% |
+  fft indices:                                         0.486     0.486   0.7% |
+  get k-points:                                       34.534     0.064   0.1% |
+   Get a k-point:                                     34.470     0.877   1.2% |
+    Load projections:                                  2.805     2.805   3.9% |-|
+    load wfs:                                         30.788    30.788  43.0% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.1% |
+  Optical limit:                                       0.506     0.187   0.3% |
+   Derivatives:                                        0.318     0.318   0.4% |
+ get_pair_density:                                    17.751     0.180   0.3% |
+  conj:                                                0.299     0.299   0.4% |
+  paw:                                                17.273     0.624   0.9% |
+   Calculate pair-densities:                          16.649     4.084   5.7% |-|
+    fft:                                              12.220    12.220  17.1% |------|
+    gemm:                                              0.345     0.345   0.5% |
+Hilbert transform:                                     0.153     0.153   0.2% |
+Intraband:                                             0.545     0.141   0.2% |
+ Derivatives:                                          0.404     0.404   0.6% |
+symmetrize_wGG:                                        0.043     0.043   0.1% |
+Other:                                                 9.738     9.738  13.6% |----|
+-----------------------------------------------------------------------------
+Total:                                                          71.526 100.0%
+
+Wed Dec 23 18:48:04 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:48:04 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.0, 0.125, 0.125]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 15
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 0.7793426513671875 M / cpu
+        Memory usage before allocation: 284.828125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 8
+    Indirect symmetries (TUq -> q): 0
+In total 8 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1 -1)  ( 0  1 -1)  ( 0 -1  1)  ( 0 -1  1)
+  ( 0  1  0)  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  0  1)  (-1  0  1)
+  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  1  0)  (-1  0  1)  ( 0  0  1)
+
+  (-1  0  0)  (-1  0  0)
+  (-1  1  0)  (-1  0  1)
+  (-1  0  1)  (-1  1  0)
+
+648 groups of equivalent kpoints. 84.1796875% reduction.
+
+Integral kind: spectral function
+7.178312301635742s |----------------------------------------| Time: 4.695s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   3.285     0.180   0.2% |
+ Create unfoldable Q_dG mapping:                       0.012     0.005   0.0% |
+  Create Q_dG map:                                     0.007     0.007   0.0% |
+ LocalFT:                                              3.094     0.061   0.1% |
+  Calculate PAW corrections:                           3.032     0.145   0.2% |
+   Expand plane waves in real spherical harmonics:     2.831     0.120   0.2% |
+    Compute spherical bessel functions:                2.711     2.711   3.5% ||
+   Integrate PAW correction:                           0.057     0.057   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.0% |
+ load wfs:                                             0.100     0.100   0.1% |
+Get eigenvalues:                                       1.287     1.287   1.7% ||
+Get kpoints:                                           0.183     0.183   0.2% |
+Get matrix element:                                   60.480     2.767   3.6% ||
+ Get kpoint pair:                                     38.103     0.620   0.8% |
+  fft indices:                                         0.520     0.520   0.7% |
+  get k-points:                                       36.963     0.068   0.1% |
+   Get a k-point:                                     36.895     0.941   1.2% |
+    Load projections:                                  3.014     3.014   3.9% |-|
+    load wfs:                                         32.940    32.940  43.1% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.0% |
+  Optical limit:                                       0.506     0.187   0.2% |
+   Derivatives:                                        0.318     0.318   0.4% |
+ get_pair_density:                                    19.068     0.192   0.3% |
+  conj:                                                0.319     0.319   0.4% |
+  paw:                                                18.557     0.670   0.9% |
+   Calculate pair-densities:                          17.886     4.400   5.8% |-|
+    fft:                                              13.114    13.114  17.1% |------|
+    gemm:                                              0.372     0.372   0.5% |
+Hilbert transform:                                     0.163     0.163   0.2% |
+Intraband:                                             0.545     0.141   0.2% |
+ Derivatives:                                          0.404     0.404   0.5% |
+symmetrize_wGG:                                        0.046     0.046   0.1% |
+Other:                                                10.369    10.369  13.6% |----|
+-----------------------------------------------------------------------------
+Total:                                                          76.487 100.0%
+
+Wed Dec 23 18:48:09 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:48:09 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.0, 0.1875, 0.1875]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 15
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 0.7793426513671875 M / cpu
+        Memory usage before allocation: 284.828125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 8
+    Indirect symmetries (TUq -> q): 0
+In total 8 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1 -1)  ( 0  1 -1)  ( 0 -1  1)  ( 0 -1  1)
+  ( 0  1  0)  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  0  1)  (-1  0  1)
+  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  1  0)  (-1  0  1)  ( 0  0  1)
+
+  (-1  0  0)  (-1  0  0)
+  (-1  1  0)  (-1  0  1)
+  (-1  0  1)  (-1  1  0)
+
+648 groups of equivalent kpoints. 84.1796875% reduction.
+
+Integral kind: spectral function
+4.8041839599609375s |----------------------------------------| Time: 6.983s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   3.488     0.183   0.2% |
+ Create unfoldable Q_dG mapping:                       0.012     0.005   0.0% |
+  Create Q_dG map:                                     0.007     0.007   0.0% |
+ LocalFT:                                              3.293     0.065   0.1% |
+  Calculate PAW corrections:                           3.228     0.155   0.2% |
+   Expand plane waves in real spherical harmonics:     3.012     0.129   0.2% |
+    Compute spherical bessel functions:                2.883     2.883   3.4% ||
+   Integrate PAW correction:                           0.061     0.061   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.0% |
+ load wfs:                                             0.100     0.100   0.1% |
+Get eigenvalues:                                       1.409     1.409   1.7% ||
+Get kpoints:                                           0.190     0.190   0.2% |
+Get matrix element:                                   66.456     3.042   3.6% ||
+ Get kpoint pair:                                     41.892     0.691   0.8% |
+  fft indices:                                         0.566     0.566   0.7% |
+  get k-points:                                       40.635     0.073   0.1% |
+   Get a k-point:                                     40.563     1.040   1.2% |
+    Load projections:                                  3.319     3.319   4.0% |-|
+    load wfs:                                         36.204    36.204  43.2% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.0% |
+  Optical limit:                                       0.506     0.187   0.2% |
+   Derivatives:                                        0.318     0.318   0.4% |
+ get_pair_density:                                    20.980     0.212   0.3% |
+  conj:                                                0.351     0.351   0.4% |
+  paw:                                                20.417     0.746   0.9% |
+   Calculate pair-densities:                          19.671     4.840   5.8% |-|
+    fft:                                              14.415    14.415  17.2% |------|
+    gemm:                                              0.416     0.416   0.5% |
+Hilbert transform:                                     0.195     0.195   0.2% |
+Intraband:                                             0.545     0.141   0.2% |
+ Derivatives:                                          0.404     0.404   0.5% |
+symmetrize_wGG:                                        0.059     0.059   0.1% |
+Other:                                                11.291    11.291  13.5% |----|
+-----------------------------------------------------------------------------
+Total:                                                          83.763 100.0%
+
+Wed Dec 23 18:48:16 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:48:17 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.0, 0.25, 0.25]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 19
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 1.2504119873046875 M / cpu
+        Memory usage before allocation: 284.828125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 8
+    Indirect symmetries (TUq -> q): 0
+In total 8 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1 -1)  ( 0  1 -1)  ( 0 -1  1)  ( 0 -1  1)
+  ( 0  1  0)  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  0  1)  (-1  0  1)
+  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  1  0)  (-1  0  1)  ( 0  0  1)
+
+  (-1  0  0)  (-1  0  0)
+  (-1  1  0)  (-1  0  1)
+  (-1  0  1)  (-1  1  0)
+
+648 groups of equivalent kpoints. 84.1796875% reduction.
+
+Integral kind: spectral function
+11.356172561645508s |----------------------------------------| Time: 6.980s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   3.737     0.191   0.2% |
+ Create unfoldable Q_dG mapping:                       0.013     0.005   0.0% |
+  Create Q_dG map:                                     0.008     0.008   0.0% |
+ LocalFT:                                              3.533     0.073   0.1% |
+  Calculate PAW corrections:                           3.460     0.174   0.2% |
+   Expand plane waves in real spherical harmonics:     3.221     0.146   0.2% |
+    Compute spherical bessel functions:                3.075     3.075   3.4% ||
+   Integrate PAW correction:                           0.065     0.065   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.0% |
+ load wfs:                                             0.100     0.100   0.1% |
+Get eigenvalues:                                       1.531     1.531   1.7% ||
+Get kpoints:                                           0.213     0.213   0.2% |
+Get matrix element:                                   72.404     3.303   3.6% ||
+ Get kpoint pair:                                     45.645     0.747   0.8% |
+  fft indices:                                         0.616     0.616   0.7% |
+  get k-points:                                       44.283     0.086   0.1% |
+   Get a k-point:                                     44.197     1.132   1.2% |
+    Load projections:                                  3.625     3.625   4.0% |-|
+    load wfs:                                         39.441    39.441  43.3% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.0% |
+  Optical limit:                                       0.506     0.187   0.2% |
+   Derivatives:                                        0.318     0.318   0.3% |
+ get_pair_density:                                    22.914     0.228   0.2% |
+  conj:                                                0.387     0.387   0.4% |
+  paw:                                                22.300     0.836   0.9% |
+   Calculate pair-densities:                          21.464     5.259   5.8% |-|
+    fft:                                              15.754    15.754  17.3% |------|
+    gemm:                                              0.450     0.450   0.5% |
+Hilbert transform:                                     0.206     0.206   0.2% |
+Intraband:                                             0.545     0.141   0.2% |
+ Derivatives:                                          0.404     0.404   0.4% |
+symmetrize_wGG:                                        0.061     0.061   0.1% |
+Other:                                                12.283    12.283  13.5% |----|
+-----------------------------------------------------------------------------
+Total:                                                          91.111 100.0%
+
+Wed Dec 23 18:48:24 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:48:24 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.0, 0.3125, 0.3125]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 18
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 1.12225341796875 M / cpu
+        Memory usage before allocation: 285.23828125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 8
+    Indirect symmetries (TUq -> q): 0
+In total 8 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1 -1)  ( 0  1 -1)  ( 0 -1  1)  ( 0 -1  1)
+  ( 0  1  0)  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  0  1)  (-1  0  1)
+  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  1  0)  (-1  0  1)  ( 0  0  1)
+
+  (-1  0  0)  (-1  0  0)
+  (-1  1  0)  (-1  0  1)
+  (-1  0  1)  (-1  1  0)
+
+648 groups of equivalent kpoints. 84.1796875% reduction.
+
+Integral kind: spectral function
+5.008581161499023s |----------------------------------------| Time: 6.175s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   4.030     0.194   0.2% |
+ Create unfoldable Q_dG mapping:                       0.014     0.006   0.0% |
+  Create Q_dG map:                                     0.008     0.008   0.0% |
+ LocalFT:                                              3.821     0.077   0.1% |
+  Calculate PAW corrections:                           3.744     0.184   0.2% |
+   Expand plane waves in real spherical harmonics:     3.492     0.154   0.2% |
+    Compute spherical bessel functions:                3.338     3.338   3.4% ||
+   Integrate PAW correction:                           0.068     0.068   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.0% |
+ load wfs:                                             0.100     0.100   0.1% |
+Get eigenvalues:                                       1.636     1.636   1.7% ||
+Get kpoints:                                           0.220     0.220   0.2% |
+Get matrix element:                                   77.608     3.552   3.6% ||
+ Get kpoint pair:                                     48.909     0.801   0.8% |
+  fft indices:                                         0.669     0.669   0.7% |
+  get k-points:                                       47.440     0.090   0.1% |
+   Get a k-point:                                     47.349     1.213   1.2% |
+    Load projections:                                  3.883     3.883   4.0% |-|
+    load wfs:                                         42.254    42.254  43.3% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.0% |
+  Optical limit:                                       0.506     0.187   0.2% |
+   Derivatives:                                        0.318     0.318   0.3% |
+ get_pair_density:                                    24.605     0.246   0.3% |
+  conj:                                                0.414     0.414   0.4% |
+  paw:                                                23.945     0.893   0.9% |
+   Calculate pair-densities:                          23.052     5.644   5.8% |-|
+    fft:                                              16.927    16.927  17.3% |------|
+    gemm:                                              0.480     0.480   0.5% |
+Hilbert transform:                                     0.223     0.223   0.2% |
+Intraband:                                             0.545     0.141   0.1% |
+ Derivatives:                                          0.404     0.404   0.4% |
+symmetrize_wGG:                                        0.066     0.066   0.1% |
+Other:                                                13.198    13.198  13.5% |----|
+-----------------------------------------------------------------------------
+Total:                                                          97.656 100.0%
+
+Wed Dec 23 18:48:30 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:48:31 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.0, 0.375, 0.375]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 18
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 1.12225341796875 M / cpu
+        Memory usage before allocation: 285.23828125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 8
+    Indirect symmetries (TUq -> q): 0
+In total 8 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1 -1)  ( 0  1 -1)  ( 0 -1  1)  ( 0 -1  1)
+  ( 0  1  0)  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  0  1)  (-1  0  1)
+  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  1  0)  (-1  0  1)  ( 0  0  1)
+
+  (-1  0  0)  (-1  0  0)
+  (-1  1  0)  (-1  0  1)
+  (-1  0  1)  (-1  1  0)
+
+648 groups of equivalent kpoints. 84.1796875% reduction.
+
+Integral kind: spectral function
+13.010507583618164s |----------------------------------------| Time: 8.294s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   4.568     0.197   0.2% |
+ Create unfoldable Q_dG mapping:                       0.016     0.007   0.0% |
+  Create Q_dG map:                                     0.010     0.010   0.0% |
+ LocalFT:                                              4.355     0.083   0.1% |
+  Calculate PAW corrections:                           4.273     0.203   0.2% |
+   Expand plane waves in real spherical harmonics:     3.997     0.173   0.2% |
+    Compute spherical bessel functions:                3.824     3.824   3.6% ||
+   Integrate PAW correction:                           0.073     0.073   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.0% |
+ load wfs:                                             0.100     0.100   0.1% |
+Get eigenvalues:                                       1.784     1.784   1.7% ||
+Get kpoints:                                           0.246     0.246   0.2% |
+Get matrix element:                                   84.698     3.862   3.6% ||
+ Get kpoint pair:                                     53.415     0.888   0.8% |
+  fft indices:                                         0.727     0.727   0.7% |
+  get k-points:                                       51.800     0.095   0.1% |
+   Get a k-point:                                     51.705     1.315   1.2% |
+    Load projections:                                  4.189     4.189   3.9% |-|
+    load wfs:                                         46.201    46.201  43.3% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.0% |
+  Optical limit:                                       0.506     0.187   0.2% |
+   Derivatives:                                        0.318     0.318   0.3% |
+ get_pair_density:                                    26.879     0.268   0.3% |
+  conj:                                                0.458     0.458   0.4% |
+  paw:                                                26.153     0.980   0.9% |
+   Calculate pair-densities:                          25.173     6.141   5.8% |-|
+    fft:                                              18.519    18.519  17.4% |------|
+    gemm:                                              0.514     0.514   0.5% |
+Hilbert transform:                                     0.249     0.249   0.2% |
+Intraband:                                             0.545     0.141   0.1% |
+ Derivatives:                                          0.404     0.404   0.4% |
+symmetrize_wGG:                                        0.075     0.075   0.1% |
+Other:                                                14.337    14.337  13.4% |----|
+-----------------------------------------------------------------------------
+Total:                                                         106.631 100.0%
+
+Wed Dec 23 18:48:39 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:48:40 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.0, 0.4375, 0.4375]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 22
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 1.67645263671875 M / cpu
+        Memory usage before allocation: 285.23828125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 8
+    Indirect symmetries (TUq -> q): 0
+In total 8 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1 -1)  ( 0  1 -1)  ( 0 -1  1)  ( 0 -1  1)
+  ( 0  1  0)  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  0  1)  (-1  0  1)
+  ( 0  0  1)  ( 0  1  0)  (-1  1  0)  ( 0  1  0)  (-1  0  1)  ( 0  0  1)
+
+  (-1  0  0)  (-1  0  0)
+  (-1  1  0)  (-1  0  1)
+  (-1  0  1)  (-1  1  0)
+
+648 groups of equivalent kpoints. 84.1796875% reduction.
+
+Integral kind: spectral function
+15.39236068725586s |----------------------------------------| Time: 6.889s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   5.021     0.200   0.2% |
+ Create unfoldable Q_dG mapping:                       0.017     0.007   0.0% |
+  Create Q_dG map:                                     0.010     0.010   0.0% |
+ LocalFT:                                              4.803     0.092   0.1% |
+  Calculate PAW corrections:                           4.711     0.226   0.2% |
+   Expand plane waves in real spherical harmonics:     4.404     0.188   0.2% |
+    Compute spherical bessel functions:                4.216     4.216   3.7% ||
+   Integrate PAW correction:                           0.081     0.081   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.0% |
+ load wfs:                                             0.100     0.100   0.1% |
+Get eigenvalues:                                       1.915     1.915   1.7% ||
+Get kpoints:                                           0.268     0.268   0.2% |
+Get matrix element:                                   90.436     4.155   3.6% ||
+ Get kpoint pair:                                     56.993     0.948   0.8% |
+  fft indices:                                         0.779     0.779   0.7% |
+  get k-points:                                       55.267     0.100   0.1% |
+   Get a k-point:                                     55.167     1.399   1.2% |
+    Load projections:                                  4.476     4.476   3.9% |-|
+    load wfs:                                         49.292    49.292  43.2% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.0% |
+  Optical limit:                                       0.506     0.187   0.2% |
+   Derivatives:                                        0.318     0.318   0.3% |
+ get_pair_density:                                    28.746     0.283   0.2% |
+  conj:                                                0.482     0.482   0.4% |
+  paw:                                                27.980     1.050   0.9% |
+   Calculate pair-densities:                          26.930     6.576   5.8% |-|
+    fft:                                              19.808    19.808  17.4% |------|
+    gemm:                                              0.546     0.546   0.5% |
+Hilbert transform:                                     0.265     0.265   0.2% |
+Intraband:                                             0.545     0.141   0.1% |
+ Derivatives:                                          0.404     0.404   0.4% |
+symmetrize_wGG:                                        0.082     0.082   0.1% |
+Other:                                                15.452    15.452  13.5% |----|
+-----------------------------------------------------------------------------
+Total:                                                         114.113 100.0%
+
+Wed Dec 23 18:48:47 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)
+
+Wed Dec 23 18:48:47 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 4096
+    Number of irreducible kpoints: 145
+    Number of completely occupied states: 0
+    Number of partially occupied states: 4
+    Occupied states memory: 0.20599365234375 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.0, 0.5, 0.5]
+    Number of frequency points: 227
+    Planewave cutoff: 60.0
+    Number of bands: 20
+    Number of planewaves: 22
+    Broadening (eta): 0.2
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 1.67645263671875 M / cpu
+        Memory usage before allocation: 286.171875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 16
+    Indirect symmetries (TUq -> q): 0
+In total 16 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 1  0  0)  ( 1  0  0)  ( 0  1 -1)  ( 0  1 -1)
+  ( 1  0 -1)  ( 1 -1  0)  ( 0  1  0)  ( 0  0  1)  ( 1  0 -1)  ( 0  1  0)
+  ( 1 -1  0)  ( 1  0 -1)  ( 0  0  1)  ( 0  1  0)  ( 0  0 -1)  (-1  1  0)
+
+  ( 0  1 -1)  ( 0  1 -1)  ( 0 -1  1)  ( 0 -1  1)  ( 0 -1  1)  ( 0 -1  1)
+  ( 0  0 -1)  (-1  1  0)  ( 1 -1  0)  ( 0  0  1)  ( 0 -1  0)  (-1  0  1)
+  ( 1  0 -1)  ( 0  1  0)  ( 0 -1  0)  (-1  0  1)  ( 1 -1  0)  ( 0  0  1)
+
+  (-1  0  0)  (-1  0  0)  (-1  0  0)  (-1  0  0)
+  ( 0  0 -1)  ( 0 -1  0)  (-1  1  0)  (-1  0  1)
+  ( 0 -1  0)  ( 0  0 -1)  (-1  0  1)  (-1  1  0)
+
+349 groups of equivalent kpoints. 91.4794921875% reduction.
+
+Integral kind: spectral function
+3.7379567623138428s |----------------------------------------| Time: 3.121s
+
+Finished calculating chi0
+
+Timing:                                                incl.     excl.
+-----------------------------------------------------------------------------
+Calculate XC kernel:                                   5.289     0.203   0.2% |
+ Create unfoldable Q_dG mapping:                       0.019     0.008   0.0% |
+  Create Q_dG map:                                     0.011     0.011   0.0% |
+ LocalFT:                                              5.068     0.100   0.1% |
+  Calculate PAW corrections:                           4.967     0.240   0.2% |
+   Expand plane waves in real spherical harmonics:     4.641     0.203   0.2% |
+    Compute spherical bessel functions:                4.438     4.438   3.8% |-|
+   Integrate PAW correction:                           0.086     0.086   0.1% |
+Get a k-point:                                         0.130     0.007   0.0% |
+ Load projections:                                     0.022     0.022   0.0% |
+ load wfs:                                             0.100     0.100   0.1% |
+Get eigenvalues:                                       1.983     1.983   1.7% ||
+Get kpoints:                                           0.278     0.278   0.2% |
+Get matrix element:                                   93.071     4.297   3.7% ||
+ Get kpoint pair:                                     58.633     0.971   0.8% |
+  fft indices:                                         0.806     0.806   0.7% |
+  get k-points:                                       56.856     0.102   0.1% |
+   Get a k-point:                                     56.754     1.433   1.2% |
+    Load projections:                                  4.621     4.621   3.9% |-|
+    load wfs:                                         50.701    50.701  43.1% |----------------|
+ get_optical_pair_density_head:                        0.542     0.036   0.0% |
+  Optical limit:                                       0.506     0.187   0.2% |
+   Derivatives:                                        0.318     0.318   0.3% |
+ get_pair_density:                                    29.598     0.290   0.2% |
+  conj:                                                0.493     0.493   0.4% |
+  paw:                                                28.816     1.074   0.9% |
+   Calculate pair-densities:                          27.742     6.755   5.7% |-|
+    fft:                                              20.418    20.418  17.4% |------|
+    gemm:                                              0.569     0.569   0.5% |
+Hilbert transform:                                     0.277     0.277   0.2% |
+Intraband:                                             0.545     0.141   0.1% |
+ Derivatives:                                          0.404     0.404   0.3% |
+symmetrize_wGG:                                        0.087     0.087   0.1% |
+Other:                                                15.947    15.947  13.6% |----|
+-----------------------------------------------------------------------------
+Total:                                                         117.607 100.0%
+
+Wed Dec 23 18:48:50 2026
+Calculating ALDA kernel
+Calculating f(G)
+    Calculating PAW corrections
+
+    RSHE of atom 0
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99999613  yes     
+      (1,-1)  0.00000000  0.00000000  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00000000  0.00000000  yes     
+      (2,-2)  0.00000000  0.00000000  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.00000000  0.00000000  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00000000  0.00000000  yes     
+      (3,-3)  0.00000000  0.00000000  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00000000  0.00000000  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00000000  0.00000000  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000000  0.00000000  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000000  0.00000000  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00004173  0.00000226  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000000  0.00000000  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00002981  0.00000161  yes     
+      In total: 0.9999999996370826 of the surface norm square is covered on average
+      In total: 0.9999999996370826 of the surface norm square could be covered on average
+
+Finished calculating f(G)

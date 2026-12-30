@@ -1,0 +1,1184 @@
+
+     Program PWSCF v.7.6 starts on 23Dec2026 at  6:28:45 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI & OpenMP), running on       2 processor cores
+     Number of MPI processes:                 2
+     Threads/MPI process:                     1
+
+     MPI processes distributed on     1 nodes
+     9553 MiB available memory on the printing compute node when the environment starts
+
+     Reading input from scf.in
+
+     Current dimensions of program PWSCF are:
+     Max number of different atomic species (ntypx) = 10
+     Max number of k-points (npk) =  40000
+     Max angular momentum in pseudopotentials (lmaxx) =  4
+     Message from routine set_cutoff:
+     ecutrho < 4*ecutwfc, are you sure?
+     Message from routine setup:
+     using ibrav=0 with symmetry is DISCOURAGED, use correct ibrav instead
+
+     K-points division:     npool     =       2
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     a serial algorithm will be used
+
+
+     G-vector sticks info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Sum         637     637    199                14735    14735    2473
+
+     Using Slab Decomposition
+
+
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =       5.8317  a.u.
+     unit-cell volume          =     196.1349 (a.u.)^3
+     number of atoms/cell      =            3
+     number of atomic types    =            2
+     number of electrons       =        16.00
+     number of Kohn-Sham states=           12
+     kinetic-energy cutoff     =      67.6188  Ry
+     charge density cutoff     =     270.4750  Ry
+     scf convergence threshold =      1.0E-11
+     mixing beta               =       0.7000
+     number of iterations used =            8  plain     mixing
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+
+     celldm(1)=   5.831695  celldm(2)=   0.000000  celldm(3)=   0.000000
+     celldm(4)=   0.000000  celldm(5)=   0.000000  celldm(6)=   0.000000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (   1.000000   0.000000   0.000000 )  
+               a(2) = (  -0.500000   0.866025   0.000000 )  
+               a(3) = (   0.000000   0.000000   1.141931 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = (  1.000000  0.577350 -0.000000 )  
+               b(2) = (  0.000000  1.154701  0.000000 )  
+               b(3) = (  0.000000 -0.000000  0.875709 )  
+
+
+     PseudoPot. # 1 for Mg read from file:
+     ./pseudo/Mg_dojo_SR.upf
+     MD5 check sum: 4c04d8c6e0476e83eaecaf72fa8acc4d
+     Pseudo is Norm-conserving, Zval = 10.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1510 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+
+     PseudoPot. # 2 for B  read from file:
+     ./pseudo/B_dojo_SR.upf
+     MD5 check sum: 72f82fc31bc892420d0cab7e25c88ab8
+     Pseudo is Norm-conserving + core correction, Zval =  3.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1534 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+
+     atomic species   valence    mass     pseudopotential
+     Mg               10.00    24.30500     Mg( 1.00)
+     B                 3.00    10.81000     B ( 1.00)
+
+     24 Sym. Ops., with inversion, found
+
+
+                                    s                        frac. trans.
+
+      isym =  1     identity                                     
+
+ cryst.   s( 1) = (     1          0          0      )
+                  (     0          1          0      )
+                  (     0          0          1      )
+
+ cart.    s( 1) = (  1.0000000  0.0000000  0.0000000 )
+                  (  0.0000000  1.0000000  0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym =  2     180 deg rotation - cart. axis [0,0,1]        
+
+ cryst.   s( 2) = (    -1          0          0      )
+                  (     0         -1          0      )
+                  (     0          0          1      )
+
+ cart.    s( 2) = ( -1.0000000  0.0000000  0.0000000 )
+                  (  0.0000000 -1.0000000  0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym =  3     180 deg rotation - cart. axis [0,1,0]        
+
+ cryst.   s( 3) = (    -1          0          0      )
+                  (     1          1          0      )
+                  (     0          0         -1      )
+
+ cart.    s( 3) = ( -1.0000000  0.0000000  0.0000000 )
+                  (  0.0000000  1.0000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym =  4     180 deg rotation - cart. axis [1,0,0]        
+
+ cryst.   s( 4) = (     1          0          0      )
+                  (    -1         -1          0      )
+                  (     0          0         -1      )
+
+ cart.    s( 4) = (  1.0000000  0.0000000  0.0000000 )
+                  (  0.0000000 -1.0000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym =  5      60 deg rotation - cryst. axis [0,0,1]       
+
+ cryst.   s( 5) = (     1          1          0      )
+                  (    -1          0          0      )
+                  (     0          0          1      )
+
+ cart.    s( 5) = (  0.5000000 -0.8660254  0.0000000 )
+                  (  0.8660254  0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym =  6      60 deg rotation - cryst. axis [0,0,-1]      
+
+ cryst.   s( 6) = (     0         -1          0      )
+                  (     1          1          0      )
+                  (     0          0          1      )
+
+ cart.    s( 6) = (  0.5000000  0.8660254  0.0000000 )
+                  ( -0.8660254  0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym =  7     120 deg rotation - cryst. axis [0,0,1]       
+
+ cryst.   s( 7) = (     0          1          0      )
+                  (    -1         -1          0      )
+                  (     0          0          1      )
+
+ cart.    s( 7) = ( -0.5000000 -0.8660254  0.0000000 )
+                  (  0.8660254 -0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym =  8     120 deg rotation - cryst. axis [0,0,-1]      
+
+ cryst.   s( 8) = (    -1         -1          0      )
+                  (     1          0          0      )
+                  (     0          0          1      )
+
+ cart.    s( 8) = ( -0.5000000  0.8660254  0.0000000 )
+                  ( -0.8660254 -0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym =  9     180 deg rotation - cryst. axis [1,-1,0]      
+
+ cryst.   s( 9) = (     0         -1          0      )
+                  (    -1          0          0      )
+                  (     0          0         -1      )
+
+ cart.    s( 9) = (  0.5000000 -0.8660254  0.0000000 )
+                  ( -0.8660254 -0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym = 10     180 deg rotation - cryst. axis [2,1,0]       
+
+ cryst.   s(10) = (     1          1          0      )
+                  (     0         -1          0      )
+                  (     0          0         -1      )
+
+ cart.    s(10) = (  0.5000000  0.8660254  0.0000000 )
+                  (  0.8660254 -0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym = 11     180 deg rotation - cryst. axis [0,1,0]       
+
+ cryst.   s(11) = (    -1         -1          0      )
+                  (     0          1          0      )
+                  (     0          0         -1      )
+
+ cart.    s(11) = ( -0.5000000 -0.8660254  0.0000000 )
+                  ( -0.8660254  0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym = 12     180 deg rotation - cryst. axis [1,1,0]       
+
+ cryst.   s(12) = (     0          1          0      )
+                  (     1          0          0      )
+                  (     0          0         -1      )
+
+ cart.    s(12) = ( -0.5000000  0.8660254  0.0000000 )
+                  (  0.8660254  0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym = 13     inversion                                    
+
+ cryst.   s(13) = (    -1          0          0      )
+                  (     0         -1          0      )
+                  (     0          0         -1      )
+
+ cart.    s(13) = ( -1.0000000  0.0000000  0.0000000 )
+                  (  0.0000000 -1.0000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym = 14     inv. 180 deg rotation - cart. axis [0,0,1]   
+
+ cryst.   s(14) = (     1          0          0      )
+                  (     0          1          0      )
+                  (     0          0         -1      )
+
+ cart.    s(14) = (  1.0000000  0.0000000  0.0000000 )
+                  (  0.0000000  1.0000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym = 15     inv. 180 deg rotation - cart. axis [0,1,0]   
+
+ cryst.   s(15) = (     1          0          0      )
+                  (    -1         -1          0      )
+                  (     0          0          1      )
+
+ cart.    s(15) = (  1.0000000  0.0000000  0.0000000 )
+                  (  0.0000000 -1.0000000  0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym = 16     inv. 180 deg rotation - cart. axis [1,0,0]   
+
+ cryst.   s(16) = (    -1          0          0      )
+                  (     1          1          0      )
+                  (     0          0          1      )
+
+ cart.    s(16) = ( -1.0000000  0.0000000  0.0000000 )
+                  (  0.0000000  1.0000000  0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym = 17     inv.  60 deg rotation - cryst. axis [0,0,1]  
+
+ cryst.   s(17) = (    -1         -1          0      )
+                  (     1          0          0      )
+                  (     0          0         -1      )
+
+ cart.    s(17) = ( -0.5000000  0.8660254  0.0000000 )
+                  ( -0.8660254 -0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym = 18     inv.  60 deg rotation - cryst. axis [0,0,-1] 
+
+ cryst.   s(18) = (     0          1          0      )
+                  (    -1         -1          0      )
+                  (     0          0         -1      )
+
+ cart.    s(18) = ( -0.5000000 -0.8660254  0.0000000 )
+                  (  0.8660254 -0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym = 19     inv. 120 deg rotation - cryst. axis [0,0,1]  
+
+ cryst.   s(19) = (     0         -1          0      )
+                  (     1          1          0      )
+                  (     0          0         -1      )
+
+ cart.    s(19) = (  0.5000000  0.8660254  0.0000000 )
+                  ( -0.8660254  0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym = 20     inv. 120 deg rotation - cryst. axis [0,0,-1] 
+
+ cryst.   s(20) = (     1          1          0      )
+                  (    -1          0          0      )
+                  (     0          0         -1      )
+
+ cart.    s(20) = (  0.5000000 -0.8660254  0.0000000 )
+                  (  0.8660254  0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym = 21     inv. 180 deg rotation - cryst. axis [1,-1,0] 
+
+ cryst.   s(21) = (     0          1          0      )
+                  (     1          0          0      )
+                  (     0          0          1      )
+
+ cart.    s(21) = ( -0.5000000  0.8660254  0.0000000 )
+                  (  0.8660254  0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym = 22     inv. 180 deg rotation - cryst. axis [2,1,0]  
+
+ cryst.   s(22) = (    -1         -1          0      )
+                  (     0          1          0      )
+                  (     0          0          1      )
+
+ cart.    s(22) = ( -0.5000000 -0.8660254  0.0000000 )
+                  ( -0.8660254  0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym = 23     inv. 180 deg rotation - cryst. axis [0,1,0]  
+
+ cryst.   s(23) = (     1          1          0      )
+                  (     0         -1          0      )
+                  (     0          0          1      )
+
+ cart.    s(23) = (  0.5000000  0.8660254  0.0000000 )
+                  (  0.8660254 -0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym = 24     inv. 180 deg rotation - cryst. axis [1,1,0]  
+
+ cryst.   s(24) = (     0         -1          0      )
+                  (    -1          0          0      )
+                  (     0          0          1      )
+
+ cart.    s(24) = (  0.5000000 -0.8660254  0.0000000 )
+                  ( -0.8660254 -0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+   Cartesian axes
+
+     site n.     atom                  positions (alat units)
+         1        Mg     tau(   1) = (   0.0000000   0.0000000   0.0000000  )
+         2        B      tau(   2) = (  -0.0000000   0.5773503   0.5709657  )
+         3        B      tau(   3) = (   0.5000000   0.2886751   0.5709657  )
+
+   Crystallographic axes
+
+     site n.     atom                  positions (cryst. coord.)
+         1        Mg     tau(   1) = (  0.0000000  0.0000000  0.0000000  )
+         2        B      tau(   2) = (  0.3333333  0.6666667  0.5000000  )
+         3        B      tau(   3) = (  0.6666667  0.3333333  0.5000000  )
+
+     number of k points=    40  Marzari-Vanderbilt smearing, width (Ry)=  0.0198
+                       cart. coord. in units 2pi/alat
+        k(    1) = (   0.0000000   0.0000000   0.0000000), wk =   0.0052083
+        k(    2) = (   0.0000000   0.0000000   0.1459516), wk =   0.0104167
+        k(    3) = (   0.0000000   0.0000000   0.2919031), wk =   0.0104167
+        k(    4) = (   0.0000000   0.0000000  -0.4378547), wk =   0.0052083
+        k(    5) = (   0.0000000   0.1443376   0.0000000), wk =   0.0312500
+        k(    6) = (   0.0000000   0.1443376   0.1459516), wk =   0.0625000
+        k(    7) = (   0.0000000   0.1443376   0.2919031), wk =   0.0625000
+        k(    8) = (   0.0000000   0.1443376  -0.4378547), wk =   0.0312500
+        k(    9) = (   0.0000000   0.2886751   0.0000000), wk =   0.0312500
+        k(   10) = (   0.0000000   0.2886751   0.1459516), wk =   0.0625000
+        k(   11) = (   0.0000000   0.2886751   0.2919031), wk =   0.0625000
+        k(   12) = (   0.0000000   0.2886751  -0.4378547), wk =   0.0312500
+        k(   13) = (   0.0000000   0.4330127   0.0000000), wk =   0.0312500
+        k(   14) = (   0.0000000   0.4330127   0.1459516), wk =   0.0625000
+        k(   15) = (   0.0000000   0.4330127   0.2919031), wk =   0.0625000
+        k(   16) = (   0.0000000   0.4330127  -0.4378547), wk =   0.0312500
+        k(   17) = (   0.0000000  -0.5773503   0.0000000), wk =   0.0156250
+        k(   18) = (   0.0000000  -0.5773503   0.1459516), wk =   0.0312500
+        k(   19) = (   0.0000000  -0.5773503   0.2919031), wk =   0.0312500
+        k(   20) = (   0.0000000  -0.5773503  -0.4378547), wk =   0.0156250
+        k(   21) = (   0.1250000   0.2165064   0.0000000), wk =   0.0312500
+        k(   22) = (   0.1250000   0.2165064   0.1459516), wk =   0.0625000
+        k(   23) = (   0.1250000   0.2165064   0.2919031), wk =   0.0625000
+        k(   24) = (   0.1250000   0.2165064  -0.4378547), wk =   0.0312500
+        k(   25) = (   0.1250000   0.3608439   0.0000000), wk =   0.0625000
+        k(   26) = (   0.1250000   0.3608439   0.1459516), wk =   0.1250000
+        k(   27) = (   0.1250000   0.3608439   0.2919031), wk =   0.1250000
+        k(   28) = (   0.1250000   0.3608439  -0.4378547), wk =   0.0625000
+        k(   29) = (   0.1250000   0.5051815   0.0000000), wk =   0.0625000
+        k(   30) = (   0.1250000   0.5051815   0.1459516), wk =   0.1250000
+        k(   31) = (   0.1250000   0.5051815   0.2919031), wk =   0.1250000
+        k(   32) = (   0.1250000   0.5051815  -0.4378547), wk =   0.0625000
+        k(   33) = (   0.2500000   0.4330127   0.0000000), wk =   0.0312500
+        k(   34) = (   0.2500000   0.4330127   0.1459516), wk =   0.0625000
+        k(   35) = (   0.2500000   0.4330127   0.2919031), wk =   0.0625000
+        k(   36) = (   0.2500000   0.4330127  -0.4378547), wk =   0.0312500
+        k(   37) = (   0.2500000   0.5773503   0.0000000), wk =   0.0312500
+        k(   38) = (   0.2500000   0.5773503   0.1459516), wk =   0.0625000
+        k(   39) = (   0.2500000   0.5773503   0.2919031), wk =   0.0625000
+        k(   40) = (   0.2500000   0.5773503  -0.4378547), wk =   0.0312500
+
+                       cryst. coord.
+        k(    1) = (   0.0000000   0.0000000   0.0000000), wk =   0.0052083
+        k(    2) = (   0.0000000   0.0000000   0.1666667), wk =   0.0104167
+        k(    3) = (   0.0000000   0.0000000   0.3333333), wk =   0.0104167
+        k(    4) = (   0.0000000   0.0000000  -0.5000000), wk =   0.0052083
+        k(    5) = (   0.0000000   0.1250000   0.0000000), wk =   0.0312500
+        k(    6) = (   0.0000000   0.1250000   0.1666667), wk =   0.0625000
+        k(    7) = (   0.0000000   0.1250000   0.3333333), wk =   0.0625000
+        k(    8) = (   0.0000000   0.1250000  -0.5000000), wk =   0.0312500
+        k(    9) = (   0.0000000   0.2500000   0.0000000), wk =   0.0312500
+        k(   10) = (   0.0000000   0.2500000   0.1666667), wk =   0.0625000
+        k(   11) = (   0.0000000   0.2500000   0.3333333), wk =   0.0625000
+        k(   12) = (   0.0000000   0.2500000  -0.5000000), wk =   0.0312500
+        k(   13) = (   0.0000000   0.3750000   0.0000000), wk =   0.0312500
+        k(   14) = (   0.0000000   0.3750000   0.1666667), wk =   0.0625000
+        k(   15) = (   0.0000000   0.3750000   0.3333333), wk =   0.0625000
+        k(   16) = (   0.0000000   0.3750000  -0.5000000), wk =   0.0312500
+        k(   17) = (   0.0000000  -0.5000000   0.0000000), wk =   0.0156250
+        k(   18) = (   0.0000000  -0.5000000   0.1666667), wk =   0.0312500
+        k(   19) = (   0.0000000  -0.5000000   0.3333333), wk =   0.0312500
+        k(   20) = (   0.0000000  -0.5000000  -0.5000000), wk =   0.0156250
+        k(   21) = (   0.1250000   0.1250000   0.0000000), wk =   0.0312500
+        k(   22) = (   0.1250000   0.1250000   0.1666667), wk =   0.0625000
+        k(   23) = (   0.1250000   0.1250000   0.3333333), wk =   0.0625000
+        k(   24) = (   0.1250000   0.1250000  -0.5000000), wk =   0.0312500
+        k(   25) = (   0.1250000   0.2500000   0.0000000), wk =   0.0625000
+        k(   26) = (   0.1250000   0.2500000   0.1666667), wk =   0.1250000
+        k(   27) = (   0.1250000   0.2500000   0.3333333), wk =   0.1250000
+        k(   28) = (   0.1250000   0.2500000  -0.5000000), wk =   0.0625000
+        k(   29) = (   0.1250000   0.3750000   0.0000000), wk =   0.0625000
+        k(   30) = (   0.1250000   0.3750000   0.1666667), wk =   0.1250000
+        k(   31) = (   0.1250000   0.3750000   0.3333333), wk =   0.1250000
+        k(   32) = (   0.1250000   0.3750000  -0.5000000), wk =   0.0625000
+        k(   33) = (   0.2500000   0.2500000   0.0000000), wk =   0.0312500
+        k(   34) = (   0.2500000   0.2500000   0.1666667), wk =   0.0625000
+        k(   35) = (   0.2500000   0.2500000   0.3333333), wk =   0.0625000
+        k(   36) = (   0.2500000   0.2500000  -0.5000000), wk =   0.0312500
+        k(   37) = (   0.2500000   0.3750000   0.0000000), wk =   0.0312500
+        k(   38) = (   0.2500000   0.3750000   0.1666667), wk =   0.0625000
+        k(   39) = (   0.2500000   0.3750000   0.3333333), wk =   0.0625000
+        k(   40) = (   0.2500000   0.3750000  -0.5000000), wk =   0.0312500
+
+     Dense  grid:    14735 G-vectors     FFT dimensions: (  32,  32,  36)
+
+     Dynamical RAM for                 wfc:       0.34 MB
+
+     Dynamical RAM for     wfc (w. buffer):       7.08 MB
+
+     Dynamical RAM for           str. fact:       0.45 MB
+
+     Dynamical RAM for           local pot:       0.00 MB
+
+     Dynamical RAM for          nlocal pot:       0.67 MB
+
+     Dynamical RAM for                qrad:       0.75 MB
+
+     Dynamical RAM for          rho,v,vnew:       1.52 MB
+
+     Dynamical RAM for               rhoin:       0.51 MB
+
+     Dynamical RAM for            rho*nmix:       3.60 MB
+
+     Dynamical RAM for           G-vectors:       0.96 MB
+
+     Dynamical RAM for          h,s,v(r/c):       0.03 MB
+
+     Dynamical RAM for          <psi|beta>:       0.00 MB
+
+     Dynamical RAM for                 psi:       0.67 MB
+
+     Dynamical RAM for                hpsi:       0.67 MB
+
+     Dynamical RAM for      wfcinit/wfcrot:       0.68 MB
+
+     Estimated static dynamical RAM per process >      14.02 MB
+
+     Estimated max dynamical RAM per process >      19.00 MB
+
+     Estimated total dynamical RAM >      34.40 MB
+
+     Initial potential from superposition of free atoms
+
+     starting charge      15.9987, renormalised to      16.0000
+     Starting wfcs are   13 randomized atomic wfcs
+
+     total cpu time spent up to now is        4.1 secs
+
+     per-process dynamical memory:    22.0 Mb
+
+     Self-consistent Calculation
+
+     iteration #  1     ecut=    67.62 Ry     beta= 0.70
+     Davidson diagonalization with overlap
+
+---- Real-time Memory Report at c_bands before calling an iterative solver
+            61 MiB given to the printing process from OS
+            21 MiB allocation reported by mallinfo(arena+hblkhd)
+         10315 MiB available memory on the node where the printing process lives
+------------------
+     ethr =  1.00E-02,  avg # of iterations =  4.1
+
+     total cpu time spent up to now is        5.3 secs
+
+     total energy              =    -130.48362047 Ry
+     estimated scf accuracy    <       0.31138278 Ry
+
+     iteration #  2     ecut=    67.62 Ry     beta= 0.70
+     Davidson diagonalization with overlap
+
+---- Real-time Memory Report at c_bands before calling an iterative solver
+            67 MiB given to the printing process from OS
+            27 MiB allocation reported by mallinfo(arena+hblkhd)
+         10082 MiB available memory on the node where the printing process lives
+------------------
+     ethr =  1.95E-03,  avg # of iterations =  2.5
+
+     total cpu time spent up to now is        6.2 secs
+
+     total energy              =    -130.56574436 Ry
+     estimated scf accuracy    <       0.05409995 Ry
+
+     iteration #  3     ecut=    67.62 Ry     beta= 0.70
+     Davidson diagonalization with overlap
+
+---- Real-time Memory Report at c_bands before calling an iterative solver
+            68 MiB given to the printing process from OS
+            27 MiB allocation reported by mallinfo(arena+hblkhd)
+          9866 MiB available memory on the node where the printing process lives
+------------------
+     ethr =  3.38E-04,  avg # of iterations =  2.2
+
+     total cpu time spent up to now is        7.2 secs
+
+     total energy              =    -130.57631195 Ry
+     estimated scf accuracy    <       0.00052616 Ry
+
+     iteration #  4     ecut=    67.62 Ry     beta= 0.70
+     Davidson diagonalization with overlap
+
+---- Real-time Memory Report at c_bands before calling an iterative solver
+            68 MiB given to the printing process from OS
+            27 MiB allocation reported by mallinfo(arena+hblkhd)
+          9799 MiB available memory on the node where the printing process lives
+------------------
+     ethr =  3.29E-06,  avg # of iterations =  6.1
+
+     total cpu time spent up to now is        8.3 secs
+
+     total energy              =    -130.57642186 Ry
+     estimated scf accuracy    <       0.00001172 Ry
+
+     iteration #  5     ecut=    67.62 Ry     beta= 0.70
+     Davidson diagonalization with overlap
+
+---- Real-time Memory Report at c_bands before calling an iterative solver
+            69 MiB given to the printing process from OS
+            28 MiB allocation reported by mallinfo(arena+hblkhd)
+         10277 MiB available memory on the node where the printing process lives
+------------------
+     ethr =  7.32E-08,  avg # of iterations =  2.3
+
+     total cpu time spent up to now is        9.1 secs
+
+     total energy              =    -130.57642411 Ry
+     estimated scf accuracy    <       0.00000043 Ry
+
+     iteration #  6     ecut=    67.62 Ry     beta= 0.70
+     Davidson diagonalization with overlap
+
+---- Real-time Memory Report at c_bands before calling an iterative solver
+            69 MiB given to the printing process from OS
+            28 MiB allocation reported by mallinfo(arena+hblkhd)
+         10185 MiB available memory on the node where the printing process lives
+------------------
+     ethr =  2.69E-09,  avg # of iterations =  2.5
+
+     total cpu time spent up to now is       10.0 secs
+
+     total energy              =    -130.57642421 Ry
+     estimated scf accuracy    <       0.00000001 Ry
+
+     iteration #  7     ecut=    67.62 Ry     beta= 0.70
+     Davidson diagonalization with overlap
+
+---- Real-time Memory Report at c_bands before calling an iterative solver
+            69 MiB given to the printing process from OS
+            29 MiB allocation reported by mallinfo(arena+hblkhd)
+         10009 MiB available memory on the node where the printing process lives
+------------------
+     ethr =  7.77E-11,  avg # of iterations =  3.2
+
+     total cpu time spent up to now is       11.0 secs
+
+     total energy              =    -130.57642422 Ry
+     estimated scf accuracy    <          7.5E-10 Ry
+
+     iteration #  8     ecut=    67.62 Ry     beta= 0.70
+     Davidson diagonalization with overlap
+
+---- Real-time Memory Report at c_bands before calling an iterative solver
+            70 MiB given to the printing process from OS
+            29 MiB allocation reported by mallinfo(arena+hblkhd)
+          9829 MiB available memory on the node where the printing process lives
+------------------
+     ethr =  4.69E-12,  avg # of iterations =  2.8
+
+     total cpu time spent up to now is       12.1 secs
+
+     total energy              =    -130.57642422 Ry
+     estimated scf accuracy    <          1.1E-10 Ry
+
+     iteration #  9     ecut=    67.62 Ry     beta= 0.70
+     Davidson diagonalization with overlap
+
+---- Real-time Memory Report at c_bands before calling an iterative solver
+            70 MiB given to the printing process from OS
+            30 MiB allocation reported by mallinfo(arena+hblkhd)
+          9833 MiB available memory on the node where the printing process lives
+------------------
+     ethr =  6.96E-13,  avg # of iterations =  2.0
+
+     total cpu time spent up to now is       12.8 secs
+
+     End of self-consistent calculation
+
+          k = 0.0000 0.0000 0.0000 (  1847 PWs)   bands (ev):
+
+   -66.1404 -32.8902 -32.8902 -32.8683  -3.2400   6.2419   9.5252   9.5252
+    10.8378  15.4766  15.4766  17.2296
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   0.0111   0.0111
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.0000 0.1460 (  1865 PWs)   bands (ev):
+
+   -66.1403 -32.8902 -32.8902 -32.8743  -3.0038   4.7404   9.6122   9.6122
+    12.8999  15.5584  15.5584  17.1955
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   0.0027   0.0027
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.0000 0.2919 (  1848 PWs)   bands (ev):
+
+   -66.1402 -32.8889 -32.8889 -32.8732  -2.3950   2.7064   9.7966   9.7966
+    15.7348  15.7348  16.5621  17.1271
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   0.0001   0.0001
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.0000-0.4379 (  1842 PWs)   bands (ev):
+
+   -66.1402 -32.8881 -32.8881 -32.8752  -1.9533   1.7514   9.8949   9.8949
+    15.8307  15.8307  17.0921  18.9862
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   0.0000   0.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.1443 0.0000 (  1849 PWs)   bands (ev):
+
+   -66.1399 -32.8952 -32.8903 -32.8697  -2.9682   6.5059   8.2618   8.9486
+    11.0847  15.2234  16.5993  18.1566
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0002   0.9825
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.1443 0.1460 (  1857 PWs)   bands (ev):
+
+   -66.1399 -32.8952 -32.8908 -32.8730  -2.7354   5.0170   8.3730   9.0306
+    13.1006  15.3729  16.6864  16.8590
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0014   0.8168
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.1443 0.2919 (  1846 PWs)   bands (ev):
+
+   -66.1397 -32.8945 -32.8897 -32.8735  -2.1379   3.0020   8.6113   9.2045
+    15.4429  15.8631  16.8763  16.9097
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0309   0.3533
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.1443-0.4379 (  1832 PWs)   bands (ev):
+
+   -66.1397 -32.8926 -32.8888 -32.8739  -1.7083   2.0620   8.7436   9.2971
+    15.3276  15.7829  16.9807  19.3462
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0738   0.1700
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.2887 0.0000 (  1849 PWs)   bands (ev):
+
+   -66.1388 -32.9074 -32.8943 -32.8685  -2.1607   5.7869   7.2830   7.9626
+    11.8084  14.5071  15.9840  18.4303
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.2887 0.1460 (  1848 PWs)   bands (ev):
+
+   -66.1387 -32.9073 -32.8940 -32.8701  -1.9379   5.7806   5.9839   8.0379
+    13.5348  14.5514  15.1353  19.2430
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.2887 0.2919 (  1842 PWs)   bands (ev):
+
+   -66.1386 -32.9074 -32.8931 -32.8717  -1.3725   3.8726   6.2510   8.1974
+    12.9783  15.0821  17.5933  19.4021
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0001
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.2887-0.4379 (  1842 PWs)   bands (ev):
+
+   -66.1385 -32.9088 -32.8914 -32.8730  -0.9763   2.9742   6.4358   8.2822
+    12.3792  15.3946  19.1813  19.6027
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0003
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.4330 0.0000 (  1851 PWs)   bands (ev):
+
+   -66.1376 -32.9199 -32.8991 -32.8659  -0.8451   3.2656   7.2443   8.4790
+    12.7465  13.6040  14.1248  17.3312
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0070
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.4330 0.1460 (  1838 PWs)   bands (ev):
+
+   -66.1375 -32.9187 -32.8971 -32.8669  -0.6379   3.4304   7.1129   7.3156
+    11.9773  13.9191  15.4113  18.8344
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.4330 0.2919 (  1835 PWs)   bands (ev):
+
+   -66.1374 -32.9183 -32.8961 -32.8702  -0.1212   3.8187   5.2488   7.4656
+    10.2922  14.6101  18.3999  18.9602
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000 0.4330-0.4379 (  1828 PWs)   bands (ev):
+
+   -66.1374 -32.9181 -32.8934 -32.8722   0.2291   4.0630   4.4010   7.5453
+     9.5799  15.0152  18.2711  18.3440
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0047   0.0000   0.0000   0.0000
+
+          k = 0.0000-0.5774 0.0000 (  1850 PWs)   bands (ev):
+
+   -66.1371 -32.9248 -32.8997 -32.8657   0.6486   1.3480   6.9913   9.3947
+    12.2464  13.0729  14.4962  16.2534
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   0.0623
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000-0.5774 0.1460 (  1848 PWs)   bands (ev):
+
+   -66.1371 -32.9256 -32.8989 -32.8670   0.8349   1.5372   7.0611   8.1565
+    10.5341  13.7517  16.2886  17.8128
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.0000-0.5774 0.2919 (  1834 PWs)   bands (ev):
+
+   -66.1369 -32.9237 -32.8965 -32.8696   1.3001   1.9855   6.4114   7.2082
+     8.6636  14.4343  18.5485  18.7060
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     1.0473   0.0000   0.0000   0.0000
+
+          k = 0.0000-0.5774-0.4379 (  1832 PWs)   bands (ev):
+
+   -66.1369 -32.9241 -32.8953 -32.8705   1.6146   2.2629   5.6240   7.2860
+     7.8833  14.8737  17.9254  18.0882
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     1.0000   0.0000   0.0000   0.0000
+
+          k = 0.1250 0.2165 0.0000 (  1863 PWs)   bands (ev):
+
+   -66.1391 -32.9050 -32.8945 -32.8699  -2.4285   6.8055   7.0278   7.6985
+    11.6295  15.7618  16.5854  16.6827
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.1250 0.2165 0.1460 (  1848 PWs)   bands (ev):
+
+   -66.1390 -32.9035 -32.8933 -32.8702  -2.2024   5.5620   6.9329   7.8053
+    13.5909  15.2507  15.9467  17.2331
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.1250 0.2165 0.2919 (  1842 PWs)   bands (ev):
+
+   -66.1389 -32.9029 -32.8927 -32.8719  -1.6266   3.5861   7.2216   8.0028
+    13.8747  16.0151  17.3514  17.5554
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.1250 0.2165-0.4379 (  1842 PWs)   bands (ev):
+
+   -66.1389 -32.9029 -32.8930 -32.8731  -1.2199   2.6739   7.3889   8.1081
+    13.3075  16.3588  17.7104  17.8450
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.1250 0.3608 0.0000 (  1841 PWs)   bands (ev):
+
+   -66.1379 -32.9142 -32.8975 -32.8666  -1.3663   4.5876   6.5206   8.0349
+    12.6377  14.5442  15.3413  17.4980
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.1250 0.3608 0.1460 (  1842 PWs)   bands (ev):
+
+   -66.1379 -32.9143 -32.8978 -32.8674  -1.1530   4.7368   6.5204   6.7397
+    13.0785  14.5187  15.7814  18.2928
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.1250 0.3608 0.2919 (  1841 PWs)   bands (ev):
+
+   -66.1378 -32.9141 -32.8977 -32.8700  -0.6176   4.7046   5.1043   6.8568
+    11.4607  15.9042  16.8147  18.5012
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.1250 0.3608-0.4379 (  1846 PWs)   bands (ev):
+
+   -66.1377 -32.9145 -32.8970 -32.8729  -0.2504   3.8535   5.3045   6.9768
+    10.7875  16.0479  16.3936  19.6799
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.1250 0.5052 0.0000 (  1836 PWs)   bands (ev):
+
+   -66.1371 -32.9218 -32.9005 -32.8647   0.1628   2.2933   5.9727   9.3009
+    12.5543  13.8574  14.7998  16.8057
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   0.1642
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.1250 0.5052 0.1460 (  1838 PWs)   bands (ev):
+
+   -66.1371 -32.9219 -32.9006 -32.8662   0.3578   2.4682   6.0763   8.0026
+    11.0186  14.9823  16.0911  17.5391
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.1250 0.5052 0.2919 (  1835 PWs)   bands (ev):
+
+   -66.1369 -32.9210 -32.9000 -32.8690   0.8402   2.8849   6.1805   6.3337
+     9.2205  15.3811  16.3333  19.4893
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.3161   0.0000   0.0000   0.0000
+
+          k = 0.1250 0.5052-0.4379 (  1850 PWs)   bands (ev):
+
+   -66.1369 -32.9217 -32.9014 -32.8717   1.1615   3.1459   5.3978   6.4413
+     8.4648  15.1888  16.1623  21.2503
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     1.0057   0.0000   0.0000   0.0000
+
+          k = 0.2500 0.4330 0.0000 (  1836 PWs)   bands (ev):
+
+   -66.1371 -32.9181 -32.9039 -32.8651  -0.0798   3.4771   4.6002   9.2177
+    12.8870  13.8759  16.1909  17.4786
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   0.3225
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.2500 0.4330 0.1460 (  1832 PWs)   bands (ev):
+
+   -66.1371 -32.9176 -32.9040 -32.8656   0.1184   3.6394   4.7309   7.8781
+    11.5252  15.6751  16.3412  17.6579
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.2500 0.4330 0.2919 (  1839 PWs)   bands (ev):
+
+   -66.1369 -32.9177 -32.9039 -32.8693   0.6088   4.0283   5.0189   6.0544
+     9.8229  14.5641  18.2242  19.1324
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.2500 0.4330-0.4379 (  1844 PWs)   bands (ev):
+
+   -66.1369 -32.9177 -32.9037 -32.8719   0.9358   4.2727   5.1972   5.2241
+     9.1060  13.8777  18.5988  19.5468
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     0.6157   0.0000   0.0000   0.0000
+
+          k = 0.2500 0.5774 0.0000 (  1828 PWs)   bands (ev):
+
+   -66.1368 -32.9177 -32.9075 -32.8645   1.3617   1.9810   4.0122  10.2886
+    11.6387  14.9895  15.4336  17.7809
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   0.0000
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.2500 0.5774 0.1460 (  1831 PWs)   bands (ev):
+
+   -66.1367 -32.9176 -32.9084 -32.8651   1.5424   2.1584   4.1543   9.0140
+    10.2653  15.7447  16.7764  17.0318
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   0.8560
+     0.0000   0.0000   0.0000   0.0000
+
+          k = 0.2500 0.5774 0.2919 (  1843 PWs)   bands (ev):
+
+   -66.1366 -32.9178 -32.9094 -32.8688   1.9890   2.5821   4.4759   7.2693
+     8.4993  13.8526  18.5355  19.9186
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     1.0091   0.0000   0.0000   0.0000
+
+          k = 0.2500 0.5774-0.4379 (  1840 PWs)   bands (ev):
+
+   -66.1365 -32.9178 -32.9086 -32.8699   2.2853   2.8480   4.6639   6.4975
+     7.7408  13.1262  18.8712  21.8888
+
+     occupation numbers 
+     1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000   1.0000
+     1.0000   0.0000   0.0000   0.0000
+
+     the Fermi energy is     9.1854 ev
+
+!    total energy              =    -130.57642422 Ry
+     estimated scf accuracy    <          5.1E-13 Ry
+     smearing contrib. (-TS)   =      -0.00080535 Ry
+     internal energy E=F+TS    =    -130.57561886 Ry
+
+     The total energy is F=E-TS. E is the sum of the following terms:
+     one-electron contribution =     -76.58565857 Ry
+     hartree contribution      =      40.67951979 Ry
+     xc contribution           =     -20.83648089 Ry
+     ewald contribution        =     -73.83299920 Ry
+
+     convergence has been achieved in   9 iterations
+
+     Forces acting on atoms (cartesian axes, Ry/au):
+
+     atom    1 type  1   force =     0.00000000   -0.00000000    0.00000000
+     atom    2 type  2   force =     0.00000000    0.00000000    0.00000000
+     atom    3 type  2   force =     0.00000000    0.00000000   -0.00000000
+     The non-local contrib.  to forces
+     atom    1 type  1   force =     0.00000000   -0.00000000    0.00000000
+     atom    2 type  2   force =     0.00000000    0.00000000    0.00000000
+     atom    3 type  2   force =     0.00000000   -0.00000000    0.00000000
+     The ionic contribution  to forces
+     atom    1 type  1   force =     0.00000000    0.00000000    0.00000000
+     atom    2 type  2   force =     0.00000001   -0.00000000   -0.00000000
+     atom    3 type  2   force =    -0.00000001    0.00000000    0.00000000
+     The local contribution  to forces
+     atom    1 type  1   force =    -0.00000000    0.00000000    0.00000000
+     atom    2 type  2   force =     0.00000000   -0.00000000    0.00000000
+     atom    3 type  2   force =    -0.00000000    0.00000000    0.00000000
+     The core correction contribution to forces
+     atom    1 type  1   force =     0.00000000    0.00000000    0.00000000
+     atom    2 type  2   force =    -0.00000000    0.00000000    0.00000000
+     atom    3 type  2   force =     0.00000000   -0.00000000    0.00000000
+     The Hubbard contrib.    to forces
+     atom    1 type  1   force =     0.00000000    0.00000000    0.00000000
+     atom    2 type  2   force =     0.00000000    0.00000000    0.00000000
+     atom    3 type  2   force =     0.00000000    0.00000000    0.00000000
+     The SCF correction term to forces
+     atom    1 type  1   force =     0.00000000   -0.00000000   -0.00000000
+     atom    2 type  2   force =     0.00000000   -0.00000000   -0.00000000
+     atom    3 type  2   force =    -0.00000000    0.00000000   -0.00000000
+
+     Total force =     0.000000     Total SCF correction =     0.000000
+
+
+     Computing stress (Cartesian axis) and pressure
+
+          total   stress  (Ry/bohr**3)                   (kbar)     P=      -70.35
+  -0.00048252  -0.00000000   0.00000000          -70.98       -0.00        0.00
+  -0.00000000  -0.00048252   0.00000000           -0.00      -70.98        0.00
+   0.00000000  -0.00000000  -0.00046968            0.00       -0.00      -69.09
+
+     kinetic stress (kbar)  38123.42     -0.00     -0.00
+                               -0.00  38123.42      0.00
+                               -0.00      0.00  37917.40
+
+     local   stress (kbar)  -7366.92      0.00     -0.00
+                                0.00  -7366.92     -0.00
+                               -0.00     -0.00  -6964.08
+
+     nonloc. stress (kbar) -17712.23     -0.00      0.00
+                               -0.00 -17712.23      0.00
+                                0.00      0.00 -17638.10
+
+     hartree stress (kbar)  10110.54      0.00      0.00
+                                0.00  10110.54     -0.00
+                                0.00     -0.00  10289.37
+
+     exc-cor stress (kbar)  -4499.23      0.00     -0.00
+                                0.00  -4499.23     -0.00
+                               -0.00     -0.00  -4508.14
+
+     corecor stress (kbar)   -418.88     -0.00      0.00
+                               -0.00   -418.88     -0.00
+                                0.00     -0.00   -404.68
+
+     ewald   stress (kbar) -18307.67      0.00     -0.00
+                                0.00 -18307.67     -0.00
+                               -0.00     -0.00 -18760.86
+
+     hubbard stress (kbar)      0.00      0.00      0.00
+                                0.00      0.00      0.00
+                                0.00      0.00      0.00
+
+     DFT-D   stress (kbar)      0.00      0.00      0.00
+                                0.00      0.00      0.00
+                                0.00      0.00      0.00
+
+     XDM     stress (kbar)      0.00      0.00      0.00
+                                0.00      0.00      0.00
+                                0.00      0.00      0.00
+
+     dft-nl  stress (kbar)      0.00      0.00      0.00
+                                0.00      0.00      0.00
+                                0.00      0.00      0.00
+
+     TS-vdW  stress (kbar)      0.00      0.00      0.00
+                                0.00      0.00      0.00
+                                0.00      0.00      0.00
+
+     MDB     stress (kbar)      0.00      0.00      0.00
+                                0.00      0.00      0.00
+                                0.00      0.00      0.00
+
+     3D-RISM stress (kbar)      0.00      0.00      0.00
+                                0.00      0.00      0.00
+                                0.00      0.00      0.00
+
+
+     Writing all to output data dir ./tmp/studio.save/ :
+     XML data file, charge density, pseudopotentials, collected wavefunctions
+
+     init_run     :      0.88s CPU      1.65s WALL (       1 calls)
+     electrons    :      4.27s CPU      8.68s WALL (       1 calls)
+     forces       :      0.05s CPU      0.15s WALL (       1 calls)
+     stress       :      0.20s CPU      0.41s WALL (       1 calls)
+
+     Called by init_run:
+     wfcinit      :      0.32s CPU      0.67s WALL (       1 calls)
+     wfcinit:atom :      0.01s CPU      0.01s WALL (      20 calls)
+     wfcinit:wfcr :      0.29s CPU      0.59s WALL (      20 calls)
+     potinit      :      0.07s CPU      0.15s WALL (       1 calls)
+     hinit0       :      0.47s CPU      0.82s WALL (       1 calls)
+
+     Called by electrons:
+     c_bands      :      3.44s CPU      7.01s WALL (       9 calls)
+     sum_band     :      0.63s CPU      1.26s WALL (       9 calls)
+     v_of_rho     :      0.11s CPU      0.21s WALL (      10 calls)
+     v_h          :      0.00s CPU      0.00s WALL (      10 calls)
+     v_xc         :      0.13s CPU      0.27s WALL (      12 calls)
+     mix_rho      :      0.02s CPU      0.03s WALL (       9 calls)
+
+     Called by c_bands:
+     init_us_2    :      0.16s CPU      0.29s WALL (     420 calls)
+     cegterg      :      2.69s CPU      5.37s WALL (     180 calls)
+
+     Called by sum_band:
+     sum_band:wei :      0.01s CPU      0.01s WALL (       9 calls)
+     sum_band:loo :      0.48s CPU      0.96s WALL (       9 calls)
+     sum_band:buf :      0.01s CPU      0.01s WALL (     180 calls)
+     sum_band:ini :      0.07s CPU      0.12s WALL (     180 calls)
+
+     Called by *egterg:
+     cdiaghg      :      0.12s CPU      0.21s WALL (     729 calls)
+     cegterg:over :      0.10s CPU      0.18s WALL (     549 calls)
+     cegterg:upda :      0.07s CPU      0.15s WALL (     549 calls)
+     cegterg:last :      0.09s CPU      0.18s WALL (     372 calls)
+     h_psi        :      2.49s CPU      5.04s WALL (     749 calls)
+     g_psi        :      0.03s CPU      0.07s WALL (     549 calls)
+
+     Called by h_psi:
+     h_psi:calbec :      0.09s CPU      0.18s WALL (     749 calls)
+     vloc_psi     :      2.29s CPU      4.62s WALL (     749 calls)
+     add_vuspsi   :      0.08s CPU      0.17s WALL (     749 calls)
+
+     General routines
+     calbec       :      0.14s CPU      0.29s WALL (    1089 calls)
+     fft          :      0.27s CPU      0.57s WALL (     124 calls)
+     ffts         :      0.00s CPU      0.00s WALL (       9 calls)
+     fftw         :      2.21s CPU      4.46s WALL (   13462 calls)
+
+     Parallel routines
+
+     PWSCF        :      6.68s CPU     13.45s WALL
+
+
+   This run was terminated on:   6:28:58  23Dec2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=

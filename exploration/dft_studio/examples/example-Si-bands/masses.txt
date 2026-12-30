@@ -1,0 +1,94 @@
+
+Diagonalizing LCAO Hamiltonian
+Converting LCAO to pw mode
+convergence criteria:
+- Maximum integral of absolute [eigenst]ate residual squared: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 18:42:24 |             | +2.47 |       |
+|iter:   2| 18:42:24 |             | +1.18 |       |
+|iter:   3| 18:42:25 |             | -1.08 |       |
+|iter:   4| 18:42:25 |             | -2.74 |       |
+|iter:   5| 18:42:25 |             | -4.73 |       |
+|iter:   6| 18:42:26 |             | -6.40 |       |
+|iter:   7| 18:42:26 |             | -7.34 |       |
+|iter:   8| 18:42:26 |             | -8.34c|       |
+SCF steps: 8
+  __  _  _
+ | _ |_)|_||  |
+ |__||  | ||/\| - 26.11.0
+
+
+Date:   Tue Dec 22 18:42:26 2026
+Arch:   x86_64
+Pid:    14731
+CWD:    .
+units:  Angstrom and eV
+cores:  1
+OpenMP: True
+
+Versions:
+  Python: 3.12.16
+  ASE:    3.30.0
+  Numpy:  2.5.5
+  Scipy:  1.18.1
+  Libxc:  7.2.1
+
+Paths:
+  gpaw:  <python>/gpaw
+  _gpaw: <python>/
+        _gpaw.cpython-312-x86_64-linux-gnu.so
+  ase:   <python>/ase
+  numpy: <python>/numpy
+  scipy: <python>/scipy
+
+Git-hashes:
+
+OMP_NUM_THREADS: 1
+
+
+Environment variables:
+  GPAW_CPUPY:          False
+  GPAW_DEBUG:          False
+  GPAW_MPI_BACKEND:    serial
+  GPAW_MPI_OPTIONS:    None
+  GPAW_NO_C_EXTENSION: False
+  GPAW_NO_GPU_MPI:     False
+  GPAW_TRACE:          False
+  GPAW_USE_GPUS:       False
+
+Input parameters:
+  mode=PW(ecut=350.0),
+  convergence={'bands': 16},
+  gpts=array([18, 18, 18]),
+  kpts=KPoints(kpts=array([[ 0.41667   ,  0.        ,  0.41667   ],
+         [ 0.41667   ,  0.00649561,  0.42316561],
+         [ 0.41667   , -0.00649561,  0.41017439],
+         [ 0.42316561,  0.        ,  0.42316561],
+         [ 0.41017439,  0.        ,  0.41017439],
+         [ 0.42316561,  0.00649561,  0.41667   ],
+         [ 0.41017439, -0.00649561,  0.41667   ],
+         [ 0.42316561,  0.00649561,  0.42966122],
+         [ 0.41017439, -0.00649561,  0.40367878],
+         [ 0.42316561,  0.01299122,  0.42316561],
+         [ 0.41017439, -0.01299122,  0.41017439],
+         [ 0.42966122,  0.00649561,  0.42316561],
+         [ 0.40367878, -0.00649561,  0.41017439]])),
+  nbands=22,
+  occupations=Occupations(name='fermi-dirac', width=0.01, fixmagmom=False),
+  symmetry=Symmetry(point_group=False, time_reversal=False),
+  xc=XC(name='PBE')
+
+timing:  # [seconds]
+  Total: 0.076  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+, fixmagmom=False),
+  symmetry=Symmetry(point_group=False, time_reversal=False),
+  xc=XC(name='PBE')
+
+timing:  # [seconds]
+  Total: 2.423  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Max RSS: 190.379  # MiB

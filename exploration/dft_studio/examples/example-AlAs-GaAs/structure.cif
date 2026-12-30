@@ -1,0 +1,41 @@
+data_image0
+_chemical_formula_structural       AlAs2Al2As2AlGaAs2Ga2As2Ga
+_chemical_formula_sum              "Al4 As8 Ga4"
+_cell_length_a       4.00293149
+_cell_length_b       5.661
+_cell_length_c       15.99022991
+_cell_angle_alpha    90.0
+_cell_angle_beta     90.0
+_cell_angle_gamma    90.0
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  Al  Al1       1.0  0.0  0.0  0.0  1.0000
+  As  As1       1.0  0.5  0.24999999999999997  0.0  1.0000
+  As  As2       1.0  0.0  0.7499999999999999  0.12516804  1.0000
+  Al  Al2       1.0  0.5  0.49999999999999994  0.12516804  1.0000
+  Al  Al3       1.0  0.0  0.0  0.25033608  1.0000
+  As  As3       1.0  0.5  0.24999999999999997  0.25033608  1.0000
+  As  As4       1.0  0.0  0.7499999999999999  0.37550412  1.0000
+  Al  Al4       1.0  0.5  0.49999999999999994  0.37550412  1.0000
+  Ga  Ga1       1.0  0.0  0.0  0.50067216  1.0000
+  As  As5       1.0  0.5  0.24999999999999997  0.50067216  1.0000
+  As  As6       1.0  0.0  0.7499999999999999  0.6255041200000001  1.0000
+  Ga  Ga2       1.0  0.5  0.49999999999999994  0.6255041200000001  1.0000
+  Ga  Ga3       1.0  0.0  0.0  0.75033608  1.0000
+  As  As7       1.0  0.5  0.24999999999999997  0.75033608  1.0000
+  As  As8       1.0  0.0  0.7499999999999999  0.8751680400000001  1.0000
+  Ga  Ga4       1.0  0.5  0.49999999999999994  0.8751680400000001  1.0000

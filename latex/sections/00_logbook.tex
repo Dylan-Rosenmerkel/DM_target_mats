@@ -51,6 +51,578 @@ adds a sudden potential step: the electrons pair up in the bonds between them, n
 \end{itemize}
 Files: \texttt{research/interfaces/dft/qe\_dipole001.py}, \texttt{qe\_mixed001.py}, \texttt{results/dipole\_targets.md}.
 
+\subsection*{2026-12-27 -- Exploration: forces only as exact as the way to rest needs them}
+\textbf{Question.} A relaxation solved the electrons to $10^{-9}$~eV at every step of the atoms. Is that needed?\\
+\textbf{Answer.} Only at the end. On the way the forces decide where the atoms go next, and an error of a few percent changes nothing about that. The energy of a cycle that is stopped early is wrong in second order of the error of the density, the forces in first order. So the error of a force follows the root of the last change of the density $\Delta$ (measured in eV): $\delta F \approx b\sqrt{\Delta}$. Measured $b$ in eV$^{1/2}$/\AA: 0.2 to 0.45 for silicon, 0.2 to 0.6 for an aluminium slab, 0.7 to 2.1 for a NaCl slab, 0.9 to 1.7 for MgO, with a few outliers up to 6.7.\\
+\textbf{Rule.} A cycle on the way stops at $\Delta = (0.05\,F/4)^2$, with the largest force $F$ of the step before (eV/\AA). Once the largest force falls below the limit for rest, the same cycle goes on to its full accuracy, and only this answer decides whether the atoms are at rest. The last step allowed is always exact. All goals of our engine that move atoms use the rule (relaxations, elastic constants, surfaces, junctions, defects, adsorption).\\
+\textbf{Measured} (PBE, one core, processor time; atoms displaced by about 0.05~\AA{} or cut from the crystal; rest at 0.02~eV/\AA):
+\begin{center}\begin{tabular}{lrrrrr}
+case & moves & rounds before & rounds now & time saved & largest difference of a place\\\hline
+Si$_8$ & 5 & 49 & 30 & 33~\% & 0.0001~\AA\\
+Mg$_4$O$_4$ & 7 & 65 & 42 & 33~\% & 0.0009~\AA\\
+Si(111) slab & 4 & 34 & 22 & 24~\% & 0.0002~\AA\\
+Al(100) slab & 2 & 28 & 21 & 18~\% & 0.0000~\AA\\
+NaCl(100) slab & 2 & 23 & 19 & 22~\% & 0.0007~\AA\\
+water & 3 & 26 & 19 & 27~\% & 0.0022~\AA\\
+Al$_4$ & 3 & 45 & 36 & 14~\% & 0.0000~\AA\\
+Si$_8$ with its cell & 7 & 60 & 39 & 20~\% & 0.0001~\AA\\
+Ti$_2$O$_4$ with its cell & 4 & 38 & 27 & 24~\% & 0.0001~\AA\\
+Mg$_4$O$_4$ with its cell & 7 & 64 & 45 & 9~\% & 0.0008~\AA\\
+\end{tabular}\end{center}
+The number of moves never grew. The energies at rest agree to 0.12~meV per cell. With a moving cell less is saved, because the stress takes its share of the time.\\
+\textbf{Not new.} Quantum ESPRESSO tightens its limit during a relaxation in the same spirit (\texttt{upscale}).\\
+\textbf{Files.} \texttt{planewave/calculation.py} (\texttt{enough}, \texttt{\_nearing}), \texttt{planewave/atoms.py} (\texttt{towards}), \texttt{engines/downhill.py}; tests \texttt{test\_moves.py}.
+
+\subsection*{2026-12-27 -- Exploration: a smaller crystal behind every surface}
+\textbf{Question.} The energy of a surface, the work function and the offset at a junction are differences between a slab and the crystal it was cut from. Why did this crystal take 191~s for the face (210) of silicon, and 5 to 15~s for the other faces?\\
+\textbf{Answer.} Its cell stood upright on the face, and the atoms of (210) stand straight above each other only after 20 atoms. The same crystal fits into a cell of two atoms when the third side may lean. The two sides along the face stay, so slab and crystal keep the same k-points along it, and their errors still cancel.\\
+\textbf{A leaning cell is not always faster.} Most grids of k-points break its symmetry (silicon (100): 89 instead of 30 different ones), and the box around the sphere of plane waves grows. Studio therefore counts, for every cell with this face: different k-points $\times$ (atoms)$^2$ $\times$ box. The upright cell stays unless another one saves a quarter of this product.\\
+\textbf{Measured} (built-in engine, PBE, one core, seconds of computing time):
+\begin{center}\begin{tabular}{lrrrrr}
+crystal behind the face & atoms & time & atoms & time & change of the energy\\\hline
+Si (210) & 20 & 268 & 2 & 60 & $0.000$~meV per atom\\
+Si (211) & 12 & 58 & 4 & 19 & $-0.027$~meV per atom\\
+MgO (100) & 4 & 16 & 2 & 11 & $+0.106$~meV per atom\\
+MgO (210) & 20 & 405 & 2 & 74 & $+0.086$~meV per atom\\
+Fe (210), not magnetic & 10 & 260 & 2 & 45 & $-0.001$~meV per atom\\
+Cu (211) & 6 & 229 & 1 & 39 & $+0.771$~meV per atom\\
+\end{tabular}\end{center}
+\textbf{A first version was wrong by 0.2~\%.} It chose the k-points across the face by the usual spacing: 8 for the small cell of silicon (210) at quick settings. The upright cell needed 2, which is as dense as 10 in the small one. The energy per atom was off by 1.0~meV instead of 0.06, and since every layer of the slab is compared with it, the surface energy fell by 0.005~J/m$^2$. GPAW, Quantum ESPRESSO and our engine agreed on this shift, because all three got the same grid: agreement between programs says nothing about a choice they share. The small cell now gets at least as many points per length as the upright one.\\
+With that the surface energy of silicon (210) at quick settings is the same with both crystals to four decimals: 2.0157 (our engine), 2.0073 (GPAW) and 2.0214~J/m$^2$ (Quantum ESPRESSO).\\
+\textbf{Metals scatter more, in both cells.} Copper stands out in the table, so the number of points across the face was varied, against 96 of them in the small cell: $-0.54$, $+0.88$ and $+0.42$~meV per atom with 36, 40 and 48. Aluminium (211) at the same width of the smearing (0.27~eV), against 108 points: the small cell gives $+2.4$, $-2.2$, $+2.5$, $+0.2$, $-0.2$, $-0.8$, $+0.8$ with 30, 33, 36, 40, 45, 54, 72 points, the upright one $-1.9$ and $+0.9$ with 5 and 6. The scatter belongs to the sampling of the Fermi surface and not to the cell. For the surface energy of a metal to better than 1~\% the grid along the face has to be denser as well.\\
+\textbf{Files.} \texttt{studio/structures.py} (\texttt{stacks}, \texttt{straight}), \texttt{studio/grids.py} (\texttt{behind\_surface}, \texttt{upwards}), used by surfaces, junctions and crystal shapes with GPAW, Quantum ESPRESSO and our engine; tests \texttt{test\_grids.py}.
+
+\subsection*{2026-12-27 -- Exploration: the computed shape of silicon is not the real one}
+\textbf{What happened.} A run at standard settings gave surface energies of 1.458 (210), 1.593 (111), 1.781 (110) and 2.153~J/m$^2$ (100), and from them a body whose surface is to 89~\% made of (210).\\
+\textbf{Why it is wrong.} The energies belong to the smallest cell of every face. Real silicon surfaces regroup: (100) pairs its outer atoms, (111) forms a pattern of 49 cells. Every face gains a different amount, so the order of the faces, and with it the shape, can change. The calculation is converged, and the question put to it was the wrong one.\\
+\textbf{What changed.} The page of a crystal shape warns when every atom has four neighbours, as in silicon and gallium arsenide, and the gallery shows table salt instead, whose cube faces keep the order of the crystal.
+
+\subsection*{2026-12-27 -- Exploration: how much faster could the search for the states still become?}
+\textbf{Question.} Most of the time of a DFT step goes into products of the Hamiltonian with the states. Two ideas from numerical mathematics were left on our list: a search with polynomial filters instead of the block Davidson method, and a self-consistency cycle that converges to second order.\\
+\textbf{Polynomial filter (dropped).} A Chebyshev polynomial of $H$ damps everything above the wanted levels, and the dense algebra of the search gets smaller. Built into a copy of our program for eight slightly shaken silicon atoms, with the best of the degrees tried (8, 16, 30) and the same energy to $10^{-6}$~eV:
+\begin{center}\begin{tabular}{lrrr}
+cutoff & 300 eV & 550 eV & 1088 eV\\\hline
+products with $H$, block Davidson & 590 & 604 & 603\\
+products with $H$, polynomial filter & 7\,093 & 9\,341 & 14\,173
+\end{tabular}\end{center}
+In plane waves the levels of $H$ reach up to the cutoff, and the filter has to damp all of them; the Davidson method divides by the kinetic energy and does not notice the cutoff. The filter has its place where the spectrum is narrow, on coarse grids in real space. The filter tried here had no preconditioner and did not set finished states aside.\\
+\textbf{Second order (not built).} The best case is a cycle that knows the final potential at once. One search in the final potential, from the same guess, needs 11 to 16 products per band and momentum; the whole cycle of today needs 22 (Al), 28 (MgO) and 30 to 38 (Si). A method of second order has to solve response equations, which cost products as well, so little of this factor of two would be left.\\
+\textbf{Spare states (unchanged).} The search carries along a quarter more states than wanted. With a tenth, or with three, the number of products changes by $-6$ to $+2$ per cent (Si, MgO, GaAs).\\
+\textbf{So} the number of products is near what this kind of method allows. What is left is the cost of a product, and fewer steps by better starting points, as already done for moving atoms.
+
+\subsection*{2026-12-27 -- Exploration: a dipole that must not be there, and when to give up}
+\textbf{A search that never ended.} Hydrogen on graphene at standard accuracy stopped with an error: the states of the clean sheet stayed at a residual of $2.5\cdot10^{-7}$~Ha, whatever was added to the space of the search. Measured at that point: the Hamiltonian in this space was not symmetric (by $8\cdot10^{-7}$~Ha), and $H\psi$ for one state alone differed from $H\psi$ for the same state computed together with a second one (by $2\cdot10^{-7}$~Ha).\\
+\textbf{Cause.} With a centre of inversion the potential $V(\mathbf G)$ is real, and the program multiplies two real states at once, as the real and the imaginary part of one. The dipole layer in the empty space beside a slab has a potential that is odd in $z$, so its $V(\mathbf G)$ is imaginary. A slab with equal sides has no dipole, but the tails of its electrons reach the layer, and the sum of charge times height came out as $10^{-7}$ instead of zero. Where a symmetry swaps the two sides the program now takes the dipole as zero and does not compute it. No finished result was wrong: only searches at high accuracy noticed, and those ended with an error.\\
+\textbf{When to give up.} A cycle that never settles, such as that of the bare CuCl(111) slab whose two faces conduct, was carried on for 60 steps before the next way was tried. The logs of finished runs hold 768 cycles that settled and 6 that did not. The rule ``stop when the last 12 steps have not halved the error'' would have interrupted one of the 768, and finds the other 6 after 17 to 36 steps. An interrupted cycle costs no accuracy, because the next way (with a smearing, then with a wider one) starts afresh; the last way is never interrupted. CuCl(111) with PBE+U: 108 instead of 189 steps.\\
+\textbf{Files.} \texttt{studio/planewave/layer.py} (\texttt{even}), \texttt{studio/planewave/scf.py} (\texttt{stale}), \texttt{studio/planewave/calculation.py}; tests \texttt{test\_moves.py}, \texttt{test\_history.py}. New in the gallery: graphene under a microscope, the shape of a silicon crystal, the bands of iron, hydrogen on graphene, all computed with our program.
+
+\subsection*{2026-12-27 -- Exploration: crystal shapes, atoms on surfaces and microscope pictures with our plane-wave program}
+\textbf{Question.} Three questions about surfaces could only be asked of GPAW and Quantum ESPRESSO: which faces a crystal shows, where an atom lands and whether it sticks, and what a tunnelling microscope sees. Can the built-in engine of DFT Studio answer them too, with the same numbers?\\
+\textbf{Basic idea.} The first two are differences of total energies: slab minus crystal, $\gamma=(E_\mathrm{slab}-N E_\mathrm{bulk})/2A$, and guest on the surface minus surface minus free guest. The third needs states: in the picture of Tersoff and Hamann the current is the density, at the place of the tip, of all states between the Fermi energy and the voltage. \textbf{In the program} the scripts follow the recipes of the GPAW runs word by word. The states at the tip come from the reduced basis: about ten exact solutions span a small space in which the states at any momentum follow at once, also with exact exchange and spin-orbit coupling.\\
+\textbf{Checks.} Silicon, PBE, quick settings, built-in engine / GPAW: $\gamma(111)=1.583/1.580$, $\gamma(100)=2.129/2.120$, $\gamma(110)=1.737/1.734$~J/m$^2$, work functions of these faces within 0.013~eV. Relief of graphene at $-1$~V on a coarse grid: 42~pm, GPAW 45, Quantum ESPRESSO 44. The current from the small space against that from exact solutions: within 0.2~\% (aluminium slab), 0.6~\% (silicon slab) and 2.5~\% (graphene at 2~\AA).
+\textbf{What went wrong on the way.} (i) The small space holds only in one wedge of the zone; asked for momenta outside it gave states up to 1.8~eV wrong. Momenta are folded into the wedge now. (ii) It parts the touching levels of graphene by 5~meV. That was taken for a gap and counted the voltage from the wrong level: a relief of 95 instead of 45~pm. Levels closer than 10~meV count as touching.\\
+\textbf{The free hydrogen atom in pw.x.} The energy of hydrogen on graphene differed by 0.07~eV from Quantum ESPRESSO. The bonded system, the clean sheet and the pair H$_2$ agree; the free atom does not. With LDA both programs give $-12.94794$~eV, with PBE at 400~eV $-13.5169$ (ours) and $-13.5880$~eV (pw.x), with PBEsol $-13.2178$ and $-13.2776$~eV. In a fully polarised density rounding makes the polarisation $\zeta$ slightly larger than one at some points, and there pw.x leaves the gradient correction of the correlation out (\texttt{XClib/qe\_drivers\_gga.f90}, \texttt{gcc\_spin}). Test: with a moment of 0.99999 instead of 1 pw.x gives $-13.51684$~eV, ours is $-13.51686$; with LDA the same step changes less than 0.3~meV. Studio now writes 0.99999 for such an atom. Adsorption energies of single hydrogen atoms from earlier runs with Quantum ESPRESSO are 0.06 to 0.07~eV too weak; those against half a molecule are right.\\
+\textbf{Hydrogen on graphene, three programs.} One atom on a cell of 8 carbon atoms, PBE, $5\times5$ momenta, relaxed. Built-in engine: adsorption energy $-0.722$~eV, $1.551$~eV against half a molecule, moment 1~$\mu_B$, 3.781~eV to take an electron out. pw.x: $-0.722$~eV (with the corrected free atom; $-0.655$ before), $1.551$~eV, 1~$\mu_B$, 3.786~eV. GPAW first gave $-0.575$~eV and no moment.\\
+\textbf{Moments that get lost.} At the unrelaxed start the moment of that system is only 0.5~$\mu_B$, and in GPAW it vanished there. Every later step continued from the density without it. A fresh start at the final positions finds 1~$\mu_B$ and an energy 0.119~eV lower. pw.x checks for this by itself. Studio now does the same for GPAW and for its own engine: where all moments have vanished at the end of a relaxation, it starts once more from the given moments, and goes on from there if the energy is lower. Earlier relaxations of magnets with GPAW that ended without any moment should be repeated. With this second start GPAW gives $-0.697$~eV, $1.554$~eV against half a molecule, 1~$\mu_B$ and 3.79~eV.\\
+\textbf{Three functionals and an empty direction of the spin.} Trials with all functionals failed at the free hydrogen atom, where one direction of the spin is empty, for the vdW-DF family and for TPSS and revTPSS. Three causes. (i) In the version of vdW-DF with spin each direction adds a term $\propto|\nabla n_\sigma|^2/(n_\sigma^{1/3}n)$ to the local wave number, which has no limit for $n_\sigma\to0$: a millionth of the electrons can double the energy, and empty places turn into deep wells. Quantum ESPRESSO holds the wave number of each direction below 20~bohr$^{-1}$ (\texttt{Modules/xc\_vdW\_DF.f90}), the library libvdwxc does not. The engine now does it before it asks the library, and a direction with less than a thousandth of the electrons takes over the wave number of the other one. The atom settles in 6 to 7 steps: $-14.0580$~eV with vdW-DF2 and $-13.4038$~eV with vdW-DF-cx, pw.x $-14.0580$ and $-13.4038$. Two iron atoms and O$_2$ with vdW-DF-cx agree with pw.x within 0.41 and 0.35~meV per atom. (ii) The product of the slopes of both directions was not faded out in nearly empty places as the slopes themselves are; with TPSS that made wells of 40~Ha. (iii) libxc's TPSS and revTPSS correlation with spin returns derivatives up to $10^{30}$ at about one in thirty points below $10^{-8}$~bohr$^{-3}$; with a zero product of the slopes none of 400\,000 points fails.\\
+\textbf{A faster start.} The engine first tries whether a crystal has a gap. Where it has none, the cycle with a smearing began from free atoms again. It now goes on from the state already found: 14 instead of 18 steps for a silicon (111) surface, 9 instead of 15 for InAs, never more in ten cases, and the same energies within $10^{-7}$~eV. Not with exact exchange: InSb with HSE06 then stays in a false state with the wrong levels filled, 0.107~eV above the right one.\\
+\textbf{Files.} \texttt{exploration/dft\_studio/studio/engines/builtin\_moves.py}, \texttt{studio/engines/gpaw\_pieces.py} (\texttt{revived}), \texttt{studio/engines/tunnel.py} (\texttt{scan}), \texttt{studio/planewave/atoms.py} (\texttt{States}), \texttt{studio/planewave/library.py} (\texttt{Distant.limited}); tests \texttt{test\_moves.py}, \texttt{test\_inputs.py}, \texttt{test\_adsorption.py}, \texttt{test\_spin\_density.py}, \texttt{test\_history.py}.
+
+\subsection*{2026-12-27 -- Exploration: magnets with our plane-wave program}
+\textbf{Question.} Until now the built-in engine of DFT Studio treated both directions of the spin alike. Can it compute magnets, and does it agree with Quantum ESPRESSO?\\
+\textbf{Basic idea.} Electrons with spin up and spin down get densities $n_\uparrow, n_\downarrow$, potentials $V_\sigma=\partial E/\partial n_\sigma$ and bands of their own. The functional $E_\mathrm{xc}[n_\uparrow,n_\downarrow]$ rewards unequal densities, because electrons with parallel spins avoid each other. \textbf{In the program} every momentum stands twice in the lists, once for each direction; density, forces, stress, Hubbard $U$, exact exchange (one sum for each direction), the van der Waals functionals and the reduced basis for the bands follow from that. In an antiferromagnet a shift or an inversion exchanges the two directions, and then one set of bands serves both. The number of unpaired electrons can be fixed, for molecules.\\
+\textbf{Check against pw.x} (same files, cutoffs and momenta; coarse grids, since only the difference matters; size of all moments in the cell):
+\begin{center}\begin{tabular}{lccc}\hline
+ & $\Delta E$ per atom (meV) & moments, ours ($\mu_B$) & moments, pw.x\\\hline
+Fe$_2$, one atom displaced & $-0.03$ & 4.80 & 4.80\\
+Ni & $-0.04$ & 0.76 & 0.76\\
+Cr, antiferromagnet & $-0.02$ & 1.19 & 1.19\\
+MnO, antiferromagnet & $-0.02$ & 9.05 & 9.05\\
+NiO, displaced & $-0.02$ & 2.84 & 2.84\\
+NiO, $U=5$~eV & $-0.02$ & 3.40 & 3.40\\
+O$_2$ (PBE / PBE0) & $-0.01$ / $-0.01$ & 2.05 / 2.09 & 2.05 / 2.09\\\hline
+\end{tabular}\end{center}
+Forces agree within 0.0003~eV/\AA, the pressure within 0.006~GPa, bands up to 1~eV above the Fermi level within 0.15~meV. With no moment the program gives the ordinary result (silicon with a displaced atom; PBE, PBE0, HSE06, vdW-DF2, exact exchange: within 0.0004~meV). Work function of a nickel (111) slab: 4.98~eV, GPAW 5.03~eV. For Fe$_2$ with TPSS pw.x stopped with an error, so that there is no comparison.\\
+\textbf{Iron near its magnetic transition.} The PBE moment of iron grows fast with the volume just where the crystal is at rest: from 2.3 to 2.55~$\mu_B$ between 11.8 and 12.2~\AA$^3$, and with GPAW from 2.26 to 2.46 between 12.2 and 12.7~\AA$^3$. The energy curve bends there. The local bulk modulus at 11.77~\AA$^3$ is 98~GPa with the PseudoDojo file (97 from the stress) and 168~GPa with GPAW, which falls to 108~GPa at 12.25~\AA$^3$. A bulk modulus of iron therefore depends on the pseudopotential and on the range of the volumes. At 2.866~\AA{} the moment is 2.30~$\mu_B$ with the PseudoDojo file ($23^3$ momenta) and 2.22 with GPAW ($12^3$, same smearing).\\
+\textbf{A fault found on the way, for every program.} Studio let nickel start with $0.8~\mu_B$ in every material. That suits the metal. In NiO with parallel moments (PBE, $8^3$, 0.01~eV) our cycle wandered for 60 steps and then ended without any moment, 0.18~eV too high, and nothing said so. Two changes were needed. The larger start alone (2~$\mu_B$) worked at 900~eV but not at 1350~eV; coming by way of a smearing of 0.1~eV as well, the cycle finds $1.86~\mu_B$ in 13 steps. GPAW (450~eV, otherwise the same) does not settle from $0.8~\mu_B$ in 120 steps and stays at 1.25~$\mu_B$, 0.03~eV too high; from 2~$\mu_B$ it reaches $1.83~\mu_B$ in 15 steps. Magnetic atoms beside N, O, F, P, S, Cl, As, Se, Br, Te or I now start with the high spin of the ion, and the page says when moments have vanished. \textbf{Earlier magnetic runs of such compounds that ended with a small moment or none should be repeated.}\\
+\textbf{Not yet:} spin-orbit coupling in a magnet, moments that do not lie along one line, and light, transport, Berry curvature and topology of a magnet.\\
+\textbf{Files.} \texttt{exploration/dft\_studio/studio/planewave/}; tests in \texttt{test\_magnets.py}, \texttt{test\_spin\_density.py}, \texttt{test\_moves.py}.\\
+
+\subsection*{2026-12-27 -- Exploration: Berry curvature and spin Hall conductivity with our plane-wave program}
+\textbf{Question.} In an electric field electrons also drift sideways, by the Berry curvature $\boldsymbol\Omega$ of their band, and opposite spins drift to opposite sides (spin Hall effect). DFT Studio took both from Wannier functions. Can the built-in engine give them directly from its states, and do the two ways agree?\\
+\textbf{Method.} The reduced basis turns the crystal into one matrix $H(\mathbf k)$ whose functions do not depend on $\mathbf k$. Then
+\[ \Omega_n^{c} = -2\,\mathrm{Im}\sum_{m\ne n}\frac{\langle n|\partial_a H|m\rangle\langle m|\partial_b H|n\rangle}{(E_n-E_m)^2}, \]
+and with $\{\sigma_c,\partial_a H\}/2$ in the place of $\partial_a H$ the same sum gives the current of the spin. Around each momentum of a coarse mesh (0.1~bohr$^{-1}$) the 10 to 45 states near the gap are kept as a small matrix, second order in the step $\mathbf q$; all others enter by perturbation theory (L\"owdin), also in the curvature. So every empty band counts. The small matrices then answer at any momentum, which gives the picture of the bands and a fine mesh for the spin Hall conductivity.\\
+\textbf{Checks.} (i) A toy crystal without a centre of inversion, against exact solutions at other momenta: curvature from the phase that states pick up around a small square, spins, slopes, and the absorption of light that turns left or right, all within 3\,\%. (ii) The current of the spin against the plain sum over all states, symmetry by symmetry: $10^{-4}$ of the largest contribution. (iii) A single layer of MoS$_2$ (PBE, 1088~eV, $12^2$): 16.76~\AA$^2$ at K; the change of the exact states around K agrees to 0.5\,\%. Wannier functions on a $6^2$ grid give 17.53~\AA$^2$, elsewhere up to 11\,\% too much.\\
+\textbf{Platinum} (PBE, 1088~eV, $20^3$, with spin-orbit coupling) gets a spin Hall conductivity of $2285\pm4$~$(\hbar/e)$~S/cm at the Fermi level in two minutes on three cores; from memory, the literature has about 2200. The first curve had a false step of 200 at 0.76~eV. There a point of the $150^3$ mesh lies on a line of symmetry where two bands cross, only 2.3~meV from each other, and $1/(E_n-E_m)^2$ at that point stood for a whole cell in which the distance changes by 0.1~eV. Now the average over the cell counts: for a normal distribution of the distance $g$ with variance $s^2$, $1/g^2$ becomes $\sqrt2\,D(g/\sqrt2 s)/(s\,g)$ with Dawson's function $D$. The step is gone, and the value at the Fermi level is 2279, 2286 and 2288 on $75^3$, $150^3$ and $450^3$ points. The uncertainty is a third of the difference to a mesh of half the density.\\
+\textbf{In the gap of an insulator} the spin Hall conductivity is what remains when large contributions cancel. For MoS$_2$ (spin out of the plane, 400~eV) the lowest 28, 36, 60 and 100 bands give $-5.1$, 2.5, 1.4 and 0.65, all bands 0.2~$(\hbar/e)$~S/cm. The value from Wannier functions, which stop at 36 bands, was therefore mostly the error of stopping. The page now says ``below 0.004~$e^2/h$'' where a value is that small.\\
+\textbf{Two faults found in our older code, both for every program.} (1) \textbf{All spin Hall conductivities had the wrong sign} (the size was right). The formula in the source of wannier90 and the literature make platinum positive. Studio now evaluates older runs again when they are opened. (2) At momenta where two filled states share an energy only one of them was counted for light that turns: the page of MoS$_2$ showed a preference of $-0.15$ at M, which time reversal forbids. It is 0 now.\\
+\textbf{Files.} \texttt{exploration/dft\_studio/studio/planewave/patches.py}, \texttt{studio/berry.py}, \texttt{studio/curvature.py}; tests in \texttt{test\_patches.py}, \texttt{test\_berry.py} and \texttt{test\_curvature.py}.\\
+
+\subsection*{2026-12-27 -- Exploration: topological class with our plane-wave program, and a fault of the old route}
+\textbf{Question.} Can the built-in engine of DFT Studio tell a topological insulator from an ordinary one, and does it agree with GPAW?\\
+\textbf{Basic idea.} In a topological insulator an odd number of filled and empty levels of opposite parity have changed places. Its surface must conduct as long as time reversal holds. \textbf{Two routes.} (1) With a centre of inversion: multiply the parities of the filled pairs at the eight momenta with $\mathbf k=-\mathbf k$ (Fu and Kane). (2) In any crystal: follow the centres of the Wannier functions across half the zone and count how often they cross a line (Soluyanov and Vanderbilt). Both use the states of a reduced basis, which gives them at any momentum without a new calculation.\\
+\textbf{Result (PBE with spin-orbit coupling, 400~eV, $4^3$ momenta).}
+\begin{center}\begin{tabular}{lcccc}\hline
+ & parities & centres & $Z_4$ & GPAW, parities\\\hline
+Grey tin & (1;000) & (1;000) & 3 & (1;000), 3\\
+Bi$_2$Se$_3$ & (1;000) & (1;000) & 1 & (1;000), 1\\
+Stanene (500~eV, $6^2$) & 1 & 1 & & 1\\\hline
+\end{tabular}\end{center}
+In Bi$_2$Se$_3$ the levels at $\Gamma$ change places when the spin-orbit coupling reaches between 75 and 100~\% of its strength; with GPAW between 50 and 75~\%. The gap at $\Gamma$ is 0.275~eV here and 0.350~eV with GPAW (350~eV, $6^3$); the momenta and pseudopotentials differ. Grey tin takes about 25~s on 2 cores, stanene 140~s, Bi$_2$Se$_3$ with both routes 13~min on 3 cores (the last two beside other work). All 37 functionals of the engine passed a trial with this goal on a small test crystal (CuCl, ordinary).\\
+\textbf{A fault in route 2.} At first the centres called Bi$_2$Se$_3$ ordinary, without a warning. Its bands are inverted only within about 2~\% of the zone around $\Gamma$, and the lines of momenta stepped over that. The GPAW script used the same rule. Among 576 model layers whose class is known 126 came out wrong. Now a line gets more momenta until neighbouring states overlap by 0.75, and lines are added until every centre can be followed; all 576 models are right. \textbf{Results for crystals with a centre of inversion came from the parities and stand. Topology runs of crystals without one, made before 27 December 2026, should be repeated if the gap is small.}\\
+\textbf{Two smaller faults.} A symmetry can move the centre of inversion. In diamond the four points L then have 2, 2, 2 and 6 odd filled states, not four equal numbers. Copying one of them gave silicon $Z_4=2$ in our first version; the estimate of how far diamond-like crystals are from another class had the same oversight. And the centres that the GPAW script stored were mirrored, which does not change the class.\\
+\textbf{Tried and dropped.} A mesh of momenta and the search for the exact band edges take a third of the time in Bi$_2$Se$_3$. A search with small models of the bands around each momentum was slower for Si, GaAs and MgO, and as slow for MoS$_2$.\\
+\textbf{Files.} \texttt{exploration/dft\_studio/studio/planewave/\{topology,winding,images\}.py}; tests in \texttt{test\_winding.py}.\\
+
+\subsection*{2026-12-27 -- Exploration: two faults of exact exchange in our plane-wave program, and a faster cycle}
+\textbf{Why it matters.} Hybrid functionals (HSE06, PBE0, B3LYP) with the built-in engine of DFT Studio were wrong in two cases. \textbf{Hybrid results made with it before 27 December 2026 in cells of several primitive ones must be repeated.} Primitive cells, all other functionals, GPAW and Quantum ESPRESSO are not affected.\\
+\textbf{Fault 1: about 2~eV per atom.} In a cell made of several primitive ones a symmetry can shift the crystal by a quarter or a sixth of the cell. The program assumed that with a centre of inversion only shifts by a half occur, and rounded the phase $e^{2\pi i\,\mathbf m\cdot\mathbf t}=\pm i$ of a plane wave to zero. Half of the waves were lost in the sum over symmetry copies. For silicon in the cell of 4 atoms with PBE0: $-114.376$ instead of $-112.293$~eV per atom. The square of such a shift is a translation of the primitive lattice, which changes neither the exchange nor the space of the filled states, so only the sign of the phase counts. With and without symmetry the energies of Si$_4$, Si$_6$, Si$_8$, Al$_4$ and Mg$_2$ now agree to 0.01~meV per cell. The fault also changed the reference crystals of interfaces: for our Si/Ge test cell the valence band offset with PBE0 is now 0.81~eV (1.81 before), with B3LYP 0.89 (1.68). With HSE06 it is 1.05 (1.09). The charge level of the test defect, a germanium atom in silicon, did not change (0.287~eV with HSE06, 0.355 with PBE0). These cells test the program; they are too small for physics.\\
+\textbf{Fault 2: levels cut in half.} A hybrid run starts from a cycle with PBE. In germanium, InAs and InSb that one has no gap, and filled two of three equal states at $\mathbf k=0$. Exact exchange lowers what is filled, so this state held itself: gap of germanium 0.18~eV at a cutoff of 500~eV on $3^3$ momenta, instead of 0.244. Whole levels are filled now, and a set of filled states that a symmetry of the crystal takes out of its own space is recognised. At the suggested settings germanium was right before (0.837~eV at $\mathbf k=0$ on $4^3$ momenta).\\
+\textbf{Speed.} The loop over the exchange mixes the density matrices of up to four earlier rounds, with weights that take the noise of each into account. Crystals that needed three rounds still need three. The Si/Ge cell with pure exact exchange, which had not settled after 60 rounds, needs 7; the interface with HSE06 took 248~s instead of 470.\\
+\textbf{Files.} \texttt{exploration/dft\_studio/studio/planewave/\{exchange,levels,rounds\}.py}; tests in \texttt{test\_exchange.py} and \texttt{test\_rounds.py}.\\
+
+\subsection*{2026-12-27 -- Exploration: moving silicon atoms, two programs}
+\textbf{Question.} Does the built-in engine of DFT Studio give the same motion of atoms at room temperature as GPAW?\\
+\textbf{Method.} 54 silicon atoms at 300~K for 4~ps in 1000 steps, with forces learned on the way from DFT and checked against DFT at the end. The same script runs with both programs; only the engine behind it differs. Each program did 22 DFT calculations.\\
+\textbf{Result.}
+\begin{center}\begin{tabular}{lcc}\hline
+ & ours & GPAW\\\hline
+Mean temperature (K) & 298 & 304\\
+Swing of an atom, r.m.s. per direction (\AA) & 0.072 & 0.072\\
+The same with zero-point motion (\AA) & 0.084 & 0.084\\
+Highest vibration (meV) & 63.4 & 61.8\\
+Zero-point energy (meV per atom) & 60.65 & 60.74\\
+Sound along a cube axis (km/s), transverse and longitudinal & 5.29, 8.55 & 5.33, 8.53\\\hline
+\end{tabular}\end{center}
+The vibrations come from the learned forces. The largest difference, 2.4\,\% in the highest one, was not followed up.\\
+
+\subsection*{2026-12-27 -- Exploration: conductivity, masses and Seebeck coefficient with our plane-wave program}
+\textbf{Question.} How charge moves follows from the energies $E$ and velocities $\mathbf v=\partial E/\partial\mathbf k$ of the states within a few $kT$ of the band edges, or of the Fermi level. That takes a far denser mesh than a ground state. Can the built-in engine of DFT Studio give them, also with hybrid functionals, where GPAW's way does not work?\\
+\textbf{Method.} The reduced basis (exact states of about ten momenta) turns the crystal into a matrix $H(\mathbf k)$ of about a hundred functions. Around each point of a coarse mesh (0.1 bohr$^{-1}$) the states near the wanted energies keep their exact coupling, all others enter in second order (L\"owdin). The cell of the point is then cut again wherever a band comes close to an edge, and inside every small box the band is followed to first order in $\mathbf k$, plus its curvature. The mesh and the counting (\texttt{studio/planewave/flow.py}) are shared with the script for GPAW; only the way to $H(\mathbf k)$ differs.\\
+\textbf{Checks.} (i) Free electrons in an empty fcc crystal, with all crossings of the folded bands: density of states and of $v^2$ within 2\,\% over windows of 27~meV. (ii) A model crystal with two valleys: masses to $10^{-4}$, at 300~K the carriers and their velocities within 6\,\% of the formulas for parabolic bands, which these bands are not quite. (iii) The bands around a momentum against the full reduced basis with spin--orbit coupling, a meta-GGA, a Hubbard $U$ and HSE06: the error grows with the third power of the distance, as it should. (iv) Copper against a plain sum over $96^3$ momenta at $kT=0.1$~eV: 0.1\,\% in the states, 0.15\,\% in $v^2$. (v) The GPAW script gives the same results after the change: identical in one process, and at the level of rounding on two.\\
+\textbf{Comparison} (PBE, 300~K):
+\begin{center}\begin{tabular}{lcc}\hline
+ & ours & GPAW\\\hline
+Si: masses of an electron & 0.193, 0.958 & 0.193, 0.945\\
+Si: gap (eV) & 0.567 & 0.570\\
+Si, $10^{18}$ electrons per cm$^3$: Seebeck ($\mu$V/K) & $-507$ & $-506$\\
+GaAs with spin--orbit coupling: mass of an electron & 0.0277 & 0.0277\\
+GaAs, $10^{18}$ holes per cm$^3$: Seebeck ($\mu$V/K) & 430 & 431\\
+Al: plasma energy (eV) & 12.48 & 12.48\\
+Cu: plasma energy (eV) & 8.89 & 8.99\\\hline
+\end{tabular}\end{center}
+The Fermi level must come from counting the electrons on the fine mesh, as the result page does. The level of the ground state is less exact: for copper GPAW finds 8.03~eV on $16^3$ momenta, 8.07~eV on $24^3$, and the count on the fine mesh 8.07~eV. At the levels of the ground states the two programs seemed to differ by 5\,\% in $v^2$ with a coarse grid ($9^3$).\\
+\textbf{New possibility.} HSE06: silicon has a gap of 1.18~eV and masses of 0.190 and 0.895, in 41~s on two cores with $4^3$ momenta for the exchange.\\
+\textbf{A fault this uncovered.} The runs with PBE0, B3LYP and Hartree--Fock failed at first. The exchange sum $\sum_{\mathbf q} v(\mathbf k-\mathbf q)\dots$ averages $v=4\pi/K^2$ over the cell of the grid around each $\mathbf q$. We did that with $7^3$ points and a small ball around each. Balls do not fill space evenly, so the error of the sum changed by a few parts in a thousand whenever $\mathbf k$ moved by one seventh of a grid step. For silicon with PBE0 on $4^3$ momenta the valence bands had ripples of 4.5~meV (r.m.s., at most 13~meV): harmless for an energy, but velocities were wrong by 0.05 atomic units and masses had no meaning. The balls are now overlapping Gauss functions with a correction that keeps their second moment right, $\langle 1/K^2\rangle = F(s)-(s-s_0)\,\partial F/\partial s$ with $F$ from Dawson's integral. The unevenness of the sum fell from $3$--$7\times10^{-3}$ to $5\times10^{-6}$ or less, and the curvatures no longer depend on the step with which they are taken. Total energies changed by 2.6~meV per cell ($4^3$) and 1.8~meV ($6^3$), against errors of the grid itself of 235 and 38~meV relative to $8^3$. Bands from HSE06 were never affected, since its exchange has no pole at $K=0$.\\
+\textbf{Limits.} The time between collisions is still an input or an estimate from textbook formulas. The coefficients are for crystals without magnetism.\\
+\textbf{Files.} \texttt{exploration/dft\_studio/studio/planewave/\{flow,nearby\}.py}, \texttt{studio/engines/gpaw\_transport.py}, \texttt{tests/test\_flow.py}.
+
+\subsection*{2026-12-27 -- Exploration: surfaces, junctions, defects and molecules with our plane-wave program}
+\textbf{Question.} Until now the built-in engine of DFT Studio knew crystals only. Does it give the same numbers as the established programs where part of the cell is empty, and where an atom is wrong?\\
+\textbf{Two sides of a slab.} The two faces of a slab can have different vacuum levels. With periodic images the potential then has a slope through the vacuum. A layer of dipoles in the middle of the vacuum takes it out (\texttt{studio/planewave/layer.py}); its energy, potential and forces follow from one expression, so they fit together. For a single layer of AlP the energy differs from Quantum ESPRESSO's by $2\times10^{-5}$~eV, the largest force by $4\times10^{-5}$~eV/\AA.\\
+\textbf{Comparison} (PBE, same cell in both programs):
+\begin{center}\begin{tabular}{llcc}\hline
+ & & ours & other program\\\hline
+Si(111) with hydrogen & ionisation potential (eV) & 4.76 & 4.78 (QE)\\
+ & electron affinity (eV) & 4.05 & 4.07 (QE)\\
+Al(111) & work function (eV) & 4.166 & 4.158 (GPAW)\\
+AlAs/GaAs(001) & step of the valence band (eV) & 0.486 & 0.492 (GPAW)\\
+ & step of the conduction band (eV) & $-0.454$ & $-0.440$ (GPAW)\\
+P in Si$_8$ & level above the valence band (eV) & 0.612 & 0.606 (GPAW)\\\hline
+\end{tabular}\end{center}
+Time: the slabs and the defect take about as long as in the other program, AlAs/GaAs ten times as long (2061~s against 201~s on one processor). Our program keeps the filled $d$ shells of Ga and As as electrons and needs 970~eV for them; GPAW's data sets have them in the core. For such junctions GPAW stays the better choice, and the guide says so.\\
+\textbf{Fewer steps where there is empty space.} The mixing of densities was tuned on solids. In a metal slab it kept long waves of charge back that only a solid metal shows. Now the part of the cell with more than $5\times10^{-4}$ electrons per bohr$^3$ decides: Al$_7$ takes 14 instead of 18 steps, Al$_7$ with oxygen 16 instead of 32, Si(111) with hydrogen 14 instead of 26. Solids keep what they had, because there the new choice was slower (Al$_{32}$ 13 instead of 9).\\
+\textbf{Molecules.} With eleven functionals (AM05, BLYP, optB88-vdW, SCAN, r$^2$SCAN, TPSS, revTPSS, M06-L, mBEEF and two with rVV10) ammonia did not converge. The reason is the formula in almost empty space. Below about $5\times10^{-6}$ electrons per bohr$^3$ many gradient functionals have false deep wells: AM05 reaches $-558$~eV around ammonia. A second one is that plane waves cannot follow densities to zero, so the slope of the density can be steeper than any electron allows for the given kinetic energy. The program now limits the slope to that of a single orbital, $|\nabla n|^2\le 8n\tau$, and lets the functional go over to that of an even gas from $5\times10^{-6}$ down to a tenth of it; energies and potentials are derivatives of the same expression everywhere. Ten of the eleven converge now, AM05 in 7 steps. The change costs about 1~meV with BLYP.\\
+\textbf{M06-L is different.} Its energy falls when the kinetic energy density grows: $\partial e/\partial\tau$ reaches $-2.3$ at 0.1 electrons per bohr$^3$ and $-51$ at $10^{-5}$ (where one orbital dominates and the slope is small). Below $-1/2$ the mass of an electron is negative, and the plane waves of highest momentum win. Whether a silicon slab settles depends on details: in a plain cell it did at cutoffs of 400, 550 and 900~eV and did not at 690~eV; in a complete run of Studio, with the dipole layer, it did not at 400~eV either. Studio refuses M06-L with this engine around empty space. The others tested stay above $-1/2$ at densities from $10^{-4}$ on, except MN15-L and, below $10^{-3}$, mBEEF.\\
+\textbf{Memory.} A crystal that turns out to be a metal is computed twice, first without and then with smearing. The projectors of the first pass stayed in memory: 1.34~GB for black phosphorus on $10\times10\times8$ momenta, 0.73~GB now.\\
+\textbf{Heat conduction with few collisions.} The exact solution of the Boltzmann equation gave negative conductivities on coarse grids of crystals whose vibrations hardly meet. Such solutions are now left out and the page says so. The sum over collisions also no longer runs over pairs whose energies cannot match: 3.5 times faster on the finest grid of silicon.\\
+\textbf{A search that stopped getting better.} In a crystal with an inversion centre all states are real, and the program multiplies two of them at once, one as real and one as imaginary part. That needs a real potential in momentum space. In a chain of copper atoms with a vacancy the opposite atoms were $10^{-5}$~bohr off, within the tolerance of the symmetry search. The potential got imaginary parts of $10^{-6}$~Ha, the operator was no longer symmetric (relative error $1.4\times10^{-8}$), and about ten states froze at an error of $10^{-5}$~Ha. Every momentum was then solved again as a full matrix. Atoms are now put exactly opposite to each other, and the shifts of the symmetries are exact fractions. The same run converges in 11 steps without a failed search.\\
+\textbf{Molecules that turn while a path is searched.} Nothing holds a free molecule in its direction. Errors of the grid (1~meV) turn it slowly, and the search for a reaction path followed. In a model of ammonia made of springs, with ripples of 0.6~meV added, half of the searches with one picture and a strict limit ended wrong; with BLYP the molecule was torn apart. The program now leaves out the forces that turn a molecule and starts again when a path folds back. All 72 searches of the model give the right barrier, with 14 to 17 questions to DFT on average.
+
+\textbf{Lead sulfide dots do not behave like a box.} Dots of 4 and 16 formula units (0.74 and 1.17~nm, PBE with spin-orbit coupling, relaxed with atomic orbitals) have gaps of 2.20 and 1.27~eV; the crystal has 0.02~eV with the same settings. The bands of the crystal would give electrons confined to these spheres 3.6 and 3.3~eV. To explain the real gaps the box would have to reach 5.8 and 10.2~\AA{} beyond the atoms, so the model for wider dots, which works for silicon, is refused here. In the wider dot the outermost levels lie inside, not on the surface, so surface traps are not the reason. What is, remains open: these clusters are bare and their bonds are 3 to 8\,\% shorter than in the crystal.
+
+\subsection*{2026-12-26 -- Exploration: a crash of GPAW on several cores, and a simpler way through DFT Studio}
+\textbf{Crash.} Ground states of some crystals ended with an error in DFT Studio when GPAW ran on several cores, although the cycle itself had converged. The step for bonds and charges asks GPAW for the density on a finer grid. The cores share the space of the cell; on the finer grid an atom near a border can belong to another core than before, and GPAW stops (SiS$_2$ on four cores). Whether it happens depends on where the atoms sit. Studio now adds the compensation charges of the atoms itself (\texttt{studio/engines/gpaw\_charges.py}, \texttt{with\_bumps}). On one core the result equals GPAW's to $2\times10^{-15}$ for GaAs, ferromagnetic iron and SiS$_2$; one and four cores agree to $10^{-14}$.\\
+\textbf{A cycle that does not settle.} DFT Studio offers a repetition with smaller steps. In GPAW, Quantum ESPRESSO and ABINIT it gives the same energies as the usual steps (within $3\times10^{-5}$~eV for silicon, aluminium and iron) and needs 1.1 to 2.3 times as many of them. TB09 needs its own values: with those of the other functionals LiF does not settle within 150 steps, with its own in 80.\\
+\textbf{Navigation.} A calculation goes in three steps (material, question, settings), all runs stand in one table, a finished run shows one result at a time with a list of contents, and every page explains itself. An automatic visitor walks this way in a wide and a narrow window (\texttt{tests/newcomer.cjs}).
+
+\subsection*{2026-12-26 -- Exploration: atoms that move with our plane-wave program}
+\textbf{Question.} Barriers, motion, thermal expansion and heat conduction ran only with GPAW. The recipes ask their program for nothing but energies and forces, so our own program (the built-in engine of DFT Studio) can drive them as well, once it answers as a calculator of ASE (\texttt{studio/planewave/atoms.py}). Do the numbers agree?\\
+\textbf{Result.} Aluminium; hop with PBE in a cell of 31 atoms, heat with PBEsol in cells of 27 atoms:
+\begin{center}\begin{tabular}{lcc}\hline
+ & ours & GPAW\\\hline
+barrier of the hop into a vacancy, momentum grid of $6^3$ (eV) & 0.573 & 0.583\\
+lattice constant at 300 K (\AA) & 4.054 & 4.050\\
+thermal expansion at 300 K (ppm/K) & 21.8 & 21.5\\
+bulk modulus at 300 K (GPa) & 74.7 & 75.2\\
+heat capacity at 300 K (J/(K mol)) & 24.10 & 24.09\\
+sound speed along an edge, longitudinal / transverse (m/s) & 5383 / 3420 & 5732 / 3323\\\hline
+\end{tabular}\end{center}
+Time: the hop 1070~s on four processors (GPAW 6020~s on two), the heat 461~s on four (GPAW 312~s on three).\\
+Heat conduction of silicon at 300~K, PBEsol, forces from cells of 128 atoms (one displaced atom, and eight cells with all atoms shaken), in W/(m\,K):
+\begin{center}\begin{tabular}{lcccccc}\hline
+momenta of the vibrations & $6^3$ & $9^3$ & $13^3$ & $18^3$ & $26^3$ & $36^3$\\\hline
+ours & 58.8 & 95.4 & 106.3 & 117.3 & 123.1 & 127.4\\
+GPAW & 60.0 & 95.9 & 107.5 & 118.6 & 124.2 & \\\hline
+\end{tabular}\end{center}
+The sum still grows with the grid, because the longest waves fall through it. The two programs agree within 2\,\% on every grid. The lifetimes at absolute zero used to cost a second run of the finest grid. The coupling of three vibrations does not depend on temperature, so 0~K now comes along with the other temperatures: 17.6 instead of 35.0~s on $13^3$, all digits equal.\\
+\textbf{The width of the smearing means two things.} GPAW fills states with the Fermi function of temperature $kT=w$; ours and Quantum ESPRESSO use the cold smearing of Marzari and Vanderbilt with the same number $w$. The latter blurs 2.565 times less. With $w=0.1$~eV everywhere, ours gave aluminium an imaginary vibration (1.2~meV) and a longitudinal sound speed of 4813~m/s. Studio now suggests 0.27~eV where cold smearing is used, and the imaginary mode is gone.\\
+\textbf{Errors found on the way.} (i) In a metal the highest computed band can still hold electrons at some momentum, and those above it, which nobody computed, would as well: 18~meV in one test. The cycle now adds bands until the last one is empty. (ii) In a $2\times2\times2$ cell of a crystal with one atom per primitive cell, symmetry forbids all three-atom forces between the images, and heat conduction came out as if phonons never met. Studio refuses such cells. (iii) Silicon with 128 atoms did not converge: the change of the density stayed at $2.5\cdot10^{-4}$~eV from step 13 on, with a goal of $10^{-7}$. The states of each step are found up to a residual proportional to the root of the last error of the density, with the same factor for every crystal. The errors of all 256 states add up in the density, and here the sum was as large as the change itself, so the cycle followed its own noise. The factor now falls as $1/\sqrt{N}$ above $N=64$ electrons, and is halved whenever the error has not fallen by a factor of 4 in two steps. The same cell at 300~eV and zero momentum now takes 13 steps; before, it had not arrived after 28. (iv) In a metal the highest empty band computed can lie within a group of levels that reaches further up. A search for the lowest of them alone takes dozens of rounds, and in aluminium with 32 atoms on $2^3$ momenta it ended with an error. Levels that cannot hold electrons after the next change of the potential (a bound from Weyl's inequality) are now found with a residual of $10^{-4}$~Hartree only, which also saves up to a tenth of the products with $H$. (v) The projectors of old geometries stayed in memory because of a circular reference: each process grew from 0.4 to 1.1~GB in a search for a barrier.\\
+\textbf{Cutoffs.} Studio took at least 80~Ry for every element with norm-conserving pseudopotentials. For soft ones that is far too much. Errors against 140~Ry with PseudoDojo files and PBE (lattice constant, bulk modulus, gap, force on an atom moved by 0.07~\AA{}):
+\begin{center}\begin{tabular}{llcccc}\hline
+ & cutoff (Ry) & $a$ (\AA) & $B$ (GPa) & gap (meV) & force (meV/\AA)\\\hline
+Si & 30 & 0.0002 & 0.11 & 0.1 & 0.03\\
+Si & 40 & 0.0001 & 0.00 & 0.0 & 0.05\\
+Al & 40 & 0.0003 & 0.05 & -- & --\\
+AlP & 40 & 0.0002 & 0.01 & 0.2 & 0.07\\
+PbS & 40 & 0.0097 & 4.6 & -- & --\\
+PbS & 50 & 0.0001 & 0.05 & 0.0 & 0.08\\\hline
+\end{tabular}\end{center}
+Studio now takes 1.4 times what the element needs for an error of 0.01~eV per atom, and at least 40~Ry (550~eV for silicon instead of 1090). r$^2$SCAN, TPSS, BLYP and vdW-DF-cx behave alike in silicon or aluminium. SCAN does not: its forces in silicon are still off by 1.6~meV/\AA{} at 50~Ry and by 0.3 at 80, so SCAN and the meta-GGAs we did not try keep the old cutoffs.\\
+\textbf{Elastic constants of metals need more momenta than we used.} Aluminium at 4.04~\AA{}, $\pm1$\,\% strain, cold smearing of 0.27~eV; $C_{44}$ and $C'=(C_{11}-C_{12})/2$ in GPa:
+\begin{center}\begin{tabular}{lccccc}\hline
+grid & $8^3$ & $11^3$ & $12^3$ & $16^3$ & $20^3$\\\hline
+$C_{44}$ & 36 & 21 & 20 & 47 & 41\\
+$C'$ & 81 & 17 & 15 & 47 & 16\\\hline
+\end{tabular}\end{center}
+They still jump by tens of GPa at $16^3$. A wider smearing does not repair this.\\
+\textbf{Can a small basis carry the cycle on such grids?} Exact states at 10 to 17 momenta, mixed at all others, with the density updated until it repeats itself (\texttt{proto} study, not in Studio). With a converged cutoff the energy is right to 0.01~meV for strained aluminium (680~eV, $12^3$, 476 momenta) and 0.06~meV for copper, the stress to 0.001 and 0.14~GPa (in copper the exact reference itself moves by up to 0.12~GPa with the start of the cycle at the limit used here, $10^{-8}$~Hartree); another momentum costs about 2 instead of 50~ms. With a low cutoff it fails: lead at 500~eV is 21~meV and 7.7~GPa off, because its 5d states carry plane waves right up to the cutoff, and those differ from momentum to momentum. If the exact solver has the last word, any such error goes away, and with it nearly all of the gain: 24~s from free atoms, 22~s from the ground state on a coarser grid, 23~s from the small basis. So the idea is worth its place only for very dense grids of metals.\\
+\textbf{Still open.} Magnets, surfaces and defects with our program; the dense grids of metals.\\
+
+\subsection*{2026-12-26 -- Exploration: large cells and molecules in our plane-wave program}
+\textbf{Question.} A large cell or a molecule has one momentum, and our program (the built-in engine of DFT Studio, \texttt{studio/planewave/}) shared its work only between momenta. So it used one processor there, and it kept all projectors of the atoms in memory: vibrations of MgO in a cell of 128 atoms ran out of 16~GB. What does it take to repair both?\\
+\textbf{What changed.} (i) The work on one momentum is divided: states among threads for the product with $H$, plane waves for the products of matrices (\texttt{team.py}). (ii) The projectors $\langle\mathbf k+\mathbf G|\beta\rangle$ are a few functions per element times one phase per atom. They stay in memory while there is room, then only in single precision, and beyond that they are made when they are needed (\texttt{projectors.py}). Making them anew costs 7\,\% of the time for 16 atoms of AlAs. (iii) LDA, PBE, PBEsol, revPBE and RPBE have their derivatives written out in real numbers instead of a complex step: 0.08 instead of 0.62~s for $10^6$ points, equal to $4\times10^{-13}$. (iv) Fourier transforms of real functions use half of the waves.\\
+\textbf{Result.} Ground state and forces at zero momentum, atoms displaced at random by 0.02~\AA{}, the same pseudopotentials and cutoffs in Quantum ESPRESSO 7.6 (seconds):
+\begin{center}\begin{tabular}{lcccccc}\hline
+ & cutoff (eV) & processors & before & now & \texttt{pw.x} & $\Delta E$ (meV/atom)\\\hline
+Si$_{64}$ & 408 & 1 & 48 & 37 & 41 & 0.001\\
+Si$_{64}$ & 408 & 4 & 48 & 16 & 13 & 0.001\\
+C$_6$H$_6$ & 900 & 1 & 38 & 18 & 19 & 0.010\\
+C$_6$H$_6$ & 900 & 4 & 38 & 11 & 8 & 0.010\\
+Mg$_{27}$O$_{27}$ & 900 & 1 & 84 & 71 & 71 & 0.009\\
+Mg$_{27}$O$_{27}$ & 900 & 4 & 84 & 30 & 26 & 0.009\\
+Si$_{128}$ & 408 & 4 & -- & 100 & 102 & 0.001\\\hline
+\end{tabular}\end{center}
+$\Delta E$ is the difference of the total energies of the two programs. ``Before'' with four processors is the time with one, since more had no effect. Repeated runs differ by about 5\,\%. Largest memory: vibrations of silicon with 16 atoms 5.5 $\to$ 2.7~GB, AlAs with 16 atoms at 600~eV 3.2 $\to$ 2.0~GB.\\
+\textbf{Checks.} The projectors against $\sum B D B^+$ written out from its definition, for real, complex and spinor states and with a Hubbard $U$; one against four threads; every function that goes into a real transform is the transform of a real one (23\,791 calls in the test suite, difference below $10^{-10}$).\\
+\textbf{Small crystals.} They gained nothing from more processors at first: the energy--volume curve of MgO took 18~s on one and on four. Each step
+of the program then lasts microseconds, and the threads waited for the lock of Python 50\,000 times per second. Now the momenta are divided among
+processes of their own (\texttt{helpers.py}). Each keeps the Hamiltonians and states of its momenta for the whole cycle, and only potentials,
+energies and densities travel. Two parts of the main process became much cheaper as well: symmetrising a density needs one plane wave of each star instead
+of all of them for every symmetry (95 $\to$ 1.0~ms for 16 atoms of GaAs, and 1.1~GB less memory). The curve of MgO now takes 7.0~s on four processors, that of Al
+7.2 instead of 19.4~s, a relaxation of GaN 11 instead of 35~s, the 16 atoms of AlAs 72 instead of 245~s. Ground state and forces on four
+processors, ours against \texttt{pw.x} with one pool per process (seconds): Si 1.8/3.9, GaAs 7.2/9.6, Al 2.3/2.8, MgO 1.8/4.3, GaN 11.1/12.7,
+AlAs with 16 atoms 71/139. The energies agree to 0.001~meV per atom.\\
+\textbf{Still open.} The reduced basis for bands and spectra still works with threads; on four processors it is 1.5 to 3 times faster than on one.\\
+
+\subsection*{2026-12-26 -- Exploration: our plane-wave program learns from earlier geometries}
+\textbf{Question.} In motion, relaxation or an energy--volume curve the atoms of one geometry stand close to those of the last. How little work is then enough for the same accuracy? The program is the built-in engine of DFT Studio (\texttt{studio/planewave/history.py}).\\
+\textbf{What it does.} (i) What the crystal changes about the density of its free atoms is a smooth function of the nuclear positions. A Gaussian process through the last eight geometries predicts it for the next one, as a sum of the known ones with weights that add up to 1. The projector on the filled states is predicted in the same way. Of twenty settings (range and noise) the process takes the one that would have predicted the last three geometries best. (ii) The self-consistent cycle learns how the electrons answer to a change of the density (pairs of changes in and out, as in Anderson and Broyden mixing). These pairs now stay for the next geometry. (iii) The empty states are looked at again only where the atoms can have moved far enough to close the gap, from the largest rate we saw (36~eV/\AA{} in diamond). (iv) At momenta with $2\mathbf k$ equal to a reciprocal vector, time reversal allows real states in terms of cosines and sines, at half the cost.\\
+\textbf{Result} for 8 atoms moving at 600~K, one core, per geometry. Errors are root mean squares against forces converged to $10^{-10}$~eV per atom.
+\begin{center}\begin{tabular}{lcccccc}\hline
+ & \multicolumn{2}{c}{rounds} & \multicolumn{2}{c}{time (s)} & \multicolumn{2}{c}{error of forces (meV/\AA)}\\
+ & before & now & before & now & before & now\\\hline
+Si$_8$ & 5.9 & 1.7 & 3.22 & 1.30 & 0.041 & 0.038\\
+Mg$_4$O$_4$ & 5.2 & 1.5 & 4.43 & 1.52 & 0.74 & 0.20\\\hline
+\end{tabular}\end{center}
+The new version ran with a goal five times stricter, so that its errors are not larger. Whole calculations need fewer products of $H$ with a state: MgO energy--volume curve 10\,180 $\to$ 6\,591, relaxation of GaN 12\,662 $\to$ 8\,434, elastic constants of silicon 10\,929 $\to$ 8\,009. Vibrations gain only a tenth, because each displaced atom starts from the crystal at rest. A relaxation of GaAs with spin--orbit coupling gains nothing: its gap almost closes.\\
+\textbf{An error on the way.} The total energy was wrong by up to 0.4~meV although the density was right. The pairs of changes came from a crystal whose inversion centre lay elsewhere, and they broke the symmetry of the new one. They are now symmetrised. The first regression test did not notice when this remedy was removed, and was replaced by one that does.\\
+\textbf{What did not help.} Correcting the forces with the potential of the density one mixing step further made them worse in all five systems (MgO 7.8 instead of 2.0~meV/\AA). A preconditioner that treats the long waves exactly did not pay for itself. A stricter first search made no difference.\\
+\textbf{What is known.} Extrapolated density matrices (Polack et al., arXiv:2107.13218; Pes et al., arXiv:2307.05653) and mixing that remembers earlier geometries both exist. In two literature searches we did not find this combination, which does not prove that it is new.
+
+\subsection*{2026-12-26 -- Exploration: the loss function at every momentum from our own plane-wave program}
+\textbf{Why.} Dark matter hands over momentum. Its scattering rate is an integral over the loss function $W(\mathbf q,\omega)=-\mathrm{Im}\,[\epsilon^{-1}(\mathbf q,\omega)]_{\mathbf{GG}}$ at all momenta $\mathbf q+\mathbf G$ up to a few per \AA{} (1~keV is 0.51~\AA$^{-1}$), not only at $q\to0$, where light looks. The engine of DFT Studio (\texttt{studio/planewave/momenta.py}) now computes it for the whole Brillouin zone in the RPA and with the adiabatic local kernel (ALDA), and the Rate Lab reads the table as it is.\\
+\textbf{How.} The reduced basis gives the states in one wedge of the zone; symmetry turns them into those everywhere else, with their phases and, with spin--orbit coupling, their spinors. For each $\mathbf q$ the amplitudes $\langle n\mathbf k|e^{-i(\mathbf q+\mathbf G)\mathbf r}|m\,\mathbf k+\mathbf q\rangle$ of all pairs go into one large matrix product. The electrons then screen each other only within the 70 to 140 patterns of charge that answer a steady field most strongly (the eigenvectors of the static response above $2\cdot10^{-3}$), while every single wave keeps its own bare answer. Against all waves this changes $\int W/\omega\,d\omega$ of silicon by at most 0.1\,\% up to 6~\AA$^{-1}$ and by 3\,\% at the rim of the table (7--8~\AA$^{-1}$); MgO 0.3\,\%.\\
+\textbf{Against GPAW} (all-electron PAW, same $4^3$ momenta; $\int W/\omega\,d\omega$ averaged over directions, RPA):
+\begin{center}\begin{tabular}{lccccccc}\hline
+$|\mathbf q+\mathbf G|$ (\AA$^{-1}$) & 0 & 0--1 & 1--2 & 2--3 & 3--4 & 4--5 & 5--6\\\hline
+silicon, ours & 1.4979 & 1.1945 & 0.8281 & 0.4500 & 0.1911 & 0.0523 & 0.0096\\
+silicon, GPAW & 1.4980 & 1.1952 & 0.8272 & 0.4495 & 0.1911 & 0.0507 & 0.0086\\\hline
+\end{tabular}\end{center}
+Beyond 4~\AA$^{-1}$ the missing ripples of the pseudo-waves near the nuclei show: 3, 11 and 30\,\% too much at 4--5, 5--6 and 6--7~\AA$^{-1}$. Zinc sulphide with its 3d shell agrees within 1.6\,\% up to 4~\AA$^{-1}$, aluminium ($8^3$ momenta) within 1\,\% up to 3.5~\AA$^{-1}$ and in the sum rule within 1.1\,\%.\\
+\textbf{Four errors on the way, all found by such comparisons.} (i) States cut at a fixed wave lost half of the As 3d shell; now they keep all but $2\cdot10^{-3}$ of every state. (ii) The matrix that turns a spinor was the transposed one. (iii) On a coarse mesh each transition is spread over the energies $E\pm w/2$ that it takes in its cell. We had scaled its weight so that the static answer, a sum over $1/E^2$, stays exact. That loses up to a quarter of its strength when $w$ is as large as $E$, and in a metal at small $q$ nearly all transitions are of that kind: the plasmon of aluminium came out at 14.4 instead of 15.9~eV. Moving the middle of the spread to $\sqrt{E^2+w^2/4}$ keeps both the static answer and the strength exactly, since the average of $1/E^2$ from $x$ to $y$ is $1/(xy)$. (iv) Empty bands were counted from the bottom of the filled ones, so that spectra ended 10~eV early.\\
+\textbf{Cost} on four cores with PBE: see the table of run times in the guide of DFT Studio, article \emph{The built-in engine}. \textbf{Limits.} No excitons; smooth waves above 4~\AA$^{-1}$; the crystal's mesh sets the smallest momentum, $q\to0$ itself is computed apart on a finer mesh.
+
+\subsection*{2026-12-26 -- Exploration: quantum dots and films of dots, and a model for wider ones}
+\textbf{Why.} Dots of PbS and PbSe are a proposed target for sub-GeV dark matter (Blanco, Essig, Fernandez-Serra, Ramani and Slone, arXiv:2208.05967): the size sets the gap, and films of dots scale to large volumes. DFT Studio now cuts a dot out of any crystal of its library, closes the surface, places dots alone or in square, hexagonal and cubic films, and computes levels, traps on the surface, absorption and the bands of the film (GPAW).\\
+\textbf{Closing the surface.} Where atoms share electrons in bonds (Si, CdSe, InP), hydrogen or chlorine takes the place of each lost neighbour, counted so that every bond has two electrons. In rock salt (PbS) only the surplus of one kind of atom is balanced. An odd electron count is reported and treated with two spin directions.\\
+\textbf{How the size acts.} The dot and its crystal are computed with the same settings, and lined up through the electrostatic potential at the atoms inside. For the smallest silicon dot (Si$_{10}$H$_{16}$, PBE, plane waves, relaxed) the gap is 4.71~eV against 0.58~eV in the crystal. The empty states move up by 1.80~eV and the filled ones down by 2.34~eV.\\
+\textbf{A film.} Four PbS pairs per dot, square lattice, dots 7.1~\AA{} apart, PBE with spin--orbit coupling: gap 1.85~eV (2.26~eV without the coupling; the crystal has 0.02 and 0.32~eV). The lowest empty band is 0.56~eV wide and the highest filled one 0.08~eV, so electrons hop with $t=70$~meV and holes with 9~meV, if a single level per dot makes the band.\\
+\textbf{Wider dots.} A silicon dot of 4~nm has about 1700 atoms. One small computed dot leads there with a model. In a ball of width $d$ the lowest state has the momentum $k=2\pi/(d+2s)$, where $s$ is how far the electrons reach past the outer atoms. The cost of $k$ comes from the DFT bands of the crystal on spheres of momenta around both band edges (26 directions that average polynomials up to degree~7 exactly). The gap of the computed dot fixes $s$, the only fitted number. Test on silicon (PBE, atomic orbitals, atoms where the cut left them, crystal 0.646~eV):
+\begin{center}\begin{tabular}{lcccc}\hline
+dot & width (nm) & DFT gap (eV) & from Si$_{29}$ (eV) & fitted $s$ (\AA)\\\hline
+Si$_{29}$H$_{36}$ & 1.04 & 3.766 & start & 1.87\\
+Si$_{35}$H$_{36}$ & 1.10 & 3.745 & 3.561 & 1.56\\
+Si$_{59}$H$_{60}$ & 1.31 & 3.127 & 3.045 & 1.68\\
+Si$_{87}$H$_{76}$ & 1.49 & 2.745 & 2.708 & 1.77\\
+\hline
+\end{tabular}\end{center}
+From Si$_{35}$ and Si$_{59}$ the model gives 2.81 and 2.77~eV for Si$_{87}$. The four starting points agree on wider dots: 2.08 to 2.14~eV at 2~nm, 1.48 to 1.50~eV at 3~nm, 1.19 to 1.20~eV at 4~nm.\\
+\textbf{Limits.} These are gaps of the functional, which are too small. The page can shift the curve to the measured gap of the crystal, an assumption and not a calculation. The attraction of electron and hole is left out. Zunger and coworkers report that single-band models of this kind fail where another valley of the bands lies near the lowest one, as in GaAs (abstracts read, not the papers). The test above covers silicon only.\\
+\textbf{Dark matter on a dot.} A run of a single dot can also compute every step $i\to f$ at finite momentum, with the full waves around the nuclei. In a dot of volume $V$ they make the loss function
+\[ W(q,\omega)=\frac{4\pi^2e^2}{q^2V\,\epsilon(q)^2}\sum_{if}|\langle f|e^{i\mathbf q\cdot\mathbf r}|i\rangle|^2\,\delta(\omega-\omega_{fi}), \]
+averaged over directions, which goes into the same rate formula as the loss function of a crystal. The screening $\epsilon(q)$ is the model of Cappellini et al.\ with the dielectric constant of the crystal, as in \texttt{research/pcc\_firstprinciples/auger/direct\_eeh.py}. A small dot screens less, so these rates are too low rather than too high. Above the last computed level (7.2 and 9.7~eV here) one oscillator stands for the dot. Events per kg and year for Si$_{10}$H$_{16}$ at $\bar\sigma_e=10^{-37}$~cm$^2$, heavy mediator:
+\begin{center}\begin{tabular}{lcccccc}\hline
+mass (MeV) & 2 & 3 & 5 & 10 & 30 & 100\\\hline
+dot, plane waves (gap 4.99~eV) & 283 & 7.3e3 & 3.5e4 & 5.9e4 & 3.8e4 & 1.4e4\\
+\quad from computed levels & 100\,\% & 96\,\% & 84\,\% & 71\,\% & 61\,\% & 57\,\%\\
+dot, atomic orbitals (gap 5.43~eV) & 129 & 5.9e3 & 3.4e4 & 6.4e4 & 4.3e4 & 1.6e4\\
+bulk silicon (project package) & 2.0e3 & 1.3e4 & 4.1e4 & 6.3e4 & 4.9e4 & 2.1e4\\\hline
+\end{tabular}\end{center}
+Per kilogram a dot this small is no better than bulk silicon: the wider gap costs the light masses and nothing is won at the heavy ones. The case for dots is what they do with the energy (light at a chosen colour, two photons for one event), not the rate.\\
+\textbf{A by-product: meta-GGAs around empty space.} In GPAW, water never settled with TPSS, benzene not with r$^2$SCAN, and with M06-L the energy of water ran away to $10^{40}$~eV. Two causes: ratios of rounding errors where the density is below $10^{-6}$~bohr$^{-3}$, and points where the interpolated kinetic energy density lies below its lower bound $|\nabla n|^2/8n$. Leaving out the first and putting the second on the bound, derivatives included, gives convergence in 11 to 24 steps, and forces that agree with energy differences to 0.2\,\% (0.155~eV/\AA{} with TPSS). Silicon moves by 0.05~meV. For water with TPSS the plain and the corrected energy differ by 0.8~meV at a cutoff of 700~eV.\\
+\textbf{A second one: false empty levels.} With vdW-DF-cx and vdW-DF2 GPAW put the lowest empty level of a benzene film too low, because exchange that grows with the slope of the density without limit turns ripples in nearly empty space into wells. Lowest empty minus highest filled level at zero momentum, in eV:
+\begin{center}\begin{tabular}{lcccc}\hline
+functional & GPAW before & GPAW now & Quantum ESPRESSO & built-in engine\\\hline
+PBE & 4.80 & 4.80 & 4.81 & 4.81\\
+vdW-DF & 4.44 & 4.44 & 4.43 & \\
+vdW-DF2 & 3.66 & 4.63 & 4.65 & 4.61\\
+vdW-DF-cx & 3.50 & 4.59 & 4.63 & 4.58\\\hline
+\end{tabular}\end{center}
+Cutoffs: 400~eV in GPAW, 800~eV in the other two. The cure is the rule of \texttt{pw.x}: no slope below $10^{-6}$~bohr$^{-3}$. With PW86 exchange alone, GPAW without the rule reaches the same number (4.74~eV) only at 600~eV. Water with vdW-DF-cx now gives a force of $-1.463$~eV/\AA{}, against $-1.464$ from energy differences. Filled levels and dense crystals were never affected; gaps of molecules, single layers and porous crystals from such runs should be repeated.\\
+\textbf{Files:} \texttt{exploration/dft\_studio/studio/dots.py}, \texttt{dot\_levels.py}, \texttt{dot\_response.py}, \texttt{engines/gpaw\_dots.py}, \texttt{engines/thin.py}; tests \texttt{test\_dots.py}, \texttt{test\_dot\_levels.py}, \texttt{test\_dot\_response.py}, \texttt{test\_thin.py}. Own analysis, not reviewed.
+
+\subsection*{2026-12-25 -- Exploration: the answer of a crystal to light from a few exact momenta}
+\textbf{What was built.} The plane-wave engine of DFT Studio (\texttt{studio/planewave}) solves a crystal exactly at about ten momenta. The states found there span a small basis in which the Hamiltonian $H(\mathbf k)$ is known at every other momentum. It now also gives the dielectric function $\varepsilon(\omega)$ in the random-phase approximation with local fields, for every functional of the engine, with or without spin--orbit coupling.\\
+\textbf{Strengths of the transitions.} For light the matrix element of the position is $\langle m|\mathbf r|n\rangle\propto\langle m|\partial H/\partial\mathbf k|n\rangle/(E_n-E_m)$. In the small basis $\partial H/\partial\mathbf k$ is as cheap as $H$ itself. It contains the nonlocal parts of the pseudopotential, the kinetic-energy potential of meta-GGAs, Hubbard $U$ and exact exchange without a separate formula for each. Check: the change of the filled states between $\mathbf k-\delta$ and $\mathbf k+\delta$ gives the same numbers to $10^{-6}$~bohr or better for PBE, r$^2$SCAN, $+U$ and spin--orbit coupling, and to $10^{-5}$ for PBE0, whose exchange is computed in single precision.\\
+\textbf{Against Quantum ESPRESSO} (\texttt{ph.x} 7.6, same files, cutoffs and coarse momenta, so tests and no predictions):
+\begin{center}\begin{tabular}{lcccccc}\hline
+$\varepsilon_\infty$ & Si & AlP & h-BN $\parallel$ & h-BN $\perp$ & SiC (wurtzite) $\perp c$ & AlAs \\\hline
+engine & 22.028 & 10.782 & 4.484 & 2.547 & 8.155 & 14.274 \\
+\texttt{ph.x} & 22.033 & 10.797 & 4.487 & 2.547 & 8.175 & 14.427 \\\hline
+\end{tabular}\end{center}
+\textbf{AlAs differs by 1.1\,\%, and we do not know why.} It is not the operator: energies at a momentum without symmetry agree to four decimals (eV), and all 837 squared matrix elements of $[H,\mathbf r]$ from \texttt{bands.x} agree to $3\times10^{-7}$ atomic units. The reduced basis is not the cause either: a sum over all plane-wave states of AlP gives 12.2761 against 12.2763. What remains is the step in which \texttt{ph.x} solves for the response iteratively.\\
+\textbf{Local fields need waves up to 100~eV.} Studio's optics runs with GPAW used 50~eV, as we did first. That makes $\varepsilon_\infty$ of silicon 3\,\% too large (12.470 at 50, 12.123 at 100, 12.120 at 150~eV) and that of AlP 2\,\% (7.656, 7.514, 7.504). The default is now 100~eV; earlier runs should be repeated where 3\,\% matters.\\
+\textbf{Metals.} The free electrons enter through an integral over the Fermi surface. With occupations taken only at the momenta of the mesh, the plasma energy of aluminium jumps between 10 and 15~eV from mesh to mesh. Continuing each band linearly inside its mesh cell gives 12.69, 12.54 and 12.46~eV on $20^3$, $39^3$ and $60^3$ momenta; GPAW finds 12.48. The loss peak lies at 15.3~eV (GPAW 15.1).\\
+\textbf{Smooth spectra from fewer momenta.} The slope of every transition energy is known, too. Each transition is spread evenly over the energies that it takes inside its mesh cell, with a weight that leaves the static constant as it was. For silicon on $29^3$ momenta (broadening 0.1~eV, 2--30~eV) the error of $\mathrm{Im}\,\varepsilon$ against $59^3$ momenta falls from 7.1 to 2.6\,\%, that of the loss function from 2.7 to 0.9\,\%, at no measurable cost.\\
+\textbf{Speed.} The symmetry of the crystal is applied to the finished spectrum in five short steps instead of 48 turns, and many momenta share one matrix product. Together these took that part from 47.8 to 3.3~s for silicon.\\
+\textbf{Limits.} No attraction between electron and hole, so no excitons; zero momentum only. Bands above the highest energy (60~eV) are left out, which makes $\varepsilon_\infty$ about 1\,\% too small (MgO: 2.987, and 3.018 with four times as many).\\
+Files: \texttt{exploration/dft\_studio/studio/planewave/dielectric.py}, \texttt{calculation.py}; tests \texttt{tests/test\_dielectric.py}.
+
+\subsection*{2026-12-25 -- Exploration: a plane-wave program of our own, and what it shows about the others}
+\textbf{Why.} Bands, optics and relaxations of small crystals should take a minute. DFT Studio therefore has its own plane-wave program for crystals of a few atoms (\texttt{studio/planewave}). It reads the same norm-conserving files as Quantum ESPRESSO, so that both can be compared digit by digit.\\
+\textbf{Idea.} The Kohn--Sham equations are solved exactly at about ten momenta. The states found there span a small basis, and every other momentum costs one small eigenvalue problem. For silicon the ground state, a band path and a mesh of more than 1000 momenta take 14~s on one core; \texttt{pw.x} would need about 510~s for as many exact solutions. The basis is good only if the cutoff is: in GaAs the 3d levels are off by 100 to 400~meV at 20~Ha and by less than 0.5~meV at 40~Ha.\\
+\textbf{Agreement with} \texttt{pw.x} 7.6 (same files, cutoff and momenta; tests, no predictions). Total energies of Si, GaAs, NaCl, MgO, Al, Cu and GaN: 0.001~meV per cell. With spin--orbit coupling (Si, GaAs, InP, PbTe, Bi$_2$Te$_3$, Sn): 0.002~meV per atom. Hubbard $U$ on 3d shells: 0.0002~meV per atom. PBE0 in silicon: 0.0004~meV per atom. rVV10: 0.25~meV per atom, of which 0.17 come from the interpolation table of \texttt{pw.x}. BEEF-vdW differs by 3~meV per atom, and we do not know why. The program also relaxes atoms and cell and gives elastic constants and vibrations.\\
+\textbf{What the comparison showed about other programs.}
+\begin{itemize}
+\item \texttt{pw.x} 7.6 returns wrong total energies for TPSS when it uses the symmetry of the crystal: 100~meV per atom too high in silicon, 112 in SiC, 177 in MgO. Without symmetry it agrees with our program. Studio now switches the symmetry off for all functionals of the kinetic-energy density.
+\item \texttt{pw.x} adds a three-body term to the D3 correction unless told otherwise; GPAW and VASP do not. Studio switches it off, so that ``PBE+D3'' means the same everywhere.
+\item HSE06 has two definitions. \texttt{pw.x} takes the PBE exchange from its formula, libxc (GPAW, our program) from the exchange hole on which HSE06 is built. In silicon the total energies differ by 44~meV per atom; gaps hardly change.
+\item B3LYP has two versions with different correlation of the electron gas. \texttt{b3lyp} in \texttt{pw.x} is not that of libxc and GPAW; \texttt{b3lyp-v1r} is.
+\item \texttt{pw.x} 7.6 stops with spin--orbit coupling and any functional of the vdW-DF or rVV10 kind.
+\item SCAN changes so quickly in space that the usual grid of the density is too coarse: 1.8~meV per atom in h-BN, with jumps when the layers move. Twice the points per direction leave 0.03~meV. Of 247 parts of libxc with the kinetic energy, 35 need this. r$^2$SCAN does not.
+\item TB09 must not be used with these pseudopotentials: its potential needs the density close to the nuclei, and gaps come out 0.3~eV (GaAs) to 1.9~eV (LiF) too large.
+\end{itemize}
+\textbf{Hybrids.} Exact exchange is a sum over all pairs of momenta. Three steps made it affordable: pairs that symmetry maps onto each other are done once (92 of 512 for silicon on $4^3$ momenta), crystals with an inversion centre need half the grid, and for bands the products of states are interpolated from their values at 500 to 1300 points (Lu and Ying, J.\ Comput.\ Phys.\ 302, 329 (2015)). Silicon with PBE0: 222~s before, 71~s after, on one core. HSE06 gaps on $4^3$ momenta, ours and GPAW's: Si 1.325/1.312, C 5.70/5.75, MgO 6.49/6.55, GaAs 1.17/1.35~eV. The last difference probably comes from the pseudopotential, which was made with PBE; that is not proven.\\
+\textbf{Open.} Layer distances with SCAN+rVV10 are 0.05~\AA{} (h-BN) and 0.10~\AA{} (graphite) larger than published. The program has no magnetism.\\
+Files: \texttt{exploration/dft\_studio/studio/planewave/}; numbers and conditions in \texttt{exploration/dft\_studio/README.md}, ``How far to trust it''.
+
+\subsection*{2026-12-25 -- Exploration: making TB09 settle, and where it should not be used}
+\textbf{The potential.} TB09 (Tran and Blaha's modification of the Becke--Johnson potential) gives gaps close to experiment at nearly the cost of PBE, and DFT Studio recommends it for the optics of semiconductors. It is a potential without an energy, and its strength follows a number taken over the whole
+cell, the average of $|\nabla n|/n$. So nothing falls from step to step that a program could follow, and every change of the density is felt everywhere at once.\\
+\textbf{It often does not settle.} With the default mixing of GPAW, silicon never reached a fixed density at 6 of 14 combinations of cutoff (300--500~eV), $\mathbf k$-points and empty bands. A larger step with a shorter memory (Pulay mixing, 0.25 of the new density, three earlier steps) settled in all of them. Steps until the density
+changes by less than $10^{-5}$, primitive cells, default $\to$ new: InP $35\to20$, ZnO $58\to26$, MoS$_2$ $49\to44$, PbTe $29\to28$, SrSn$_2$As$_2$ $31\to32$, NaCl $34\to51$, LiF $40\to86$. Where both settle the gaps agree within 1~meV. With two spins it is the other way round: NiO settles with the default (60 steps) and not with the new
+mixing. Graphite, a semimetal, settles with neither.\\
+\textbf{Not for thin layers.} A single layer of MoS$_2$ gives 1.80~eV in cells 8, 10, 11 and 13~\AA\ high and does not settle at 15 and 23~\AA; a layer of BN settled at none of four heights. The average includes the empty space, where $n\to0$ and the ratio is set by the few electrons far from the atoms. PBE or HSE06 are the choice there.\\
+\textbf{A silent trap in GPAW.} TB09 runs in the older of its two codes. The response code cannot read such a ground state, and bands at new momenta come out wrong by up to 0.7~eV without a warning, because the potential is set up again without the kinetic-energy density. Moving the finished potential into the newer code cures both. Silicon,
+$4^3$ points, 300~eV: $\varepsilon_\infty=14.284$, the same as with the ground state handed over in memory (14.284).\\
+\textbf{Collisions that do not happen.} The simple solution of the Boltzmann equation divides by the rate of collisions. On a coarse mesh a vibration may find no partner at all; its rate is then a rounding error ($10^{-47}$~THz) and not zero, and that one vibration conducts $10^{30}$~W/(m\,K). Rates below $10^{-20}$~THz now count as zero. The
+137~W/(m\,K) of the entry below did not contain such a vibration.\\
+Files: \texttt{exploration/speed/README.md} section 7, \texttt{exploration/dft\_studio/studio/engines/gpaw\_fixed.py}, \texttt{heat\_flow.py}; tests \texttt{test\_support.py}, \texttt{test\_real\_runs.py}, \texttt{test\_conduct.py}.
+
+\subsection*{2026-12-24 -- Exploration: heat conduction of silicon from first principles, sound in small supercells, and a second reading of DFT Studio}
+\textbf{Method.} The heat conductivity is $\kappa=\frac1{N V}\sum_{\mathbf q\nu}c_{\mathbf q\nu}\,v_{\mathbf q\nu}^2\,\tau_{\mathbf q\nu}$: heat capacity, speed squared and lifetime of every vibration. The lifetimes need the forces between three atoms at a time. They are fitted (\texttt{symfc}) to crystals in
+which every atom is shaken at once by 0.03~\AA. \texttt{phono3py} then gives the exact solution of the linearised Boltzmann equation on coarse meshes of momenta; finer meshes use the simple solution times the ratio of the two, and the longest waves come from the trend with $1/N$.\\
+\textbf{Silicon} (PBEsol, GPAW, 350~eV, \emph{quick} settings; springs from a $4\times4\times4$ cell, 8 shaken crystals of 54 atoms; 77 minutes on three cores): $\kappa=137\pm6$~W/(m\,K) at 300~K, without any fitted number; about 150 is measured (value quoted from memory). The error is that of the mesh and of the fit, not of the functional. Simple
+solution at 300~K on $6^3,9^3,13^3,18^3,26^3$ momenta: 59.0, 93.3, 103.9, 114.7, 120.0~W/(m\,K). Half of the heat travels farther than 0.6~$\mu$m. The vibration at zero momentum (63.5~meV) lives 2.8~ps in the cold and 1.4~ps at 300~K: a fresh optical phonon in a cold silicon detector decays into sound within a few picoseconds.\\
+\textbf{A trap: $\mathbf k$-points without zero momentum.} The first run gave 18.6~W/(m\,K). An even Monkhorst--Pack grid that leaves out $\mathbf k=0$ does not have the symmetry of a skewed (fcc-primitive or hexagonal) cell. Atoms of silicon at rest then feel a force along [111]: 20.8, 7.3 and 2.1~meV/\AA\ on $4^3$, $6^3$ and $8^3$ points, and exactly zero
+once the grid contains $\mathbf k=0$. Three-atom forces are of the same size, so they were spoiled. Runs of shaken or moving atoms now always use grids with zero momentum.\\
+\textbf{Sound needs large supercells, and does not improve steadily.} Slow (transverse) sound of silicon along [100], PBEsol, from springs that reach $N$ cells far (Quantum ESPRESSO, momentum grid $N^3$; the supercell method in GPAW gives the same 4810~m/s for $N=4$):
+\begin{center}\begin{tabular}{lcccccc}\hline
+$N$ & 2 & 3 & 4 & 5 & no limit & measured \\\hline
+slow sound (m/s) & 3110 & 5340 & 4810 & 5690 & $\approx$6000 & 5840 \\\hline
+\end{tabular}\end{center}
+``No limit'' is density-functional perturbation theory at the small momenta themselves (5900~m/s at 0.1, 6110~m/s at 0.05 of $2\pi/a$). The highest vibration is 63.1~meV in every case. So a cell of 15~\AA\ is enough for optical phonons, and still wrong by a fifth for transverse sound. The numbers at momenta that fit into the cell are exact in all cases.\\
+\textbf{Second reading.} Every file of DFT Studio was read again line by line, only for errors; formulas were derived again and compared with independent calculations. What was read, how, and what was wrong is listed file by file in \texttt{docs/audit.md}. Errors that touched physics:
+\begin{itemize}\itemsep0pt
+  \item relaxing the cell of a single layer let the empty space above it change its height, in all four programs; elastic constants of layers were divided by that empty space (now N/m);
+  \item the heat bath of molecular dynamics counted the motion of the crystal as a whole (4 atoms: 390 instead of 300~K);
+  \item in ABINIT, relaxations of crystals whose forces vanish by symmetry stopped after three electronic steps;
+  \item magnetic neighbours at nearly equal distances were counted in two shells (71 of 196 magnetic crystals of the library);
+  \item $GW$ with spin--orbit coupling: bands that change places through the correction got each other's coupling;
+  \item gas atoms were said to leave a surface one by one; they leave in pairs, at a much lower temperature;
+  \item files of other programs: Hubbard $U$ of VASP and GPAW was not noticed, and every D3 correction of Quantum ESPRESSO was called Becke--Johnson although its default is zero damping (Si: $-0.020$ against $-0.044$~Ry);
+  \item films of vibrations away from zero momentum showed all copies of an atom moving in step. The displacement is $\mathrm{Re}\,[\mathbf e\,e^{2\pi i\mathbf q\cdot\mathbf x}]$ with the whole position $\mathbf x$ of each atom, checked against the forces.
+\end{itemize}
+The dark-matter rates of this project were computed with \texttt{src/dmtargets}, not with DFT Studio, and are not affected.\\
+Files: \texttt{exploration/dft\_studio/studio/conduct.py}, \texttt{engines/gpaw\_conduct.py}, \texttt{engines/heat\_flow.py}, \texttt{docs/audit.md}; example \texttt{example-Si-conduct}; tests \texttt{test\_conduct.py}.
+
+\subsection*{2026-12-24 -- Exploration: grids and cells that keep the symmetry of the crystal}
+\textbf{Momenta.} The usual rule, as many points along $\mathbf b_i$ as $|\mathbf b_i|/\Delta k$ asks for, breaks the symmetry of body-centred tetragonal crystals: their three primitive vectors have different lengths but are mixed by the four-fold axis. 29 of 381 crystals of
+our library were affected ($\beta$-Sn, anatase, chalcopyrites, the TaAs family, iron pnictides). A grid $n_1n_2n_3$ is mapped onto itself by a rotation $R$ (integers in the reciprocal basis) (acting as $k_i'=\sum_jR_{ij}k_j$) if $n_iR_{ij}/n_j$ is an integer for all $i,j$. Asking for this makes the grid denser and still cheaper, because
+the rotations then remove more momenta. $\beta$-Sn (PBE): $9\times9\times7$ takes 31~s and is 9.3~meV per atom off, $9\times9\times9$ takes 15~s and is 4.8~meV off (reference $16^3$).\\
+\textbf{Cells.} The primitive cell of a rhombohedral crystal with a long axis has three long vectors with a small angle between them. The box of the Fourier transforms grows with $|\mathbf a_1||\mathbf a_2||\mathbf a_3|$ and is mostly wasted: for SrSn$_2$As$_2$ $72^3$ points, where a
+reduced cell $\mathbf A'=T\mathbf A$ ($T$ integer, $\det T=1$) needs $32\times32\times72$. Positions, momenta, forces and stress in space are the same; momenta in fractions follow $\mathbf k'=\mathbf kT^{\rm T}$, and a grid $n\times n\times n$ is the same set in both cells. Quantum ESPRESSO gives the same results in a third to a quarter of the time (two processes, before $\to$ after):
+\begin{center}\begin{tabular}{lcc}\hline
+& time (s) & largest difference \\\hline
+Bi$_2$Te$_3$, ground state (three processes) & $48\to16$ & energy $10^{-6}$~eV, density $2\cdot10^{-5}$ of its maximum \\
+Bi$_2$Te$_3$, bands with spin--orbit coupling & $433\to123$ & 0.4~meV, 102 bands at 40 momenta \\
+SrSn$_2$As$_2$, relaxation of cell and atoms & $162\to42$ & lattice vectors $10^{-3}$~\AA\ on the way, $2\cdot10^{-5}$~\AA\ at the end \\
+SrSn$_2$As$_2$, equation of state & $132\to39$ & volume $3\cdot10^{-4}$~\AA$^3$ \\\hline
+\end{tabular}\end{center}
+These tests used a cutoff of 300~eV, far below what the pseudopotentials need: they compare two ways to the same number, not the number with an experiment.
+The density comes back on the grid of the original cell without loss, because it has finitely many Fourier components. GPAW gains nothing: it asks for a grid in real space that every rotation maps onto itself.\\
+\textbf{The structure of SrSn$_2$As$_2$ in DFT Studio} was the raw entry COD 1008468, refined without inversion. It is now the average of its two halves, $z_{\rm Sn}=0.20845$, $z_{\rm As}=0.4076$, as in all DFT runs of this project; no atom moves by more than 0.012~\AA. The program now finds such
+near-symmetries in any crystal (the average over all operations of the group) and offers to repair them.\\
+Files: \texttt{exploration/dft\_studio/studio/advisor.py}, \texttt{engines/qe\_cell.py}, \texttt{structures.py}; tests \texttt{test\_inputs.py}, \texttt{test\_compact\_cell.py}, \texttt{test\_structures.py}.
+
+\subsection*{2026-12-24 -- Exploration: crystals at temperature, and whether a compound can be made}
+\textbf{Heat and expansion.} The crystal is computed at seven sizes and its vibrations at three; at every temperature the size with the lowest free energy $F(V,T)=E(V)+\sum_{\mathbf q\nu}[\hbar\omega/2+k_BT\ln(1-e^{-\hbar\omega/k_BT})]+F_{\rm el}(V,T)$ wins (quasi-harmonic
+approximation). On a copper crystal with model forces the results agree with the quasi-harmonic code of \texttt{phonopy}. $F_{\rm el}$ is the free energy of independent electrons with the density of states at that size (metals only). Aluminium (PBEsol, GPAW, 27 atoms, five minutes on three cores): $a=4.021$~\AA\ at rest, 4.050~\AA\ at 300~K. The free energy per atom, counted from the enthalpy at 298~K, against measured tables:
+\begin{center}\begin{tabular}{lccccc}\hline
+$T$ (K) & 300 & 400 & 600 & 800 & 900 \\\hline
+vibrations only (meV) & $-86.9$ & $-119.9$ & $-204.3$ & $-307.7$ & $-365.1$ \\
+with electrons (meV) & $-87.7$ & $-120.9$ & $-206.3$ & $-310.9$ & $-369.2$ \\
+measured (meV) & $-87.9$ & $-121.2$ & $-207.0$ & $-312.3$ & $-371.1$ \\\hline
+\end{tabular}\end{center}
+With vibrations alone the difference grew like $T^2$. That is how the electrons take up heat, and adding them removes two thirds of it at 900~K without any fitted number. What is left (2~meV) can come from springs that are not perfect or from the quick settings; the two were not separated.\\
+\textbf{Can it be made?} A finished run on stability, with heat and gases added, answers three questions: whether something else is lower, whether the crystal survives heat and thin gas, whether it holds its shape. Free energies of elements and gases are measured ones; the heat of solids comes from
+a run of the vibrations or from the descriptor of Bartel et al.\ (Nat.\ Commun.\ 9, 4168, 2018), which gave the entropies of 15 compounds to 5~J/(K~mol) per atom. Reactions, the steps of a powder that reacts in pairs, the window of chemical potentials, the hill of the first small crystals and matching substrates follow from the same energies.
+With measured heats of formation the oxides of iron appear in the right order of oxygen pressure.\\
+\textbf{SrSn$_2$As$_2$} (PBE+D3): Sr~+~2\,SnAs lie 503~meV per atom higher; from the bare elements SnAs forms first. No compound of only Sr and Sn or Sr and As was among the phases compared, so this is not yet a statement about the full phase diagram.\\
+\textbf{An error found on the way.} The usual correction for the O$_2$ molecule in PBE (1.36~eV) was added to the oxygen reference but not to the molecule itself. Formation energies were right, the distance to the convex hull was not corrected at all. Now both move together.\\
+\textbf{Limits.} Only phases known to the program are compared. Melts, speeds of reactions and vapours of compounds are not included.\\
+Files: \texttt{exploration/dft\_studio/studio/heat.py}, \texttt{synthesis.py}, \texttt{stability.py}, \texttt{data/make\_thermo.py}; tests \texttt{test\_heat.py}, \texttt{test\_synthesis.py}, \texttt{test\_stability.py}.
+
+\subsection*{2026-12-24 -- Exploration: what neutrons see of a finished run, and what they say about MnF$_2$}
+\textbf{What is new.} DFT Studio turns a finished run of vibrations or of magnetic order into the maps of a neutron experiment: coherent scattering by one phonon along any path and for a powder, the incoherent part with any number of
+phonons, spin waves with the form factor of the ion, and nuclear and magnetic diffraction. Energy of the neutrons, detector angles, energy width, isotopes and domains can be set; measured data go on top.\\
+\textbf{Checks against exact statements.} First moment of the coherent one-phonon part, $\sum_\nu \omega_\nu S_\nu = \sum_a b_a^2 e^{-2W_a}\hbar^2Q^2/2M_a$, at random momenta to $10^{-5}$; weight and recoil energy of the incoherent part, detailed balance; a
+crystal written with a three times larger cell gives the same map; the ferromagnet and the $G$-type antiferromagnet on a cubic lattice follow the textbook energies and intensities; one-phonon lines equal those of \texttt{phonopy}.\\
+\textbf{MnF$_2$} (PBE+U, $S=5/2$). The magnetic peak 1\,0\,0, where the nuclei cancel, singles out the order that also has the lowest energy. Spin waves at $\Gamma$, $X$, $Z$: 1.26, 8.2, 7.4~meV. The couplings fitted to neutron data at 4.2~K by
+Okazaki et al.\ (1964: $J_1=0.32$~K, $J_2=-1.76$~K, anisotropy 1.06~K; read as $H=-2\sum J\,\mathbf S\cdot\mathbf S$, which returns the measured gap) give 1.06, 6.2, 6.7~meV. So the strong coupling comes out a third too large, and the weak one along $c$ has the wrong
+sign: that swaps the order of $X$ and $Z$.\\
+\textbf{Limits.} No lifetimes, no resolution in momentum, no multiple scattering or absorption, spin-only moments; polar crystals need a DFPT run for the longitudinal optical waves.\\
+Files: \texttt{exploration/dft\_studio/studio/neutrons.py}, \texttt{data/make\_neutrons.py}, \texttt{data/neutrons.json}; tests \texttt{test\_neutrons.py}.
+
+\subsection*{2026-12-24 -- Exploration: calculations of one's own in DFT Studio, and three small results}
+\textbf{What is new.} A Python file of a few lines can start from a finished run (bands, density of states, loss function, density, vibrations, Hamiltonian), compute new ground states, call any other program,
+and hand back numbers, curves, maps, volumes, crystals and films; DFT Studio starts it, follows it and draws the result. Nine files come ready to use and to change. Their physics was checked against exact
+or measured values: the swing of the atoms against \texttt{phonopy}, the isotope factor $\sqrt{m/m'}$, the electron count of copper.\\
+\textbf{Sliding h-BN} (PBE+D3, $6\times 6$ shifts at fixed distance, one layer between two neighbours, so both contacts count). The usual stacking, B over N, is best. B over B lies only 0.7~meV/\AA$^2$ higher,
+N over N 10.9~meV/\AA$^2$. Shifts that must agree by symmetry do so within 0.05~meV/\AA$^2$.\\
+\textbf{Gap of silicon and its hardest vibration} (PBE, $\Gamma$ mode, 63~meV). Pushing the atoms by one swing of absolute zero splits the three-fold valence edge (the empty valleys along $\Gamma X$ do not split in first order, by symmetry). The distance between the closest states then drops
+linearly, by 250~meV; this is the deformation potential of the valence edge, not a shift of the gap. The middle of the split edges falls quadratically, and its average over the zero-point motion is $-10$~meV. A calculation
+that only reports ``the gap'' of the displaced crystal mixes the two.\\
+\textbf{Limits.} One vibration at one momentum; the full zero-point shift of a gap adds up all of them.\\
+Files: \texttt{exploration/dft\_studio/studio/own\_tools.py}, \texttt{own\_calculations.py}, \texttt{calculations/}; tests \texttt{test\_own\_tools.py}.
+
+\subsection*{2026-12-24 -- Exploration: Wannier models that broke the symmetry of their crystal, and topological numbers that were wrong near a border}
+Two errors that a page of plausible curves does not show. Both were found by comparing with something that must hold exactly.\\
+\textbf{1. Bands at momenta that must agree.} A Wannier model gives $H(\mathbf k)$ anywhere, and with it edge states, Berry curvature and Hall effects. Momenta that a symmetry of the crystal
+maps onto each other must have the same energies; in our models they did not, by 102~meV on average for a MoS$_2$ layer (1.6~eV at worst). The curvature at $K$ then came out as $+11.8$ and $-10.8$~\AA$^2$ for the
+two spin-split bands instead of two values of one sign. Three causes: (a) \texttt{wannier90}'s search for the subspace (\texttt{dis\_num\_iter}) settles in a state of lower symmetry; (b)
+\texttt{use\_ws\_distance} measures from the centre of each orbital, so of two equally distant copies of an orbital beside its atom only one counts; (c) empty bands taken too high.
+After the changes (four steps of the search, distances between atoms, a limit $60/d^2$~eV on the bands):
+\begin{center}\begin{tabular}{lccccc}\hline
+& MoS$_2$ & GaN & GaAs & graphene & Te \\\hline
+broken symmetry left (meV) & 0.01 & 1.9 & 0.005 & 0.6 & 3.5 \\
+error of the filled bands, rms (meV) & 11 & 8 & 38 & 13 & 31 \\\hline
+\end{tabular}\end{center}
+Every run now measures the first line and repeats the step by itself above 5~meV. MoS$_2$ layer (PBE, spin--orbit coupling): spin splitting at $K$ 146~meV, curvature 9.9 and 9.2~\AA$^2$.\\
+\textbf{2. The number that sorts insulators.} The Chern and $Z_2$ numbers follow from the way the centres of the filled electrons move while the momentum crosses the zone. On a fixed grid of $41\times 40$ momenta
+the $Z_2$ number of the Kane--Mele model was wrong at 12 of 1604 points of its phase diagram, up to gaps of 70~meV, although the gap itself was right to $10^{-7}$~eV: near the border the states turn within a
+stretch of momentum $\sim E_g/\hbar v$ that the grid steps over. The momenta are now placed where the states turn: for a step $\delta$ we ask $\delta\,\max_{cv}|\partial_k H|_{cv}/(E_c-E_v)<0.7$, where $|\partial_k H|_{cv}$ is the
+derivative of the two-level problem of an empty and a filled state. All 1680 points are then right, also 0.1~meV from the border, exactly on it the answer is ``the bands touch'', and away from the border it takes fewer momenta than before. The same holds for
+Chern numbers, also where bands touch like parabolas ($|C|=2$), and for chains.\\
+\textbf{What is new for use.} DFT Studio has a workbench for Hamiltonians of one's own: a file of a few lines, from nothing or on top of the bands of a finished DFT run (field, strain, exchange, pairing, magnetic flux), sliders that
+move the bands at once, and one button for gap, states per energy, topological number, edges, curvature and a phase diagram over two parameters. Checked against known results: Haldane, Kane and Mele, Su--Schrieffer--Heeger, Kitaev,
+Hofstadter, a strong topological insulator, Landau levels of graphene, and the mean-field moment of the Hubbard model on a honeycomb.\\
+Files: \texttt{exploration/dft\_studio/studio/hamiltonian.py}, \texttt{own\_hamiltonians.py}, \texttt{engines/wannier.py}; tests \texttt{test\_hamiltonian.py}, \texttt{test\_wannier.py}.
+
+\subsection*{2026-12-23 -- The Migdal effect in a crystal is weaker than the formula in use says, by a factor of four in silicon}
+\textbf{Question.} A nucleus struck by dark matter sometimes shakes an electron loose. The formula of Knapen, Kozaczuk and Lin (PRL 127, 081805) writes the field of the moving
+ion as a sum of waves $\mathbf K=\mathbf q+\mathbf G$ and adds the squares, $\frac{dP}{d\omega}=\frac{4\alpha}{\omega^4}\int\!\frac{d^3K}{(2\pi)^3}\,Z^2\,\frac{|\mathbf v\cdot\mathbf K|^2}{K^2}\,\mathrm{Im}\frac{-1}{\epsilon(K,\omega)}$. Our Higgs-portal limits use it.
+Is it allowed to drop the cross terms between $\mathbf K$ and $\mathbf K'$?\\
+\textbf{Answer.} No. All waves come from one ion, and the outer electrons are bound to it; near the nucleus the terms cancel. We computed the matrix elements of the whole field,
+screened in RPA, with GPAW (all-electron partial waves) and for silicon and diamond also with a small plane-wave program of our own (norm-conserving pseudopotentials), which shares no code and no atomic data.
+\begin{center}\begin{tabular}{lccccc}\hline
+whole field / formula & 4 eV & 7 eV & 10 eV & 15 eV & 25 eV \\\hline
+Si & 0.23 & 0.24 & 0.25 & 0.29 & 0.35 \\
+Si, independent program (LDA) & 0.22 & 0.23 & 0.25 & 0.29 & 0.36 \\
+diamond & 0.62 & 0.66 & 0.68 & 0.64 & 0.50 \\
+diamond, independent program (LDA) & 0.66 & 0.72 & 0.69 & 0.64 & 0.52 \\
+Ge (GPAW only) & 0.65 & 0.55 & 0.56 & 0.57 & 0.70 \\\hline
+\end{tabular}\end{center}
+\textbf{Consequence.} \texttt{research/ldm\_models/ldm/higgs\_portal.py} also lets the charge grow from 4 to 14 near the nucleus; for silicon it is then 5 to 7 times above the whole field, and the
+Migdal limits are too strong by about that factor. \emph{Not changed yet}: own analysis, not reviewed, and we found no paper that makes the point.\\
+\textbf{Limits of this result.} LDA or PBE states, no electron--hole attraction, a freely recoiling nucleus, no electrons from the core; below 4~eV the $k$-point grids are too coarse. For germanium
+the independent program did not reach a stable density.\\
+Files: \texttt{exploration/physics/migdal\_coherence.py}, \texttt{README.md} section 6; the goal \emph{Migdal effect} in DFT Studio does it for any crystal with a gap.
+
+\subsection*{2026-12-23 -- Why the $G_0W_0$ answer for SrSn$_2$As$_2$ kept moving: the grids jump over the band swap}
+\textbf{Question.} The band order at $\Gamma$ becomes normal once $G_0W_0$ shifts band 24 against band 23 by $\Delta < -0.165$~eV. On the grids $4^3$, $6^3$,
+$8^3$ GPAW gave $-0.120$, $-0.172$, $-0.209$~eV, and we extrapolated to about $-0.3$~eV in $1/K$ (entries of 2026-11-30 and 2026-12-01).\\
+\textbf{Cause.} In the plane of the layers the two bands exchange their character only $0.045$~\AA$^{-1}$ from $\Gamma$. A grid point stands for a cell of 0.2 to
+0.4~\AA$^{-1}$, so every grid treats that whole cell as inverted, exactly where the Coulomb interaction $\propto 1/Q^2$ is strongest.\\
+\textbf{Correction.} That part of the self-energy, $-\int \frac{d^3Q}{(2\pi)^3}\frac{4\pi e^2}{Q^2\epsilon(Q)}\sum_{m\,\mathrm{filled}}|\langle n\Gamma|e^{-iQr}|mQ\rangle|^2$, needs only
+overlaps of DFT states. We evaluated it once with the points and weights of each run and once accurately, and added the difference. Nothing is fitted
+to the $GW$ results. The test is bare exchange, which has no free input: it moved by 1.3~eV between $3^3$ and $8^3$ (GPAW) and by 0.9~eV between $4^3$ and $8^3$ (Yambo), and
+stays within 0.07 and 0.02~eV after the correction.
+\begin{center}\begin{tabular}{lccc}\hline
+corrected $\Delta$ (eV) & $4^3$ & $6^3$ & $8^3$ \\\hline
+GPAW, full frequency & $-0.096$ & $-0.091$ & $-0.102$ \\
+GPAW, plasmon pole & $-0.045$ & $-0.069$ & $-0.088$ \\
+Yambo, plasmon pole & $-0.138$ & $-0.154$ & $-0.168$ \\\hline
+\end{tabular}\end{center}
+New runs with the same treatment for exchange and correlation (50~eV cutoff) drift from $+0.131$ to $+0.049$~eV between $3^3$ and $6^3$ as computed, and from
+$+0.014$ to $-0.010$~eV after the correction.\\
+\textbf{Verdict.} The extrapolation to $-0.3$~eV was wrong. With the step to infinite cutoff GPAW gives $-0.145\pm0.03$~eV, just inverted; Yambo about $-0.20$~eV with the known steps
+to more bands and full frequency, just normal. One-shot $GW$ puts \SSA{} on the transition and does not decide its order. The PBE starting point,
+inverted near $\Gamma$, alone favours the inverted order: from a normal start the GPAW estimate would be $-0.18$~eV. A self-consistent $GW$ started from each order, or ARPES,
+could decide; denser one-shot runs will not. Not reviewed by anyone else.\\
+Files: \texttt{exploration/physics/gw\_zero\_momentum.py} (analysis), \texttt{gw\_zero\_momentum\_runs.py} (calculations), \texttt{README.md} section 5.
+
+\subsection*{2026-12-23 -- Exploration: superconductors, magnets and stability in DFT Studio, and a stress that is easy to miss}
+\textbf{A low cutoff bends layered crystals.} The stress of GPAW counts a fixed set of plane waves. With a finite cutoff it therefore misses a
+part, 34~GPa for hexagonal BN at 450~eV. This part is a tensor: 33.0~GPa along the layers and 34.8~GPa across them. Correcting only its
+average puts the layers 3.5\,\% too far apart ($c = 6.89$~\AA); with the full tensor, taken from one calculation at a much higher cutoff,
+$c = 6.66$~\AA\ (measured 6.66~\AA). For Cu in Quantum ESPRESSO the stress is still wrong by 17~GPa at 76~Ry, where the energy is right to
+0.1~eV per atom. Studio now takes the cutoff of each element from the kinetic energy that its pseudo-orbitals carry above it; the predicted errors
+for Cu (0.1~eV at 76~Ry, 0.01~eV at 84~Ry) agree with the computed ones (0.09 and 0.006~eV).\\
+\textbf{Is SrSn$_2$As$_2$ stable?} Yes, against everything we could compare it with: it lies 0.50~eV per atom below Sr + 2\,SnAs (PBE with D3
+dispersion, quick settings, formation energy $-0.59$~eV per atom). Strontium arsenides are not on the shelf and were not tested. Formation
+energies of eight known compounds come out too weak by 0.07 to 0.28~eV per atom, oxides by up to 0.4, as expected for PBE.\\
+\textbf{Electron--phonon coupling.} Aluminium: $\lambda = 0.39$, $T_c = 1.2\pm0.5$~K (measured 1.2~K). The isotropic average fails for MgB$_2$ ($19\pm8$~K,
+measured 39~K), as is well known. Lead needs spin--orbit coupling: $\lambda = 1.68\pm0.24$ and $T_c = 7.1\pm1$~K with it, $0.97\pm0.11$ and $4.3\pm0.8$~K
+without (measured 1.55 and 7.2~K). On coarse grids the finite width of the Fermi surface biases $\lambda$; we correct for it and quote the
+remaining uncertainty.\\
+\textbf{Resonant antishielding.} Kempa and Naughton (arXiv:2408.03288) divide the Eliashberg function by $|\epsilon(\omega)|^2$ of a
+neighbouring medium. For MgB$_2$ that formula gives up to 840~K. In our reading the medium enters as $\epsilon^2$, not $|\epsilon|^2$. The
+product is then fixed by its values at imaginary frequencies, where a passive medium has $\epsilon(i\nu)\ge 1$, so the attraction can only
+become weaker. This is our own derivation and nobody has reviewed it.\\
+\textbf{Magnetic order.} The known order comes out lowest for all six compounds tried (Fe, MnO, MnF$_2$, KMnF$_3$, MnTe, EuO). The ordering
+temperature is too high for four of them, most of all for EuO (130--160~K, measured 69~K).\\
+Files: \texttt{exploration/dft\_studio} (validation numbers in its README), \texttt{exploration/physics/README.md}.
+
+\subsection*{2026-12-22 -- Exploration: the limit any target must obey, spin-orbit gaps in GPAW, and a page for running DFT}
+\textbf{How far from the best possible target?} At every momentum the loss function obeys two sum rules, from causality and from the number of
+electrons. The largest scattering rate they allow is a linear program with two constraints (the approach of Lasenby and Prabhu, arXiv:2110.01587). Our
+computed targets reach at most 0.9\,\% of that limit (SrSn$_2$As$_2$ 0.85\,\% light and 0.62\,\% heavy mediator; Si 0.50 and 0.34\,\%), because nearly all of
+their loss sits in the plasmon at 15--20~eV, out of reach of slow dark matter. The bound agrees with an independent solver to $5\times10^{-4}$. A dilute
+carrier plasmon ($n$-type Si, $10^{20}$~cm$^{-3}$) would reach 1.3--1.4\,\%, but it has no gap and so gives no charge signal in a CCD.\\
+\textbf{Spin-orbit coupling in GPAW.} The $-281$~meV (PbTe) and $+160$~meV (Bi$_2$Se$_3$) errors against Quantum ESPRESSO come from an operator that
+diverges at the nucleus. With the ZORA form and 160 empty bands the mean disagreement for eight crystals falls from 71 to 16~meV. The change between the
+operators was computed on a coarser grid ($6^3$, 350~eV) than the reference values.\\
+\textbf{Thin Ge wells.} One square well, 0.88~eV deep, reproduces the barriers of Ge$_1$, Ge$_2$, Ge$_4$ and S8 to about 0.01~eV. For Ge$_8$ the same well
+gives 0.551~eV and the DFT run 0.544~eV; the range over all fits was 0.53--0.65~eV. The prediction was made without knowledge of the DFT value but not before
+it: that result had been committed on another branch a few minutes earlier. The upper end came from a fit with a free, lighter hole mass (0.147~$m_e$), which
+the new value disfavours: with Ge$_8$ included the free mass becomes 0.25~$m_e$, close to the 0.277~$m_e$ used in the project. S16 (0.32--0.36~eV) is not yet computed.\\
+\textbf{DFT Studio.} A local web page that prepares, runs, tracks and explains calculations with GPAW, Quantum ESPRESSO and ABINIT, from band structures to
+phonons, DFPT, TDDFT, Wannier functions, interfaces and dark-matter rates. Its rates agree with \texttt{src/dmtargets} to 2\,\% or better.
+Files: \texttt{exploration/} (start with \texttt{exploration/README.md}).
+
 \subsection*{2026-12-22 -- Thin SiGe wells in Si(100): colder is better, warmer does not pay}
 We computed five thin germanium layers buried in Si(100) and, from each, the height $\varphi$ of the step that keeps a hole on the layer (PBE line-up, spin--orbit added; $\pm0.1$~eV).
 The step sets both the smallest energy that can be detected and the temperature at which heat no longer frees holes.

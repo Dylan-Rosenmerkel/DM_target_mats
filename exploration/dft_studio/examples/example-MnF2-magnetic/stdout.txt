@@ -1,0 +1,10 @@
+[      0 s] 0/7 Ferromagnetic
+[     95 s] 1/7 Antiferromagnetic [0 0 1] ↑↑↓↓
+[    184 s] 2/7 Ferromagnetic
+[    243 s] 3/7 Antiferromagnetic [1 0 0] ↑↓
+[    292 s] 4/7 Ferromagnetic
+[    775 s] 5/7 Antiferromagnetic [1 1 1] ↑↑↓↓
+[   1176 s] 6/7 Moments along [0 0 1]
+[   1177 s] 6/7 Moments along [1 0 0]
+[   1177 s] 6/7 Moments along [1 1 0]
+[   1177 s] 1/1 Finished

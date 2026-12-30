@@ -1,0 +1,98 @@
+{
+ "Si": [
+  {
+   "n": 2,
+   "spacing_1_A": 0.578455653395285,
+   "max_error_meV_A": 2.8175046477759147,
+   "percent_of_restoring_force": 1.0186120676637438
+  },
+  {
+   "n": 3,
+   "spacing_1_A": 0.3856371022635234,
+   "max_error_meV_A": 1.1364054548973976,
+   "percent_of_restoring_force": 0.4108445077565883
+  },
+  {
+   "n": 4,
+   "spacing_1_A": 0.2892278266976425,
+   "max_error_meV_A": 0.025772014698818846,
+   "percent_of_restoring_force": 0.009317352928218538
+  },
+  {
+   "n": 5,
+   "spacing_1_A": 0.23138226135811402,
+   "max_error_meV_A": 0.10781252800831642,
+   "percent_of_restoring_force": 0.03897744841744827
+  },
+  {
+   "n": 6,
+   "spacing_1_A": 0.1928185511317617,
+   "max_error_meV_A": 0.0,
+   "percent_of_restoring_force": 0.0
+  }
+ ],
+ "GaAs": [
+  {
+   "n": 3,
+   "spacing_1_A": 0.37049267687832926,
+   "max_error_meV_A": 0.8529052180256333,
+   "percent_of_restoring_force": 0.40193490837155293
+  },
+  {
+   "n": 4,
+   "spacing_1_A": 0.27786950765874696,
+   "max_error_meV_A": 0.20760769674027513,
+   "percent_of_restoring_force": 0.09783593628339576
+  },
+  {
+   "n": 5,
+   "spacing_1_A": 0.22229560612699756,
+   "max_error_meV_A": 0.1320069382740388,
+   "percent_of_restoring_force": 0.06220878418636948
+  },
+  {
+   "n": 6,
+   "spacing_1_A": 0.18524633843916463,
+   "max_error_meV_A": 0.0,
+   "percent_of_restoring_force": 0.0
+  }
+ ],
+ "Al": [
+  {
+   "n": 4,
+   "spacing_1_A": 0.3878509448876288,
+   "max_error_meV_A": 28.570364332963333,
+   "percent_of_restoring_force": 33.99715887700896
+  },
+  {
+   "n": 5,
+   "spacing_1_A": 0.310280755910103,
+   "max_error_meV_A": 11.030431642611523,
+   "percent_of_restoring_force": 13.125605703361199
+  },
+  {
+   "n": 6,
+   "spacing_1_A": 0.25856729659175254,
+   "max_error_meV_A": 9.521543958543203,
+   "percent_of_restoring_force": 11.330112522910316
+  },
+  {
+   "n": 8,
+   "spacing_1_A": 0.1939254724438144,
+   "max_error_meV_A": 3.649655246378985,
+   "percent_of_restoring_force": 4.342888589428997
+  },
+  {
+   "n": 10,
+   "spacing_1_A": 0.1551403779550515,
+   "max_error_meV_A": 2.4519562910666934,
+   "percent_of_restoring_force": 2.9176928447740904
+  },
+  {
+   "n": 12,
+   "spacing_1_A": 0.12928364829587627,
+   "max_error_meV_A": 0.0,
+   "percent_of_restoring_force": 0.0
+  }
+ ]
+}

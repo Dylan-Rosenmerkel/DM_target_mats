@@ -1,0 +1,30 @@
+data_image0
+_chemical_formula_structural       Bi2Se3
+_chemical_formula_sum              "Bi2 Se3"
+_cell_length_a       9.84047109870444
+_cell_length_b       9.84047109870444
+_cell_length_c       9.840471098704569
+_cell_angle_alpha    24.304273123843593
+_cell_angle_beta     24.304273123843593
+_cell_angle_gamma    24.304273123843412
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  Bi  Bi1       1.0  0.4  0.3999999999999999  0.40000000000000013  1.0000
+  Bi  Bi2       1.0  0.6  0.5999999999999999  0.6  1.0000
+  Se  Se1       1.0  0.0  0.0  0.0  1.0000
+  Se  Se2       1.0  0.21100000000000005  0.2109999999999999  0.211  1.0000
+  Se  Se3       1.0  0.7889999999999999  0.7889999999999998  0.789  1.0000

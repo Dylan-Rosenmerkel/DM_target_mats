@@ -1,0 +1,5 @@
+&INPUT
+  fildyn = 'plain.dyn'
+  zasr = 'no'
+  flfrc = 'studio.fc'
+/

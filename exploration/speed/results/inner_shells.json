@@ -1,0 +1,485 @@
+{
+ "what": "Lattice constant of the rocksalt oxide of each element with the datasets that come with GPAW 26.11 against Quantum ESPRESSO 7.6 with PseudoDojo files (PBE): the difference of the two pressures over three times the bulk modulus, percent. Columns: lattice constant (A) at which both were computed, bulk modulus used (GPa), pressures (GPa).",
+ "oxides": {
+  "H": {
+   "a": 2.5155,
+   "bulk_modulus": 500,
+   "qe_GPa": 920.58,
+   "gpaw_GPa": 936.2,
+   "percent": 1.04
+  },
+  "Li": {
+   "a": 4.0217,
+   "bulk_modulus": 150,
+   "qe_GPa": 2.83,
+   "gpaw_GPa": 5.37,
+   "percent": 0.56
+  },
+  "Be": {
+   "a": 3.6329,
+   "bulk_modulus": 324.8388198144864,
+   "qe_GPa": 2.03,
+   "gpaw_GPa": 6.26,
+   "percent": 0.43
+  },
+  "B": {
+   "a": 3.7978,
+   "bulk_modulus": 282.4939362946371,
+   "qe_GPa": 14.13,
+   "gpaw_GPa": 14.2,
+   "percent": 0.01
+  },
+  "C": {
+   "a": 3.6826,
+   "bulk_modulus": 462.0333333333332,
+   "qe_GPa": 60.57,
+   "gpaw_GPa": 60.28,
+   "percent": -0.02
+  },
+  "N": {
+   "a": 3.5529,
+   "bulk_modulus": 500,
+   "qe_GPa": 104.87,
+   "gpaw_GPa": 104.0,
+   "percent": -0.06
+  },
+  "F": {
+   "a": 3.1898,
+   "bulk_modulus": 500,
+   "qe_GPa": 588.11,
+   "gpaw_GPa": 591.04,
+   "percent": 0.2
+  },
+  "Na": {
+   "a": 4.7576,
+   "bulk_modulus": 150,
+   "qe_GPa": 1.57,
+   "gpaw_GPa": 1.61,
+   "percent": 0.01
+  },
+  "Mg": {
+   "a": 4.2539,
+   "bulk_modulus": 150,
+   "qe_GPa": -0.12,
+   "gpaw_GPa": 0.09,
+   "percent": 0.05
+  },
+  "Al": {
+   "a": 4.4677,
+   "bulk_modulus": 180.29408341311137,
+   "qe_GPa": 1.27,
+   "gpaw_GPa": 2.26,
+   "percent": 0.18
+  },
+  "Si": {
+   "a": 4.4743,
+   "bulk_modulus": 207.28526877314712,
+   "qe_GPa": 13.58,
+   "gpaw_GPa": 14.33,
+   "percent": 0.12
+  },
+  "P": {
+   "a": 4.4102,
+   "bulk_modulus": 288.41098172489103,
+   "qe_GPa": 22.95,
+   "gpaw_GPa": 23.58,
+   "percent": 0.07
+  },
+  "S": {
+   "a": 4.3901,
+   "bulk_modulus": 318.35606192148896,
+   "qe_GPa": 27.2,
+   "gpaw_GPa": 27.44,
+   "percent": 0.02
+  },
+  "Cl": {
+   "a": 4.3568,
+   "bulk_modulus": 380.272222222222,
+   "qe_GPa": 44.43,
+   "gpaw_GPa": 44.86,
+   "percent": 0.04
+  },
+  "K": {
+   "a": 5.4997,
+   "bulk_modulus": 150,
+   "qe_GPa": 0.82,
+   "gpaw_GPa": 0.87,
+   "percent": 0.01
+  },
+  "Ca": {
+   "a": 4.8697,
+   "bulk_modulus": 150,
+   "qe_GPa": -2.65,
+   "gpaw_GPa": -1.83,
+   "percent": 0.18
+  },
+  "Sc": {
+   "a": 4.4772,
+   "bulk_modulus": 167.83787636502174,
+   "qe_GPa": -1.44,
+   "gpaw_GPa": -1.69,
+   "percent": -0.05
+  },
+  "Ti": {
+   "a": 4.2864,
+   "bulk_modulus": 215.1090230092768,
+   "qe_GPa": -0.6,
+   "gpaw_GPa": 1.17,
+   "percent": 0.27
+  },
+  "V": {
+   "a": 4.1633,
+   "bulk_modulus": 143.4111111111114,
+   "qe_GPa": 2.98,
+   "gpaw_GPa": 6.57,
+   "percent": 0.83
+  },
+  "Cr": {
+   "a": 4.1342,
+   "bulk_modulus": 235.98303209147977,
+   "qe_GPa": -0.37,
+   "gpaw_GPa": 3.47,
+   "percent": 0.54
+  },
+  "Mn": {
+   "a": 4.1086,
+   "bulk_modulus": 223.24139676113404,
+   "qe_GPa": -0.75,
+   "gpaw_GPa": 4.61,
+   "percent": 0.8
+  },
+  "Fe": {
+   "a": 4.1016,
+   "bulk_modulus": 236.50822837179481,
+   "qe_GPa": -0.67,
+   "gpaw_GPa": 3.48,
+   "percent": 0.58
+  },
+  "Co": {
+   "a": 4.1207,
+   "bulk_modulus": 275.2722222222221,
+   "qe_GPa": -2.38,
+   "gpaw_GPa": -0.4,
+   "percent": 0.24
+  },
+  "Ni": {
+   "a": 4.1358,
+   "bulk_modulus": 347.92777777777775,
+   "qe_GPa": 1.8,
+   "gpaw_GPa": 7.9,
+   "percent": 0.59
+  },
+  "Cu": {
+   "a": 4.2579,
+   "bulk_modulus": 227.8888888888888,
+   "qe_GPa": -1.52,
+   "gpaw_GPa": 0.87,
+   "percent": 0.35
+  },
+  "Zn": {
+   "a": 4.3204,
+   "bulk_modulus": 208.3679365983544,
+   "qe_GPa": 0.98,
+   "gpaw_GPa": 0.79,
+   "percent": -0.03
+  },
+  "Ga": {
+   "a": 4.5537,
+   "bulk_modulus": 217.98154936702204,
+   "qe_GPa": 3.52,
+   "gpaw_GPa": 2.1,
+   "percent": -0.22
+  },
+  "Ge": {
+   "a": 4.6483,
+   "bulk_modulus": 191.87476928184714,
+   "qe_GPa": 10.43,
+   "gpaw_GPa": 9.54,
+   "percent": -0.15
+  },
+  "As": {
+   "a": 4.6549,
+   "bulk_modulus": 213.54118487945885,
+   "qe_GPa": 11.93,
+   "gpaw_GPa": 11.97,
+   "percent": 0.01
+  },
+  "Se": {
+   "a": 4.6887,
+   "bulk_modulus": 215.38839315435996,
+   "qe_GPa": 13.6,
+   "gpaw_GPa": 13.57,
+   "percent": -0.01
+  },
+  "Br": {
+   "a": 4.7305,
+   "bulk_modulus": 225.4261425348815,
+   "qe_GPa": 20.48,
+   "gpaw_GPa": 21.2,
+   "percent": 0.11
+  },
+  "Rb": {
+   "a": 5.8329,
+   "bulk_modulus": 150,
+   "qe_GPa": -0.1,
+   "gpaw_GPa": 0.01,
+   "percent": 0.02
+  },
+  "Sr": {
+   "a": 5.2606,
+   "bulk_modulus": 150,
+   "qe_GPa": -3.08,
+   "gpaw_GPa": -2.48,
+   "percent": 0.13
+  },
+  "Y": {
+   "a": 4.8515,
+   "bulk_modulus": 126.28333333333335,
+   "qe_GPa": -3.09,
+   "gpaw_GPa": -3.8,
+   "percent": -0.19
+  },
+  "Zr": {
+   "a": 4.6044,
+   "bulk_modulus": 198.21254717899015,
+   "qe_GPa": -0.67,
+   "gpaw_GPa": -2.25,
+   "percent": -0.27
+  },
+  "Nb": {
+   "a": 4.4522,
+   "bulk_modulus": 150,
+   "qe_GPa": 3.58,
+   "gpaw_GPa": 1.51,
+   "percent": -0.46
+  },
+  "Mo": {
+   "a": 4.424,
+   "bulk_modulus": 227.8428775219079,
+   "qe_GPa": -0.5,
+   "gpaw_GPa": -1.14,
+   "percent": -0.09
+  },
+  "Ru": {
+   "a": 4.425,
+   "bulk_modulus": 225.9899555727256,
+   "qe_GPa": -1.24,
+   "gpaw_GPa": -1.64,
+   "percent": -0.06
+  },
+  "Rh": {
+   "a": 4.4682,
+   "bulk_modulus": 251.28333333333327,
+   "qe_GPa": -2.07,
+   "gpaw_GPa": 1.04,
+   "percent": 0.41
+  },
+  "Pd": {
+   "a": 4.5223,
+   "bulk_modulus": 213.54338420577363,
+   "qe_GPa": 0.57,
+   "gpaw_GPa": 2.06,
+   "percent": 0.23
+  },
+  "Ag": {
+   "a": 4.6721,
+   "bulk_modulus": 165.9667682679033,
+   "qe_GPa": 0.72,
+   "gpaw_GPa": 0.84,
+   "percent": 0.02
+  },
+  "Cd": {
+   "a": 4.7271,
+   "bulk_modulus": 203.12842521814625,
+   "qe_GPa": 2.08,
+   "gpaw_GPa": 3.06,
+   "percent": 0.16
+  },
+  "In": {
+   "a": 4.9231,
+   "bulk_modulus": 173.28103530232696,
+   "qe_GPa": 2.38,
+   "gpaw_GPa": 1.9,
+   "percent": -0.09
+  },
+  "Sn": {
+   "a": 5.0335,
+   "bulk_modulus": 136.1131018764257,
+   "qe_GPa": 5.22,
+   "gpaw_GPa": 4.69,
+   "percent": -0.13
+  },
+  "Sb": {
+   "a": 5.0415,
+   "bulk_modulus": 159.45671282199405,
+   "qe_GPa": 6.13,
+   "gpaw_GPa": 5.46,
+   "percent": -0.14
+  },
+  "Te": {
+   "a": 5.0725,
+   "bulk_modulus": 170.38489452328673,
+   "qe_GPa": 8.64,
+   "gpaw_GPa": 7.14,
+   "percent": -0.29
+  },
+  "I": {
+   "a": 5.1465,
+   "bulk_modulus": 160.654195003056,
+   "qe_GPa": 11.26,
+   "gpaw_GPa": 11.73,
+   "percent": 0.1
+  },
+  "Cs": {
+   "a": 6.2992,
+   "bulk_modulus": 150,
+   "qe_GPa": -1.68,
+   "gpaw_GPa": -1.57,
+   "percent": 0.02
+  },
+  "Ba": {
+   "a": 5.6776,
+   "bulk_modulus": 150,
+   "qe_GPa": -2.84,
+   "gpaw_GPa": -2.49,
+   "percent": 0.08
+  },
+  "La": {
+   "a": 5.1827,
+   "bulk_modulus": 111.75000000000003,
+   "qe_GPa": -2.15,
+   "gpaw_GPa": -1.33,
+   "percent": 0.24
+  },
+  "Lu": {
+   "a": 4.7287,
+   "bulk_modulus": 127.96111111111087,
+   "qe_GPa": -1.4,
+   "gpaw_GPa": 1.48,
+   "percent": 0.75
+  },
+  "Hf": {
+   "a": 4.5935,
+   "bulk_modulus": 204.5602124586509,
+   "qe_GPa": -0.87,
+   "gpaw_GPa": -0.08,
+   "percent": 0.13
+  },
+  "Ta": {
+   "a": 4.4769,
+   "bulk_modulus": 138.6333333333336,
+   "qe_GPa": 3.51,
+   "gpaw_GPa": 4.01,
+   "percent": 0.12
+  },
+  "W": {
+   "a": 4.4747,
+   "bulk_modulus": 192.5398174659983,
+   "qe_GPa": -1.96,
+   "gpaw_GPa": -2.59,
+   "percent": -0.11
+  },
+  "Re": {
+   "a": 4.4733,
+   "bulk_modulus": 150,
+   "qe_GPa": -3.02,
+   "gpaw_GPa": -3.62,
+   "percent": -0.13
+  },
+  "Os": {
+   "a": 4.5032,
+   "bulk_modulus": 281.3499999999999,
+   "qe_GPa": -2.5,
+   "gpaw_GPa": -3.95,
+   "percent": -0.17
+  },
+  "Ir": {
+   "a": 4.5143,
+   "bulk_modulus": 357.62222222222215,
+   "qe_GPa": 2.78,
+   "gpaw_GPa": 2.37,
+   "percent": -0.04
+  },
+  "Pt": {
+   "a": 4.6113,
+   "bulk_modulus": 232.86886097652862,
+   "qe_GPa": 0.63,
+   "gpaw_GPa": 0.65,
+   "percent": 0.0
+  },
+  "Au": {
+   "a": 4.7394,
+   "bulk_modulus": 215.06026757742205,
+   "qe_GPa": 1.76,
+   "gpaw_GPa": 4.11,
+   "percent": 0.36
+  },
+  "Hg": {
+   "a": 4.8337,
+   "bulk_modulus": 175.6090877795449,
+   "qe_GPa": 6.58,
+   "gpaw_GPa": 7.8,
+   "percent": 0.23
+  },
+  "Tl": {
+   "a": 5.0625,
+   "bulk_modulus": 176.82707670110992,
+   "qe_GPa": 3.72,
+   "gpaw_GPa": 3.16,
+   "percent": -0.11
+  },
+  "Pb": {
+   "a": 5.1847,
+   "bulk_modulus": 127.02052217603591,
+   "qe_GPa": 4.36,
+   "gpaw_GPa": 3.93,
+   "percent": -0.11
+  },
+  "Bi": {
+   "a": 5.193,
+   "bulk_modulus": 192.5651250008996,
+   "qe_GPa": 3.58,
+   "gpaw_GPa": 3.26,
+   "percent": -0.06
+  }
+ },
+ "compounds_percent": {
+  "Si": 0.12,
+  "GaAs": 0.43,
+  "GaN": 1.36,
+  "GaP": 0.75,
+  "LiF": 0.66,
+  "Li2O": 1.15,
+  "GeO2": 0.32,
+  "Ge": -0.04,
+  "AlN": 0.31,
+  "ZnO": 0.03,
+  "MgO": 0.06,
+  "SiC": 0.21,
+  "GaF3": 1.56,
+  "LiH": 0.45
+ },
+ "with_generated_datasets_percent": {
+  "oxide of Li (3 electrons)": 0.03,
+  "oxide of Be (4)": 0.15,
+  "oxide of Ga (13)": 0.15,
+  "oxide of V (13)": 0.93,
+  "oxide of Cr (14)": 0.63,
+  "oxide of Mn (15)": 0.62,
+  "oxide of Ti (12)": 0.44
+ },
+ "relaxed_GaN_PBEsol_A": {
+  "gpaw shipped": [
+   3.229,
+   5.255
+  ],
+  "gpaw 13 electrons": [
+   3.192,
+   5.204
+  ],
+  "qe": [
+   3.186,
+   5.192
+  ]
+ }
+}

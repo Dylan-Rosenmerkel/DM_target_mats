@@ -1,0 +1,27 @@
+[      0 s] 0/100 Relaxing the start
+[    104 s] 0/100 Relaxing the start, relaxation step 0: largest force 0.152 eV/A
+[    187 s] 0/100 Relaxing the start, relaxation step 1: largest force 0.061 eV/A
+[    281 s] 0/100 Relaxing the start, relaxation step 2: largest force 0.015 eV/A
+[    282 s] 5/100 Relaxing the end
+[    494 s] 5/100 Relaxing the end, relaxation step 0: largest force 0.152 eV/A
+[    612 s] 5/100 Relaxing the end, relaxation step 1: largest force 0.061 eV/A
+[    715 s] 5/100 Relaxing the end, relaxation step 2: largest force 0.015 eV/A
+[   1940 s] 10/100 The path settles: 0.745 eV above the start, largest force 0.35 eV/A
+[   2320 s] 39/100 The path settles: 0.710 eV above the start, largest force 0.19 eV/A
+[   2783 s] 50/100 The path settles: 0.690 eV above the start, largest force 0.09 eV/A
+[   3534 s] 50/100 The highest picture climbs: 0.680 eV above the start, largest force 0.04 eV/A
+[   3534 s] 80.0/100 Swinging of the atom at the start: 1 of 6
+[   3711 s] 81.5/100 Swinging of the atom at the start: 2 of 6
+[   3868 s] 83.0/100 Swinging of the atom at the start: 3 of 6
+[   3981 s] 84.5/100 Swinging of the atom at the start: 4 of 6
+[   4067 s] 86.0/100 Swinging of the atom at the start: 5 of 6
+[   4137 s] 87.5/100 Swinging of the atom at the start: 6 of 6
+[   4206 s] 90.0/100 Swinging of the atom on the pass: 1 of 6
+[   4349 s] 91.5/100 Swinging of the atom on the pass: 2 of 6
+[   4422 s] 93.0/100 Swinging of the atom on the pass: 3 of 6
+[   4514 s] 94.5/100 Swinging of the atom on the pass: 4 of 6
+[   4653 s] 96.0/100 Swinging of the atom on the pass: 5 of 6
+[   4749 s] 97.5/100 Swinging of the atom on the pass: 6 of 6
+[   4896 s] 98.0/100 Energy at the start with 6 x 6 x 6 k-points
+[   5267 s] 98.6/100 Energy at the pass with 6 x 6 x 6 k-points
+[   6020 s] 1/1 Finished

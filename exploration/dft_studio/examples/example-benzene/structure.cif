@@ -1,0 +1,37 @@
+data_image0
+_chemical_formula_structural       C6H6
+_chemical_formula_sum              "C6 H6"
+_cell_length_a       11.299574
+_cell_length_b       11.96472
+_cell_length_c       7.0
+_cell_angle_alpha    90.0
+_cell_angle_beta     90.0
+_cell_angle_gamma    90.0
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  C   C1        1.0  0.5  0.61661351  0.5  1.0000
+  C   C2        1.0  0.606935  0.55830676  0.5  1.0000
+  C   C3        1.0  0.606935  0.44169324000000004  0.5  1.0000
+  C   C4        1.0  0.5  0.3833864900000001  0.5  1.0000
+  C   C5        1.0  0.39306500000000005  0.44169324000000004  0.5  1.0000
+  C   C6        1.0  0.39306500000000005  0.55830676  0.5  1.0000
+  H   H1        1.0  0.5  0.7074733000000001  0.5  1.0000
+  H   H2        1.0  0.69025381  0.6037366500000001  0.5  1.0000
+  H   H3        1.0  0.69025381  0.39626335  0.5  1.0000
+  H   H4        1.0  0.5  0.29252670000000003  0.5  1.0000
+  H   H5        1.0  0.30974619  0.39626335  0.5  1.0000
+  H   H6        1.0  0.30974619  0.6037366500000001  0.5  1.0000
