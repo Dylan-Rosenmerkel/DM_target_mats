@@ -24,7 +24,9 @@ What goes in (and where it comes from):
   model (band tails, not isolated atoms).
 - phonons: a phonon-limited hole mobility mu_L(T) (to be supplied from the user's first-principles calculation; until then a
   PLACEHOLDER, the measured lattice mobility of pure Si 470 (T/300)^-2.2, is used and flagged in every output). It enters as
-  tau_L(E) = tau_0 (kT/E)^(1/2), tau_0 set so that phonons alone give mu_L(T) on the same bands.
+  tau_L(E) = tau_0 (kT/E)^(1/2), tau_0 set so that phonons alone give mu_L(T) on the same bands. With --phonon-rates the
+  energy shape per band is instead the user's EPW total rate 1/tau(E) (hole_phonon_rates_*.json, 135/185 K; quasiparticle,
+  not (1-cos)-weighted, so only its shape is used), with the same normalisation to mu_L(T).
 - rates add (Matthiessen at the level of rates, energy-resolved); mobility = e <tau v^2/3> / kT over the Boltzmann holes.
 
 Approximations (stated, not hidden): spherical bands for the scattering rates (DOS mass of each band at T); scalar (no overlap
@@ -32,7 +34,8 @@ factor) e-h scattering; isotropic electron valleys; exact/Born ratio from the Yu
 plasmon emission or absorption: hbar omega_p >> kT at 135 K above ~3e18); eps = 11.7.
 
 Run: python hole_mobility.py [--phonon path.json] [--tag _x] -> results/hole_mobility_fp[_x].json, figures/hole_mobility_fp.png
-(the figure only without --tag). Default since 2026-12-14: --phonon phonon_gwsqp360k20.json (the user's zero-field values).
+(the figure only without --tag). Default since 2026-12-14: --phonon phonon_gwsqp360k20_f1.json (the user's zero-field values; f=1 + balance fix since 2026-12-15) and
+--phonon-rates hole_phonon_rates_gwsqp_k20_f1.json (EPW energy shape at 100-300 K; pass --phonon-rates '' for tau ~ E^-1/2).
 A phonon file: {"T_K": [...], "mu_cm2_Vs": [...], "source": "..."} (log-log interpolated in T; continued as a power law from
 the end segments outside the computed range, flagged in the output).
 """
@@ -455,15 +458,48 @@ def load_phonon(path):
     return mu, src
 
 
+PHONON_INFO = {}
+PHONON_RATES = None          # set by --phonon-rates: {T (float): {'HH'|'LH'|'SO': (E_eV, rate_1/s)}} from the user's EPW tables
+
+
+def load_phonon_rates(path):
+    """Energy-resolved total phonon rates 1/tau(E) per band (0 HH, 1 LH, 2 SO) from the user's MC tables
+    (hole_phonon_rates_*.json, EPW imaginary self-energy). Only the SHAPE is used: the scale is set by mu_L(T)."""
+    d = json.load(open(path))
+    E = np.asarray(d['E_meV'], float) * 1e-3
+    out = {}
+    for T, t in d['temps'].items():
+        bands = {}
+        for b, name in enumerate(('HH', 'LH', 'SO')):
+            r = np.asarray(t['rate_per_band'][b], float); nd = np.asarray(t['dos_per_band'][b], float)
+            ok = np.isfinite(r) & (r > 0) & (nd > 0)
+            bands[name] = (E[ok], r[ok])
+        out[float(T)] = bands
+    return out
+
+
+def phonon_shape(T, name, E):
+    """(rate shape at E, label). Tabulated per-band rate at T if a table exists within 1 K, else (E/kT)^1/2."""
+    if PHONON_RATES:
+        for Tt, bands in PHONON_RATES.items():
+            if abs(Tt - T) < 1.0:
+                e, r = bands[name]
+                return np.exp(np.interp(E, e, np.log(r))), 'table'     # constant continuation outside the table
+    return np.sqrt(E / (KB * T)), 'sqrtE'
+
+
 def mobility(Nlist, T, mu_L, stats=None, parts=False, neutral=True, variants=False):
     """Minority-hole mobility (cm^2/Vs) for donor densities Nlist (cm^-3) at T. neutral: NEUTRAL_MODEL or off.
     variants=True also returns the mobility with each neutral-donor model ('d0', 'erginsoy', 'none') in r['mu_neutral']."""
     kT = KB * T
     st = stats or band_stats(T)
     W = sum(o['w'].sum() for o in st.values())
-    # phonon tau_0 from mu_L: mu = 1e-16/kT <tau0 (kT/E)^1/2 v^2/3>
-    acc = sum((o['w'] * np.sqrt(kT / np.maximum(o['E'], 1e-9 * kT)) * o['v2'] / 3).sum() for o in st.values()) / W
-    tau0 = mu_L(T) * kT / (1e-16 * acc)
+    # phonon rate r_ph = c * shape_b(E), c set so that phonons alone give mu_L: mu_L = 1e-16/kT <v^2/3 / (c shape)>
+    shp = {name: phonon_shape(T, name, np.maximum(o['E'], 1e-9 * kT)) for name, o in st.items()}
+    acc = sum((o['w'] / shp[name][0] * o['v2'] / 3).sum() for name, o in st.items()) / W
+    c_ph = 1e-16 * acc / (kT * mu_L(T))
+    PHONON_INFO[float(T)] = dict(shape=shp['HH'][1], scale=float(c_ph),
+                                 mu_unscaled=float(1e-16 / kT * acc) if shp['HH'][1] == 'table' else None)
     n, eta, ks = electron_gas(Nlist, T)
     Ns = np.atleast_1d(np.asarray(Nlist, float))
     res = []
@@ -485,7 +521,7 @@ def mobility(Nlist, T, mu_L, stats=None, parts=False, neutral=True, variants=Fal
                 r_eh = np.exp(np.interp(np.log(E), np.log(Eh), np.log(rate_eh_E(Eh, m, eta[i], T, ks[i], L=Lq))))
             rn_all = dict(d0=rate_d0(E, m, N0) if N0 > 0 else 0.0, erginsoy=rate_neutral(N0, m), none=0.0)
             r_n = rn_all[NEUTRAL_MODEL] if neutral else 0.0
-            r_ph = np.sqrt(E / kT) / tau0
+            r_ph = c_ph * shp[name][0]
             r_pl = rate_plasmon_mb(m, n[i], ks[i], T) if PLASMONS else 0.0
             r_eh = r_eh + r_pl
             tau = 1 / (r_ion + r_eh + r_n + r_ph)
@@ -512,16 +548,26 @@ def mobility(Nlist, T, mu_L, stats=None, parts=False, neutral=True, variants=Fal
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--phonon', default='', help='json {"T_K": [...], "mu_cm2_Vs": [...]} with the phonon-limited hole mobility')
+    ap.add_argument('--phonon-rates', default=os.path.join(HERE, 'hole_phonon_rates_gwsqp_k20_f1.json'), help="json of energy-resolved phonon rates per band (hole_phonon_rates_*.json); "
+                    "shape only, scale from --phonon. Default: tau ~ E^-1/2")
     ap.add_argument('--tag', default='', help='suffix of the output names (variants), e.g. _placeholder')
     a = ap.parse_args()
     mu_L, src = load_phonon(a.phonon)
+    global PHONON_RATES
+    if a.phonon_rates:
+        PHONON_RATES = load_phonon_rates(a.phonon_rates)
+        src += (f'; energy shape of the phonon rate from {os.path.basename(a.phonon_rates)} at '
+                + '/'.join(f'{t:.0f}' for t in sorted(PHONON_RATES)) + ' K (elsewhere tau ~ E^-1/2)')
+    else:
+        src += '; phonon rate shape tau ~ E^-1/2 (assumed)'
     Ns = np.logspace(15, 20.6, 24)
     out = dict(phonon_source=src, gamma=GAMMA, dso_eV=DSO, m_e_valley=M_E, eps=EPS, T={})
-    for T in (300.0, 135.0):
+    for T in tuple(float(x) for x in os.environ.get('HM_TS', '300,135').split(',')):   # HM_TS: optional temperature list
         st = band_stats(T)
         tab = mobility(Ns, T, mu_L, st, parts=True, variants=True)
-        out['T'][f'{T:.0f}'] = dict(mu_L=mu_L(T), bands={k: dict(frac=v['frac'], mdos=v['mdos']) for k, v in st.items()},
+        out['T'][f'{T:.0f}'] = dict(mu_L=mu_L(T), phonon_rate=PHONON_INFO.get(T), bands={k: dict(frac=v['frac'], mdos=v['mdos']) for k, v in st.items()},
                                     table=tab, arora_majority_same_N=[float(cm.mobility_p(N, T)) for N in Ns])
+        print(f'T = {T:.0f} K: phonon rate {PHONON_INFO.get(T)}')
         print(f'T = {T:.0f} K: mu_L {mu_L(T):.0f}; bands ' + ', '.join(f"{k} {v['frac']:.3f} m {v['mdos']:.3f}" for k, v in st.items()))
         for r, ar in zip(tab, out['T'][f'{T:.0f}']['arora_majority_same_N']):
             print(f"  N {r['N']:.2e} n {r['n']:.2e}: mu_min {r['mu']:7.1f}   (Arora majority {ar:6.1f}, ratio {r['mu'] / ar:4.2f})")

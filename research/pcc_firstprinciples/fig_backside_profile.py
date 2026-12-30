@@ -3,7 +3,7 @@ the polysilicon, ~1 um of poly in all, an ohmic contact that carries the front-s
 depths 1.7/3.1/4.0 um count from the outer surface).
 
 Top: the measured back-side ToF-SIMS phosphorus (data/pcc/sims_back_P_digitized.json, digitized from
-docs/ccd_discovery_summary-2/figures/tofsims_back.png by src/analysis/sims_back_digitize.py), the layers it shows, the poly/Si
+docs/ccd_discovery_summary/figures/tofsims_back.png by src/analysis/sims_back_digitize.py), the layers it shows, the poly/Si
 interface at D_STACK_UM = 1.45 um, and the doping the collection model uses in the Si (the SIMS, then the fitted e-folding tail).
 Bottom: the collection probability from the H4 model (Fermi-Dirac + many-body band-gap narrowing, 135 K, ohmic poly) with the
 fitted effective Auger coefficient and with the standard 2.8e-31 cm^6/s, the band from the contact's recombination velocity
