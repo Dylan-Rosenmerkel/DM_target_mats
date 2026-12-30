@@ -1259,6 +1259,29 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
 
   Next to the half-selenium CuFeS2 (x1.4 / x2.5 / x3.3 on the same walls) it is better at low energy, worse at high energy. The film sets the temperature (~50 K), not the contact (64 to 71 K; 44 K with the worst defects).
   Doping: as grown the films are p-type and would pour holes into the silicon; they need n-type doping of about 1e17 per cm3, not much more (1e18 fills the light band and moves the edge up by 0.10 eV). Not counted: loss at the misfit dislocations of the contact (mismatch ~5.5 %).
+- **Small-gap crystals that fit silicon (2026-12-30, `dft/si_lattice_screen.py`, `results/si_lattice_screen.json`).** An Al-P layer inside the silicon shifts any film's bands by 1.3 to 1.5 eV per full layer, so a wrong band position no longer excludes a material. What still selects: fit, gap, absorption, doping type, and whether the crystal exists.
+
+  | crystal | structure | fit (PBE) | fit (measured) | PBE gap | smallest direct gap (PBE) |
+  |---|---|---|---|---|---|
+  | CrFeSi | half-Heusler | -2.2 % |  | -0.24 eV |  |
+  | VFeP | half-Heusler | -2.4 % |  | 0.32 eV | 0.97 eV X |
+  | FeS2 | pyrite | -1.3 % | -0.2 % | 0.33 eV |  |
+  | VFeAs | half-Heusler | +0.6 % |  | 0.36 eV | 0.98 eV X |
+  | NbFeP | half-Heusler | +1.6 % |  | 0.49 eV | 1.22 eV X |
+  | VCoSi | half-Heusler | -0.9 % |  | 0.58 eV | 1.06 eV X |
+  | ScNiP | half-Heusler | +3.9 % |  | 0.59 eV | 1.35 eV  |
+  | ScCoS | half-Heusler | +2.4 % |  | 0.60 eV | 0.60 eV Gamma |
+  | TiNiGe | half-Heusler | +3.5 % |  | 0.65 eV | 1.38 eV X |
+  | VCoGe | half-Heusler | +0.8 % |  | 0.68 eV | 1.24 eV X |
+  | TiNiSi | half-Heusler | +1.9 % |  | 0.76 eV | 1.32 eV X |
+  | NbCoSi | half-Heusler | +2.9 % |  | 0.87 eV | 1.18 eV X |
+  | CoAsS | pyrite | +2.0 % | +2.7 % | 0.91 eV |  |
+  | CoPS | pyrite | -1.0 % | -0.2 % | 1.18 eV |  |
+  | TiCoAs | half-Heusler | +2.5 % |  | 1.32 eV | 1.99 eV  |
+  | TiCoP | half-Heusler | -0.3 % |  | 1.40 eV | 2.15 eV  |
+
+  **VFeAs stands out: +0.6 %, gap 0.36 eV**, then VCoSi (-0.9 %, 0.58 eV), VFeP and NbFeP. Their gaps are indirect (top at L or W, bottom at X): good for scattering, weak absorption below ~1 eV. ScCoS is direct at 0.60 eV. The pyrites are known crystals but their real gaps are far larger (FeS2: PBE 0.33, measured 0.95 eV).
+  Open: small half-Heuslers of this kind usually crystallise in the TiNiSi or ZrNiAl structure. `dft/hh_stability.py` (running next) compares the energies. Anti-site disorder closes gaps in this family; not looked at.
   The gap itself is not taken from this calculation: PBE's lattice is 1.9 % too large, which closes it (HSE06 0.12 eV for germanium, 0 with tin). 0.50 eV is an estimate for low temperature from the measured direct gaps with a bowing of about 2.1 eV.
 
 ## 4. Next steps (in order)
