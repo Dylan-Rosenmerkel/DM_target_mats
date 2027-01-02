@@ -8,7 +8,7 @@ Slab (2x1 cell, two atoms per plane, rows): H | 6 planes Si | Si + Al | Ge + P |
     both     both do: an Al-P dimer
 E < 0 against `ideal` means that the atom wants to leave its plane; the layer then survives only if the atoms cannot move (cold growth). Total energies only: no barriers, no rates.
 
---pair puts other atoms in: III V. Boron makes short, strong bonds and rarely floats; gallium and arsenic should float more easily. One covering plane only.
+--pair puts other atoms in: III V. Boron makes short, strong bonds and rarely floats; gallium and arsenic should float more easily. One covering plane only, unless --planes 3 (then just ideal and both).
 
     python surface_float.py --np 4 [--pair B P | Ga As]       -> ../results/surface_float.json  (keys ideal_1 ... for Al-P, BP_ideal_1 ... for the others)"""
 import argparse
@@ -64,11 +64,11 @@ def text(tag, cell, sym, r, free, ecut=60):
             'ATOMIC_POSITIONS crystal\n' + ''.join(' %s %.9f %.9f %.9f %s\n' % (s, *(x @ np.linalg.inv(cell)), '' if f else '0 0 0') for s, x, f in zip(sym, r, free)) + 'K_POINTS automatic\n 2 4 1 1 1 0\n')
 
 
-def main(np_, pair=('Al', 'P')):
+def main(np_, pair=('Al', 'P'), planes=1):
     os.makedirs(WD, exist_ok=True); res = json.load(open(RES)) if os.path.exists(RES) else {}; Q.NK = np_
     pre = '' if tuple(pair) == ('Al', 'P') else ''.join(pair) + '_'
-    for n in (1, 3) if not pre else (1,):
-        for case in CASES:
+    for n in (1, 3) if not pre else (planes,):
+        for case in CASES if not pre or n == 1 else ('ideal', 'both'):
             t = f'{pre}{case}_{n}'
             if t in res:
                 continue
@@ -81,4 +81,4 @@ def main(np_, pair=('Al', 'P')):
 
 
 if __name__ == '__main__':
-    q = argparse.ArgumentParser(); q.add_argument('--np', type=int, default=4); q.add_argument('--pair', nargs=2, default=('Al', 'P')); a = q.parse_args(); main(a.np, a.pair)
+    q = argparse.ArgumentParser(); q.add_argument('--np', type=int, default=4); q.add_argument('--pair', nargs=2, default=('Al', 'P')); q.add_argument('--planes', type=int, default=1, choices=(1, 3)); a = q.parse_args(); main(a.np, a.pair, a.planes)

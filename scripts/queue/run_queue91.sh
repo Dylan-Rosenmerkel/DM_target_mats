@@ -109,6 +109,10 @@ if ! python -c "import json,sys;sys.exit(0 if 'Ge_BP1_pn_2x1' in json.load(open(
   nice -n 5 python $D/qe_dipole001.py --X Ge --p B --n P --cov 1 --rows --np 4 >> $DMT_WORK/queue91_BP.log 2>&1 && python $D/strain_refs.py --np 4 >> $DMT_WORK/queue91_BP.log 2>&1 && python $D/ge_line_up.py --np 4 >> $DMT_WORK/queue91_BP.log 2>&1 \
     && log "BP done: $(grep Ge_BP1 $DMT_WORK/queue91_BP.log | tail -n1 | cut -c1-300)" || log "BP FAILED (see queue91_BP.log)"
 fi
+if ! grep -q '"BP_both_3"' $R/surface_float.json; then
+  log "boron-phosphorus under three covering planes"
+  nice -n 5 python $D/surface_float.py --pair B P --planes 3 --np 4 >> $DMT_WORK/queue91_float.log 2>&1 && log "BP deep done" || log "BP deep FAILED (see queue91_float.log)"
+fi
 if ! python -c "import json,sys;sys.exit(0 if (lambda r: all('above' in r.get(n, {}) for n in ('VFeAs', 'ScCoS', 'NbFeP')))(json.load(open('$R/hh_stability.json'))) else 1)" 2>/dev/null; then
   log "would the small cubic compounds exist as such?"
   nice -n 5 python $D/hh_stability.py --np 4 --nk 4 >> $DMT_WORK/queue91_hh.log 2>&1 && log "stability done" || log "stability FAILED (see queue91_hh.log)"
