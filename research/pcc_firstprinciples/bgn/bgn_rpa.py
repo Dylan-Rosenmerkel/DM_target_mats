@@ -69,6 +69,7 @@ def g_aniso(ml=ML, mt=MT):
 # 26-point Lebedev rule, <1/eps> = (2/7)/eps_100 + (16/35)/eps_110 + (9/35)/eps_111, exact for cubic harmonics up to l = 6
 # (checked against a fourth direction, [211], in test_bgn_rpa.py; keeping only l <= 4 misses [110] by 2 % at 0.3 1/A).
 BG_MODEL = 'const'
+LFC_FACTOR = float(os.environ.get('BGN_LFC', '0'))       # 0 = RPA (default); 1 = Hubbard local-field factor; 2 = bracket
 _A_SI = 5.431
 _KF0 = (3 * np.pi ** 2 * 32 / _A_SI ** 3) ** (1 / 3)
 RESTA_QTF = np.sqrt(4 * _KF0 / (np.pi * 0.529177))
@@ -305,6 +306,14 @@ class ElectronGas:
             chi = chi * cb_form(q, om)[..., None]
         self.chi = 2 * chi.sum(axis=2)                               # 2 valleys per axis -> (nq, ndir, nnu)
         self.v = vcoul(q)
+        if LFC_FACTOR:                                               # beyond RPA (opt-in, Dec 18): static local-field factor
+            # Hubbard exchange hole among NSPEC = 2 x NV electron species (exchange only within one spin and one valley):
+            # G(q) = LFC_FACTOR q^2 / (NSPEC (q^2 + kF^2)), kF of one species (isotropic DOS-equivalent). Test-charge screening
+            # chi -> chi / (1 + v G chi) (chi < 0 here), used for every term (ring free energy approximately). LFC_FACTOR = 2
+            # mimics the correlation part of G (Vashishta-Singwi-type G's are ~2x Hubbard at r_s ~ 1) as a bracket.
+            nspec = 2 * NV; kF = (6 * np.pi ** 2 * n / nspec) ** (1 / 3)
+            G = LFC_FACTOR * q ** 2 / (nspec * (q ** 2 + kF ** 2))
+            self.chi = self.chi / (1 + (self.v * G)[:, None, None] * self.chi)
         self.eps = 1 - self.v[:, None, None] * self.chi
         self.ks = np.sqrt(4 * np.pi * E2 * self.dndmu())             # Thomas-Fermi / Debye wavevector, 1/A
 
@@ -638,7 +647,7 @@ def hole_ion_ratio_table(T, refresh=False):
         st = hm.band_stats(T)
         xs = dict(HH=st['HH']['frac'], LH=st['LH']['frac'])
         recs = []
-        for ncm in BU_DENS[T]:
+        for ncm in BU_DENS.get(T, BU_DENS[135.0] if T < 220 else BU_DENS[300.0]):   # other T: nearest list
             n = ncm * 1e-24
             eg = ElectronGas(n, T, np.array([0.0]), Q_GRID, om)
             rec = dict(n_cm3=ncm, ks=float(eg.ks), eta=float(eg.eta))

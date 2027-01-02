@@ -1,6 +1,6 @@
 """Fermionic absorption DM in Si: chi + e -> nu + e (Dror, Elor, McGehee & Yu, PRD 103 (2021) 035001, arXiv:2011.01940).
 
-Operator (vector, 2011.01940 Eq. 1):  O_V = (1/Lambda^2) (chi-bar gamma^mu P_L nu)(e-bar gamma_mu e),  sigma_e = m_chi^2/(4 pi Lambda^4).
+Operator (vector, 2011.01940 Eq. 19):  O_V = (1/Lambda^2) (chi-bar gamma^mu P_R nu)(e-bar gamma_mu e),  sigma_e = m_chi^2/(4 pi Lambda^4).
 The DM (at rest) converts its rest mass into a neutrino: the neutrino carries momentum q = E_nu = m_chi - omega, so the
 momentum transfer to the electrons is fixed by the energy deposit (a *line* in the (q, omega) plane, not a velocity-integrated
 region). The rate does not depend on the halo velocity distribution.
@@ -21,13 +21,13 @@ response, not the loss function).
 
 Signal: for m_chi >> binding energies the deposit sits near the Bethe ridge omega ~ m_chi^2/(2 m_e): m_chi = 3 keV -> ~9 eV,
 5 keV -> ~25 eV, 7 keV -> ~48 eV. Our loss-function table stops at omega = 60 eV, so the CCD window (<= 50 eV) covers
-m_chi ~ 1.5-7 keV; for heavier DM the spectrum is truncated (conservative). Xe and Ge thresholds (>~ 100 eV) lose sensitivity
-below ~10-15 keV: this is the mass window where a Si Skipper-CCD would lead. Cosmological viability of keV fermionic DM
-(Lyman-alpha, chi -> nu gamma decays; 2011.01940 Sec. III) is model dependent and must be checked separately.
+m_chi ~ 1.5-7 keV; for heavier DM the spectrum is truncated (conservative). In Si the line q = m_chi - omega crosses the plasmon
+for m_chi <~ 5 keV, pulling the deposit to 17-23 eV. Germanium has been searched at these masses (CDEX-10, arXiv:2404.09793,
+0.1-10 keV); xenon (PandaX-4T, arXiv:2206.02339) covers 10-180 keV. Cosmology: at ~1 keV the leading constraint is
+overproduction (Lambda above the weak scale); chi -> nu 3 gamma scales as m^13 (2011.01940 Sec. III).
 """
 import numpy as np
 
-from . import core
 from .core import ALPHA, CM, GRAM, KG, YEAR, RHO_DM_GEV_CM3
 
 

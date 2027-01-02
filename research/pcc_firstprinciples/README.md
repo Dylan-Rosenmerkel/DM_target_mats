@@ -10,10 +10,16 @@ principles" ("In silicon"), and "Calculate these from first principles and make 
    OUTER back surface, and the poly is the ohmic back contact.
 Everything below uses this picture.
 
+## What runs from a fresh clone
+
+The transport, Auger, band-gap narrowing and collection calculations run as they are. The comparisons with collaboration data
+(`compare_paula*.py`, `tscan/fig_vs_T.py`, the Fe-55 folds in `fe55fold/`, the EAG tail in `tail/`) need files that are not in this public
+repository. The folds take their input folders from `FE55_CLUSTER_DIR` and `FE55_SURVEY_DIR`; `private_data.py` looks for them in the git-ignored `private/` and says what is missing. `HANDOFF_PCC.md` is the working log.
+
 ## The physical picture
 
 - Back-side stack, outside in: oxides / ISDP poly / nitride / ISDP gettering poly lying directly on the Si; ~1 um of poly in all
-  (user). The measured ToF-SIMS (docs/ccd_discovery_summary-2/figures/tofsims_back.png, digitized by
+  (user). The measured ToF-SIMS (docs/ccd_discovery_summary/figures/tofsims_back.png, digitized by
   src/analysis/sims_back_digitize.py into data/pcc/sims_back_P_digitized.json) puts the poly/Si interface at D_STACK_UM = 1.45 um
   below the outer surface: the ~3e20 plateau (the gettering poly) ends there, the interfacial-oxide Cs2Si+ bump sits at ~1.4 um.
   The depth axis is Si-calibrated (oxide/nitride widths +-30 %); the fit below does not depend on d = 1.35-1.55 um.

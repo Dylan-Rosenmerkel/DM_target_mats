@@ -24502,7 +24502,7 @@
   }
  },
  "JHU_r2SCAN_ccd_summary": {
-  "source": "JHU CCD-discovery summary (docs/ccd_discovery_summary-2), figure dft_SrSn2As2.png; same image in group deck 2026-05-15",
+  "source": "JHU CCD-discovery summary (docs/ccd_discovery_summary), figure dft_SrSn2As2.png; same image in group deck 2026-05-15",
   "figure": "SrSn2As2 | R2SCAN",
   "functional": "r2SCAN (code, structure and SOC not stated; see T3 report: bands match r2SCAN WITHOUT SOC)",
   "stated": {

@@ -1,0 +1,247 @@
+{
+ "method": "full-band MC (Wannier bands, band/energy-resolved EPW rates)",
+ "epw_dir": "~/work/epw/Si_soc_gws",
+ "rate_scale": 1.0,
+ "nholes": 16000,
+ "t_end_ns": 2.0,
+ "kbox": 0.2,
+ "ngrid": 115,
+ "temps": {
+  "135": {
+   "model": {
+    "beta": 6754874419.139567,
+    "optical_from_modes": {},
+    "acoustic": {
+     "acoustic_fp": false,
+     "us": 9000.0,
+     "hwop_meV": 63.0
+    },
+    "acoustic_fit_resid": 1.2876903987546484e-09,
+    "clipped_frac_2_150meV": 0.060810810810810814,
+    "epw_vs_v1_rms_log": 0.5432146446470425,
+    "s2s": {
+     "table": "~/work/epw/Si_soc_gws_qp/run_conv_gkk_dirs360/gkk_table.npz",
+     "states": 1071,
+     "transitions": 1862845,
+     "directions": 34,
+     "wedge": true,
+     "detailed_balance": {
+      "flux_asymmetry_table": 0.5525528425368536,
+      "flux_asymmetry_after": 0.007519380110004859,
+      "sinkhorn_rowsum_err": 1.0,
+      "mean_tries": 18.106039488064127,
+      "samples": 64000000,
+      "fallback_rows": 565,
+      "fallback_flux_share": 0.0005949101047806509,
+      "oneway_flux_share": 0.24007151774201843
+     }
+    }
+   },
+   "exact_mean_E_meV": 21.738264672455006,
+   "fields": {
+    "0.0": {
+     "v_d_cm_s": -440.6401775942339,
+     "D_perp_cm2_s": 33.99392058267198,
+     "mean_E_meV": 21.98886625253928,
+     "band_occupation": [
+      0.9191643302180681,
+      0.07965264797507794,
+      0.0011830218068535812
+     ],
+     "left_table": 0,
+     "events": 47462517,
+     "mu_cm2_Vs": null,
+     "kappa": null
+    },
+    "0.02": {
+     "v_d_cm_s": 46786.57537106796,
+     "D_perp_cm2_s": 33.56898099503114,
+     "mean_E_meV": 22.24828118249692,
+     "band_occupation": [
+      0.9187996495327103,
+      0.07999143302180686,
+      0.0012089174454828636
+     ],
+     "left_table": 1,
+     "events": 47741003,
+     "mu_cm2_Vs": 2339.328768553398,
+     "kappa": 1.2335030822940232
+    },
+    "0.05": {
+     "v_d_cm_s": 131132.14005652323,
+     "D_perp_cm2_s": 33.747785348598114,
+     "mean_E_meV": 22.41081031648175,
+     "band_occupation": [
+      0.9186873052959507,
+      0.08005334890965728,
+      0.0012593457943925225
+     ],
+     "left_table": 0,
+     "events": 48059236,
+     "mu_cm2_Vs": 2622.6428011304647,
+     "kappa": 1.1061129479949743
+    },
+    "0.1": {
+     "v_d_cm_s": 256005.1346169935,
+     "D_perp_cm2_s": 33.61780359362237,
+     "mean_E_meV": 22.669039881001797,
+     "band_occupation": [
+      0.9182704439252335,
+      0.08050486760124605,
+      0.001224688473520247
+     ],
+     "left_table": 0,
+     "events": 48925876,
+     "mu_cm2_Vs": 2560.051346169935,
+     "kappa": 1.1287922063737892
+    }
+   },
+   "conv_rates": {
+    "conv_dir": "~/work/epw/Si_soc_gws_qp/run_conv_q48_d0.0025_k20",
+    "e_switch_meV": [
+     78.13401456602399,
+     312.93160158339003,
+     1101.7480164953
+    ],
+    "ratio_conv_over_prod_by_band": {
+     "0": {
+      "median": 1.4394831350946453,
+      "lo_E": 1.7720993317050848
+     },
+     "1": {
+      "median": 1.2480945393515128,
+      "lo_E": 1.7396562445955666
+     },
+     "2": {
+      "median": 1.0816638148218043,
+      "lo_E": null
+     }
+    }
+   },
+   "f1_correction": null,
+   "einstein_check_kappa_low_field": 1.2491176251132203,
+   "equilibrium_check": {
+    "mc_mean_E_meV_F0": 21.98886625253928,
+    "exact_meV": 21.738264672455006
+   }
+  },
+  "185": {
+   "model": {
+    "beta": 6853692378.340807,
+    "optical_from_modes": {},
+    "acoustic": {
+     "acoustic_fp": false,
+     "us": 9000.0,
+     "hwop_meV": 63.0
+    },
+    "acoustic_fit_resid": 1.5457490842862853e-09,
+    "clipped_frac_2_150meV": 0.04954954954954955,
+    "epw_vs_v1_rms_log": 0.45122070471452286,
+    "s2s": {
+     "table": "~/work/epw/Si_soc_gws_qp/run_conv_gkk_dirs360/gkk_table.npz",
+     "states": 1071,
+     "transitions": 1862845,
+     "directions": 34,
+     "wedge": true,
+     "detailed_balance": {
+      "flux_asymmetry_table": 0.5742593055990223,
+      "flux_asymmetry_after": 0.008554875673117957,
+      "sinkhorn_rowsum_err": 1.2111325807332367,
+      "mean_tries": 18.23610702175489,
+      "samples": 64000000,
+      "fallback_rows": 872,
+      "fallback_flux_share": 0.0006636756885957657,
+      "oneway_flux_share": 0.2690834045148464
+     }
+    }
+   },
+   "exact_mean_E_meV": 28.912233910046623,
+   "fields": {
+    "0.02": {
+     "v_d_cm_s": 17681.685993617397,
+     "D_perp_cm2_s": 22.488002678673325,
+     "mean_E_meV": 29.214614865361742,
+     "band_occupation": [
+      0.9101251947040501,
+      0.08670327102803742,
+      0.0031715342679127716
+     ],
+     "left_table": 22,
+     "events": 97754271,
+     "mu_cm2_Vs": 884.08429968087,
+     "kappa": 1.5955579746357964
+    },
+    "0.05": {
+     "v_d_cm_s": 57991.75388899176,
+     "D_perp_cm2_s": 22.745209633025194,
+     "mean_E_meV": 29.358931684618803,
+     "band_occupation": [
+      0.9098481308411214,
+      0.08696359034267918,
+      0.0031882788161993747
+     ],
+     "left_table": 23,
+     "events": 98500808,
+     "mu_cm2_Vs": 1159.8350777798353,
+     "kappa": 1.2301245536640408
+    },
+    "0.0": {
+     "v_d_cm_s": -2059.7115132619715,
+     "D_perp_cm2_s": 22.551536445843805,
+     "mean_E_meV": 29.129579603999684,
+     "band_occupation": [
+      0.9101791277258564,
+      0.08667172897196272,
+      0.003149143302180687
+     ],
+     "left_table": 15,
+     "events": 97656102,
+     "mu_cm2_Vs": null,
+     "kappa": null
+    },
+    "0.1": {
+     "v_d_cm_s": 120897.22277569449,
+     "D_perp_cm2_s": 22.596943029334096,
+     "mean_E_meV": 29.491950766744885,
+     "band_occupation": [
+      0.9102165109034265,
+      0.0866417445482866,
+      0.003141744548286604
+     ],
+     "left_table": 25,
+     "events": 98870732,
+     "mu_cm2_Vs": 1208.972227756945,
+     "kappa": 1.1724349303104855
+    }
+   },
+   "conv_rates": {
+    "conv_dir": "~/work/epw/Si_soc_gws_qp/run_conv_q48_d0.0025_k20",
+    "e_switch_meV": [
+     78.13401456602399,
+     312.93160158339003,
+     1101.7480164953
+    ],
+    "ratio_conv_over_prod_by_band": {
+     "0": {
+      "median": 1.4075042468651562,
+      "lo_E": 1.6278476968986997
+     },
+     "1": {
+      "median": 1.2175232008647279,
+      "lo_E": 1.722468887499877
+     },
+     "2": {
+      "median": 1.050361128501211,
+      "lo_E": null
+     }
+    }
+   },
+   "f1_correction": null,
+   "einstein_check_kappa_low_field": 1.6000657919958348,
+   "equilibrium_check": {
+    "mc_mean_E_meV_F0": 29.129579603999684,
+    "exact_meV": 28.912233910046623
+   }
+  }
+ }
+}

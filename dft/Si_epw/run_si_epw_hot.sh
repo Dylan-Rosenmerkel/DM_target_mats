@@ -4,7 +4,7 @@
 # every state up to ~8 eV above the band edges (electrons) and below the VBM (holes).
 # Reuses the DFPT phonons and dvscf of dft/Si_epw/run_si_epw.sh ($DMT_WORK/epw/Si); adds an nscf with 40 bands and a Wannierization
 # with s, p, d orbitals on each Si (18 functions) so that the conduction bands are interpolated up to ~9 eV above the VBM.
-# Output: linewidth.elself.<T>K (mode-resolved Im Sigma per state, iverbosity 3) at T = 1 K (emission only) and 163 K (Lewis 2025).
+# Output: linewidth.elself.<T>K (mode-resolved Im Sigma per state, iverbosity 3) at T = 1 K (emission only), 100-300 K (CCD operating points; Lewis 2025 163/213/233 K; Canfield 300 K).
 #   bash dft/Si_epw/run_si_epw_hot.sh [NP]        work dir: $DMT_WORK/epw/Si_hot     (NKF random k, NQF^3 fine q: env overrides)
 set -euo pipefail
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
@@ -58,8 +58,8 @@ EF=$(python3 -c "print(round($VBM + 0.3, 4))")
 cat > epw2.in <<EOF
 &inputepw $COMMON,
   elph=.true., epwwrite=.false., epwread=.true., wannierize=.false., elecselfen=.true., iverbosity=3,
-  efermi_read=.true., fermi_energy=$EF, fsthick=10.0, nstemp=2, temps=1, 163, degaussw=0.02,
+  efermi_read=.true., fermi_energy=$EF, fsthick=10.0, nstemp=8, temps=1, 100, 135, 163, 185, 213, 233, 300, degaussw=0.02,
   rand_k=.true., rand_nk=$NKR, nqf1=$NQF, nqf2=$NQF, nqf3=$NQF /
 EOF
-log "epw2 self-energy ($NKR random k, ${NQF}^3 q, T = 1, 163 K)"; $MPI $QE_BIN/epw.x -nk $NP -in epw2.in > epw2.out && touch epw2.done; fi
+log "epw2 self-energy ($NKR random k, ${NQF}^3 q, T = 1-300 K)"; $MPI $QE_BIN/epw.x -nk $NP -in epw2.in > epw2.out && touch epw2.done; fi
 log "Si hot-carrier EPW done"

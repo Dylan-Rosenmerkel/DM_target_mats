@@ -1,5 +1,5 @@
 """T7: SrCd2Sb2 band structures (PBE+SOC, r2SCAN+SOC, r2SCAN without SOC; GPAW, expt a, c, r2SCAN-relaxed z) next to the JHU r2SCAN plot
-(docs/ccd_discovery_summary-2/figures/dft_SrCd2Sb2.png, shown as an image, not digitized), plus a gap summary vs experiment.
+(docs/ccd_discovery_summary/figures/dft_SrCd2Sb2.png, shown as an image, not digitized), plus a gap summary vs experiment.
 Data: dft/SrCd2Sb2/runs/r2z/ (improved structure; the PBE-z first pass is in dft/SrCd2Sb2/runs/). Output: latex/figures/T7_srcd2sb2_*.
 """
 import os, json
@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import figstyle as fs
 
 ROOT = fs.ROOT; RUN = os.path.join(ROOT, 'dft', 'SrCd2Sb2', 'runs')
-JHU = os.path.join(ROOT, 'docs', 'ccd_discovery_summary-2', 'figures', 'dft_SrCd2Sb2.png')
+JHU = os.path.join(ROOT, 'docs', 'ccd_discovery_summary', 'figures', 'dft_SrCd2Sb2.png')
 LAB = {'G': 'Γ'}
 
 

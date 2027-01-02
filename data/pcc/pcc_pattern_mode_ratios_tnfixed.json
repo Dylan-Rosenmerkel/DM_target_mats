@@ -1,0 +1,26 @@
+{
+ "light_srdm": {
+  "pcc_ratio_median": 2.5623645977056624,
+  "pcc_ratio_max": 2.9546973446586526,
+  "base_vs_ne_mode_median": 4.532851209881007,
+  "pcc_vs_ne_mode_nopcc_median": 12.380282532506705
+ },
+ "light_all": {
+  "pcc_ratio_median": 2.4694330833276403,
+  "pcc_ratio_max": 2.988294422674192,
+  "base_vs_ne_mode_median": 3.3249384890969287,
+  "pcc_vs_ne_mode_nopcc_median": 9.357443832737067
+ },
+ "heavy_srdm": {
+  "pcc_ratio_median": 3.461533220615847,
+  "pcc_ratio_max": 3.6972712575138797,
+  "base_vs_ne_mode_median": 2.4377252453817726,
+  "pcc_vs_ne_mode_nopcc_median": 7.544576256694659
+ },
+ "heavy_all": {
+  "pcc_ratio_median": 3.4345477777332754,
+  "pcc_ratio_max": 3.6868284463335006,
+  "base_vs_ne_mode_median": 1.8960684479969239,
+  "pcc_vs_ne_mode_nopcc_median": 5.72734877300006
+ }
+}

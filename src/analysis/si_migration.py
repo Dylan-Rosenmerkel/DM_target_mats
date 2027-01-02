@@ -15,7 +15,7 @@ import json, os, sys
 import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 I = os.path.join(R, 'integrations', 'ccdarksens'); sys.path.insert(0, I)
-from run_cpp_trial import run, WORK, DE_EV   # noqa: E402
+from run_cpp_trial import run, WORK, DE_EV, tn_tag   # noqa: E402
 INT = os.path.join(R, 'data', 'benchmarks', 'integration')
 card = os.path.join(I, 'materials', 'Si_dmchain.json')
 CFG = {'pattern': ('scan_SrCd2Sb2_heavy_projection_1kgyear.json', 'eff_back_w3.1.csv'),
@@ -31,6 +31,8 @@ EFFTAB = {'pattern': os.path.join(R, 'data', 'pcc', 'eff_signal_measured.csv'), 
 def scan(lab, med, an, migration=False, tpl=None):
     if EFFMEAS:
         lab = lab + '_effmeas'
+    if tpl:
+        lab = lab + tn_tag()
     f = os.path.join(INT, f'cpp_scan_{lab}.json')
     if not os.path.exists(f):
         s = json.load(open(os.path.join(I, 'configs', CFG[an][0])))
@@ -75,4 +77,4 @@ for an in CFG:
         out[f'{med}_{an}'] = row
         print(f'{med:5s} {an:7s}', json.dumps({k: round(v_, 3) for k, v_ in row.items()}), flush=True)
 name = 'pcc_consistent_ratios' + ('_floors' if os.environ.get('WITH_FLOORS') else '') + ('_effmeas' if EFFMEAS else '')
-json.dump(out, open(os.path.join(R, 'data', 'pcc', name + '.json'), 'w'), indent=1)
+json.dump(out, open(os.path.join(R, 'data', 'pcc', name + tn_tag() + '.json'), 'w'), indent=1)

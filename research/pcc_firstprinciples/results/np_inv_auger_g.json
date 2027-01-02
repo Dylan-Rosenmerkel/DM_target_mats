@@ -1,0 +1,34 @@
+{
+ "doc": "Dec 18 (opt-in investigation): the e-h Coulomb (Sommerfeld) factor of eeh Auger with the screening of the NON-parabolic\nconduction band. auger/coulomb_lindhard.py computes g_eh with the static finite-T Lindhard screening of 6 parabolic valleys;\nhere the per-valley Lindhard function at Fermi wavevector k_F is multiplied by P'(E_np(k_F)) = g_np / g_par at the same k_F\n(the DOS of the DFT valley, bgn_nonpar table dispersion), i.e. the q -> 0 (Thomas-Fermi) limit is exact and the q-shape\nF(q/2k_F) is kept (approximation). The electron k-distribution (and so the pair kinematics) is kept. The default Auger law is\nC = g3 x C_calc with g3 = g_eh(FD) x R3 (PIMC ratio); R3 is taken unchanged, so C_np / C = g_eh_np / g_eh_par.\n-> results/np_inv_auger_g.json (n grid at 135 K: g_par, g_np)",
+ "T": 135.0,
+ "n": [
+  1e+18,
+  3e+18,
+  1e+19,
+  3e+19,
+  6e+19,
+  1e+20,
+  1.5e+20,
+  2e+20
+ ],
+ "g_par": [
+  7.347232117211039,
+  5.540285990395339,
+  3.4742063844527666,
+  2.480733030646411,
+  2.125885424114422,
+  1.9408114054730625,
+  1.8245158572554225,
+  1.7540941867846598
+ ],
+ "g_np": [
+  7.332231424363997,
+  5.486302607435276,
+  3.4325559218895885,
+  2.447534432594747,
+  2.092009300526466,
+  1.9023716583080101,
+  1.7776691466193655,
+  1.692765042852557
+ ]
+}

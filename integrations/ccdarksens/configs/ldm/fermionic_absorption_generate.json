@@ -1,0 +1,45 @@
+{
+ "_comment": "python3 utils/ldm_generate_grid.py configs/ldm/fermionic_absorption_generate.json -- masses 1.2-20 keV written in MeV; coupling = sigma_e = m^2/(4 pi Lambda^4)",
+ "backend": "fermionic_absorption",
+ "material": "Si",
+ "mediator": "fabs",
+ "rates_dir": "data/ldm_rates/Si/fabs",
+ "filename_template": "dRdE_{material}_{mediator}_m{mchi_MeV}_s{sigma_e_cm2}.csv",
+ "grid": {
+  "mchi_MeV": {
+   "logspace": {
+    "start": 0.0012,
+    "stop": 0.02,
+    "num": 13,
+    "endpoint": true
+   }
+  },
+  "sigma_e_cm2": {
+   "logspace": {
+    "start_exp": -56,
+    "stop_exp": -38,
+    "num": 109,
+    "endpoint": true
+   }
+  }
+ },
+ "detector": {
+  "Emax_eV": 50,
+  "binsize_eV": 0.01
+ },
+ "model_options": {},
+ "options": {
+  "skip_existing": true,
+  "overwrite": false,
+  "parallel": 8,
+  "format": {
+   "mchi": ".6f",
+   "sigma": ".3e"
+  }
+ },
+ "halo": {
+  "v0_kms": 238.0,
+  "vE_kms": 253.7,
+  "vesc_kms": 544.0
+ }
+}

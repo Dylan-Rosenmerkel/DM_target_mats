@@ -1,0 +1,17 @@
+{
+ "source": "user's first-principles Monte Carlo, Fermi f=1 rate fix + direction-resolved detailed balance (GW bands + quadrupole e-ph, 30 dirs, k20); mu0 = D_perp(F=0)/(kT/e), nothing fitted; 8-16% above the 470 (T/300)^-2.2 power law (quote +-10% model systematic). 2026-12-15",
+ "T_K": [
+  100,
+  135,
+  185,
+  250,
+  300
+ ],
+ "mu_cm2_Vs": [
+  5703.4,
+  3013.3,
+  1476.2,
+  784.6,
+  544.5
+ ]
+}

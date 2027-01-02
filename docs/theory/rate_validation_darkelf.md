@@ -125,7 +125,7 @@ This is an ELF comparison (GPAW-TB09 70 bands, k < 22 keV, Ge 3d frozen vs QEdar
 test: unscreened agreement to 0.6–1.0 in the 1–3e⁻ bins and the screening suppression (×0.1–0.4 for the light mediator) match
 the statements of Knapen–Kozaczuk–Lin 2101.08275 (Fig. 5 / App. B). With our SHM and DarkELF binning the unscreened ratios are
 0.5–0.6 (Si Q=1–2), i.e. the halo choice alone is a 30–40 % effect at 100 MeV for the light mediator. No other tabulated rate
-numbers (as opposed to plots) were found in `docs/Literature`.
+numbers (as opposed to plots) were found in `docs/literature`.
 
 ## 5. DarkELF's GPAW ELF settings (for our reproduction)
 

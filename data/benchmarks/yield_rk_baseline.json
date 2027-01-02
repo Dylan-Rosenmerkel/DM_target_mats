@@ -1,0 +1,950 @@
+{
+ "note": "Baseline for the low-energy ionization work (2026-12-15): how far the Ramanathan & Kurinsky (PRD 102, 063026, 2020) Si table",
+ "tables": [
+  "RK p100K",
+  "p100K_lewis2025.csv",
+  "si_bulk_cascade_light.csv"
+ ],
+ "lewis": [
+  {
+   "T": "163K",
+   "E": 3.28,
+   "data_p2": 0.0017,
+   "data_eta": 1.0046000000000002,
+   "RK p100K:p2": 0.013123999999999992,
+   "RK p100K:eta": 1.0131240000000001,
+   "p100K_lewis2025.csv:p2": 0.0010171138067483739,
+   "p100K_lewis2025.csv:eta": 1.0010171138067483,
+   "si_bulk_cascade_light.csv:p2": 0.005733328108001727,
+   "si_bulk_cascade_light.csv:eta": 1.0057333281080016
+  },
+  {
+   "T": "163K",
+   "E": 4.15,
+   "data_p2": 0.0017,
+   "data_eta": 1.002,
+   "RK p100K:p2": 0.05976,
+   "RK p100K:eta": 1.05976,
+   "p100K_lewis2025.csv:p2": 0.001699489167250308,
+   "p100K_lewis2025.csv:eta": 1.0016994891672504,
+   "si_bulk_cascade_light.csv:p2": 0.05266671580001474,
+   "si_bulk_cascade_light.csv:eta": 1.0526667158000147
+  },
+  {
+   "T": "163K",
+   "E": 4.78,
+   "data_p2": 0.0615,
+   "data_eta": 1.0676,
+   "RK p100K:p2": 0.13655200000000003,
+   "RK p100K:eta": 1.136576,
+   "p100K_lewis2025.csv:p2": 0.06133635632748447,
+   "p100K_lewis2025.csv:eta": 1.0613363563274845,
+   "si_bulk_cascade_light.csv:p2": 0.12166660000000004,
+   "si_bulk_cascade_light.csv:eta": 1.1216666
+  },
+  {
+   "T": "163K",
+   "E": 5.65,
+   "data_p2": 0.1593,
+   "data_eta": 1.1652,
+   "RK p100K:p2": 0.25459,
+   "RK p100K:eta": 1.25665,
+   "p100K_lewis2025.csv:p2": 0.158366,
+   "p100K_lewis2025.csv:eta": 1.158366,
+   "si_bulk_cascade_light.csv:p2": 0.3273332183312566,
+   "si_bulk_cascade_light.csv:eta": 1.3279998847759231
+  },
+  {
+   "T": "163K",
+   "E": 6.9,
+   "data_p2": 0.4666,
+   "data_eta": 1.4725000000000001,
+   "RK p100K:p2": 0.61816,
+   "RK p100K:eta": 1.69673,
+   "p100K_lewis2025.csv:p2": 0.463863,
+   "p100K_lewis2025.csv:eta": 1.463863,
+   "si_bulk_cascade_light.csv:p2": 0.7173335021334516,
+   "si_bulk_cascade_light.csv:eta": 1.7620001334000936
+  },
+  {
+   "T": "163K",
+   "E": 7.76,
+   "data_p2": 0.6522,
+   "data_eta": 1.6607,
+   "RK p100K:p2": 0.7544000000000001,
+   "RK p100K:eta": 2.1902679999999997,
+   "p100K_lewis2025.csv:p2": 0.6453571951882934,
+   "p100K_lewis2025.csv:eta": 1.6469929813876056,
+   "si_bulk_cascade_light.csv:p2": 0.8069997482667961,
+   "si_bulk_cascade_light.csv:eta": 2.0511336131198505
+  },
+  {
+   "T": "213K",
+   "E": 3.28,
+   "data_p2": 0.0017,
+   "data_eta": 1.0046000000000002,
+   "RK p100K:p2": 0.013123999999999992,
+   "RK p100K:eta": 1.0131240000000001,
+   "p100K_lewis2025.csv:p2": 0.0010171138067483739,
+   "p100K_lewis2025.csv:eta": 1.0010171138067483,
+   "si_bulk_cascade_light.csv:p2": 0.005733328108001727,
+   "si_bulk_cascade_light.csv:eta": 1.0057333281080016
+  },
+  {
+   "T": "213K",
+   "E": 4.78,
+   "data_p2": 0.1286,
+   "data_eta": 1.1383,
+   "RK p100K:p2": 0.13655200000000003,
+   "RK p100K:eta": 1.136576,
+   "p100K_lewis2025.csv:p2": 0.06133635632748447,
+   "p100K_lewis2025.csv:eta": 1.0613363563274845,
+   "si_bulk_cascade_light.csv:p2": 0.12166660000000004,
+   "si_bulk_cascade_light.csv:eta": 1.1216666
+  },
+  {
+   "T": "213K",
+   "E": 5.65,
+   "data_p2": 0.239,
+   "data_eta": 1.2473999999999998,
+   "RK p100K:p2": 0.25459,
+   "RK p100K:eta": 1.25665,
+   "p100K_lewis2025.csv:p2": 0.158366,
+   "p100K_lewis2025.csv:eta": 1.158366,
+   "si_bulk_cascade_light.csv:p2": 0.3273332183312566,
+   "si_bulk_cascade_light.csv:eta": 1.3279998847759231
+  },
+  {
+   "T": "213K",
+   "E": 6.9,
+   "data_p2": 0.4517,
+   "data_eta": 1.4573,
+   "RK p100K:p2": 0.61816,
+   "RK p100K:eta": 1.69673,
+   "p100K_lewis2025.csv:p2": 0.463863,
+   "p100K_lewis2025.csv:eta": 1.463863,
+   "si_bulk_cascade_light.csv:p2": 0.7173335021334516,
+   "si_bulk_cascade_light.csv:eta": 1.7620001334000936
+  },
+  {
+   "T": "213K",
+   "E": 7.76,
+   "data_p2": 0.6397,
+   "data_eta": 1.6459000000000001,
+   "RK p100K:p2": 0.7544000000000001,
+   "RK p100K:eta": 2.1902679999999997,
+   "p100K_lewis2025.csv:p2": 0.6453571951882934,
+   "p100K_lewis2025.csv:eta": 1.6469929813876056,
+   "si_bulk_cascade_light.csv:p2": 0.8069997482667961,
+   "si_bulk_cascade_light.csv:eta": 2.0511336131198505
+  },
+  {
+   "T": "233K",
+   "E": 3.28,
+   "data_p2": 0.0017,
+   "data_eta": 1.0046000000000002,
+   "RK p100K:p2": 0.013123999999999992,
+   "RK p100K:eta": 1.0131240000000001,
+   "p100K_lewis2025.csv:p2": 0.0010171138067483739,
+   "p100K_lewis2025.csv:eta": 1.0010171138067483,
+   "si_bulk_cascade_light.csv:p2": 0.005733328108001727,
+   "si_bulk_cascade_light.csv:eta": 1.0057333281080016
+  },
+  {
+   "T": "233K",
+   "E": 4.78,
+   "data_p2": 0.0933,
+   "data_eta": 1.1002,
+   "RK p100K:p2": 0.13655200000000003,
+   "RK p100K:eta": 1.136576,
+   "p100K_lewis2025.csv:p2": 0.06133635632748447,
+   "p100K_lewis2025.csv:eta": 1.0613363563274845,
+   "si_bulk_cascade_light.csv:p2": 0.12166660000000004,
+   "si_bulk_cascade_light.csv:eta": 1.1216666
+  },
+  {
+   "T": "233K",
+   "E": 5.65,
+   "data_p2": 0.224,
+   "data_eta": 1.2259,
+   "RK p100K:p2": 0.25459,
+   "RK p100K:eta": 1.25665,
+   "p100K_lewis2025.csv:p2": 0.158366,
+   "p100K_lewis2025.csv:eta": 1.158366,
+   "si_bulk_cascade_light.csv:p2": 0.3273332183312566,
+   "si_bulk_cascade_light.csv:eta": 1.3279998847759231
+  },
+  {
+   "T": "233K",
+   "E": 6.9,
+   "data_p2": 0.4499,
+   "data_eta": 1.4562,
+   "RK p100K:p2": 0.61816,
+   "RK p100K:eta": 1.69673,
+   "p100K_lewis2025.csv:p2": 0.463863,
+   "p100K_lewis2025.csv:eta": 1.463863,
+   "si_bulk_cascade_light.csv:p2": 0.7173335021334516,
+   "si_bulk_cascade_light.csv:eta": 1.7620001334000936
+  },
+  {
+   "T": "233K",
+   "E": 7.76,
+   "data_p2": 0.6229,
+   "data_eta": 1.6248,
+   "RK p100K:p2": 0.7544000000000001,
+   "RK p100K:eta": 2.1902679999999997,
+   "p100K_lewis2025.csv:p2": 0.6453571951882934,
+   "p100K_lewis2025.csv:eta": 1.6469929813876056,
+   "si_bulk_cascade_light.csv:p2": 0.8069997482667961,
+   "si_bulk_cascade_light.csv:eta": 2.0511336131198505
+  }
+ ],
+ "eta": [
+  {
+   "src": "Canfield1998_300K",
+   "E": 4.888,
+   "data_eta": 1.2118,
+   "RK p100K:eta": 1.1421036,
+   "p100K_lewis2025.csv:eta": 1.0731980686598663,
+   "si_bulk_cascade_light.csv:eta": 1.1532399199999999
+  },
+  {
+   "src": "Canfield1998_300K",
+   "E": 5.23,
+   "data_eta": 1.2638,
+   "RK p100K:eta": 1.190696,
+   "p100K_lewis2025.csv:eta": 1.1114228,
+   "si_bulk_cascade_light.csv:eta": 1.2023998000000002
+  },
+  {
+   "src": "Canfield1998_300K",
+   "E": 5.419,
+   "data_eta": 1.311,
+   "RK p100K:eta": 1.2160204,
+   "p100K_lewis2025.csv:eta": 1.13254744,
+   "si_bulk_cascade_light.csv:eta": 1.2857133682975985
+  },
+  {
+   "src": "Canfield1998_300K",
+   "E": 5.623,
+   "data_eta": 1.3476,
+   "RK p100K:eta": 1.2520870000000002,
+   "p100K_lewis2025.csv:eta": 1.15534794,
+   "si_bulk_cascade_light.csv:eta": 1.3207998900535838
+  },
+  {
+   "src": "Canfield1998_300K",
+   "E": 5.82,
+   "data_eta": 1.4054,
+   "RK p100K:eta": 1.2887380000000002,
+   "p100K_lewis2025.csv:eta": 1.1999130000000002,
+   "si_bulk_cascade_light.csv:eta": 1.3761333341335826
+  },
+  {
+   "src": "Canfield1998_300K",
+   "E": 6.007,
+   "data_eta": 1.4685,
+   "RK p100K:eta": 1.3439101999999998,
+   "p100K_lewis2025.csv:eta": 1.2456158,
+   "si_bulk_cascade_light.csv:eta": 1.4367932708181792
+  },
+  {
+   "src": "Canfield1998_300K",
+   "E": 6.219,
+   "data_eta": 1.5633,
+   "RK p100K:eta": 1.4177838,
+   "p100K_lewis2025.csv:eta": 1.29742822,
+   "si_bulk_cascade_light.csv:eta": 1.5560067350377935
+  },
+  {
+   "src": "Canfield1998_300K",
+   "E": 6.447,
+   "data_eta": 1.6793,
+   "RK p100K:eta": 1.5096349999999998,
+   "p100K_lewis2025.csv:eta": 1.3531507999999999,
+   "si_bulk_cascade_light.csv:eta": 1.60207304
+  },
+  {
+   "src": "Canfield1998_300K",
+   "E": 6.617,
+   "data_eta": 1.7742,
+   "RK p100K:eta": 1.5841227999999998,
+   "p100K_lewis2025.csv:eta": 1.3946988,
+   "si_bulk_cascade_light.csv:eta": 1.6730131780960467
+  },
+  {
+   "src": "Canfield1998_300K",
+   "E": 6.828,
+   "data_eta": 1.885,
+   "RK p100K:eta": 1.6675104000000003,
+   "p100K_lewis2025.csv:eta": 1.4462662000000002,
+   "si_bulk_cascade_light.csv:eta": 1.7270801731359922
+  },
+  {
+   "src": "Canfield1998_300K",
+   "E": 7.104,
+   "data_eta": 2.0116,
+   "RK p100K:eta": 1.7462507999999999,
+   "p100K_lewis2025.csv:eta": 1.5072344000000002,
+   "si_bulk_cascade_light.csv:eta": 1.8387602671320955
+  },
+  {
+   "src": "Canfield1998_300K",
+   "E": 7.311,
+   "data_eta": 2.1277,
+   "RK p100K:eta": 1.8433464000000002,
+   "p100K_lewis2025.csv:eta": 1.5512436,
+   "si_bulk_cascade_light.csv:eta": 1.91046693314008
+  },
+  {
+   "src": "Canfield1998_300K",
+   "E": 7.55,
+   "data_eta": 2.3548,
+   "RK p100K:eta": 2.04679,
+   "p100K_lewis2025.csv:eta": 1.6020560000000001,
+   "si_bulk_cascade_light.csv:eta": 1.9936666643089995
+  },
+  {
+   "src": "Canfield1998_300K",
+   "E": 7.764,
+   "data_eta": 2.508,
+   "RK p100K:eta": 2.1916552000000005,
+   "p100K_lewis2025.csv:eta": 1.6479593739426481,
+   "si_bulk_cascade_light.csv:eta": 2.052386951807866
+  },
+  {
+   "src": "Korde1987_300K",
+   "E": 3.875,
+   "data_eta": 1.0091,
+   "RK p100K:eta": 1.027115,
+   "p100K_lewis2025.csv:eta": 1.0016980948386653,
+   "si_bulk_cascade_light.csv:eta": 1.0228332931500121
+  },
+  {
+   "src": "Korde1987_300K",
+   "E": 4.01,
+   "data_eta": 1.0297,
+   "RK p100K:eta": 1.044816,
+   "p100K_lewis2025.csv:eta": 1.0016987803737216,
+   "si_bulk_cascade_light.csv:eta": 1.0396
+  },
+  {
+   "src": "Korde1987_300K",
+   "E": 4.138,
+   "data_eta": 1.0662,
+   "RK p100K:eta": 1.0587136,
+   "p100K_lewis2025.csv:eta": 1.001699429269234,
+   "si_bulk_cascade_light.csv:eta": 1.0514667154400146
+  },
+  {
+   "src": "Korde1987_300K",
+   "E": 4.286,
+   "data_eta": 1.1185,
+   "RK p100K:eta": 1.0950212,
+   "p100K_lewis2025.csv:eta": 1.0145282798942927,
+   "si_bulk_cascade_light.csv:eta": 1.0601333193520042
+  },
+  {
+   "src": "Korde1987_300K",
+   "E": 4.445,
+   "data_eta": 1.1285,
+   "RK p100K:eta": 1.103987,
+   "p100K_lewis2025.csv:eta": 1.0295267394533993,
+   "si_bulk_cascade_light.csv:eta": 1.0787999485800155
+  },
+  {
+   "src": "Korde1987_300K",
+   "E": 4.616,
+   "data_eta": 1.1544,
+   "RK p100K:eta": 1.1207036,
+   "p100K_lewis2025.csv:eta": 1.0456570813131307,
+   "si_bulk_cascade_light.csv:eta": 1.095199947423056
+  },
+  {
+   "src": "Lewis2025_VUV4_IV_163K",
+   "E": 3.274,
+   "data_eta": 1.0077,
+   "RK p100K:eta": 1.0125792,
+   "p100K_lewis2025.csv:eta": 1.0008136910453986,
+   "si_bulk_cascade_light.csv:eta": 1.0058533280684017
+  },
+  {
+   "src": "Lewis2025_VUV4_IV_163K",
+   "E": 3.658,
+   "data_eta": 1.0038,
+   "RK p100K:eta": 1.0258284,
+   "p100K_lewis2025.csv:eta": 1.0016969999999916,
+   "si_bulk_cascade_light.csv:eta": 1.011973296408011
+  },
+  {
+   "src": "Lewis2025_VUV4_IV_163K",
+   "E": 4.144,
+   "data_eta": 1.0624,
+   "RK p100K:eta": 1.0592368,
+   "p100K_lewis2025.csv:eta": 1.0016994592182422,
+   "si_bulk_cascade_light.csv:eta": 1.0520667156200147
+  },
+  {
+   "src": "Lewis2025_VUV4_IV_163K",
+   "E": 4.78,
+   "data_eta": 1.0384,
+   "RK p100K:eta": 1.136576,
+   "p100K_lewis2025.csv:eta": 1.0613363563274845,
+   "si_bulk_cascade_light.csv:eta": 1.1216666
+  },
+  {
+   "src": "Lewis2025_VUV4_IV_163K",
+   "E": 5.647,
+   "data_eta": 1.0944,
+   "RK p100K:eta": 1.256143,
+   "p100K_lewis2025.csv:eta": 1.15803066,
+   "si_bulk_cascade_light.csv:eta": 1.3271998853623297
+  },
+  {
+   "src": "Lewis2025_VUV4_IV_163K",
+   "E": 6.211,
+   "data_eta": 1.2133,
+   "RK p100K:eta": 1.4153822,
+   "p100K_lewis2025.csv:eta": 1.2954731800000001,
+   "si_bulk_cascade_light.csv:eta": 1.5517933837882036
+  },
+  {
+   "src": "Lewis2025_VUV4_IV_163K",
+   "E": 6.899,
+   "data_eta": 1.4932,
+   "RK p100K:eta": 1.6963355999999998,
+   "p100K_lewis2025.csv:eta": 1.4636185999999998,
+   "si_bulk_cascade_light.csv:eta": 1.761386798344091
+  },
+  {
+   "src": "Lewis2025_VUV4_IV_163K",
+   "E": 7.761,
+   "data_eta": 1.6163,
+   "RK p100K:eta": 2.1906148,
+   "p100K_lewis2025.csv:eta": 1.6472345795263663,
+   "si_bulk_cascade_light.csv:eta": 2.0514469477918547
+  },
+  {
+   "src": "Lewis2025_VUV4_waveform_163K",
+   "E": 3.274,
+   "data_eta": 1.0077,
+   "RK p100K:eta": 1.0125792,
+   "p100K_lewis2025.csv:eta": 1.0008136910453986,
+   "si_bulk_cascade_light.csv:eta": 1.0058533280684017
+  },
+  {
+   "src": "Lewis2025_VUV4_waveform_163K",
+   "E": 4.144,
+   "data_eta": 1.0051,
+   "RK p100K:eta": 1.0592368,
+   "p100K_lewis2025.csv:eta": 1.0016994592182422,
+   "si_bulk_cascade_light.csv:eta": 1.0520667156200147
+  },
+  {
+   "src": "Lewis2025_VUV4_waveform_163K",
+   "E": 4.78,
+   "data_eta": 1.0707,
+   "RK p100K:eta": 1.136576,
+   "p100K_lewis2025.csv:eta": 1.0613363563274845,
+   "si_bulk_cascade_light.csv:eta": 1.1216666
+  },
+  {
+   "src": "Lewis2025_VUV4_waveform_163K",
+   "E": 5.647,
+   "data_eta": 1.1683,
+   "RK p100K:eta": 1.256143,
+   "p100K_lewis2025.csv:eta": 1.15803066,
+   "si_bulk_cascade_light.csv:eta": 1.3271998853623297
+  },
+  {
+   "src": "Lewis2025_VUV4_waveform_163K",
+   "E": 6.899,
+   "data_eta": 1.4755,
+   "RK p100K:eta": 1.6963355999999998,
+   "p100K_lewis2025.csv:eta": 1.4636185999999998,
+   "si_bulk_cascade_light.csv:eta": 1.761386798344091
+  },
+  {
+   "src": "Lewis2025_VUV4_waveform_163K",
+   "E": 7.761,
+   "data_eta": 1.6639,
+   "RK p100K:eta": 2.1906148,
+   "p100K_lewis2025.csv:eta": 1.6472345795263663,
+   "si_bulk_cascade_light.csv:eta": 2.0514469477918547
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 2.858,
+   "data_eta": 1.0127,
+   "RK p100K:eta": 1.0024132,
+   "p100K_lewis2025.csv:eta": 1.0,
+   "si_bulk_cascade_light.csv:eta": 1.0007200004664802
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 2.986,
+   "data_eta": 1.011,
+   "RK p100K:eta": 1.0056208,
+   "p100K_lewis2025.csv:eta": 1.0,
+   "si_bulk_cascade_light.csv:eta": 1.002
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 3.113,
+   "data_eta": 1.0161,
+   "RK p100K:eta": 1.0109176,
+   "p100K_lewis2025.csv:eta": 1.0,
+   "si_bulk_cascade_light.csv:eta": 1.0053200026120017
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 3.215,
+   "data_eta": 1.0127,
+   "RK p100K:eta": 1.0087059999999999,
+   "p100K_lewis2025.csv:eta": 1.0,
+   "si_bulk_cascade_light.csv:eta": 1.0053999983730004
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 3.402,
+   "data_eta": 1.0365,
+   "RK p100K:eta": 1.0343952,
+   "p100K_lewis2025.csv:eta": 1.0016957009080294,
+   "si_bulk_cascade_light.csv:eta": 1.0057466718964017
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 3.59,
+   "data_eta": 1.0331,
+   "RK p100K:eta": 1.026398,
+   "p100K_lewis2025.csv:eta": 1.0016966502545277,
+   "si_bulk_cascade_light.csv:eta": 1.009200004068002
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 3.717,
+   "data_eta": 1.0296,
+   "RK p100K:eta": 1.022862,
+   "p100K_lewis2025.csv:eta": 1.0016972944992841,
+   "si_bulk_cascade_light.csv:eta": 1.0149932955020113
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 3.921,
+   "data_eta": 1.0331,
+   "RK p100K:eta": 1.0319676,
+   "p100K_lewis2025.csv:eta": 1.0016983286408938,
+   "si_bulk_cascade_light.csv:eta": 1.0295533094180072
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 4.023,
+   "data_eta": 1.0503,
+   "RK p100K:eta": 1.0463058,
+   "p100K_lewis2025.csv:eta": 1.0016988452633055,
+   "si_bulk_cascade_light.csv:eta": 1.04168
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 4.202,
+   "data_eta": 1.0732,
+   "RK p100K:eta": 1.0719812,
+   "p100K_lewis2025.csv:eta": 1.0066046272066616,
+   "si_bulk_cascade_light.csv:eta": 1.0543732836880149
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 4.364,
+   "data_eta": 1.1076,
+   "RK p100K:eta": 1.1064188000000001,
+   "p100K_lewis2025.csv:eta": 1.0218860147850604,
+   "si_bulk_cascade_light.csv:eta": 1.0672800379680114
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 4.491,
+   "data_eta": 1.1131,
+   "RK p100K:eta": 1.109413,
+   "p100K_lewis2025.csv:eta": 1.0338658515333443,
+   "si_bulk_cascade_light.csv:eta": 1.075506702084017
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 4.789,
+   "data_eta": 1.1374,
+   "RK p100K:eta": 1.1372077999999999,
+   "p100K_lewis2025.csv:eta": 1.062248106723561,
+   "si_bulk_cascade_light.csv:eta": 1.12286648
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 4.891,
+   "data_eta": 1.1431,
+   "RK p100K:eta": 1.1424402,
+   "p100K_lewis2025.csv:eta": 1.073533370904454,
+   "si_bulk_cascade_light.csv:eta": 1.1541799400000001
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 5.044,
+   "data_eta": 1.1719,
+   "RK p100K:eta": 1.1673572,
+   "p100K_lewis2025.csv:eta": 1.0906340220820436,
+   "si_bulk_cascade_light.csv:eta": 1.18558692
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 5.155,
+   "data_eta": 1.1797,
+   "RK p100K:eta": 1.182602,
+   "p100K_lewis2025.csv:eta": 1.1030399,
+   "si_bulk_cascade_light.csv:eta": 1.2045997
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 5.223,
+   "data_eta": 1.1935,
+   "RK p100K:eta": 1.1900086,
+   "p100K_lewis2025.csv:eta": 1.11064048,
+   "si_bulk_cascade_light.csv:eta": 1.19927318
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 5.436,
+   "data_eta": 1.2195,
+   "RK p100K:eta": 1.2194475999999999,
+   "p100K_lewis2025.csv:eta": 1.1344473599999998,
+   "si_bulk_cascade_light.csv:eta": 1.2917201985860123
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 5.631,
+   "data_eta": 1.2482,
+   "RK p100K:eta": 1.2534390000000002,
+   "p100K_lewis2025.csv:eta": 1.15624218,
+   "si_bulk_cascade_light.csv:eta": 1.3229332218231658
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 5.852,
+   "data_eta": 1.2947,
+   "RK p100K:eta": 1.2946824000000001,
+   "p100K_lewis2025.csv:eta": 1.2077338000000002,
+   "si_bulk_cascade_light.csv:eta": 1.3894934494240434
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 5.98,
+   "data_eta": 1.3274,
+   "RK p100K:eta": 1.3330940000000002,
+   "p100K_lewis2025.csv:eta": 1.239017,
+   "si_bulk_cascade_light.csv:eta": 1.430266771271981
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 6.065,
+   "data_eta": 1.3654,
+   "RK p100K:eta": 1.3690540000000004,
+   "p100K_lewis2025.csv:eta": 1.259791,
+   "si_bulk_cascade_light.csv:eta": 1.4508666073611511
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 6.167,
+   "data_eta": 1.4045,
+   "RK p100K:eta": 1.4042392000000001,
+   "p100K_lewis2025.csv:eta": 1.2847198,
+   "si_bulk_cascade_light.csv:eta": 1.5468801051695742
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 6.252,
+   "data_eta": 1.4233,
+   "RK p100K:eta": 1.4279928,
+   "p100K_lewis2025.csv:eta": 1.3054928,
+   "si_bulk_cascade_light.csv:eta": 1.5720268122847567
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 6.286,
+   "data_eta": 1.4352,
+   "RK p100K:eta": 1.4433403999999999,
+   "p100K_lewis2025.csv:eta": 1.3138024,
+   "si_bulk_cascade_light.csv:eta": 1.5668136119163873
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 6.439,
+   "data_eta": 1.4911,
+   "RK p100K:eta": 1.505995,
+   "p100K_lewis2025.csv:eta": 1.3511956,
+   "si_bulk_cascade_light.csv:eta": 1.6040464799999998
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 6.524,
+   "data_eta": 1.539,
+   "RK p100K:eta": 1.5464284000000001,
+   "p100K_lewis2025.csv:eta": 1.3719696,
+   "si_bulk_cascade_light.csv:eta": 1.6435466583607625
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 6.652,
+   "data_eta": 1.5884,
+   "RK p100K:eta": 1.5954852000000002,
+   "p100K_lewis2025.csv:eta": 1.4032528,
+   "si_bulk_cascade_light.csv:eta": 1.6866933786239824
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 6.729,
+   "data_eta": 1.6204,
+   "RK p100K:eta": 1.6266356,
+   "p100K_lewis2025.csv:eta": 1.4220710200000002,
+   "si_bulk_cascade_light.csv:eta": 1.717013
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 6.822,
+   "data_eta": 1.6641,
+   "RK p100K:eta": 1.6649196000000002,
+   "p100K_lewis2025.csv:eta": 1.4447998000000002,
+   "si_bulk_cascade_light.csv:eta": 1.7259202074639939
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 6.924,
+   "data_eta": 1.7033,
+   "RK p100K:eta": 1.6995428000000001,
+   "p100K_lewis2025.csv:eta": 1.4689654,
+   "si_bulk_cascade_light.csv:eta": 1.7786402293680488
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 7.052,
+   "data_eta": 1.7204,
+   "RK p100K:eta": 1.7316420000000001,
+   "p100K_lewis2025.csv:eta": 1.4961791999999998,
+   "si_bulk_cascade_light.csv:eta": 1.8325733623479985
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 7.179,
+   "data_eta": 1.7756,
+   "RK p100K:eta": 1.7759534000000001,
+   "p100K_lewis2025.csv:eta": 1.52317998,
+   "si_bulk_cascade_light.csv:eta": 1.8554597469141236
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 7.316,
+   "data_eta": 1.8418,
+   "RK p100K:eta": 1.8469584,
+   "p100K_lewis2025.csv:eta": 1.5523066,
+   "si_bulk_cascade_light.csv:eta": 1.9128002338400705
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 7.435,
+   "data_eta": 1.901,
+   "RK p100K:eta": 1.9255049999999998,
+   "p100K_lewis2025.csv:eta": 1.5776067,
+   "si_bulk_cascade_light.csv:eta": 1.9475996992644293
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 7.469,
+   "data_eta": 1.9458,
+   "RK p100K:eta": 1.951318,
+   "p100K_lewis2025.csv:eta": 1.5848354,
+   "si_bulk_cascade_light.csv:eta": 1.9519399072225179
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 7.545,
+   "data_eta": 2.0151,
+   "RK p100K:eta": 2.039822,
+   "p100K_lewis2025.csv:eta": 1.6009929999999999,
+   "si_bulk_cascade_light.csv:eta": 1.9903000250781187
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 7.639,
+   "data_eta": 2.0972,
+   "RK p100K:eta": 2.0954896,
+   "p100K_lewis2025.csv:eta": 1.62097818,
+   "si_bulk_cascade_light.csv:eta": 2.0070400525279997
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 7.758,
+   "data_eta": 2.19,
+   "RK p100K:eta": 2.1895743999999997,
+   "p100K_lewis2025.csv:eta": 1.6465097851100847,
+   "si_bulk_cascade_light.csv:eta": 2.0505069437758436
+  },
+  {
+   "src": "RamanathanKurinsky2020_model_100K",
+   "E": 7.962,
+   "data_eta": 2.2529,
+   "RK p100K:eta": 2.2539759999999998,
+   "p100K_lewis2025.csv:eta": 1.7015418106489952,
+   "si_bulk_cascade_light.csv:eta": 2.1069464582506114
+  },
+  {
+   "src": "WFC3_Borders2010_224K",
+   "E": 3.111,
+   "data_eta": 1.0077,
+   "RK p100K:eta": 1.0110071999999999,
+   "p100K_lewis2025.csv:eta": 1.0,
+   "si_bulk_cascade_light.csv:eta": 1.0053733363440018
+  },
+  {
+   "src": "WFC3_Borders2010_224K",
+   "E": 3.24,
+   "data_eta": 1.0077,
+   "RK p100K:eta": 1.009916,
+   "p100K_lewis2025.csv:eta": 1.0,
+   "si_bulk_cascade_light.csv:eta": 1.0060666623280015
+  },
+  {
+   "src": "WFC3_Borders2010_224K",
+   "E": 3.38,
+   "data_eta": 1.0107,
+   "RK p100K:eta": 1.0298340000000001,
+   "p100K_lewis2025.csv:eta": 1.001695590017001,
+   "si_bulk_cascade_light.csv:eta": 1.0055333344180017
+  },
+  {
+   "src": "WFC3_Borders2010_224K",
+   "E": 3.533,
+   "data_eta": 1.0167,
+   "RK p100K:eta": 1.0225682,
+   "p100K_lewis2025.csv:eta": 1.001696364380813,
+   "si_bulk_cascade_light.csv:eta": 1.0066533278044019
+  },
+  {
+   "src": "WFC3_Borders2010_224K",
+   "E": 3.701,
+   "data_eta": 1.0127,
+   "RK p100K:eta": 1.022286,
+   "p100K_lewis2025.csv:eta": 1.0016972146350975,
+   "si_bulk_cascade_light.csv:eta": 1.0153132954060113
+  },
+  {
+   "src": "WFC3_Borders2010_224K",
+   "E": 3.886,
+   "data_eta": 1.0147,
+   "RK p100K:eta": 1.0279972,
+   "p100K_lewis2025.csv:eta": 1.001698149745265,
+   "si_bulk_cascade_light.csv:eta": 1.0243732926880122
+  },
+  {
+   "src": "WFC3_Borders2010_224K",
+   "E": 4.09,
+   "data_eta": 1.0237,
+   "RK p100K:eta": 1.0542,
+   "p100K_lewis2025.csv:eta": 1.001699187680542,
+   "si_bulk_cascade_light.csv:eta": 1.0473333714400115
+  },
+  {
+   "src": "WFC3_Borders2010_224K",
+   "E": 4.316,
+   "data_eta": 1.0427,
+   "RK p100K:eta": 1.1010276,
+   "p100K_lewis2025.csv:eta": 1.0173581784453551,
+   "si_bulk_cascade_light.csv:eta": 1.062853350208005
+  },
+  {
+   "src": "WFC3_Borders2010_224K",
+   "E": 4.569,
+   "data_eta": 1.0337,
+   "RK p100K:eta": 1.1157266000000001,
+   "p100K_lewis2025.csv:eta": 1.0412235660210138,
+   "si_bulk_cascade_light.csv:eta": 1.0818932754320174
+  },
+  {
+   "src": "WFC3_Borders2010_224K",
+   "E": 4.854,
+   "data_eta": 1.0527,
+   "RK p100K:eta": 1.1382888000000002,
+   "p100K_lewis2025.csv:eta": 1.0693979765545407,
+   "si_bulk_cascade_light.csv:eta": 1.1425863600000001
+  },
+  {
+   "src": "WFC3_Borders2010_224K",
+   "E": 5.177,
+   "data_eta": 1.0797,
+   "RK p100K:eta": 1.1851188,
+   "p100K_lewis2025.csv:eta": 1.1054990599999999,
+   "si_bulk_cascade_light.csv:eta": 1.1969731800000003
+  },
+  {
+   "src": "WFC3_Borders2010_224K",
+   "E": 5.546,
+   "data_eta": 1.1047,
+   "RK p100K:eta": 1.2375500000000001,
+   "p100K_lewis2025.csv:eta": 1.14674188,
+   "si_bulk_cascade_light.csv:eta": 1.3094801923493236
+  },
+  {
+   "src": "WFC3_Borders2010_224K",
+   "E": 5.972,
+   "data_eta": 1.1007,
+   "RK p100K:eta": 1.3299676,
+   "p100K_lewis2025.csv:eta": 1.2370618,
+   "si_bulk_cascade_light.csv:eta": 1.427973498932786
+  }
+ ],
+ "skipper": [
+  {
+   "ref": "Rodrigues et al. arXiv:2004.11499",
+   "E": 5900.0,
+   "data_eps": 3.749,
+   "RK p100K:eps": "table ends at 50 eV",
+   "p100K_lewis2025.csv:eps": "table ends at 50 eV",
+   "si_bulk_cascade_light.csv:eps": "table ends at 50 eV"
+  },
+  {
+   "ref": "Botti et al. arXiv:2202.03924",
+   "E": [
+    99.3,
+    150.0
+   ],
+   "data_eps": 3.71,
+   "RK p100K:eps": "table ends at 50 eV",
+   "p100K_lewis2025.csv:eps": "table ends at 50 eV",
+   "si_bulk_cascade_light.csv:eps": "table ends at 50 eV"
+  }
+ ],
+ "summary": {
+  "RK p100K": {
+   "p2_rms_vs_lewis": 0.10712520930045678,
+   "p2_mean_resid": 0.09186716666666668,
+   "p2_ratio_median": 1.2679635792292967,
+   "p2_ratio_range": [
+    1.061835147744946,
+    2.2203577235772363
+   ]
+  },
+  "p100K_lewis2025.csv": {
+   "p2_rms_vs_lewis": 0.0379585123105838,
+   "p2_mean_resid": -0.01682769545438887,
+   "p2_ratio_median": 0.9941355053681331,
+   "p2_ratio_range": [
+    0.4769545593116989,
+    1.03605264920259
+   ]
+  },
+  "si_bulk_cascade_light.csv": {
+   "p2_rms_vs_lewis": 0.16881509595746508,
+   "p2_mean_resid": 0.14427493384954274,
+   "p2_ratio_median": 1.415452033093356,
+   "p2_ratio_range": [
+    0.9460855365474343,
+    2.0548224628453022
+   ]
+  }
+ }
+}

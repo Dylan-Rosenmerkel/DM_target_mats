@@ -1,0 +1,170 @@
+{
+ "light_pattern_fair_tsai_950C_228min_default": {
+  "median": 8.887663929513218,
+  "max": 9.446939735252341,
+  "min": 1.000023555121447,
+  "m_at_min": 0.6309573444801934,
+  "template_nuisance": "fixed"
+ },
+ "light_pattern_fair_tsai_1050C_43min_default": {
+  "median": 10.305625178306187,
+  "max": 11.146708321902942,
+  "min": 1.000026121149016,
+  "m_at_min": 0.6309573444801934,
+  "template_nuisance": "fixed"
+ },
+ "light_pattern_fair_1100C_229min_default": {
+  "median": 24.91822600895893,
+  "max": 27.562068769948613,
+  "min": 1.0001077226394317,
+  "m_at_min": 0.6309573444801934,
+  "template_nuisance": "fixed"
+ },
+ "light_pattern_fair_tsai_950C_228min_today": {
+  "median": 6.8547779782726,
+  "max": 7.448781534394583,
+  "min": 1.0275867888175747,
+  "m_at_min": 0.3981071705534973,
+  "template_nuisance": "fixed"
+ },
+ "light_pattern_fair_tsai_1050C_43min_today": {
+  "median": 8.127793681548878,
+  "max": 8.687757111860586,
+  "min": 1.0280744804310347,
+  "m_at_min": 0.3981071705534973,
+  "template_nuisance": "fixed"
+ },
+ "light_pattern_fair_1100C_229min_today": {
+  "median": 17.53285024407571,
+  "max": 18.148072859720678,
+  "min": 1.0331028937224607,
+  "m_at_min": 0.3981071705534973,
+  "template_nuisance": "fixed"
+ },
+ "heavy_pattern_fair_tsai_950C_228min_default": {
+  "median": 10.531924818693962,
+  "max": 12.154464913867091,
+  "min": 1.0000485983828786,
+  "m_at_min": 0.6309573444801934,
+  "template_nuisance": "fixed"
+ },
+ "heavy_pattern_fair_tsai_1050C_43min_default": {
+  "median": 12.255602993731541,
+  "max": 14.583045198180027,
+  "min": 1.0000561449326262,
+  "m_at_min": 0.6309573444801934,
+  "template_nuisance": "fixed"
+ },
+ "heavy_pattern_fair_1100C_229min_default": {
+  "median": 30.63036404615564,
+  "max": 33.248862057854794,
+  "min": 1.0002962137220504,
+  "m_at_min": 0.6309573444801934,
+  "template_nuisance": "fixed"
+ },
+ "heavy_pattern_fair_tsai_950C_228min_today": {
+  "median": 6.12659311889482,
+  "max": 7.241188730157014,
+  "min": 1.0695362256101235,
+  "m_at_min": 0.5011872336272724,
+  "template_nuisance": "fixed"
+ },
+ "heavy_pattern_fair_tsai_1050C_43min_today": {
+  "median": 7.1389795451188025,
+  "max": 8.632336958256388,
+  "min": 1.0697835932139523,
+  "m_at_min": 0.5011872336272724,
+  "template_nuisance": "fixed"
+ },
+ "heavy_pattern_fair_1100C_229min_today": {
+  "median": 13.749529147443916,
+  "max": 17.779762258767548,
+  "min": 1.0722598447173415,
+  "m_at_min": 0.5011872336272724,
+  "template_nuisance": "fixed"
+ },
+ "light_ne20_fair_tsai_950C_228min_default": {
+  "median": 3.091696907383716,
+  "max": 4.02966479525948,
+  "min": 1.0000258078188349,
+  "m_at_min": 1.584893192461114,
+  "template_nuisance": "fixed"
+ },
+ "light_ne20_fair_tsai_1050C_43min_default": {
+  "median": 3.1726076763670075,
+  "max": 4.319644572894964,
+  "min": 1.0000361301783924,
+  "m_at_min": 1.584893192461114,
+  "template_nuisance": "fixed"
+ },
+ "light_ne20_fair_1100C_229min_default": {
+  "median": 4.039971635315577,
+  "max": 5.577199165331101,
+  "min": 1.0002296770840047,
+  "m_at_min": 1.584893192461114,
+  "template_nuisance": "fixed"
+ },
+ "light_ne20_fair_tsai_950C_228min_today": {
+  "median": 1.80611694144923,
+  "max": 2.3634306358458423,
+  "min": 1.0000194131969786,
+  "m_at_min": 1.0,
+  "template_nuisance": "fixed"
+ },
+ "light_ne20_fair_tsai_1050C_43min_today": {
+  "median": 1.8821370037096428,
+  "max": 2.555974452674988,
+  "min": 1.0000367246950679,
+  "m_at_min": 1.2589254117941675,
+  "template_nuisance": "fixed"
+ },
+ "light_ne20_fair_1100C_229min_today": {
+  "median": 2.4633279464559905,
+  "max": 3.5467613828233446,
+  "min": 1.0001753145658705,
+  "m_at_min": 0.3981071705534973,
+  "template_nuisance": "fixed"
+ },
+ "heavy_ne20_fair_tsai_950C_228min_default": {
+  "median": 10.308194569207574,
+  "max": 16.245479362522737,
+  "min": 1.000021446440963,
+  "m_at_min": 1.584893192461114,
+  "template_nuisance": "fixed"
+ },
+ "heavy_ne20_fair_tsai_1050C_43min_default": {
+  "median": 11.32654534749257,
+  "max": 17.99694284460972,
+  "min": 1.000030555033654,
+  "m_at_min": 1.584893192461114,
+  "template_nuisance": "fixed"
+ },
+ "heavy_ne20_fair_1100C_229min_default": {
+  "median": 18.53714127390446,
+  "max": 31.895191271837206,
+  "min": 1.0001957513387316,
+  "m_at_min": 1.584893192461114,
+  "template_nuisance": "fixed"
+ },
+ "heavy_ne20_fair_tsai_950C_228min_today": {
+  "median": 5.98873244137668,
+  "max": 10.525601657623945,
+  "min": 1.0000242860641757,
+  "m_at_min": 0.5011872336272724,
+  "template_nuisance": "fixed"
+ },
+ "heavy_ne20_fair_tsai_1050C_43min_today": {
+  "median": 6.4004507997823765,
+  "max": 11.8486731880533,
+  "min": 1.0000346473706883,
+  "m_at_min": 0.5011872336272724,
+  "template_nuisance": "fixed"
+ },
+ "heavy_ne20_fair_1100C_229min_today": {
+  "median": 10.568820530030468,
+  "max": 19.991595449017765,
+  "min": 1.0001608140144187,
+  "m_at_min": 0.5011872336272724,
+  "template_nuisance": "fixed"
+ }
+}

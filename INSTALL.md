@@ -103,9 +103,13 @@ For a new material, write a material card (see `integrations/ccdarksens/material
 
 ### Material chain: DFT → loss function → rates → limits (dft + ccdarksens)
 ```bash
-mpirun -n 4 gpaw python -m dmchain run specs/Si_smoke.yaml     # small end-to-end example
+python -m dmchain run specs/Si_smoke.yaml                      # small end-to-end example
 python -m dmchain run specs/SrCd2Sb2.yaml                       # a production spec (hours)
 ```
+Do **not** wrap `dmchain run` in `mpirun`: the driver starts `$DMT_MPIRUN -n <run.cores>` itself for the MPI stages and runs the
+serial stages (package, limits, ...) in one process. Under an outer `mpirun` every rank runs the serial stages and they race on
+the same files (2026-11-30 on Saturn: `BadZipFile` on `response_eta2.npz`, then a hung `MPI_Abort`).
+
 Workspaces go to `$DMT_WORK/dmchain/<material>/<tag>/`.
 
 ### DFT / GW (dft, gw)

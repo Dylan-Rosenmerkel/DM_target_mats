@@ -16,7 +16,7 @@ import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(R, 'src')); I = os.path.join(R, 'integrations', 'ccdarksens'); sys.path.insert(0, I)
 from dmtargets.pcc_background import pcc_ne_spectrum, write_template   # noqa: E402
-from run_cpp_trial import run, WORK, DE_EV                               # noqa: E402
+from run_cpp_trial import run, WORK, DE_EV, tn_tag                               # noqa: E402
 from dmtargets.transport import SI_DAMICM_45V                            # noqa: E402
 W = float(os.environ.get('PCC_W_UM', SI_DAMICM_45V['pcc_w_um']))
 TAG = '' if W == 5.0 else f'_w{W:g}'
@@ -40,7 +40,7 @@ for med in ('light', 'heavy'):
     for an, tmpl in AN.items():
         base = json.load(open(os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_Si_{med}_{an}_p100K_v2026-11-25.json')))['result']
         for tag in ('bulk01dru', 'pb210'):
-            lab = f'Si_{med}_{an}_pcc{tag}{TAG}'
+            lab = f'Si_{med}_{an}_pcc{tag}{TAG}' + tn_tag()
             f = os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_{lab}.json')
             if not os.path.exists(f):
                 s = json.load(open(os.path.join(I, 'configs', tmpl)))

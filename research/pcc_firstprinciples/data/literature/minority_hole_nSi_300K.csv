@@ -1,0 +1,12 @@
+# Minority-hole parameters in n+ Si (P-doped epi) near 300 K, read from the sources (Dec 18 literature search; see URLs).
+# Swirhun, del Alamo, Swanson, IEEE EDL-7, 168 (1986), Table I (L_p lateral pnp 292 K <10 %; tau_p PL decay 294 K <6 %; mu_p = q/kT L^2/tau <25 %)
+# https://web.archive.org/web/2020id_/https://mtlsites.mit.edu/users/alamo/pdf/1986/RJ-16.pdf
+source,N_D_cm3,L_p_um,tau_p_ns,mu_p_cm2Vs
+Swirhun1986,1.4e19,2.47,15.3,155
+Swirhun1986,1.8e19,2.13,12.7,138
+Swirhun1986,2.4e19,1.88,8.7,157
+Swirhun1986,4.0e19,1.26,5.5,112
+Swirhun1986,6.5e19,0.92,2.0,167
+# Fits (del Alamo, Swirhun, Swanson IEDM 1985 p. 290, Eqs. 5-6): 1/tau_p = 7.8e-13 N + 1.8e-31 N^2 (1/s); mu_p = 130 + 370/(1 + (N/8e17)^1.25)
+# Dziewior & Schmid APL 31, 346 (1977): C_n = 2.8e-31 at 300 K (2.3e-31 at 77 K, 2.8e-31 at 400 K via Lochmann & Haug 1980 Table 1)
+# Wang & Neugroschel EDL 11, 576 (1990) abstract: C_n = 2.22e-31 at 296 K (degenerate n-Si); minority/majority mu ratio ~2.8 at 7.2e19

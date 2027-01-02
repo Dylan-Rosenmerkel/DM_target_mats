@@ -1,31 +1,51 @@
 # DM_target_mats
 
-Materials discovery for **light (keV–GeV) dark-matter detection**: narrow-gap,
-Dirac/topological and spin-orbit-gapped targets for the JHU/APL Skipper-CCD program.
-
-## Layout
-| Path | Contents |
-|---|---|
-| `docs/` | Literature PDFs (by topic), CCD discovery summary, group meeting slides |
-| `docs/theory/00_literature_notes.md` | Notes on every paper in `docs/` |
-| `docs/theory/01_light_dm_models.md` | Light-DM benchmark models and what each needs from a material |
-| `docs/theory/02_material_criteria.md` | Gates, figures of merit, and the DFT/many-body checklist |
-| `docs/theory/03_calculations.md` | Methods, validation and results of our model calculations |
-| `docs/theory/04_group_slides_review.md` | Review of the Jan/May 2026 materials-discovery slides |
-| `docs/theory/rate_validation_darkelf.md` | Rate-code validation against DarkELF (Si, Ge, GaAs) |
-| `docs/theory/validation_summary.md` | Validation status of the pipeline: validated / provisional / pending |
-| `latex/` | LaTeX write-up for Overleaf: logbook, chapters and technical reports T1–T6 (`latex/parts/`; T6 = validation on known semiconductors) |
-| `src/dmtargets/` | Python library: halo, kinematics, dielectric/ELF models, rates, thermal, dopants, radioactivity |
-| `src/analysis/` | Scripts that produce `data/calculations/` and `docs/theory/figures/` |
-| `src/tests/` | `python -m pytest src/tests` |
+Materials discovery for **light (keV–GeV) dark-matter detection** with skipper CCDs: narrow-gap, Dirac/topological and
+spin-orbit-gapped targets, and the silicon detector physics needed to compare them (charge yield, diffusion, partial charge
+collection, backgrounds).
 
 ## Quick start
-Installing on a new machine: **[INSTALL.md](INSTALL.md)**. Every location is configurable, and there is one command per layer:
-core Python and PCC models, CCDarkSens, DFT, GW, LaTeX.
+
+Full instructions, one command per layer: **[INSTALL.md](INSTALL.md)**.
+
 ```bash
 bash scripts/install.sh python ccdarksens     # core + CCDarkSens limit scans (add dft / gw / latex as needed, or "all")
-source scripts/env.sh                         # in every new shell
-python scripts/check_install.py               # what is installed / what can run
+source scripts/env.sh                         # in every new shell; sets all machine paths
+python scripts/check_install.py               # what is installed and what can run
 bash scripts/smoke_test.sh core pcc ccdarksens
 python -m pytest src/tests
+python -m dmchain run specs/Si.yaml           # structure -> loss function -> rates -> limits for one material
 ```
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `src/dmtargets/` | Library: halo, kinematics, loss functions, rates, ionization, transport, charge collection |
+| `src/dftkit/` | DFT helpers: relaxation, gaps, response, Wannier, zero-point renormalisation |
+| `src/dmchain/`, `specs/` | One-command chain (`python -m dmchain`) and its material input files |
+| `src/analysis/` | Stand-alone analysis and figure scripts, listed in its [README](src/analysis/README.md) |
+| `src/tests/` | Tests of the library and the queue scripts |
+| `dft/` | Quantum ESPRESSO, EPW, GPAW inputs and compact outputs, by material |
+| `integrations/ccdarksens/` | Our backends, patches and scan templates for CCDarkSens |
+| `data/benchmarks/`, `data/calculations/` | Results of the analysis scripts |
+| `data/dmchain/` | Chain outputs, `<material>/<variant>/` |
+| `data/pcc/`, `data/si_ionization/` | Charge collection and silicon ionization results |
+| `research/pcc_firstprinciples/` | The CCD back contact from first principles |
+| `research/ldm_models/` | Dark-matter models beyond the standard benchmarks |
+| `research/interfaces/`, `research/deep_acceptors/` | Absorbers on silicon; deep acceptors as a sub-gap target |
+| `millicharge/`, `doped_si/` | Halo millicharged particles; doped silicon |
+| `latex/` | Write-ups (Overleaf project) and figures |
+| `docs/theory/` | Derivations, methods and validation notes; start with `validation_summary.md` |
+| `docs/literature/`, `docs/meetings/` | Papers by topic; group slides |
+| `docs/plans/`, `docs/audits/`, `docs/archive/` | Plans, audits and the older project log |
+| `scripts/` | Installation, checks, and `queue/` (long calculations; finished ones in `queue/finished/`) |
+
+`HANDOFF.md` is the current project log.
+
+## Conventions
+
+- No machine paths in code: use `scripts/env.sh` and `dmtargets.paths`.
+- This repository is public. Collaboration data, paper drafts and raw outputs stay out; see `.gitignore`.
+- Not tracked because scripts regenerate them: logs, scan configurations (`configs/_*.json`), the Overleaf zip
+  (`scripts/make_overleaf_zip.sh`), raw Monte Carlo output.

@@ -22,9 +22,13 @@ latex/parts/*.toc
 latex/parts/*.fls
 latex/parts/*.fdb_latexmk
 latex/parts/*.pdf
-latex/dft_guide.pdf
-latex/results_summary.pdf
 logs/
+*.log
+dist/
+
+# generated scan configurations (written before each scan by src/analysis and integrations scripts)
+integrations/ccdarksens/configs/_*.json
+
 latex/*.nav
 latex/*.snm
 
@@ -32,3 +36,43 @@ latex/*.snm
 local_env.sh
 .venv/
 *.egg-info/
+
+# editor / hand-made backups, scratch output
+*.bak
+*.bak_*
+*.lock
+
+# LaTeX build products outside latex/
+research/**/*.aux
+research/**/*.log
+research/**/*.out
+research/**/*.toc
+research/**/*.fls
+research/**/*.fdb_latexmk
+research/**/*Notes.bib
+
+# paper drafts, project reports, study guides: kept locally, not in the public repository
+latex/paper_*/
+latex/report_*/
+latex/study_guide_*/
+research/pcc_firstprinciples/paper/
+research/pcc_firstprinciples/report/
+research/pcc_firstprinciples/report_project/
+research/pcc_firstprinciples/study_guide/
+research/pcc_firstprinciples/paula_note/
+research/pcc_firstprinciples/explainer/
+research/ldm_models/papers/
+research/ldm_models/families/
+
+# collaboration data: never commit (the repository is public)
+research/pcc_firstprinciples/private/
+research/pcc_firstprinciples/fe55fold/results/
+research/pcc_firstprinciples/fe55fold/*.npz
+
+# raw phonon-assisted Auger Monte Carlo output (~5-16 MB each); rerun with auger/run_auger_*.sh. The fits and the
+# slimmed C(T, n) map (auger_pa_ctn_*.json, no per-sample values) are kept.
+research/pcc_firstprinciples/results/auger_pa_*.json
+research/pcc_firstprinciples/results/auger_imp_hd_*.json
+!research/pcc_firstprinciples/results/auger_pa_ctn_*.json
+!research/pcc_firstprinciples/results/auger_pa_w12_135_1e19_conv.json
+!research/pcc_firstprinciples/results/auger_pa_w12_300_1e19_conv.json

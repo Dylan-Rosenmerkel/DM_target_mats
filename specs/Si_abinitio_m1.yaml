@@ -1,0 +1,23 @@
+# Si loss-function package with no empirical input (src/analysis/si_abinitio_elf_spec.py; written from si_gap_abinitio.json).
+# Scissor to the ab initio gap E_g(135 K) = 1.0859 +- 0.0628 eV (G0W0@PBE + AHC); a* = 5.4316 A (LDA/PBE mean).
+name: Si
+structure:
+  bulk: {name: Si, crystalstructure: diamond, a: 5.43158}
+material:
+  e_eh_eV: 3.6               # not used by the cascade (CascadeELF computes the pair energy); kept for the package format only
+  density_g_cm3: 2.3283       # from a*
+response:
+  method: gpaw_rpa
+  xc: PBE
+  kpts: [8, 8, 8]
+  ecut: 500
+  nbands: 70
+  ecut_resp: 100
+  eta: 0.05
+  broadening: extrapolate
+  omegamax: 60.0
+  gap_target_eV: 1.0859
+large_q: {enabled: true, levels: table}
+run:
+  tag: abinitio_pbe_m1
+  cores: 8

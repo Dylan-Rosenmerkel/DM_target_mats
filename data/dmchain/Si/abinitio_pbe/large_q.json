@@ -1,0 +1,30 @@
+{
+ "q_join_invA": 4.975,
+ "q_max_invA": 50.0,
+ "levels": "table",
+ "shells_in_window": [
+  {
+   "shell": "Si 3s",
+   "E_b_eV": 12.928,
+   "electrons": 4.0,
+   "source": "aligned atomic HF (uncalibrated)"
+  },
+  {
+   "shell": "Si 3p",
+   "E_b_eV": 1.149,
+   "electrons": 4.0,
+   "source": "valence (aligned at the gap)"
+  }
+ ],
+ "uncalibrated_semicore": [
+  "Si 3s"
+ ],
+ "rate_ratio_with_over_without": {
+  "heavy|10MeV": 1.3007754874060944,
+  "heavy|100MeV": 2.143877015856454,
+  "heavy|1000MeV": 2.27144693640817,
+  "light|10MeV": 1.0134171869222572,
+  "light|100MeV": 1.0227459687280367,
+  "light|1000MeV": 1.0237796450463812
+ }
+}

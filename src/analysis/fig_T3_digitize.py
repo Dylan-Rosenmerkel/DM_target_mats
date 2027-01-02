@@ -24,7 +24,7 @@ import figstyle as fs
 DOCS = os.path.join(ROOT, 'docs')
 INZ_PDF = os.path.join(DOCS, 'Semiconductors', '2021_DM_ inspin_orbit_semiconductors.pdf')
 GIB_PDF = os.path.join(DOCS, 'Literature', 'SrSn2As2 family', '2015_Gibson_3D_Dirac_semimetals_design_SrSn2As2_mBJ.pdf')
-JHU_PNG = os.path.join(DOCS, 'ccd_discovery_summary-2', 'figures', 'dft_SrSn2As2.png')
+JHU_PNG = os.path.join(DOCS, 'ccd_discovery_summary', 'figures', 'dft_SrSn2As2.png')
 
 
 def render(pdf, page, x, y, w, h, dpi=600):
@@ -184,7 +184,7 @@ def jhu():
     ratio = seg_px / seg_k
     dE = abs(py[0]); dk = float(np.mean(seg_k / seg_px))
     return dict(
-        source='JHU CCD-discovery summary (docs/ccd_discovery_summary-2), figure dft_SrSn2As2.png; same image in group deck 2026-05-15',
+        source='JHU CCD-discovery summary (docs/ccd_discovery_summary), figure dft_SrSn2As2.png; same image in group deck 2026-05-15',
         figure='SrSn2As2 | R2SCAN', functional='r2SCAN (code, structure and SOC not stated; see T3 report: bands match r2SCAN WITHOUT SOC)',
         stated=dict(indirect_gap=0.021, direct_gap=0.023, VBM=10.449, VBM_kindex=327, CBM=10.469, CBM_kindex=177, E_F=10.385),
         energy_reference='E - E_F with E_F = 10.385 eV (their VBM is E_F + 0.064 eV)',

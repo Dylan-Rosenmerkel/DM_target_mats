@@ -1,0 +1,201 @@
+diff --git a/apps/ccdarksens_scan_generic.cc b/apps/ccdarksens_scan_generic.cc
+index 35e1b3f..af35202 100644
+--- a/apps/ccdarksens_scan_generic.cc
++++ b/apps/ccdarksens_scan_generic.cc
+@@ -494,6 +494,19 @@ int main(int argc, char** argv) {
+     } else {
+       profile_pl.SetBTemplate(B_pat_pl);
+     }
++    // patch 0008: give the n_e templates (e.g. backside PCC) their own normalization instead of sharing the scale nuisance
++    if (run.template_nuisance != "shared" && !background.B_tpl.empty()) {
++      if (use_bp_br) throw std::runtime_error("scan-generic: template_nuisance needs background_model=scale");
++      std::vector<double> Bt = background.B_tpl; Bt.resize(n_bins_full, 0.0);
++      if (single_bin) Bt = std::vector<double>{SumVec(Bt)};
++      std::vector<double> Bo = B_pat_pl;
++      for (std::size_t i = 0; i < Bo.size(); ++i) Bo[i] = std::max(0.0, Bo[i] - Bt[i]);
++      profile_pl.SetBTemplate(Bo);
++      profile_pl.SetBFixed(Bt, run.template_nuisance == "free", run.template_lo, run.template_hi);
++      if (run.verbosity >= 1)
++        std::cout << "[scan-generic] template_nuisance=" << run.template_nuisance << " template total=" << SumVec(Bt)
++                  << " other background total=" << SumVec(Bo) << "\n";
++    }
+     double profile_param_lo = 0.01, profile_param_hi = 10.0;  // bounds of the nuisance parameter (scale or theta)
+     if (profile_pl.UseBpBr()) {
+       profile_param_lo = run.theta_lo;
+diff --git a/include/ccdarksens/io/ConfigManager.hh b/include/ccdarksens/io/ConfigManager.hh
+index ea0135e..b43a7cf 100644
+--- a/include/ccdarksens/io/ConfigManager.hh
++++ b/include/ccdarksens/io/ConfigManager.hh
+@@ -53,6 +53,12 @@ struct RunHeader {
+   std::string background_source = "dc_flat_migration";
+   /// Background model for profile: "scale" (B = scale*B_template) or "Bp_theta_Br" (B = Bp + theta*Br, pydme).
+   std::string background_model = "scale";
++  // patch 0008: normalization of backgrounds.ne_templates in scale mode: "shared" (legacy: one scale on dark current + templates),
++  // "fixed" (templates at their predicted normalization, scale only on the rest) or "free" (own normalization in
++  // [template_lo, template_hi], profiled)
++  std::string template_nuisance = "shared";
++  double template_lo = 0.01;
++  double template_hi = 10.0;
+   /// For Bp_theta_Br: Bp and Br per pattern (same order as pattern_roi). Required when background_source is "bp_br_template".
+   std::vector<double> background_Bp;
+   std::vector<double> background_Br;
+diff --git a/include/ccdarksens/response/BackgroundFactory.hh b/include/ccdarksens/response/BackgroundFactory.hh
+index 4e9b494..913acdd 100644
+--- a/include/ccdarksens/response/BackgroundFactory.hh
++++ b/include/ccdarksens/response/BackgroundFactory.hh
+@@ -37,6 +37,7 @@ struct BackgroundResult {
+   std::vector<double> B_pat;
+   std::vector<double> Bp;
+   std::vector<double> Br;
++  std::vector<double> B_tpl;  // patch 0008: the n_e-template part of B_pat (empty when there are no ne_templates)
+ };
+ 
+ /**
+diff --git a/include/ccdarksens/stats/ProfileLikelihood.hh b/include/ccdarksens/stats/ProfileLikelihood.hh
+index 76ea8ff..f3f6fd5 100644
+--- a/include/ccdarksens/stats/ProfileLikelihood.hh
++++ b/include/ccdarksens/stats/ProfileLikelihood.hh
+@@ -61,6 +61,13 @@ public:
+   // compatibility with existing call sites.
+   void SetAcceptBoundary2DMinimum(bool accept) { accept_boundary_ = accept; }
+ 
++  /// DM_target_mats patch 0008: an extra background component B_fixed added to mu in scale mode, with its OWN normalization
++  /// (independent of the scale nuisance on B_template). floating=false: normalization fixed at 1 (known background);
++  /// floating=true: normalization t profiled in [lo, hi] (nested 1D minimization, log-spaced grid + golden section).
++  void SetBFixed(const std::vector<double>& B_fixed, bool floating = false, double lo = 0.01, double hi = 10.0);
++  /// Normalization of B_fixed at the last profiled minimum (1 when not floating).
++  double LastTemplateFactor() const { return fixed_factor_; }
++
+   /// Optional extra constrain term (e.g. Gaussian prior). Applied on top of pydme L if in Bp_Br mode.
+   void SetConstrain(std::function<double(double param)> constrain);
+ 
+@@ -128,6 +135,13 @@ private:
+   int constrain_n_bins_ = 1;  // pydme len(gamma); 1 = single-bin constraint form
+   bool accept_boundary_ = false;  // if true, both 1D and 2D fits may return boundary solutions (pydme-style)
+   std::function<double(double)> constrain_{};  // optional extra constraint on the nuisance parameter
++  // patch 0008: separately normalized background component (e.g. the backside PCC template)
++  std::vector<double> B_fixed_;
++  bool fixed_float_ = false;
++  double fixed_lo_ = 0.01, fixed_hi_ = 10.0;
++  mutable double fixed_factor_ = 1.0;  // current normalization of B_fixed_
++  mutable bool in_outer_ = false;      // re-entrancy guard for the nested minimization
++  std::pair<double, double> MinimizeOverScaleAndTemplate_(const std::vector<double>& S, double lo, double hi, bool minuit) const;
+ };
+ 
+ }  // namespace ccdarksens::stats
+diff --git a/src/io/ConfigManager.cc b/src/io/ConfigManager.cc
+index d46cb74..b339455 100644
+--- a/src/io/ConfigManager.cc
++++ b/src/io/ConfigManager.cc
+@@ -133,6 +133,11 @@ void ConfigManager::parse_run_(const nlohmann::json& j) {
+   }
+   run_.background_source = j.value("background_source", std::string("dc_flat_migration"));
+   run_.background_model = j.value("background_model", std::string("scale"));
++  run_.template_nuisance = j.value("template_nuisance", std::string("shared"));   // patch 0008
++  run_.template_lo = j.value("template_lo", 0.01);
++  run_.template_hi = j.value("template_hi", 10.0);
++  if (run_.template_nuisance != "shared" && run_.template_nuisance != "fixed" && run_.template_nuisance != "free")
++    throw std::runtime_error("run.template_nuisance must be 'shared', 'fixed' or 'free'");
+   if (j.contains("background_Bp") && j["background_Bp"].is_array()) {
+     run_.background_Bp.clear();
+     for (const auto& v : j["background_Bp"]) run_.background_Bp.push_back(v.get<double>());
+diff --git a/src/response/BackgroundFactory.cc b/src/response/BackgroundFactory.cc
+index 002730e..77fc85c 100644
+--- a/src/response/BackgroundFactory.cc
++++ b/src/response/BackgroundFactory.cc
+@@ -189,6 +189,7 @@ BackgroundResult MakeDcFlatMigrationBackground(const ConfigManager& cfg,
+   }
+   result.Bp.assign(n, 0.0);
+   result.Br = result.B_pat;
++  if (!B_tpl.empty()) { result.B_tpl = B_tpl; result.B_tpl.resize(n, 0.0); }   // patch 0008
+   return result;
+ }
+ 
+diff --git a/src/stats/ProfileLikelihood.cc b/src/stats/ProfileLikelihood.cc
+index 584d3ac..1fa4bb7 100644
+--- a/src/stats/ProfileLikelihood.cc
++++ b/src/stats/ProfileLikelihood.cc
+@@ -45,6 +45,14 @@ void ProfileLikelihood::SetBpBr(const std::vector<double>& Bp, const std::vector
+   Br_ = Br;
+ }
+ 
++// DM_target_mats patch 0008: separately normalized background component (scale mode only).
++void ProfileLikelihood::SetBFixed(const std::vector<double>& B_fixed, bool floating, double lo, double hi) {
++  B_fixed_ = B_fixed;
++  fixed_float_ = floating && !B_fixed.empty();
++  fixed_lo_ = lo; fixed_hi_ = hi;
++  fixed_factor_ = 1.0;
++}
++
+ // Set an extra constraint term added to the NLL (for example a Gaussian prior).
+ void ProfileLikelihood::SetConstrain(std::function<double(double param)> constrain) {
+   constrain_ = std::move(constrain);
+@@ -123,8 +131,10 @@ double ProfileLikelihood::NLL(const std::vector<double>& S, double param) const
+   if (n != B_template_.size())
+     throw std::invalid_argument("ProfileLikelihood::NLL: B_template size mismatch");
+   double nll = 0.0;
++  if (!B_fixed_.empty() && B_fixed_.size() != n)
++    throw std::invalid_argument("ProfileLikelihood::NLL: B_fixed size mismatch");
+   for (std::size_t i = 0; i < n; ++i) {
+-    const double mu = S[i] + param * B_template_[i];
++    const double mu = S[i] + param * B_template_[i] + (B_fixed_.empty() ? 0.0 : fixed_factor_ * B_fixed_[i]);
+     const double n_i = data_[i];
+     if (mu <= 0.0) {
+       if (n_i > 0.0) nll += 1e9;
+@@ -145,6 +155,7 @@ double ProfileLikelihood::NLL(const std::vector<double>& S, double param) const
+ std::pair<double, double> ProfileLikelihood::MinimizeOverScale(
+     const std::vector<double>& S,
+     double scale_lo, double scale_hi, double tol) const {
++  if (fixed_float_ && !in_outer_) return MinimizeOverScaleAndTemplate_(S, scale_lo, scale_hi, false);
+   constexpr double cgold = 0.381966;
+   double a = scale_lo, b = scale_hi;
+   double x = a + cgold * (b - a), w = x, v = x;
+@@ -254,6 +265,7 @@ private:
+ std::pair<double, double> ProfileLikelihood::MinimizeOverScaleMinuit(
+     const std::vector<double>& S,
+     double scale_lo, double scale_hi) const {
++  if (fixed_float_ && !in_outer_) return MinimizeOverScaleAndTemplate_(S, scale_lo, scale_hi, true);
+ #ifdef CCDARKSENS_USE_MINUIT2
+   // Use Simplex to avoid "VariableMetricBuilder Initial matrix not pos.def" (Migrad needs pos.def Hessian).
+   std::unique_ptr<ROOT::Math::Minimizer> min(
+@@ -399,4 +411,40 @@ ProfileLikelihood::Minimize2DResult ProfileLikelihood::MinimizeOverSigmaAndTheta
+   return out;
+ }
+ 
++// ----------------------------------------------------------------------------
++// DM_target_mats patch 0008: profile over BOTH the scale nuisance (inner, Brent or Minuit) and the normalization t of B_fixed
++// (outer: 13-point log10 grid over [fixed_lo_, fixed_hi_], then golden-section refinement around the best grid point).
++// ----------------------------------------------------------------------------
++std::pair<double, double> ProfileLikelihood::MinimizeOverScaleAndTemplate_(const std::vector<double>& S, double lo, double hi,
++                                                                          bool minuit) const {
++  in_outer_ = true;
++  auto eval = [&](double lt) {
++    fixed_factor_ = std::pow(10.0, lt);
++    return minuit ? MinimizeOverScaleMinuit(S, lo, hi) : MinimizeOverScale(S, lo, hi);
++  };
++  const double a0 = std::log10(fixed_lo_), b0 = std::log10(fixed_hi_);
++  const int ng = 13;
++  std::pair<double, double> best{1.0, std::numeric_limits<double>::infinity()};
++  double best_lt = 0.0;
++  for (int k = 0; k < ng; ++k) {
++    const double lt = a0 + (b0 - a0) * k / (ng - 1);
++    const auto r = eval(lt);
++    if (r.second < best.second) { best = r; best_lt = lt; }
++  }
++  const double h = (b0 - a0) / (ng - 1);
++  double a = std::max(a0, best_lt - h), b = std::min(b0, best_lt + h);
++  constexpr double g = 0.6180339887498949;
++  double c = b - g * (b - a), d = a + g * (b - a);
++  auto fc = eval(c), fd = eval(d);
++  for (int it = 0; it < 40 && (b - a) > 1e-5; ++it) {
++    if (fc.second < fd.second) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = eval(c); }
++    else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = eval(d); }
++  }
++  if (fc.second < best.second) { best = fc; best_lt = c; }
++  if (fd.second < best.second) { best = fd; best_lt = d; }
++  fixed_factor_ = std::pow(10.0, best_lt);
++  in_outer_ = false;
++  return best;
++}
++
+ }  // namespace ccdarksens::stats

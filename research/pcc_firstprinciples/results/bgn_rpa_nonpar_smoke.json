@@ -1,0 +1,295 @@
+{
+ "doc": "Non-parabolic vs parabolic band-gap narrowing (opt-in; bgn_nonpar.py). Writes results/bgn_rpa_nonpar*.json; nothing else.\n\nFor every temperature and donor density N of run_bgn.py's grid (free-electron density n from the CCE statistics, the same n for\nboth band models) the DEFAULT model of run_bgn.py (RPA + DFT eps_M(q) + Bloch form factors, hole-donor all orders) is evaluated\ntwice, with bgn_rpa (parabolic valleys) and with bgn_nonpar (non-parabolic valley, dispersion from --src/--fit), and the\ndevice-relevant combination is formed:\n    d_dEg  = dEg_np - dEg_par                      (meV)\n    d_eta0 = eta0_np - eta0_par                    (non-interacting reduced Fermi level at the same n)\n    d_lnp0 = d_dEg / kT - d_eta0                   (p0 = Nv exp(-(Eg0 - dEg)/kT) / exp(eta0))\nOptions: --T 20,300  --N 1e18,1e20 (default: run_bgn.NS)  --src dft  --fit table  --out bgn_rpa_nonpar.json\n         --variant dft_ff (default model) | ema (eps = 11.7, no form factors)   --parlimit (also run bgn_nonpar with the\n         parabolic dispersion: must equal bgn_rpa).  The JSON is rewritten after every point (restartable with --resume).\nEnvironment for threads: OMP_NUM_THREADS etc. are set by the caller.\n",
+ "module_doc": "OPT-IN non-parabolic conduction band for the RPA band-gap narrowing of bgn_rpa.py. Nothing in bgn_rpa.py is changed; this\nmodule re-uses all of it and swaps only the electron dispersion. Driver: run_bgn_nonpar.py -> results/bgn_rpa_nonpar*.json.\n\nWhy. At n = 1e20 cm^-3 the electrons fill each valley 75-115 meV deep (plus a thermal tail of several kT at 300 K), where the\nSi conduction band is no longer parabolic: the density of states per valley from DFT (np_bands.py; rays through the direct PBE\nvalley box of calc/nc_dft.py and through the 18-function Wannier model) exceeds the parabolic one by ~5 % at 50 meV, ~11 % at\n100 meV and ~25-35 % above the X point (137 meV above the minimum, where the valley meets its mirror across the zone face).\n\nRepresentation (and why this one). Each valley keeps the Herring-Vogt (HV) scaled coordinates of bgn_rpa (k~ = k sqrt(m_d/m_i)\nwith the SAME band-bottom masses ML, MT), and the parabola E = CE k~^2 is replaced by the DOS-equivalent isotropic dispersion\n    CE k~^2 = P(E),      P(E) = E (1 + a1 E + a2 E^2 + a3 E^3)   for E <= EC,   continued linearly (parabolic with the local\n                                                                                 mass) above EC = 0.40 eV,\ni.e. k~(E) is the radius of the sphere (in HV coordinates) holding the same number of states as the true valley below E. With a2\n= a3 = 0 and no EC this is the Kane form E (1 + alpha E) = hbar^2 k~^2 / 2 m_d. The coefficients are fits to the shape s(E) =\nCE k~_eq(E)^2 / E of the first-principles valley relative to its own band bottom (np_bands.py -> results/bgn_np_bands.json;\ndefault source 'wannier18' = the 18-function EPW model, fit 'poly' = 20-400 meV; 'kane' = one alpha on 20-150 meV; the direct-\nDFT box 'dft' as an alternative source). Choices and their consequences:\n  * The density of states, and with it eta0(n, T), dn/dmu (Thomas-Fermi/Debye screening), the occupation f(E(k)) and the\n    thermal smearing, are those of the real valley (to the accuracy of the fit, < 1-2 % in N(E) up to 400 meV for 'poly').\n  * One alpha cannot describe all directions: along the valley axis the band is parabolic to within 1 % up to X (toward X,\n    alpha_l+ ~ 0) and alpha_l- ~ 0.7/eV toward Gamma; across it alpha_t ~ 0.3/eV along <010> but ~1.9/eV along <011> (the\n    k_y k_z warping of the two-band k.p model of the X valley). The isotropic DOS-equivalent map keeps the average and drops\n    this warping. What is lost is only the SHAPE of the Fermi surface at fixed volume: exactly zero for the T = 0 exchange\n    of an isotropic gas, second order in the warping amplitude for the anisotropic one (estimated < ~0.5 meV at 1e20), and a\n    redistribution of chi_e(q) over directions at q ~ 2 k_F. Everything that depends on the DOS is exact.\n  * Band-bottom masses are NOT changed (s0, the fitted s(E -> 0), is divided out), so only non-parabolicity enters; with\n    a1 = a2 = a3 = 0 every function here reproduces bgn_rpa to numerical precision (test_bgn_nonpar.py).\n  * Bloch form factors, valence screening eps_b(q), Coulomb kernel, hole bands, Matsubara and direction grids: as bgn_rpa.\n\nConsistent use of the dispersion. (i) eta0 at given n,T: n = sum over 6 valleys of int k~^2 f(E(k~)) dk~ / pi^2. (ii) Lindhard\nresponse of one valley at imaginary frequency, the k-sum with the real energies, angular integral done analytically: with\nu = |k~ + q~|, u du = P'(E) dE / (2 CE),\n    chi(q, i nu) = (1/pi^2) int dk k^2 f(E_k) g(k),  g = int_{-1}^{1} dc D/(nu^2 + D^2),  D = E_k - E(u)\n                 = -(1/(2 k q CE)) sum_segments sum_j p_j int_{x_a}^{x_b} x^(j+1)/(nu^2 + x^2) dx,\nx = E - E_k, P'(E_k + x) = sum_j p_j x^j (exact polynomial expansion on each segment of P), limits E(|k - q|), E(k + q). For\nnu = 0 the principal value has a log singularity at k = q/2 (E(|k - q|) = E_k), removed by subtracting G(k) ln|k - q/2| and\nintegrating that part analytically (as bgn_rpa.logint does for the parabola). (iii) Exchange: depends on the occupations\nf(E(k~)) in k~ space only (bgn_rpa.Valley.fx and the pair route of exchange_total with the real energies). (iv) Ring sum,\nelectron-donor term and the minority-hole terms use eps_e = 1 - v chi_e built from (ii), so they follow automatically.\n(v) The hole-donor all-orders ratio R(n) (Beth-Uhlenbeck table of bgn_rpa) is taken from the parabolic cache: R multiplies a\nsecond-order term that IS recomputed with the non-parabolic eps_e; the change of R itself is a higher-order effect (caveat).\n\nDevice-model consistency: p0 = Nv exp(-(Eg0 - dEg)/kT) / exp(eta0), so ln p0 moves by d(dEg)/kT - d(eta0); with more states\nper valley, eta0 at given n is LOWER, which raises p0 independently of dEg. Both are reported by run_bgn_nonpar.py.\n\nUnits: eV, Angstrom. Research only.\n",
+ "dispersion": {
+  "label": "dft/table",
+  "source": "dft",
+  "fit": "table",
+  "fit_record": {
+   "s0": 1.0121688176543149,
+   "slope_20_60meV": 0.5314594417232713,
+   "knots": [
+    0.0,
+    0.04,
+    0.08,
+    0.12,
+    0.16,
+    0.2,
+    0.25,
+    0.3,
+    0.4
+   ],
+   "s_rel": [
+    1.0,
+    1.021137076827036,
+    1.0450343658639278,
+    1.0779762891477795,
+    1.1540540911684871,
+    1.2236909014506945,
+    1.2866644808013736,
+    1.327330650217695,
+    1.383992487731032
+   ],
+   "Ec": 0.4,
+   "P_monotonic": true
+  },
+  "ml_src": 0.9289212277175579,
+  "mt_src": 0.1911104889951952
+ },
+ "bgn_masses": {
+  "ML": 0.94,
+  "MT": 0.1915,
+  "MD": 0.3254531430431562
+ },
+ "variant": "dft_ff",
+ "T": {
+  "300": [
+   {
+    "N": 1e+19,
+    "n_cm3": 8.932845312242715e+18,
+    "T": 300.0,
+    "par": {
+     "mu_x": -0.0044580618958412555,
+     "mu_c": -0.019250088559491438,
+     "mu_ei": -0.009348442770683415,
+     "h_ring": -0.023353381337311938,
+     "h_ion": -0.006873301727051153,
+     "dEg": 0.06328327629037919,
+     "eta": -1.0283769394246178,
+     "ks": 0.06932456695030607,
+     "h_ion_2nd": -0.011923474872955026,
+     "R_hole_ion": 0.576451227539487,
+     "electron": 0.033056593226016104,
+     "hole": 0.030226683064363092
+    },
+    "np": {
+     "mu_x": -0.004165826002570454,
+     "mu_c": -0.02038524837830251,
+     "mu_ei": -0.010134047077293568,
+     "h_ring": -0.02377969263172915,
+     "h_ion": -0.0066439683462764555,
+     "dEg": 0.06510878243617213,
+     "eta": -1.099619286984162,
+     "ks": 0.06966979106358476,
+     "h_ion_2nd": -0.011525638300113331,
+     "R_hole_ion": 0.576451227539487,
+     "electron": 0.03468512145816653,
+     "hole": 0.030423660978005605
+    },
+    "d_dEg_meV": 1.8255061457929378,
+    "d_eta0": -0.07124234755954406,
+    "time_par_s": 15.9556143283844,
+    "time_np_s": 41.749956369400024,
+    "d_lnp0": 0.14185608020717946,
+    "d_parts_meV": {
+     "mu_x": 0.29223589327080113,
+     "mu_c": -1.1351598188110712,
+     "mu_ei": -0.7856043066101527,
+     "h_ring": -0.4263112944172115,
+     "h_ion": 0.22933338077469734
+    },
+    "parlimit": {
+     "mu_x": -0.0044580618958412555,
+     "mu_c": -0.019250036628314662,
+     "mu_ei": -0.009348443367605949,
+     "h_ring": -0.023353379187584074,
+     "h_ion": -0.006873303835638673,
+     "dEg": 0.06328322491498461,
+     "eta": -1.0283769394246178,
+     "ks": 0.06932456695030607,
+     "h_ion_2nd": -0.011923478530831736,
+     "R_hole_ion": 0.576451227539487,
+     "electron": 0.03305654189176187,
+     "hole": 0.030226683023222747
+    },
+    "parlimit_max_abs_diff_meV": 5.19311767754882e-05,
+    "parlimit_d_eta": 0.0
+   },
+   {
+    "N": 1e+20,
+    "n_cm3": 9.985166186424911e+19,
+    "T": 300.0,
+    "par": {
+     "mu_x": -0.025803637402550764,
+     "mu_c": -0.019559086130560458,
+     "mu_ei": -0.01715337905365415,
+     "h_ring": -0.04226146866848092,
+     "h_ion": -0.01608581888791744,
+     "dEg": 0.12086339014316373,
+     "eta": 2.4788984283754862,
+     "ks": 0.16652213161648297,
+     "h_ion_2nd": -0.027480177609339813,
+     "R_hole_ion": 0.5853608050353459,
+     "electron": 0.06251610258676538,
+     "hole": 0.058347287556398356
+    },
+    "np": {
+     "mu_x": -0.0241943603192459,
+     "mu_c": -0.02446309095762175,
+     "mu_ei": -0.020662671293883383,
+     "h_ring": -0.04361995280577058,
+     "h_ion": -0.013835120968314596,
+     "dEg": 0.1267751963448362,
+     "eta": 2.261552718685863,
+     "ks": 0.17472373330038846,
+     "h_ion_2nd": -0.023635202168138313,
+     "R_hole_ion": 0.5853608050353459,
+     "electron": 0.06932012257075103,
+     "hole": 0.05745507377408517
+    },
+    "d_dEg_meV": 5.911806201672462,
+    "d_eta0": -0.2173457096896234,
+    "time_par_s": 6.30400276184082,
+    "time_np_s": 41.696852922439575,
+    "d_lnp0": 0.44602459064085903,
+    "d_parts_meV": {
+     "mu_x": 1.6092770833048657,
+     "mu_c": -4.904004827061291,
+     "mu_ei": -3.509292240229233,
+     "h_ring": -1.358484137289659,
+     "h_ion": 2.250697919602843
+    },
+    "parlimit": {
+     "mu_x": -0.025803637402550764,
+     "mu_c": -0.019559080875445774,
+     "mu_ei": -0.017153379388524344,
+     "h_ring": -0.042261467855025686,
+     "h_ion": -0.01608582079418181,
+     "dEg": 0.12086338631572838,
+     "eta": 2.4788984283754862,
+     "ks": 0.16652213161648297,
+     "h_ion_2nd": -0.027480180865902863,
+     "R_hole_ion": 0.5853608050353459,
+     "electron": 0.06251609766652089,
+     "hole": 0.0583472886492075
+    },
+    "parlimit_max_abs_diff_meV": 5.2551146836887774e-06,
+    "parlimit_d_eta": 0.0
+   }
+  ],
+  "20": [
+   {
+    "N": 1e+19,
+    "n_cm3": 7.640367469083608e+18,
+    "T": 20.0,
+    "par": {
+     "mu_x": -0.012271840841946415,
+     "mu_c": -0.010293557860636432,
+     "mu_ei": -0.007826325856585966,
+     "h_ring": -0.02068141935444645,
+     "h_ion": -0.004010619901695625,
+     "dEg": 0.05508376381531089,
+     "eta": 7.52662565085118,
+     "ks": 0.11515210298046157,
+     "h_ion_2nd": -0.0083691059071638,
+     "R_hole_ion": 0.47921724807695504,
+     "electron": 0.03039172455916881,
+     "hole": 0.024692039256142075
+    },
+    "np": {
+     "mu_x": -0.01225699812324031,
+     "mu_c": -0.010783658294942627,
+     "mu_ei": -0.008416881878685962,
+     "h_ring": -0.020841085574476448,
+     "h_ion": -0.003896189900926713,
+     "dEg": 0.05619481377227206,
+     "eta": 7.473488618697754,
+     "ks": 0.11589355829675363,
+     "h_ion_2nd": -0.008130320677232895,
+     "R_hole_ion": 0.47921724807695504,
+     "electron": 0.0314575382968689,
+     "hole": 0.02473727547540316
+    },
+    "d_dEg_meV": 1.111049956961173,
+    "d_eta0": -0.053137032153426134,
+    "time_par_s": 13.55401611328125,
+    "time_np_s": 158.76875281333923,
+    "d_lnp0": 0.6977970197395927,
+    "d_parts_meV": {
+     "mu_x": 0.014842718706104333,
+     "mu_c": -0.49010043430619543,
+     "mu_ei": -0.5905560220999962,
+     "h_ring": -0.15966622002999697,
+     "h_ion": 0.11443000076891227
+    },
+    "parlimit": {
+     "mu_x": -0.012271840841946415,
+     "mu_c": -0.010293557677968183,
+     "mu_ei": -0.007826325884252743,
+     "h_ring": -0.020681419320178737,
+     "h_ion": -0.004010620085046221,
+     "dEg": 0.0550837638093923,
+     "eta": 7.52662565085118,
+     "ks": 0.11515210298046157,
+     "h_ion_2nd": -0.008369106289768136,
+     "R_hole_ion": 0.47921724807695504,
+     "electron": 0.03039172440416734,
+     "hole": 0.024692039405224957
+    },
+    "parlimit_max_abs_diff_meV": 1.8335059599056125e-07,
+    "parlimit_d_eta": 0.0
+   },
+   {
+    "N": 1e+20,
+    "n_cm3": 9.984544746120179e+19,
+    "T": 20.0,
+    "par": {
+     "mu_x": -0.02947706291261416,
+     "mu_c": -0.015684846913249097,
+     "mu_ei": -0.0164059730093944,
+     "h_ring": -0.037734324133449466,
+     "h_ion": -0.012692881189575083,
+     "dEg": 0.1119950881582822,
+     "eta": 42.35432677382899,
+     "ks": 0.1780524650023772,
+     "h_ion_2nd": -0.02071519307166307,
+     "R_hole_ion": 0.6127329417430365,
+     "electron": 0.06156788283525765,
+     "hole": 0.05042720532302455
+    },
+    "np": {
+     "mu_x": -0.02946058117867661,
+     "mu_c": -0.018682339648686156,
+     "mu_ei": -0.019935374489290024,
+     "h_ring": -0.038501153684888934,
+     "h_ion": -0.010919662747671,
+     "dEg": 0.11749911174921274,
+     "eta": 40.78544712509128,
+     "ks": 0.18539511542220638,
+     "h_ion_2nd": -0.017821243161185236,
+     "R_hole_ion": 0.6127329417430365,
+     "electron": 0.0680782953166528,
+     "hole": 0.04942081643255993
+    },
+    "d_dEg_meV": 5.5040235909305375,
+    "d_eta0": -1.5688796487377061,
+    "time_par_s": 6.5963053703308105,
+    "time_np_s": 122.33394241333008,
+    "d_lnp0": 4.762456821008139,
+    "d_parts_meV": {
+     "mu_x": 0.01648173393754837,
+     "mu_c": -2.9974927354370595,
+     "mu_ei": -3.5294014798956246,
+     "h_ring": -0.7668295514394672,
+     "h_ion": 1.7732184419040828
+    },
+    "parlimit": {
+     "mu_x": -0.02947706291261416,
+     "mu_c": -0.01568484684967281,
+     "mu_ei": -0.016405972994402884,
+     "h_ring": -0.03773432412214351,
+     "h_ion": -0.012692881570677415,
+     "dEg": 0.11199508844951078,
+     "eta": 42.35432677382899,
+     "ks": 0.1780524650023772,
+     "h_ion_2nd": -0.020715193693634417,
+     "R_hole_ion": 0.6127329417430365,
+     "electron": 0.061567882756689854,
+     "hole": 0.05042720569282093
+    },
+    "parlimit_max_abs_diff_meV": 3.8110233198385135e-07,
+    "parlimit_d_eta": 0.0
+   }
+  ]
+ }
+}

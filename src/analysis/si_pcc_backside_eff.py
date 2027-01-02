@@ -11,7 +11,7 @@ import json, os, subprocess, sys, shutil
 import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 I = os.path.join(R, 'integrations', 'ccdarksens'); sys.path.insert(0, I)
-from run_cpp_trial import run, WORK, DE_EV, CCD   # noqa: E402
+from run_cpp_trial import run, WORK, DE_EV, tn_tag, CCD   # noqa: E402
 sys.path.insert(0, os.path.join(R, 'src'))
 from dmtargets.transport import SI_DAMICM_45V     # noqa: E402
 # PCC ramp width (default: user round 2, 3.1 um) and the diffusion used for the back-side table. Round 1 (w = 5, CCDarkSens' own A, b)
@@ -76,8 +76,8 @@ summary = {}
 for an, (cfgname, effname) in AN.items():
     for med in ('light', 'heavy'):
         base = json.load(open(os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_Si_{med}_{an}_p100K_v2026-11-25.json')))['result']
-        up = json.load(open(os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_Si_{med}_{an}_pccpb210{TAG}.json')))['result']
-        lab = f'Si_{med}_{an}_pccpb210{TAG}_backeff'
+        up = json.load(open(os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_Si_{med}_{an}_pccpb210{TAG}' + tn_tag() + '.json')))['result']
+        lab = f'Si_{med}_{an}_pccpb210{TAG}_backeff' + tn_tag()
         f = os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_{lab}.json')
         if not os.path.exists(f):
             s_ = json.load(open(os.path.join(I, 'configs', cfgname)))
@@ -97,4 +97,4 @@ for an, (cfgname, effname) in AN.items():
         print(f'{med:5s} {an:7s} 210Pb PCC: limit ratio with back-side acceptance median {summary[f"{med}_{an}"]["backeff_median"]:.2f} '
               f'(max {summary[f"{med}_{an}"]["backeff_max"]:.2f}); with signal acceptance {summary[f"{med}_{an}"]["signaleff_median"]:.2f} '
               f'(max {summary[f"{med}_{an}"]["signaleff_max"]:.2f})', flush=True)
-json.dump(summary, open(os.path.join(R, 'data', 'pcc', f'pcc_backeff_ratios{TAG}.json'), 'w'), indent=1)
+json.dump(summary, open(os.path.join(R, 'data', 'pcc', f'pcc_backeff_ratios{TAG}' + tn_tag() + '.json'), 'w'), indent=1)

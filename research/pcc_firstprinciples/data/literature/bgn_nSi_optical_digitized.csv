@@ -1,0 +1,35 @@
+# Digitized by pixel-centroid analysis of publisher scans (reading error ~ +-1 meV, +-0.01 dec in N; source accuracy +-10 meV per Wagner 1985)
+source,figure,T_K,dopant,method,N_cm3,dEg_meV
+Wagner PRB29 2002 (1984),Fig10,10(bath 5),P,PL 5%-of-peak low-energy edge of TO replica; Eg(pure)=1.17eV,3.9e18,72.0
+Wagner PRB29 2002 (1984),Fig10,10(bath 5),P,same,7.5e18,79.2
+Wagner PRB29 2002 (1984),Fig10,10(bath 5),P,same,1.48e19,97.4
+Wagner PRB29 2002 (1984),Fig10,10(bath 5),As,same,5.1e19,112.0
+Wagner PRB29 2002 (1984),Fig10,10(bath 5),P,same,8.1e19,127.5
+Wagner PRB29 2002 (1984),Fig10,10(bath 5),P,same,1.49e20,167.9
+Wagner PRB32 1323 (1985),Fig1,20,n (P; 5e19 is As),PL line-shape fit E_G2; Eg(pure)=1.17eV,4.0e18,53.9
+Wagner PRB32 1323 (1985),Fig1,20,n,same,8.4e18,56.4
+Wagner PRB32 1323 (1985),Fig1,20,n,same,1.51e19,75.4
+Wagner PRB32 1323 (1985),Fig1,20,n (As),same,5.07e19,95.7
+Wagner PRB32 1323 (1985),Fig1,20,n,same,8.04e19,99.4
+Wagner PRB32 1323 (1985),Fig1,20,n,same,1.53e20,142.2
+Dumke APL42 196 (1983) via Wagner85 Fig1,Fig1,low (plotted in 20K fig),n,PL line-shape,6.3e18,53.0
+Dumke APL42 196 (1983) via Wagner85 Fig1,Fig1,low,n,PL line-shape,2.39e19,83.9
+Dumke APL42 196 (1983) via Wagner85 Fig1,Fig1,low,n,PL line-shape,3.28e19,89.4
+Dumke APL42 196 (1983) via Wagner85 Fig1,Fig1,low,n,PL line-shape,3.92e19,92.7
+Wagner PRB32 1323 (1985),Fig3,300,n,PL line-shape (10% point below ~2-3e19); Eg(pure)=1.11eV,7.9e17,37.3
+Wagner PRB32 1323 (1985),Fig3,300,n,same,4.0e18,53.9
+Wagner PRB32 1323 (1985),Fig3,300,n,same,8.6e18,55.6
+Wagner PRB32 1323 (1985),Fig3,300,n,same,1.51e19,77.9
+Wagner PRB32 1323 (1985),Fig3,300,n,same,5.0e19,93.3
+Wagner PRB32 1323 (1985),Fig3,300,n,same,8.0e19,94.6
+Wagner PRB32 1323 (1985),Fig3,300,n,same,1.52e20,116.7
+Schmid PRB23 5531 (1981),Fig6,4,As,absorption fit with calculated E_F removed (Sigma),2.42e19,37.1
+Schmid PRB23 5531 (1981),Fig6,4,As,same,2.82e19,38.7
+Schmid PRB23 5531 (1981),Fig6,4,As,same,3.21e19,46.8
+Schmid PRB23 5531 (1981),Fig6,4,As,same,4.01e19,57.8
+Balkanski et al pss31 323 (1969) via Wagner85 Fig3,Fig3,300,n,absorption,6.0e18,18.9
+Balkanski via Wagner85 Fig3,Fig3,300,n,absorption,1.0e19,29.8
+Balkanski via Wagner85 Fig3,Fig3,300,n,absorption,3.7e19,34.7
+Balkanski via Wagner85 Fig3,Fig3,300,n,absorption,6.0e19,53.5
+Balkanski via Wagner85 Fig3,Fig3,300,n,absorption,9.3e19,74.5
+Balkanski via Wagner85 Fig3,Fig3,300,n,absorption,1.51e20,105.1

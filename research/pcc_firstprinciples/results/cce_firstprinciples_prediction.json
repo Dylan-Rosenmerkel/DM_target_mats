@@ -1,5 +1,5 @@
 {
- "note": "No-fit H4 prediction (predict_cce.py docstring). Crossings are 10/50/90 % of the collection probability.",
+ "note": "H4 prediction (predict_cce.py docstring). Crossings are 10/50/90 % of the collection probability. Rows other than cases.*_lam* use the default profile.",
  "fe55_outer_um": [
   1.7,
   3.1,
@@ -17,321 +17,505 @@
    "n": 1e+19,
    "eg": 1.09,
    "screen": "none",
-   "C": 4.376503101719841e-32,
-   "err": 8.446287990896897e-34,
-   "tag": "a135_1e19"
+   "C": 3.3324326383943357e-32,
+   "err": 4.802512728753267e-34,
+   "tag": "w12_135_1e19_conv"
   },
   "135K_1e+20": {
    "T": 135.0,
    "n": 1e+20,
    "eg": 1.032,
    "screen": "none",
-   "C": 4.4882447279498224e-32,
-   "err": 8.778513448320913e-34,
-   "tag": "a135_1e20"
+   "C": 3.868476557216925e-32,
+   "err": 9.537882422382611e-34,
+   "tag": "w12_135_1e20"
   },
   "135K_3e+19": {
    "T": 135.0,
    "n": 3e+19,
    "eg": 1.068,
    "screen": "none",
-   "C": 4.3130100514585643e-32,
-   "err": 7.9443118932767e-34,
-   "tag": "a135_3e19"
+   "C": 3.4153959106016905e-32,
+   "err": 8.53308116409012e-34,
+   "tag": "w12_135_3e19"
   },
   "135K_1e+18": {
    "T": 135.0,
    "n": 1e+18,
    "eg": 1.159,
    "screen": "none",
-   "C": 4.6501885556056166e-32,
-   "err": 9.299357894339923e-34,
-   "tag": "nd135"
+   "C": 4.612239032787375e-32,
+   "err": 1.0973512044565587e-33,
+   "tag": "w12_135_1e18"
   },
   "300K_1e+18": {
    "T": 300.0,
    "n": 1e+18,
    "eg": 1.1245,
    "screen": "none",
-   "C": 4.541615730403507e-32,
-   "err": 8.288415480919575e-34,
-   "tag": "val300"
+   "C": 3.9971746563637624e-32,
+   "err": 9.895732723299191e-34,
+   "tag": "w12_300_1e18"
+  },
+  "300K_1e+19": {
+   "T": 300.0,
+   "n": 1e+19,
+   "eg": 1.05,
+   "screen": "none",
+   "C": 4.079884364067272e-32,
+   "err": 5.856653717328263e-34,
+   "tag": "w12_300_1e19_conv"
+  },
+  "300K_1e+20": {
+   "T": 300.0,
+   "n": 1e+20,
+   "eg": 0.99,
+   "screen": "none",
+   "C": 4.4707256907165543e-32,
+   "err": 1.0836507256413318e-33,
+   "tag": "w12_300_1e20"
   }
  },
- "direct_extra": {},
+ "direct_extra": {
+  "a135_3e19_static": {
+   "T": 135.0,
+   "n": 3e+19,
+   "eg": 1.068,
+   "screen": "static",
+   "C": 3.970616840526488e-32,
+   "err": 7.275752303648888e-34,
+   "tag": "a135_3e19_static"
+  }
+ },
  "computed_135K_densities": [
   1e+18,
   1e+19,
   3e+19,
   1e+20
  ],
- "C_pa_BK": {
-  "135K": 1.2546538231227243e-31,
-  "300K": 2.32655779575184e-31
+ "C_pa_used": {
+  "source": "ours",
+  "135K": 5.02972381437931e-32,
+  "300K": 6.419077142132537e-32
  },
+ "doping_default": "tail/default_profile.py (SIMS smoothed 0.06 um + Fair-Tsai 1000 C tail)",
  "C_135K_vs_n": {
   "dynamic": {
-   "1e+18": 1.8909927153045183e-31,
-   "1e+19": 1.8461568830336238e-31,
-   "3e+19": 1.8399806310052157e-31,
-   "1e+20": 1.8853094638885136e-31,
-   "3e+20": 1.9206049966836213e-31
+   "1e+18": 2.7690685062893812e-31,
+   "1e+19": 2.2780271368491337e-31,
+   "3e+19": 2.322407889593566e-31,
+   "1e+20": 2.5395692672910907e-31,
+   "3e+20": 2.6364058847469904e-31
   },
   "static": {
-   "1e+18": 1.8909927153045183e-31,
-   "1e+19": 1.9425180851464686e-31,
-   "3e+19": 2.052620184467578e-31,
-   "1e+20": 2.353292298501353e-31,
-   "3e+20": 2.706677601965399e-31
+   "1e+18": 2.7690685062893812e-31,
+   "1e+19": 2.291500170418927e-31,
+   "3e+19": 2.363773348204344e-31,
+   "1e+20": 2.723784829183831e-31,
+   "3e+20": 2.956011774833624e-31
   }
  },
  "cases": {
+  "dynamic_default": {
+   "screen": "dynamic",
+   "profile": "default (SIMS + 1000 C tail)",
+   "crossings_si": [
+    0.4955862744654794,
+    1.20752802346203,
+    1.8482950122675084
+   ],
+   "crossings_outer": [
+    1.9455862744654793,
+    2.6575280234620298,
+    3.2982950122675083
+   ],
+   "rms_um": 0.4994943970442871
+  },
+  "static_default": {
+   "screen": "static",
+   "profile": "default (SIMS + 1000 C tail)",
+   "crossings_si": [
+    0.5055271118184247,
+    1.2103774882873697,
+    1.8493132931968241
+   ],
+   "crossings_outer": [
+    1.9555271118184248,
+    2.6603774882873696,
+    3.299313293196824
+   ],
+   "rms_um": 0.49984128106478865
+  },
   "dynamic_lam0.47": {
    "screen": "dynamic",
    "lam2": 0.4717224782033565,
    "crossings_si": [
-    0.48614296451869843,
-    1.4492252469175964,
-    2.55444498547692
+    0.6556047292791641,
+    1.6050827837766803,
+    2.6986767644987792
    ],
    "crossings_outer": [
-    1.9361429645186985,
-    2.899225246917596,
-    4.00444498547692
+    2.105604729279164,
+    3.0550827837766805,
+    4.148676764498779
    ],
-   "rms_um": 0.1789727717306644
+   "rms_um": 0.25075720862267153
   },
   "dynamic_lam0.57": {
    "screen": "dynamic",
    "lam2": 0.5712567832060396,
    "crossings_si": [
-    0.567258414667454,
-    1.656914473260307,
-    2.957900852863862
+    0.7437381588828318,
+    1.8308028267502805,
+    3.1189576133836936
    ],
    "crossings_outer": [
-    2.017258414667454,
-    3.106914473260307,
-    4.407900852863862
+    2.193738158882832,
+    3.2808028267502802,
+    4.568957613383693
    ],
-   "rms_um": 0.29837550021454506
+   "rms_um": 0.44728059706228
   },
   "static_lam0.47": {
    "screen": "static",
    "lam2": 0.4717224782033565,
    "crossings_si": [
-    0.5317074100724591,
-    1.4649722608826208,
-    2.5621553455030623
+    0.6639065302272923,
+    1.6075600122910623,
+    2.699863097863184
    ],
    "crossings_outer": [
-    1.9817074100724592,
-    2.914972260882621,
-    4.0121553455030625
+    2.1139065302272924,
+    3.057560012291062,
+    4.149863097863184
    ],
-   "rms_um": 0.19471524641290974
+   "rms_um": 0.25532901416452297
   },
   "static_lam0.57": {
    "screen": "static",
    "lam2": 0.5712567832060396,
    "crossings_si": [
-    0.6136194522372959,
-    1.6714510875039092,
-    2.9652739427008954
+    0.7509637430637762,
+    1.833040911546784,
+    3.120071922101682
    ],
    "crossings_outer": [
-    2.0636194522372957,
-    3.1214510875039094,
-    4.415273942700895
+    2.200963743063776,
+    3.283040911546784,
+    4.570071922101682
    ],
-   "rms_um": 0.3189209424955753
+   "rms_um": 0.45072188155337845
   }
  },
  "references": {
   "C_2.8e-31": {
    "crossings_outer": [
-    2.058660461112507,
-    2.956931343289805,
-    4.0340004360945025
+    1.6033435106144687,
+    2.4647914296099955,
+    3.259920008609135
    ],
-   "rms_um": 0.22380199325364386,
+   "rms_um": 0.5658476822415348,
    "bgn": "rpa"
   },
   "C_eff_8.9e-32": {
    "crossings_outer": [
-    1.791162256836423,
-    2.746149283515414,
-    4.024626047734106
+    1.7043653443144196,
+    2.4845377335716856,
+    3.169328934953926
    ],
-   "rms_um": 0.21144528752939626,
+   "rms_um": 0.596888397143285,
    "bgn": "jellium"
   }
  },
  "transport_variants": {
   "mob_arora__srh_fossum": {
    "crossings_outer": [
-    1.9361429645186985,
-    2.899225246917596,
-    4.00444498547692
+    1.9455862744654793,
+    2.6575280234620298,
+    3.2982950122675083
    ],
-   "rms_um": 0.1789727717306644
+   "rms_um": 0.4994943970442871
   },
   "mob_arora__srh_off": {
    "crossings_outer": [
-    1.841005589927795,
-    2.785348276463214,
-    3.9116852366472896
+    1.895385065176026,
+    2.6099391217382495,
+    3.2743477085465766
    ],
-   "rms_um": 0.20549759199043405
+   "rms_um": 0.5179788400401836
   },
   "mob_fp__srh_fossum": {
    "crossings_outer": [
-    1.5280497125429449,
-    2.5005536164452646,
-    3.765229092104848
+    1.5824179659846764,
+    2.430712924320017,
+    3.2481169375021244
    ],
-   "rms_um": 0.38471645286164047
+   "rms_um": 0.5851207465320379
   },
   "mob_fp__srh_off": {
    "crossings_outer": [
-    1.5134547722229248,
-    2.3810798671427165,
-    3.673668316215646
+    1.5644651995288283,
+    2.3772635669167292,
+    3.224775711849687
    ],
-   "rms_um": 0.4683793502690836
+   "rms_um": 0.6168982441167123
+  },
+  "mob_fp_sqrtE__srh_fossum": {
+   "crossings_outer": [
+    1.5741511588716217,
+    2.388657122957599,
+    3.164080948335553
+   ],
+   "rms_um": 0.6378629112037331
+  },
+  "mob_fp_sqrtE__srh_off": {
+   "crossings_outer": [
+    1.5577215140925014,
+    2.336830839374068,
+    3.1408301434012498
+   ],
+   "rms_um": 0.6685414915497109
+  },
+  "mob_fp_015kVcm__srh_fossum": {
+   "crossings_outer": [
+    1.5785535629553427,
+    2.398987869450499,
+    3.177703789183438
+   ],
+   "rms_um": 0.6277840134344688
+  },
+  "mob_fp_015kVcm__srh_off": {
+   "crossings_outer": [
+    1.5614193399462306,
+    2.3471641377029684,
+    3.1537356881606837
+   ],
+   "rms_um": 0.6588195808652332
+  },
+  "mob_fp_placeholder__srh_fossum": {
+   "crossings_outer": [
+    1.5769537789570076,
+    2.3952679722885657,
+    3.1727740883397724
+   ],
+   "rms_um": 0.6314243983031077
+  },
+  "mob_fp_placeholder__srh_off": {
+   "crossings_outer": [
+    1.5600699450612234,
+    2.3434406139781947,
+    3.149056808339715
+   ],
+   "rms_um": 0.6623359772516895
   },
   "mob_fp_anchor300__srh_fossum": {
    "crossings_outer": [
-    1.5727037467910874,
-    2.5930545464728003,
-    3.702403137042145
+    1.6490061138819743,
+    2.4944004243947617,
+    3.218586466648778
    ],
-   "rms_um": 0.34725683183837763
+   "rms_um": 0.5715354560302461
   },
   "mob_fp_anchor300__srh_off": {
    "crossings_outer": [
-    1.5436366273247366,
-    2.483343761839463,
-    3.6234992975631837
+    1.619929752623246,
+    2.445237143191477,
+    3.197650018739508
    ],
-   "rms_um": 0.4267970631389523
+   "rms_um": 0.5996919030079096
   },
   "mob_fp_erginsoy__srh_fossum": {
    "crossings_outer": [
-    1.580088706953619,
-    2.7499677757160432,
-    3.7948002269016152
+    1.5912419870764785,
+    2.48152614035029,
+    3.274621194914749
    ],
-   "rms_um": 0.24427322347244565
+   "rms_um": 0.5539291866030014
   },
   "mob_fp_erginsoy__srh_off": {
    "crossings_outer": [
-    1.5471750971366183,
-    2.6437762075670377,
-    3.722704152996484
+    1.5716406148703592,
+    2.4256743709509108,
+    3.2550137289630854
    ],
-   "rms_um": 0.3206184578189025
+   "rms_um": 0.5848634398378242
   },
   "mob_fp_noneutral__srh_fossum": {
    "crossings_outer": [
-    1.5250595133349294,
-    2.471337346195636,
-    3.7590437062181383
+    1.5817035451428465,
+    2.426575918955105,
+    3.245138490334906
    ],
-   "rms_um": 0.40161376207995675
+   "rms_um": 0.5880220922541364
   },
   "mob_fp_noneutral__srh_off": {
    "crossings_outer": [
-    1.5114115217085589,
-    2.3534584980816406,
-    3.6641945298281957
+    1.5638865670347097,
+    2.373291398663403,
+    3.221415665722187
    ],
-   "rms_um": 0.48499317590666763
+   "rms_um": 0.6198994067516154
   }
  },
  "bgn_default": "rpa",
+ "donors_default": "calc",
+ "donor_variants": {
+  "donors_calc": {
+   "crossings_outer": [
+    1.5824179659846764,
+    2.430712924320017,
+    3.2481169375021244
+   ],
+   "rms_um": 0.5851207465320379
+  },
+  "donors_calc_ncmeas": {
+   "crossings_outer": [
+    1.568984051501612,
+    2.4031740967643325,
+    3.2353385212615575
+   ],
+   "rms_um": 0.6020627584251764
+  },
+  "donors_anchored": {
+   "crossings_outer": [
+    1.5775427531013286,
+    2.4023623600051263,
+    3.1854063650939786
+   ],
+   "rms_um": 0.6232326596290837
+  },
+  "donors_static": {
+   "crossings_outer": [
+    1.583598924215524,
+    2.437556563170041,
+    3.2568292830013856
+   ],
+   "rms_um": 0.5787006226732165
+  },
+  "donors_altermatt": {
+   "crossings_outer": [
+    1.563304129897817,
+    2.3531179181428517,
+    3.1211300079309607
+   ],
+   "rms_um": 0.670554762382535
+  }
+ },
  "bgn_variants": {
   "bgn_rpa__mob_fp": {
    "crossings_outer": [
-    1.5280497125429449,
-    2.5005536164452646,
-    3.765229092104848
+    1.5824179659846764,
+    2.430712924320017,
+    3.2481169375021244
    ],
-   "rms_um": 0.38471645286164047
+   "rms_um": 0.5851207465320379
   },
   "bgn_rpa__mob_arora": {
    "crossings_outer": [
-    1.9361429645186985,
-    2.899225246917596,
-    4.00444498547692
+    1.9455862744654793,
+    2.6575280234620298,
+    3.2982950122675083
    ],
-   "rms_um": 0.1789727717306644
+   "rms_um": 0.4994943970442871
   },
-  "bgn_jellium__mob_fp": {
+  "bgn_rpa_ema__mob_fp": {
    "crossings_outer": [
-    1.5871828590690271,
-    2.5559445924410817,
-    3.9050961063746
+    1.552373331834235,
+    2.36371186403516,
+    3.216139584641196
    ],
-   "rms_um": 0.3254385465835298
+   "rms_um": 0.6267245548837703
   },
-  "bgn_jellium__mob_arora": {
+  "bgn_rpa_ema__mob_arora": {
    "crossings_outer": [
-    1.9817559312111925,
-    2.8316192092206496,
-    4.082151277448996
+    1.909642939196453,
+    2.626048285479124,
+    3.281780004813955
    ],
-   "rms_um": 0.22961089261221737
+   "rms_um": 0.5113447470924902
   },
-  "bgn_rpa_2nd__mob_fp": {
+  "bgn_rpa_eps__mob_fp": {
    "crossings_outer": [
-    1.57945000466574,
-    2.756633469767126,
-    4.071525070491228
+    1.8711312286527946,
+    2.717616330720121,
+    3.381901948793695
    ],
-   "rms_um": 0.21412512787933802
+   "rms_um": 0.4311026052875697
   },
-  "bgn_rpa_2nd__mob_arora": {
+  "bgn_rpa_eps__mob_arora": {
    "crossings_outer": [
-    2.055386197586365,
-    3.069366881213809,
-    4.163698915319034
+    2.11783587899335,
+    2.7938356254485113,
+    3.367859943411201
    ],
-   "rms_um": 0.2265944043719909
-  },
-  "bgn_rpa_e_nl__mob_fp": {
-   "crossings_outer": [
-    1.5228557901146318,
-    2.5177266160243823,
-    3.9914621659856397
-   ],
-   "rms_um": 0.35142341953451045
-  },
-  "bgn_rpa_e_nl__mob_arora": {
-   "crossings_outer": [
-    1.9332767800988235,
-    2.9991641740034347,
-    4.159633812771324
-   ],
-   "rms_um": 0.1732713422329218
+   "rms_um": 0.4718490214615756
   },
   "bgn_rpa_resta__mob_fp": {
    "crossings_outer": [
-    1.6101189632254718,
-    2.7047658203287863,
-    3.9157287571995196
+    1.6365353317568598,
+    2.5159860364228503,
+    3.28841132067911
    ],
-   "rms_um": 0.23901903683959216
+   "rms_um": 0.5327471327330795
   },
   "bgn_rpa_resta__mob_arora": {
    "crossings_outer": [
-    2.044831737710112,
-    2.9907288643840335,
-    4.0635953892195715
+    1.9901704257215422,
+    2.696718700414033,
+    3.3192325830239446
    ],
-   "rms_um": 0.212048329350463
+   "rms_um": 0.4865795442252711
+  },
+  "bgn_rpa_2nd__mob_fp": {
+   "crossings_outer": [
+    1.6559118440722638,
+    2.6102742494752045,
+    3.37805815900703
+   ],
+   "rms_um": 0.45774327950570265
+  },
+  "bgn_rpa_2nd__mob_arora": {
+   "crossings_outer": [
+    2.0295754496123735,
+    2.765927003770982,
+    3.381283393693046
+   ],
+   "rms_um": 0.4483432400578177
+  },
+  "bgn_rpa_e_nl__mob_fp": {
+   "crossings_outer": [
+    1.5758770584329405,
+    2.444930284610584,
+    3.3431291735467727
+   ],
+   "rms_um": 0.540370897097224
+  },
+  "bgn_rpa_e_nl__mob_arora": {
+   "crossings_outer": [
+    1.9419702409140673,
+    2.6992284859139435,
+    3.372993445630947
+   ],
+   "rms_um": 0.45177598549598086
+  },
+  "bgn_jellium__mob_fp": {
+   "crossings_outer": [
+    1.6100660151709536,
+    2.4029784345380705,
+    3.172621469148697
+   ],
+   "rms_um": 0.62675950136659
+  },
+  "bgn_jellium__mob_arora": {
+   "crossings_outer": [
+    1.9450851733348722,
+    2.594379865627337,
+    3.224553287252257
+   ],
+   "rms_um": 0.5528821654996947
   }
  },
- "bgn_note": "dynamic screening, SIMS-fit tail, Fossum SRH; bgn rpa = bgn/run_bgn.py default (finite-T RPA, hole-donor all orders), jellium = cce_models bgn_manybody, rpa_2nd = hole-donor 2nd order, rpa_e_nl = electron-donor beyond 2nd order (upper bound below 1e19), rpa_resta = Resta valence screening. All other rows use bgn rpa except references.C_eff (jellium, as fitted).",
- "transport_note": "dynamic screening, SIMS-fit tail; mobility arora = empirical majority fit, fp = first-principles minority (transport/hole_mobility.py), fp_erginsoy / fp_noneutral = Erginsoy / no neutral donors; srh fossum = empirical, off = intrinsic. fp phonon part: PLACEHOLDER: measured lattice mobility of pure Si, 470 (T/300)^-2.2 (not first principles)"
+ "bgn_note": "dynamic screening, SIMS-fit tail, Fossum SRH; bgn rpa = bgn/run_bgn.py default (finite-T RPA, hole-donor all orders, DFT eps_M(q) and Bloch form factors), rpa_ema = plain effective-mass theory, rpa_eps = DFT eps(q) without form factors, rpa_resta = effective-mass + Resta eps(q), rpa_2nd = hole-donor 2nd order, rpa_e_nl = electron-donor beyond 2nd order (upper bound below 1e19), jellium = cce_models bgn_manybody. All other rows use bgn rpa except references.C_eff (jellium, as fitted).",
+ "donor_note": "donor statistics: calc = mott/donor_mott.py (default), anchored = 1s(A1) at the measured 45.59 meV, static = statically screened binding, altermatt = empirical cce_models model; fp mobility recomputed with each (static uses calc). All other rows use calc.",
+ "transport_note": "dynamic screening, SIMS-fit tail; mobility arora = empirical majority fit, fp = first-principles minority (transport/hole_mobility.py), fp_015kVcm / fp_placeholder = phonon part from the user's 0.15 kV/cm values / the measured pure-Si lattice mobility, fp_sqrtE = fp with the phonon rate ~ E^1/2 (before the EPW energy shape), fp_erginsoy / fp_noneutral = Erginsoy / no neutral donors; srh fossum = empirical, off = intrinsic. fp phonon part: user first-principles phonon-limited mobility (phonon_gwsqp360k20.json: user's first-principles Monte Carlo (GW bands + quadrupole e-ph, 30 scattering directions, extended GW rates; run gwsqp360k20), zero-field values from the diffusion coefficient via the Einstein relation (~); nothing fitted to mobility or diffusion data. At 0.15 kV/cm the same model gives 2581 / 1220; measured 2700 / 1360. Known defect: holes settle ~0.5 (135 K) / ~0.9 (185 K) meV above thermal equilibrium (balancing fix pending).); power law T^-2.38 beyond 185 K and T^-2.38 below 135 K (EXTRAPOLATED); energy shape of the phonon rate from hole_phonon_rates_gwsqp_k20.json at 135/185 K (elsewhere tau ~ E^-1/2)"
 }

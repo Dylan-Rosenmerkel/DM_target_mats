@@ -1,5 +1,5 @@
 """SrCd2Sb2 band structure with SOC along Gamma-M-K-Gamma-A-L-H-A (P-3m1), from the gap_benchmark ground states
-(bench_SrCd2Sb2_<xc>.gpw in cwd; PBE or r2SCAN). For comparison with the JHU r2SCAN plot (docs/ccd_discovery_summary-2) and published
+(bench_SrCd2Sb2_<xc>.gpw in cwd; PBE or r2SCAN). For comparison with the JHU r2SCAN plot (docs/ccd_discovery_summary) and published
 bands. Non-self-consistent band run (fixed density) with buffer bands, then non-self-consistent SOC (as for SrSn2As2).
 Usage: gpaw python path_bands.py XC [NPTS]   -> path_SrCd2Sb2_<xc>.json (cwd): x [1/A], labels, SOC + scalar eigenvalues (window around gap)
 """

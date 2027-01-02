@@ -1,7 +1,7 @@
 # 04 — Review of the group materials-discovery slides (Jan 15 and May 15, 2026)
 
-Source files: `docs/Group Meetings/materialsdiscovery_260115.pptx` and
-`docs/Group Meetings/materialsdiscovery_260515.pptx`.
+Source files: `docs/meetings/materialsdiscovery_260115.pptx` and
+`docs/meetings/materialsdiscovery_260515.pptx`.
 
 The decks hold the APL/JHU literature search, the modelling workflow, and a
 substitution survey of band structures for *AM*₂*Pn*₂. This note does three things:

@@ -98,7 +98,7 @@ def main():
                             average='l<=8, 4 directions' if '211' in B.dft_eps_fit()[0] else 'Lebedev-26',
                             nodes={k: dict(q=v[0].tolist(), g=v[1].tolist()) for k, v in B.dft_eps_fit()[0].items()}),
                form_factors=dict(zip(('a_l', 'a_t', 'vb'), B.form_factor_coeffs())))
-    for T in (135.0, 300.0):
+    for T in tuple(float(x) for x in os.environ.get('BGN_TS', '135,300').split(',')):   # BGN_TS: optional temperature list
         rows = scan(T, t0)
         idx = list(range(0, len(NS), 3)) + [len(NS) - 1]
         rs = background(T, t0, idx, 'resta')
@@ -106,7 +106,7 @@ def main():
         for i, r in enumerate(rows):
             r['dEg_resta'] = r['dEg_ema'] * float(np.interp(np.log10(NS[i]), lg, ratio))
         res['T'][f'{T:.0f}'] = rows
-        json.dump(res, open(os.path.join(RES, 'bgn_rpa.json'), 'w'), indent=1)
+        json.dump(res, open(os.path.join(RES, os.environ.get('BGN_OUT', 'bgn_rpa.json')), 'w'), indent=1, default=lambda o: o.tolist() if hasattr(o, 'tolist') else float(o))
     plot(res)
 
 

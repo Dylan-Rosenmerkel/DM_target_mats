@@ -93,3 +93,47 @@ class QSplit:
 
     def __call__(self, Ex):
         return self.sample(Ex)
+
+
+class OpticalSplit:
+    """Photon first-pair split from dipole-weighted direct transitions (table from src/analysis/si_optical_split.py):
+    P(E_e, E_h | hw) ~ sum w_k |p_cv|^2 L(E_e + E_h + E_g - hw), L a Gaussian of width max(tol, gamma) where gamma is the summed
+    electron + hole lifetime width (phonon collision broadening, temperature dependent; 0 = none). weight='flat' drops |p_cv|^2
+    (= QSplit 'vertical' on this grid), for isolating the matrix-element effect. The sampled split is rescaled to the exact excess."""
+
+    def __init__(self, path, Eg, gamma=0.0, weight='optical', tol=0.03, seed=5):
+        z = np.load(path)
+        self.Ee, self.Eh = z['Ee'], z['Eh']
+        self.w = z['w_opt'] if weight == 'optical' else z['w_flat']
+        s = self.Ee + self.Eh; o = np.argsort(s)
+        self.Ee, self.Eh, self.w, self.s = self.Ee[o], self.Eh[o], self.w[o], s[o]
+        self.Eg, self.width = float(Eg), max(float(tol), float(gamma))
+        self.rng = np.random.default_rng(seed)
+
+    def sample(self, Ex):
+        Ex = np.atleast_1d(np.asarray(Ex, float))
+        oe = np.empty_like(Ex); oh = np.empty_like(Ex)
+        cache = {}
+        for i, x in enumerate(Ex):
+            key = round(float(x), 4)
+            if key not in cache:
+                lo, hi = np.searchsorted(self.s, [x - 4 * self.width, x + 4 * self.width])
+                if hi <= lo:
+                    if x > self.s[-1] + 4 * self.width and not getattr(self, '_warned_beyond', False):
+                        # beyond the transition table: the single top entry is rescaled (not a physical split). 2026-12-18.
+                        import warnings
+                        warnings.warn(f'OpticalSplit: excess {x:.2f} eV beyond the table (max E_e+E_h {self.s[-1]:.2f} eV); '
+                                      'split taken from the top entry, unphysical', RuntimeWarning)
+                        self._warned_beyond = True
+                    m = int(np.clip(np.searchsorted(self.s, x), 0, len(self.s) - 1)); cache[key] = (np.array([m]), np.array([1.0]))
+                else:
+                    p = self.w[lo:hi] * np.exp(-0.5 * ((self.s[lo:hi] - x) / self.width) ** 2)
+                    cache[key] = (np.arange(lo, hi), p / p.sum() if p.sum() > 0 else np.full(hi - lo, 1.0 / (hi - lo)))
+            idx, p = cache[key]
+            m = idx[self.rng.choice(len(idx), p=p)]
+            tot = max(self.s[m], 1e-12)
+            oe[i] = x * self.Ee[m] / tot; oh[i] = x - oe[i]
+        return oe, oh
+
+    def __call__(self, Ex):
+        return self.sample(Ex)

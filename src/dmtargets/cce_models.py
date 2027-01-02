@@ -17,7 +17,7 @@ Material models: Arora hole mobility (T-dependent), Auger (C = 2.8e-31 cm^6/s, e
 model's own statistics: Boltzmann ionization for H2/H3, Fermi-Dirac + Mott for H2fd/H3fd/H4; fixed 2026-12-14, before which
 H4 used the Boltzmann density, which saturates near Nc and undercounts n by up to x9 at the 3e20 cm^-3 interface concentration) + SRH lifetime, P donor ionization energy
 45 meV reduced as 1 / (1 + (N/3e18)^2) (Altermatt-like), Boltzmann statistics (degeneracy neglected).
-Geometry and doping (user, 2026-11-26 and 2026-12-14; back-side ToF-SIMS, docs/ccd_discovery_summary-2/figures/tofsims_back.png).
+Geometry and doping (user, 2026-11-26 and 2026-12-14; back-side ToF-SIMS, docs/ccd_discovery_summary/figures/tofsims_back.png).
 From the outer back surface in: oxides / ISDP poly / nitride / ISDP gettering poly lying directly on the Si (~1 um of poly in all).
 The ~3e20 cm^-3 SIMS plateau is the gettering poly: the phosphorus source, and the ohmic contact through which the front-side
 substrate voltage reaches the back. Everything above the Si is dead. In this model the poly enters only through the boundary
