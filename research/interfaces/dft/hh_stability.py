@@ -17,7 +17,7 @@ import si_lattice_screen as S
 Q, C = S.Q, S.C
 RES = os.path.join(C.HERE, '..', 'results', 'hh_stability.json')
 WD = os.path.join(os.path.dirname(C.WORK), 'hh_stability')
-LIST = ('VFeAs', 'ScCoS', 'NbFeP')                                 # the others: Ma et al., PRB 95, 024411 (same functional): VCoGe stable, VCoSi, VFeP, TiNiSi not
+LIST = ('ScCoS', 'NbFeP', 'VFeAs')                                 # the others: Ma et al., PRB 95, 024411 (same functional): VCoGe stable, VCoSi, VFeP, TiNiSi not
 K = dict(hh=((8, 8, 8), (14, 14, 14)), pnma=((4, 6, 4), (6, 8, 6)), fe2p=((4, 4, 8), (6, 6, 10)))
 
 

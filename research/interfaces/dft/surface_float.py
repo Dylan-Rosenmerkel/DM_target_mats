@@ -8,7 +8,9 @@ Slab (2x1 cell, two atoms per plane, rows): H | 6 planes Si | Si + Al | Ge + P |
     both     both do: an Al-P dimer
 E < 0 against `ideal` means that the atom wants to leave its plane; the layer then survives only if the atoms cannot move (cold growth). Total energies only: no barriers, no rates.
 
-    python surface_float.py --np 4       -> ../results/surface_float.json"""
+--pair puts other atoms in: III V. Boron makes short, strong bonds and rarely floats; gallium and arsenic should float more easily. One covering plane only.
+
+    python surface_float.py --np 4 [--pair B P | Ga As]       -> ../results/surface_float.json  (keys ideal_1 ... for Al-P, BP_ideal_1 ... for the others)"""
 import argparse
 import json
 import os
@@ -25,7 +27,7 @@ CASES, NSI, VAC, BOT = ('ideal', 'P_top', 'Al_top', 'both'), 6, 11., 1.5
 U = C.A_SI / 2 ** .5
 
 
-def slab(case, n):
+def slab(case, n, pair=('Al', 'P')):
     """cell, symbols, positions (A), free to move? Dimers and the up bonds of the top plane point along the long edge x."""
     host = ['Si'] * (NSI + 1) + ['Ge'] * (n + 1); N = len(host); z = np.concatenate([[0], np.cumsum([.5 * (C.D[a] + C.D[b]) for a, b in zip(host, host[1:])])])
     xy = np.array(Q.TET)                                                                         # four planes of the tetragonal cell, units of U
@@ -35,7 +37,7 @@ def slab(case, n):
     for i, h in enumerate(host):
         for j in (0, 1):
             x, y = xy[(i + i0) % 4]; sym.append(h); r.append([(x + j) * U, y * U, z[i]]); p.append(i)
-    al, ph, top = 2 * NSI, 2 * NSI + 2, 2 * N - 2; sym[al], sym[ph] = 'Al', 'P'
+    al, ph, top = 2 * NSI, 2 * NSI + 2, 2 * N - 2; sym[al], sym[ph] = pair
     a, b = top, top + 1                                                                          # the two atoms of the dimer: a sits 0.7 A higher
     if case == 'P_top':
         sym[ph], sym[a] = sym[a], sym[ph]
@@ -62,20 +64,21 @@ def text(tag, cell, sym, r, free, ecut=60):
             'ATOMIC_POSITIONS crystal\n' + ''.join(' %s %.9f %.9f %.9f %s\n' % (s, *(x @ np.linalg.inv(cell)), '' if f else '0 0 0') for s, x, f in zip(sym, r, free)) + 'K_POINTS automatic\n 2 4 1 1 1 0\n')
 
 
-def main(np_):
+def main(np_, pair=('Al', 'P')):
     os.makedirs(WD, exist_ok=True); res = json.load(open(RES)) if os.path.exists(RES) else {}; Q.NK = np_
-    for n in (1, 3):
+    pre = '' if tuple(pair) == ('Al', 'P') else ''.join(pair) + '_'
+    for n in (1, 3) if not pre else (1,):
         for case in CASES:
-            t = f'{case}_{n}'
+            t = f'{pre}{case}_{n}'
             if t in res:
                 continue
-            cell, sym, r, free = slab(case, n); o = os.path.join(WD, t + '.out')
+            cell, sym, r, free = slab(case, n, pair); o = os.path.join(WD, t + '.out')
             if os.path.exists(o) and not os.path.exists(os.path.join(WD, t + '.done')):          # stopped half-way: go on from the last positions
                 f = Q.last_positions(open(o).read(), len(sym)); r = np.array(f) @ cell if f else r
             out = Q.run_pw(t, text(t, cell, sym, r, free), np_, WD); f = np.array(Q.last_positions(out, len(sym))) @ cell; k = 2 * (NSI + n + 2) - 2; d = f[k] - f[k + 1]; d[0] -= 2 * U * round(d[0] / (2 * U))
             res[t] = dict(E=float(re.findall(r'^!\s+total energy\s+=\s+(\S+)', out, re.M)[-1]) * Q.RY, dimer=[sym[k], sym[k + 1]], bond=float(np.linalg.norm(d)), tilt=float(d[2]), done='bfgs converged' in out); json.dump(res, open(RES, 'w'), indent=1)
-            print(f'{t}: {res[t]["E"] - res[f"ideal_{n}"]["E"]:+.3f} eV, dimer {sym[k]}-{sym[k + 1]} {res[t]["bond"]:.2f} A, {sym[k]} {res[t]["tilt"]:+.2f} A higher' + ('' if res[t]['done'] else ' (not settled)'), flush=True)
+            print(f'{t}: {res[t]["E"] - res[f"{pre}ideal_{n}"]["E"]:+.3f} eV, dimer {sym[k]}-{sym[k + 1]} {res[t]["bond"]:.2f} A, {sym[k]} {res[t]["tilt"]:+.2f} A higher' + ('' if res[t]['done'] else ' (not settled)'), flush=True)
 
 
 if __name__ == '__main__':
-    q = argparse.ArgumentParser(); q.add_argument('--np', type=int, default=4); main(q.parse_args().np)
+    q = argparse.ArgumentParser(); q.add_argument('--np', type=int, default=4); q.add_argument('--pair', nargs=2, default=('Al', 'P')); a = q.parse_args(); main(a.np, a.pair)
