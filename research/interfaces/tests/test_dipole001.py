@@ -81,3 +81,7 @@ def test_names_of_the_cells():
             K.use(shape); assert C.name('Ge', 'Al', 'P', 1, 'pn') == 'Ge_AlP1_pn' + end
     finally:
         K.use('axa')
+
+
+def test_every_element_has_a_mass():
+    assert not set(C.ZV) - set(C.Q.MASS)          # boron was missing: the input could not be written

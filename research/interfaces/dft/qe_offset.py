@@ -63,7 +63,7 @@ RESULTS = os.path.join(os.path.dirname(HERE), 'results', 'dft_offsets.json')
 SPECIES = {'Si': ('Si', 'Si'), 'Ge': ('Ge', 'Ge'), 'GaP': ('Ga', 'P'), 'GaAs': ('Ga', 'As'), 'AlP': ('Al', 'P'),
            'AlAs': ('Al', 'As'), 'InAs': ('In', 'As'), 'GaSb': ('Ga', 'Sb'), 'InP': ('In', 'P'),
            'ZnTe': ('Zn', 'Te'), 'CdTe': ('Cd', 'Te'), 'HgTe': ('Hg', 'Te')}   # II-VI: wide-screen bridges (2026-12-14)
-MASS = {'Si': 28.086, 'Ge': 72.63, 'Ga': 69.723, 'P': 30.974, 'As': 74.922, 'Al': 26.982, 'In': 114.82, 'Sb': 121.76,
+MASS = {'B': 10.811, 'Si': 28.086, 'Ge': 72.63, 'Ga': 69.723, 'P': 30.974, 'As': 74.922, 'Al': 26.982, 'In': 114.82, 'Sb': 121.76,
         'Zn': 65.38, 'Cd': 112.41, 'Hg': 200.59, 'Te': 127.60}
 A_EXP = {'Si': 5.431, 'Ge': 5.658, 'GaP': 5.451, 'GaAs': 5.653, 'AlP': 5.464, 'AlAs': 5.661, 'InAs': 6.058, 'GaSb': 6.096,
          'InP': 5.869, 'ZnTe': 6.104, 'CdTe': 6.481, 'HgTe': 6.461}
