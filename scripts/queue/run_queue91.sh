@@ -98,6 +98,17 @@ if ! python -c "import json,sys;sys.exit(0 if len(json.load(open('$R/surface_flo
   log "do phosphorus and aluminium float up during growth?"
   nice -n 5 python $D/surface_float.py --np 4 >> $DMT_WORK/queue91_float.log 2>&1 && log "surface done" || log "surface FAILED (see queue91_float.log)"
 fi
+for P in "B P" "Ga As"; do                                       # does another pair stay where it is put?
+  K=${P/ /}
+  python -c "import json,sys;r=json.load(open('$R/surface_float.json'));sys.exit(0 if all('${K}_%s_1' % c in r for c in ('ideal', 'P_top', 'Al_top', 'both')) else 1)" 2>/dev/null && continue
+  log "surface drift of the pair $P"
+  nice -n 5 python $D/surface_float.py --pair $P --np 4 >> $DMT_WORK/queue91_float.log 2>&1 && log "pair $K done" || log "pair $K FAILED (see queue91_float.log)"
+done
+if ! python -c "import json,sys;sys.exit(0 if 'Ge_BP1_pn_2x1' in json.load(open('$R/ge_line_up.json')) else 1)" 2>/dev/null; then
+  log "boron-phosphorus layer, half coverage in rows: line-up"
+  nice -n 5 python $D/qe_dipole001.py --X Ge --p B --n P --cov 1 --rows --np 4 >> $DMT_WORK/queue91_BP.log 2>&1 && python $D/strain_refs.py --np 4 >> $DMT_WORK/queue91_BP.log 2>&1 && python $D/ge_line_up.py --np 4 >> $DMT_WORK/queue91_BP.log 2>&1 \
+    && log "BP done: $(grep Ge_BP1 $DMT_WORK/queue91_BP.log | tail -n1 | cut -c1-300)" || log "BP FAILED (see queue91_BP.log)"
+fi
 if ! python -c "import json,sys;sys.exit(0 if (lambda r: all('above' in r.get(n, {}) for n in ('VFeAs', 'ScCoS', 'NbFeP')))(json.load(open('$R/hh_stability.json'))) else 1)" 2>/dev/null; then
   log "would the small cubic compounds exist as such?"
   nice -n 5 python $D/hh_stability.py --np 4 --nk 4 >> $DMT_WORK/queue91_hh.log 2>&1 && log "stability done" || log "stability FAILED (see queue91_hh.log)"

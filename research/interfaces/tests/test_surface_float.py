@@ -8,10 +8,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import surface_float as S  # noqa: E402
 
 
+@pytest.mark.parametrize('pair', (('Al', 'P'), ('B', 'P')))
 @pytest.mark.parametrize('n', (1, 3))
 @pytest.mark.parametrize('case', S.CASES)
-def test_slab(case, n):
-    cell, sym, r, free = S.slab(case, n); N = 2 * (S.NSI + 2 + n); assert len(sym) == N + 4 and sorted(sym) == sorted(['H'] * 4 + ['Si'] * (2 * S.NSI + 1) + ['Al', 'P'] + ['Ge'] * (2 * n + 1))
+def test_slab(case, n, pair):
+    cell, sym, r, free = S.slab(case, n, pair); N = 2 * (S.NSI + 2 + n); assert len(sym) == N + 4 and sorted(sym) == sorted(['H'] * 4 + ['Si'] * (2 * S.NSI + 1) + list(pair) + ['Ge'] * (2 * n + 1))
     nn = []
     for i in range(N):
         d = [np.linalg.norm(r[j] + (a * cell[0, 0], b * cell[1, 1], 0) - r[i]) for j in range(len(sym)) for a in (-1, 0, 1) for b in (-1, 0, 1)]; nn.append(sum(.1 < x < 2.62 for x in d))
